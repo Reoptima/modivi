@@ -13,12 +13,16 @@
 
 ```
 cargo build --release
-cargo test --release                          # тесты без сети
-cargo test --release -- --include-ignored     # и тесты с сетью (Modrinth, метаданные загрузчиков)
+cargo test                          # тесты без сети
+cargo test -- --include-ignored     # и тесты с сетью (Modrinth, метаданные загрузчиков)
 ```
 
+В exe для Windows, который выпускается, библиотека C лежит внутри (`RUSTFLAGS="-C target-feature=+crt-static"`), поэтому
+он открывается без Visual C++ Redistributable. Тест `only_libraries_every_windows_has` следит, чтобы ему хватало
+библиотек самой Windows.
+
 **GitHub Actions** ([workflow](.github/workflows/build.yml)):
-- собирает и тестирует на Windows, Linux и macOS;
+- собирает и тестирует на Windows, Linux и macOS; при запуске вручную — если попросить, на одной из них;
 - тег `v*` создаёт черновик выпуска со всеми тремя сборками и их контрольными суммами SHA-256;
 - складывает `Modivi.app` из `macos/` (`Info.plist` и слова, с которыми macOS спрашивает про сеть и папки, на всех
   языках) и иконки, которую рисует `app_icon.rs`, и подписывает его целиком, ad hoc.

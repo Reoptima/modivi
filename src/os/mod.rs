@@ -620,19 +620,41 @@ pub enum Scan {
     Failed, // there is one, but asking it did not work
 }
 
+/// A function of one of Windows' libraries that not every Windows has, looked for only when it is needed: a program
+/// with such a library among its imports does not start at all where there is none. The library stays loaded.
+#[cfg(windows)]
+fn system_function(dll: &str, name: &std::ffi::CStr) -> Option<std::ptr::NonNull<std::ffi::c_void>> {
+    use std::ffi::{c_char, c_void};
+    #[link(name = "kernel32", kind = "raw-dylib")]
+    unsafe extern "system" {
+        fn LoadLibraryExW(name: *const u16, file: *mut c_void, flags: u32) -> *mut c_void;
+        fn GetProcAddress(module: *mut c_void, name: *const c_char) -> *mut c_void;
+    }
+    const SEARCH_SYSTEM32: u32 = 0x800; // never a DLL of the same name from another folder
+    let dll: Vec<u16> = dll.encode_utf16().chain([0]).collect();
+    // SAFETY: both names end with a zero and live through the calls; the second is asked only of a library that loaded.
+    unsafe {
+        let lib = LoadLibraryExW(dll.as_ptr(), std::ptr::null_mut(), SEARCH_SYSTEM32);
+        if lib.is_null() { None } else { std::ptr::NonNull::new(GetProcAddress(lib, name.as_ptr())) }
+    }
+}
+
 /// Whether an antivirus is on and up to date, as Windows Security Center tells (any antivirus registered there, not
-/// only Microsoft's). None: no such question on this system.
+/// only Microsoft's). None: no such question on this system (Windows Server has no Security Center, nor its library).
 pub fn antivirus() -> Option<bool> {
     #[cfg(windows)]
     {
-        #[link(name = "wscapi", kind = "raw-dylib")]
-        unsafe extern "system" {
-            fn WscGetSecurityProviderHealth(providers: u32, health: *mut i32) -> i32;
-        }
+        type Health = unsafe extern "system" fn(u32, *mut i32) -> i32;
+        static ASK: std::sync::OnceLock<Option<Health>> = std::sync::OnceLock::new();
+        let ask = (*ASK.get_or_init(|| {
+            let found = system_function("wscapi.dll", c"WscGetSecurityProviderHealth")?;
+            // SAFETY: that function, of the type its header (wscapi.h) gives it; its library is never let go.
+            Some(unsafe { std::mem::transmute::<*mut std::ffi::c_void, Health>(found.as_ptr()) })
+        }))?;
         let mut health = -1;
-        // SAFETY: a plain function of wscapi.dll (Windows Vista and later) as its header has it; `health` lives through
-        // the call. 4: WSC_SECURITY_PROVIDER_ANTIVIRUS; 0: WSC_SECURITY_PROVIDER_HEALTH_GOOD.
-        let hr = unsafe { WscGetSecurityProviderHealth(4, &mut health) };
+        // SAFETY: called as its header has it; `health` lives through the call. 4: WSC_SECURITY_PROVIDER_ANTIVIRUS;
+        // 0: WSC_SECURITY_PROVIDER_HEALTH_GOOD.
+        let hr = unsafe { ask(4, &mut health) };
         Some(hr >= 0 && health == 0)
     }
     #[cfg(not(windows))]
@@ -1663,6 +1685,63 @@ mod linux {
 #[cfg(all(test, windows))] // its tests are of what comes with Windows: SQLite, the window for picking files, the antivirus
 mod tests {
     use super::*;
+
+    /// The libraries a program (a PE file) needs to start, by name, as its import tables have them: those loaded with it
+    /// and those it asks for later. A name is 32 bits into the file as it lies in memory: `at` finds it in the file.
+    fn imports(exe: &[u8]) -> Vec<String> {
+        let n = |at: usize| u32::from_le_bytes(exe[at..at + 4].try_into().unwrap()) as usize;
+        let pe = n(0x3c);
+        let (sections, optional) = (n(pe + 4) >> 16, n(pe + 20) & 0xffff);
+        assert_eq!((&exe[pe..pe + 4], n(pe + 24) & 0xffff), (&b"PE\0\0"[..], 0x20b), "a 64-bit program");
+        let at = |rva: usize| {
+            let part = (0..sections).map(|k| pe + 24 + optional + 40 * k).find(|&s| (n(s + 12)..n(s + 12) + n(s + 16)).contains(&rva)).unwrap();
+            rva - n(part + 12) + n(part + 20)
+        };
+        let mut out = Vec::new();
+        // The two tables (number 1, a row of 20 bytes, and number 13, of 32), and where in a row the name is.
+        for (table, row, name) in [(1, 20, 12), (13, 32, 4)] {
+            let start = n(pe + 24 + 112 + 8 * table);
+            let mut k = if start == 0 { continue } else { at(start) };
+            while n(k + name) != 0 {
+                let from = at(n(k + name));
+                out.push(exe[from..].iter().take_while(|&&b| b != 0).map(|&b| (b as char).to_ascii_lowercase()).collect());
+                k += row;
+            }
+        }
+        out
+    }
+
+    /// Modivi is one file that opens on any Windows 10 or later with nothing else installed: it needs only the
+    /// libraries each of them has, Windows Server too. Not those of the Visual C++ Redistributable (`vcruntime140.dll`),
+    /// nor `wscapi.dll`: where one is missing, the program does not start. One needed only for something is looked for
+    /// then (`system_function`). `MODIVI_EXE` names the program to look at (`.github/workflows/build.yml`: the one to be
+    /// released); else it is this one, with the tests.
+    #[test]
+    fn only_libraries_every_windows_has() {
+        const HAS: [&str; 24] = [
+            "advapi32.dll", "api-ms-win-core-synch-l1-2-0.dll", "api-ms-win-core-winrt-l1-1-0.dll", "api-ms-win-core-winrt-string-l1-1-0.dll",
+            "bcryptprimitives.dll", "combase.dll", "crypt32.dll", "dnsapi.dll", "dwmapi.dll", "gdi32.dll", "imm32.dll", "kernel32.dll",
+            "ntdll.dll", "ole32.dll", "oleaut32.dll", "opengl32.dll", "rstrtmgr.dll", "secur32.dll", "shell32.dll", "uiautomationcore.dll",
+            "user32.dll", "userenv.dll", "uxtheme.dll", "ws2_32.dll",
+        ];
+        let named = std::env::var_os("MODIVI_EXE").map(PathBuf::from);
+        let released = named.is_some();
+        let needs = imports(&std::fs::read(named.unwrap_or_else(|| std::env::current_exe().unwrap())).unwrap());
+        assert!(needs.iter().any(|d| d == "kernel32.dll") && needs.len() > 10, "read whole: {needs:?}");
+        // Built without `+crt-static`, as plain `cargo test` is, the tests take the C library of this computer.
+        let c = |d: &str| !released && !cfg!(target_feature = "crt-static") && (d == "vcruntime140.dll" || d.starts_with("api-ms-win-crt-"));
+        let strange: Vec<&String> = needs.iter().filter(|d| !HAS.contains(&d.as_str()) && !c(d)).collect();
+        assert!(strange.is_empty(), "not on every Windows: {strange:?}");
+    }
+
+    /// A library or a function this Windows has not is no answer, not a program that does not start.
+    #[test]
+    fn a_missing_library_is_no_answer() {
+        assert!(system_function("kernel32.dll", c"GetTickCount64").is_some());
+        assert!(system_function("kernel32.dll", c"NoSuchFunctionOfWindows").is_none());
+        assert!(system_function("modivi-no-such-library.dll", c"GetTickCount64").is_none());
+        assert_eq!(antivirus().is_some(), system_function("wscapi.dll", c"WscGetSecurityProviderHealth").is_some());
+    }
 
     /// A real Java program holding a mod open, as the game's class loader does, is the game. Needs a Java that runs a
     /// source file (a JDK, Java 11 or newer): `MODIVI_JAVA=<path to java.exe> cargo test -- --ignored held_by_java`.

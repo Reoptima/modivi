@@ -13,12 +13,16 @@ You need stable [Rust](https://rustup.rs) (Modivi is built with 1.98), plus:
 
 ```
 cargo build --release
-cargo test --release                          # offline tests
-cargo test --release -- --include-ignored     # plus the ones that use the network (Modrinth, loader metadata)
+cargo test                          # offline tests
+cargo test -- --include-ignored     # plus the ones that use the network (Modrinth, loader metadata)
 ```
 
+The Windows exe that is released has the C library in it (`RUSTFLAGS="-C target-feature=+crt-static"`), so it opens
+without the Visual C++ Redistributable. The test `only_libraries_every_windows_has` keeps it to the libraries that come
+with Windows.
+
 **GitHub Actions** ([workflow](.github/workflows/build.yml)):
-- builds and tests on Windows, Linux and macOS;
+- builds and tests on Windows, Linux and macOS; started by hand, on one of them if asked;
 - a `v*` tag creates a draft release with all three builds and their SHA-256 checksums;
 - puts `Modivi.app` together from `macos/` (`Info.plist`, and what macOS says when it asks about the network and
   folders, in every language) and the icon painted by `app_icon.rs`, and signs it whole, ad hoc.

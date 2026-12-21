@@ -2,11 +2,18 @@
 # Started by hand (Actions → Build → Run workflow) or by a version tag (v0.1.0): a tag also makes a draft release
 # with the three builds and their checksums, to be published by hand. An ordinary release, not a pre-release:
 # "releases/latest", which the README links to and Modivi asks for new versions, leaves pre-releases out. Not on
-# every push: in a private repository macOS minutes count tenfold against the free monthly minutes.
+# every push: in a private repository macOS minutes count tenfold against the free monthly minutes. Started by hand,
+# it can build for one system only.
 name: Build
 
 on:
   workflow_dispatch:
+    inputs:
+      system:
+        description: Build for
+        type: choice
+        options: [all, windows, linux, macos]
+        default: all
   push:
     tags: ["v*"]
 
@@ -18,11 +25,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: windows-latest, name: windows }
-          - { os: ubuntu-22.04, name: linux } # an older system, so the program runs on older Linux too
-          - { os: macos-latest, name: macos }
-    runs-on: ${{ matrix.os }}
+        # The one system picked by hand; a version tag always builds for all three.
+        name: ${{ fromJSON(startsWith(github.ref, 'refs/tags/') && '["windows", "linux", "macos"]' || inputs.system != 'all' && format('["{0}"]', inputs.system) || '["windows", "linux", "macos"]') }}
+    # Linux: an older system, so the program runs on older Linux too.
+    runs-on: ${{ matrix.name == 'windows' && 'windows-latest' || matrix.name == 'linux' && 'ubuntu-22.04' || 'macos-latest' }}
+    env:
+      # Windows: the C library goes into the exe. Else it needs the Visual C++ Redistributable, which a new Windows has not.
+      RUSTFLAGS: ${{ matrix.name == 'windows' && '-C target-feature=+crt-static' || '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -35,9 +44,12 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libssl-dev pkg-config
 
       - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true # a failed run leaves the next one its libraries
 
+      # In the dev profile: the release one takes as long to build the tests as the program itself.
       - name: Tests
-        run: cargo test --release
+        run: cargo test
 
       - name: Build for Windows
         if: matrix.name == 'windows'
@@ -46,6 +58,9 @@ jobs:
           cargo build --release
           mkdir dist
           cp target/release/modivi.exe dist/Modivi.exe
+          # It needs only what every Windows has (the test is in src/os/mod.rs).
+          MODIVI_EXE=dist/Modivi.exe cargo test only_libraries_every_windows_has | tee libraries.txt
+          grep "1 passed" libraries.txt
 
       - name: Build for Linux
         if: matrix.name == 'linux'
@@ -57,8 +72,8 @@ jobs:
       - name: Build for macOS (one app for Apple silicon and Intel)
         if: matrix.name == 'macos'
         run: |
-          cargo build --release --target aarch64-apple-darwin
-          cargo build --release --target x86_64-apple-darwin
+          # Both at once: the last step of each takes one core for about ten minutes (and up to 3 GB of memory).
+          cargo build --release --target aarch64-apple-darwin --target x86_64-apple-darwin
           version=$(grep -m1 '^version' Cargo.toml | cut -d '"' -f 2)
           app=Modivi.app/Contents
           mkdir -p $app/MacOS $app/Resources dist
@@ -70,7 +85,7 @@ jobs:
           cp -R macos/*.lproj $app/Resources/
           plutil -lint $app/Info.plist $app/Resources/*.lproj/InfoPlist.strings
           # The icon is painted in code (src/ui/app_icon.rs): this test writes its pictures.
-          MODIVI_ICONSET="$PWD/AppIcon.iconset" cargo test --release mac_iconset -- --ignored
+          MODIVI_ICONSET="$PWD/AppIcon.iconset" cargo test mac_iconset -- --ignored
           iconutil -c icns -o $app/Resources/AppIcon.icns AppIcon.iconset
 
       # Ad hoc, without an Apple certificate. The linker signs the program alone: such a signature knows nothing of

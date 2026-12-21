@@ -581,7 +581,9 @@ mod tests {
         let to = dir.join("received/a");
         let bytes = fs::read(&files[&n.sha1]).unwrap();
         let local = Ipv4Addr::LOCALHOST;
-        let other = Ipv4Addr::new(127, 0, 0, 2);
+        // The pack comes back from another address. macOS has only 127.0.0.1 of this computer's own (127.0.0.2 would have
+        // to be added by an administrator): there it is another port of the same one, and all the rest is checked too.
+        let other = if cfg!(target_os = "macos") { local } else { Ipv4Addr::new(127, 0, 0, 2) };
         let first = TcpListener::bind((local, 0)).unwrap();
         let at = first.local_addr().unwrap();
         let whole = bytes.clone();
