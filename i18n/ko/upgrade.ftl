@@ -1,0 +1,120 @@
+
+upgrade-loading = 어떤 게임 버전이 나왔는지 알아보는 중…
+
+upgrade-error = 안 됐어요: 버전 목록을 알아내지 못했어요 ({ $error })
+
+
+upgrade-newest = 이미 가장 새로운 게임 버전이에요 ({ $version }). 확인할 게 없어요.
+
+upgrade-target = 새 버전:
+
+upgrade-check = 확인
+
+upgrade-snapshots = 시험용 버전도 보기
+
+upgrade-snapshots-tip = 스냅샷과 사전 출시 버전이에요. 정식 버전 전에 나와요
+
+upgrade-ok = { $version } 버전으로 넘어가도 돼요
+
+upgrade-ok-text = 모드 { $out }개는 이미 이 버전용이 나왔어요{ $likely ->
+        [0] {""}
+       *[other] , 나머지 { $likely }개는 아마 그대로 실행돼요
+    }.
+
+upgrade-wait = Minecraft { $version }용 모드가 아직 다 준비되지 않았어요
+
+upgrade-wait-text = { $all }개 중 { $out }개가 나왔어요{ $likely ->
+        [0] {""}
+       *[other] , { $likely }개는 아마 그대로 실행돼요
+    }. 모드 { $wait }개는 아직 실행되지 않아요. 기다려도 되고, 그것들을 끄고 먼저 넘어가도 돼요.
+
+upgrade-go-title = { $version } 버전으로 넘어가기
+
+upgrade-go-about = 나온 것은 업데이트하고, 새 버전에서 실행되지 않을 것은 끄고, 런처를 바꿀게요. 먼저 보여 주고 물어볼게요. 버튼 하나로 되돌릴 수 있어요.
+
+upgrade-go-no-loader = { $loader }의 { $version } 버전이 아직 나오지 않아서 아직 넘어갈 수 없어요.
+
+upgrade-go-only-fabric-quilt = 버튼 하나로 넘어가는 건 Fabric과 Quilt에서만 할 수 있어요.
+
+upgrade-go = { $version } 버전으로 넘어가기…
+
+upgrade-bar-tip = 초록색은 이미 나왔고, 파란색은 아마 실행돼요. 주황색은 아직 안 되고, 회색은 몰라요
+
+upgrade-library = 라이브러리
+
+upgrade-version = 버전 { $version }
+
+upgrade-packs = 리소스 팩: { $all }개 중 { $ok }개에 새 버전이 나왔어요 (팩은 업데이트 없이도 자주 작동해요).
+
+upgrade-shaders = 셰이더: { $all }개 중 { $ok }개에 새 버전이 나왔어요 (셰이더는 업데이트 없이도 자주 작동해요).
+
+upgrade-ready-out = 나왔어요
+    .sub = 맞는 버전이 있어요
+    .about = 나왔어요: 새 버전용 버전이 있어요
+
+upgrade-ready-likely = 아마 실행돼요
+    .sub = 그대로 실행돼요
+    .about = 아마 실행돼요: 만든 사람이 새 버전을 막지 않았지만, 확실하진 않아요
+
+upgrade-ready-not-yet = 아직 아니에요
+    .sub = 아직 실행되지 않아요
+    .about = 아직 안 나왔어요: 새 버전이 나올 때까지는 실행되지 않아요
+
+upgrade-ready-unknown = 몰라요
+    .sub = Modrinth에 없어요
+    .about = 몰라요: Modrinth에 없어요. 만든 사람의 사이트에서 확인해 보세요
+
+upgrade-switch = Minecraft { $mc } 버전으로 넘어갈까요?
+    .ok = { $mc } 버전으로 넘어가기
+    .note = 새 버전에서 연 세계는 이전 버전에서 제대로 열리지 않아요. 아끼는 세계는 미리 백업해 두세요. 게임에서 세계를 고르고 ‘편집’을 누른 다음 ‘백업 만들기’를 누르세요.
+
+upgrade-switch-test = 이건 게임의 시험용 버전이에요. 오류가 많고, 이 버전용 모드는 드물어요.
+
+upgrade-switch-worlds = { $place }에는 { $mc }용이 아직 없는 모드의 물건이 있어요. 그 모드가 나올 때까지 새 버전에서는 들어가지 마세요. 들어가면 그 물건들이 영영 사라져요.
+
+upgrade-switch-up = 업데이트
+    .card = 업데이트해요
+    .short = 맞는 버전이 있어요
+    .about = { $mc }용으로 만든 버전을 Modrinth에서 받을게요. 옛 파일은 백업으로 가요.
+
+upgrade-switch-keep = 그대로 두기
+    .card = 그대로 둬요
+    .short = 아마 실행돼요
+    .about = 이 모드들은 건드리지 않아요. 각각 이유가 적혀 있어요. 아마 그대로 실행되겠지만 확실하진 않아요.
+
+upgrade-switch-off = 끄기
+    .card = 꺼요
+    .short = 아직 실행되지 않아요
+    .about = 새 버전이 아직 없고, 옛 버전은 새 게임에서 실행되지 않아요. 파일은 그대로 있어요. 새 버전이 나오면 켜세요. 체크를 해제하면 모드가 켜진 채로 남고, 게임은 아마 실행되지 않을 거예요.
+
+upgrade-switch-kept = { $name } — { $why }
+
+upgrade-step-loader =
+    { $name } { $loader }
+    { $mc }용
+    .tip = 새 버전에 맞는 모드 로더를 설치하고, 런처의 내 설치가 그 로더를 쓰게 바꿀게요. 메모리와 다른 설정은 그대로예요.
+
+upgrade-step-mods =
+    모드를 업데이트하고
+    필요하면 꺼요
+    .tip = 새 버전은 Modrinth에서만 받고 확인해요. 아무것도 지우지 않아요. 옛 파일은 백업으로 가고, 끈 모드는 폴더에 남아요.
+
+upgrade-step-play =
+    ‘플레이’를 누르면
+    런처가 게임을 받아요
+    .tip = { $mc } 게임 자체는 ‘플레이’를 누르면 런처가 받아요. 몇 분 걸려요.
+
+upgrade-step-undo =
+    마음이 바뀌면
+    ‘되돌리기’
+    .tip = ‘{ history-title }’에서 버튼 하나로 모두 돌아와요. 새 버전에서 이미 연 세계만 빼고요.
+
+upgrade-window-how = 이렇게 해요
+
+upgrade-window-mods = 모드는 어떻게 될까요
+
+upgrade-window-worlds = 세계
+
+upgrade-window-tick-all = { windows-tick-all }
+
+upgrade-window-untick-all = { windows-untick-all }

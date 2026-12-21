@@ -1,0 +1,15 @@
+crashflow-calm = 정상 종료
+crashflow-failed = 튕김
+crashflow-more = 최근 튕김만 표시합니다. 모든 날짜는 세부 정보에서 볼 수 있어요.
+crashflow-uncertain = 단서일 뿐이에요. 오류에 관련된 모드가 꼭 원인인 것은 아닙니다.
+crashflow-authors = GitHub의 비슷한 오류
+crashflow-both = 두 검색 모두에서 일치
+crashflow-one = 한 검색에서 일치
+crashflow-ask = 확인을 위해 ‘{ $name }’ 모드를 끌까요?
+crashflow-off = 끄기
+crashflow-keep = 파일은 게임 폴더에 남습니다. 필요한 모드 없이 중요한 세계를 열지 마세요.
+crashflow-try = 확인하는 방법
+crashflow-back = 모드가 꺼져 있어요. 다시 켠 뒤 결과를 비교하세요.
+crashflow-test = 확인을 위해 끄기…
+crashflow-enable = 다시 켜기
+crashflow-action = { $action } · { $name }

@@ -1,0 +1,65 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Backups and undo · Modivi</title><link rel="icon" href="../assets/m.svg"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../guide.css"><body><header><a href="en.html"><img width="32" alt="" src="../assets/m.svg"> Modivi · Guides</a><a href="ru-history.html">Русский</a></header><main><h1>Backups and undo</h1>
+<p>Select an entry in <strong>What Modivi changed</strong> and review its files before restoring. Replaced files, including
+<code>options.txt</code> and <code>launcher_profiles.json</code>, are kept in <code>.minecraft/modivi/backup/&lt;time&gt;/</code>. The undo steps are in
+<code>journal.json</code>. Modivi checks that it can write the journal before starting a regular batch. If a later write fails,
+it tries <code>recovery.json</code>, then <code>pending.json</code> in the same folder. If both usual paths fail, check the entry in history
+and the backup folder. A complete disk failure or sudden shutdown can leave the last change unrecorded.</p>
+<p>The settings editor records a pending change before replacing the file. At the next start Modivi checks the
+result against the expected contents. A completed write can be undone and is skipped when work resumes.
+If the disk filled up, free some space and check history before retrying.</p>
+<p>Before updating the official launcher’s installation list, Modivi checks it against the version it read.
+If it changed, close the launcher, refresh the game information and review the settings before trying again.</p>
+<p>An incomplete backup stops the restore. If a file is busy during a restore, the completed steps get their own
+history entry. When the file becomes available, retry the remaining steps of the original entry. Older backups
+without a journal can restore only the mods, resource packs and shaders still in them. Restoring files does not
+recreate a removed installation entry in the Modrinth App database.</p>
+<ul>
+<li><strong>Permanent deletion</strong> happens only on the Disk space screen and at the entries of What Modivi changed (those
+entries&#39; backups only), after a confirmation whose button opens after three seconds. The confirmation is always
+there; the wait can be switched off for each kind of deletion, under its button or in Settings.</li>
+<li><strong>Confirmation first</strong> for:<ul>
+<li>updates (with the changelog);</li>
+<li>a mod that others depend on;</li>
+<li>several files at once;</li>
+<li>a loader install, and the first start with mods;</li>
+<li>the game&#39;s memory;</li>
+<li>installing a pack, a world or what a server needs;</li>
+<li>mod files added from disk;</li>
+<li>saving mod or shader settings (every changed value is listed).</li>
+</ul>
+</li>
+<li><strong>Work goes into a queue.</strong> Buttons stay active while Modivi works: each press (after its question, if it needs
+one) becomes a task, and tasks run one at a time in the order asked. Each task remembers its game, so another game can
+be shown meanwhile. The line above the page says what is downloading and how far, by megabytes; <strong>Details</strong> lists each
+file, what waits and what is done, with <strong>Undo</strong>. Closing Modivi before the work is done asks first; what was not done
+is offered the next time Modivi opens.
+<strong>Details</strong> counts bytes, files and finished actions apart (without a percentage where a size is unknown), and a
+retry after a failure repeats only the actions that failed.</li>
+<li><strong>Pause.</strong> <strong>Pause</strong> in that line holds the whole queue: the running task stops before its next change (a file half
+downloaded is kept), and no other starts. <strong>Resume</strong> goes on from there: the task&#39;s plan is worked out again against the
+game as it is now, and the files continue where they stopped. <strong>Cancel the rest</strong> (in Details) keeps what was done; a
+task stopped that way can still be resumed or undone. Closing Modivi while everything is paused asks nothing: the work
+is offered the next time. While paused, <strong>Play</strong> opens the game at once: old versions stay until new ones have come
+whole.</li>
+<li><strong>Changes to game files wait until the game closes.</strong> A change asked for meanwhile waits in the queue and goes in once the game is
+closed. While playing you can clear Modivi backups, the icon cache, incomplete downloads, older crash reports and archived logs. On Windows the game is a Java program holding its jar or a mod open (a jar
+held for a moment by Modivi&#39;s own scan or by an antivirus does not count); on Linux and macOS, a Java program whose
+command line names the game folder.</li>
+<li><strong>Copies, not moves.</strong> A mod file added from disk is copied; a world you receive never replaces an existing world.</li>
+<li><strong>Downloads:</strong> only from <code>cdn.modrinth.com</code>, each checked against its SHA-1. A broken download is tried up to three
+times and carries on from where it broke (HTTP <code>Range</code>); without a connection Modivi waits and carries on by itself.
+A file still coming waits in <code>.minecraft/modivi/downloads/</code>, never in <code>mods</code>; the Disk space screen lists the pieces
+left there as unfinished downloads, to free. Paths in packs with <code>..</code>, subfolders
+or hidden files are rejected. Three exceptions, each with its own check:<ul>
+<li>files from another computer over Wi-Fi (SHA-1 from the sender&#39;s list, and against Modrinth when online);</li>
+<li>a new Modivi (SHA-256, from this repository&#39;s releases only, and only when you press <strong>Update</strong>);</li>
+<li>Fabric API from <code>maven.fabricmc.net</code>, only while Modrinth does not answer (SHA-1 from the <code>.sha1</code> file next to
+it).</li>
+</ul>
+</li>
+<li><strong>Modivi&#39;s own data</strong> stays in <code>.minecraft/modivi/</code>: backups, its settings, caches, icons, pins and the last good
+copies of the mods&#39; settings files. For another launcher&#39;s instance, its backups and caches stay in <code>modivi/</code>
+inside that instance&#39;s game folder, and for My server in <code>modivi/</code> inside the server&#39;s folder. It does not
+write to the registry or anywhere else.</li>
+</ul>
+</main><footer><a href="en.html">All guides</a> · <a href="../index.html?lang=en">Modivi home</a> · <a href="https://github.com/Reoptima/modivi">GitHub</a> · <a href="../../docs/en/history.md">Markdown</a></footer></body></html>

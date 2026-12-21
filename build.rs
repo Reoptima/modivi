@@ -1,0 +1,171 @@
+//! Packs the window's texts, lists the article about what is new, and puts the app's icon into the exe on Windows.
+//! The icon's resource file is written here, byte by byte, so no resource compiler is needed: the linker takes a
+//! `.res` file as it is.
+
+#[path = "src/ui/app_icon.rs"]
+mod app_icon;
+
+use flate2::{
+    Compression,
+    write::{DeflateEncoder, ZlibEncoder},
+};
+use std::io::Write;
+use std::{
+    env, fs,
+    path::{Path, PathBuf},
+};
+
+const SIZES: [u32; 7] = [16, 24, 32, 48, 64, 128, 256];
+
+fn main() {
+    println!("cargo:rerun-if-changed=src/ui/app_icon.rs");
+    println!("cargo:rerun-if-changed=build.rs");
+    texts();
+    news();
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
+        return;
+    }
+    let path = PathBuf::from(env::var("OUT_DIR").expect("cargo sets OUT_DIR")).join("icon.res");
+    fs::write(&path, res()).expect("the icon resource is written");
+    println!("cargo:rustc-link-arg-bins={}", path.display());
+}
+
+/// The window's texts (`i18n/<language>/<file>.ftl`), deflated, one stream per language: packed they take about a
+/// quarter of the room in the exe, and `i18n.rs` inflates only the languages it speaks. Written out as
+/// `$OUT_DIR/i18n.rs`: each language's code, how many texts it has (for `i18n::ready`, so nothing is inflated to
+/// know it) and its files as "name\0text\0…".
+fn texts() {
+    println!("cargo:rerun-if-changed=i18n");
+    let here = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR"));
+    let out = PathBuf::from(env::var("OUT_DIR").expect("cargo sets OUT_DIR"));
+    let sorted = |dir: &Path| {
+        let mut all: Vec<PathBuf> = fs::read_dir(dir).expect("the texts' folder reads").flatten().map(|e| e.path()).collect();
+        all.sort();
+        all
+    };
+    let mut code = String::from("pub const PACKED: &[(&str, usize, &[u8])] = &[\n");
+    for dir in sorted(&here.join("i18n")).into_iter().filter(|p| p.is_dir()) {
+        let lang = dir.file_name().expect("a folder has a name").to_string_lossy().into_owned();
+        let (mut all, mut ids) = (String::new(), 0);
+        for file in sorted(&dir).into_iter().filter(|p| p.extension().is_some_and(|e| e == "ftl")) {
+            let text = fs::read_to_string(&file).expect("a file of texts reads");
+            assert!(!text.contains('\0'), "{}: a zero byte", file.display());
+            // The rule of `i18n::tests::ids`: a line that starts with a letter and has "=" in it.
+            ids += text.lines().filter(|l| l.starts_with(|c: char| c.is_ascii_alphabetic()) && l.contains('=')).count();
+            all += &format!("{}\0{text}\0", file.file_stem().expect("a file has a name").to_string_lossy());
+        }
+        let mut z = DeflateEncoder::new(Vec::new(), Compression::best());
+        let packed = z.write_all(all.as_bytes()).and_then(|_| z.finish()).expect("the texts are deflated");
+        let path = out.join(format!("{lang}.ftl.z"));
+        fs::write(&path, packed).expect("the packed texts are written");
+        code += &format!("    ({lang:?}, {ids}, include_bytes!({:?})),\n", path.display().to_string());
+    }
+    code += "];\n";
+    fs::write(out.join("i18n.rs"), code).expect("the texts' list is written");
+}
+
+/// The article about what is new: the newest `news/<version>/` folder that is not newer
+/// than this program goes into it, its texts (`<language>.md`) and pictures, written out as `$OUT_DIR/news.rs`
+/// for `update.rs`. No folder: no article.
+fn news() {
+    println!("cargo:rerun-if-changed=news");
+    let here = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR"));
+    let number = |v: &str| v.split(['.', '-', '+']).map(|p| p.parse::<u64>().unwrap_or(0)).collect::<Vec<_>>();
+    let me = number(&env::var("CARGO_PKG_VERSION").unwrap_or_default());
+    let version = fs::read_dir(here.join("news"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.path().is_dir())
+        .filter_map(|e| e.file_name().into_string().ok())
+        .filter(|v| v.starts_with(|c: char| c.is_ascii_digit()) && number(v) <= me)
+        .max_by_key(|v| number(v))
+        .unwrap_or_default();
+    let (mut texts, mut pictures) = (String::new(), String::new());
+    if !version.is_empty() {
+        let mut files: Vec<PathBuf> = fs::read_dir(here.join("news").join(&version)).into_iter().flatten().flatten().map(|e| e.path()).collect();
+        files.sort();
+        for path in files {
+            let (Some(name), Some(stem), Some(ext)) = (path.file_name(), path.file_stem(), path.extension()) else { continue };
+            let (name, stem) = (name.to_string_lossy(), stem.to_string_lossy());
+            match ext.to_string_lossy().to_ascii_lowercase().as_str() {
+                "md" => texts += &format!("    ({stem:?}, include_str!({:?})),\n", path.display().to_string()),
+                "webp" | "png" | "jpg" | "jpeg" => pictures += &format!("    ({name:?}, include_bytes!({:?})),\n", path.display().to_string()),
+                _ => {}
+            }
+        }
+    }
+    let code = format!(
+        "pub const VERSION: &str = {version:?};\npub const TEXTS: &[(&str, &str)] = &[\n{texts}];\npub const PICTURES: &[(&str, &[u8])] = &[\n{pictures}];\n"
+    );
+    let out = PathBuf::from(env::var("OUT_DIR").expect("cargo sets OUT_DIR")).join("news.rs");
+    fs::write(out, code).expect("the article's list is written");
+}
+
+/// A `.res` file: an empty first entry (the format wants it), one icon image per size, and the group that lists them.
+fn res() -> Vec<u8> {
+    let mut out = Vec::new();
+    entry(&mut out, 0, 0, 0, &[]);
+    let images: Vec<Vec<u8>> = SIZES.iter().map(|&s| png(s)).collect();
+    for (n, image) in images.iter().enumerate() {
+        entry(&mut out, 3, n as u16 + 1, 0x1010, image); // RT_ICON
+    }
+    let mut group = Vec::new();
+    for v in [0u16, 1, SIZES.len() as u16] {
+        group.extend(v.to_le_bytes());
+    }
+    for (n, (&size, image)) in SIZES.iter().zip(&images).enumerate() {
+        let side = if size >= 256 { 0 } else { size as u8 }; // 0 means 256
+        group.extend([side, side, 0, 0]);
+        group.extend(1u16.to_le_bytes()); // planes
+        group.extend(32u16.to_le_bytes()); // bits per pixel
+        group.extend((image.len() as u32).to_le_bytes());
+        group.extend((n as u16 + 1).to_le_bytes());
+    }
+    entry(&mut out, 14, 1, 0x1030, &group); // RT_GROUP_ICON
+    out
+}
+
+/// One resource: its header (type and name are numbers), then its data, padded to four bytes.
+fn entry(out: &mut Vec<u8>, kind: u16, name: u16, flags: u16, data: &[u8]) {
+    out.extend((data.len() as u32).to_le_bytes());
+    out.extend(32u32.to_le_bytes()); // header size
+    out.extend([0xFFFF, kind, 0xFFFF, name].iter().flat_map(|v: &u16| v.to_le_bytes()));
+    out.extend(0u32.to_le_bytes()); // data version
+    out.extend(flags.to_le_bytes());
+    out.extend(0u16.to_le_bytes()); // language: neutral
+    out.extend(0u32.to_le_bytes()); // version
+    out.extend(0u32.to_le_bytes()); // characteristics
+    out.extend(data);
+    while !out.len().is_multiple_of(4) {
+        out.push(0);
+    }
+}
+
+/// An icon image as a PNG file, which icons may hold since Windows Vista: eight-bit RGBA, rows unfiltered,
+/// deflated. As unpacked bitmaps the seven sizes took ~370 KB of the exe.
+fn png(size: u32) -> Vec<u8> {
+    let rgba = app_icon::rgba(size);
+    let mut rows = Vec::with_capacity(rgba.len() + size as usize);
+    for row in rgba.chunks(size as usize * 4) {
+        rows.push(0); // filter: none
+        rows.extend_from_slice(row);
+    }
+    let mut z = ZlibEncoder::new(Vec::new(), Compression::best());
+    let data = z.write_all(&rows).and_then(|_| z.finish()).expect("the icon is deflated");
+    let mut head = Vec::new();
+    head.extend(size.to_be_bytes()); // width
+    head.extend(size.to_be_bytes()); // height
+    head.extend([8, 6, 0, 0, 0]); // 8 bits, RGBA, deflate, the usual filters, not interlaced
+    let mut out = b"\x89PNG\r\n\x1a\n".to_vec();
+    for (kind, body) in [(b"IHDR", &head[..]), (b"IDAT", &data[..]), (b"IEND", &[][..])] {
+        let mut crc = flate2::Crc::new();
+        crc.update(kind);
+        crc.update(body);
+        out.extend((body.len() as u32).to_be_bytes());
+        out.extend(kind);
+        out.extend(body);
+        out.extend(crc.sum().to_be_bytes());
+    }
+    out
+}

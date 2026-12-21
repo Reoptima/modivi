@@ -1,0 +1,294 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Worlds and disk space · Modivi</title><link rel="icon" href="../assets/m.svg"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../guide.css"><body><header><a href="en.html"><img width="32" alt="" src="../assets/m.svg"> Modivi · Guides</a><a href="ru-worlds.html">Русский</a></header><main><h1>Worlds and disk space</h1>
+<p>The main page lists your worlds, and each remembers which mods it was played with. A world&#39;s window, opened from its
+card, draws the world&#39;s map from its region files (where players spent time, structures, portals, players&#39; marks),
+shows any place of it in 3D, finds items, blocks, traders and mobs in it, works out where to build a Nether portal,
+and can trim the chunks nobody used, with undo. <strong>More → Disk space</strong> shows what the game folder takes and frees what
+comes back by itself.</p>
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/screenshots/en-world-map.webp">
+  <img loading="lazy" src="../../docs/screenshots/en-world-map.webp" alt="A world's map in the example world Journey, opened from its card: the blocks with the Layers panel open, then coloured by where players were; then the trim's preview in red, Normal and then Very strong, which keeps little more than where players stayed" width="800">
+</picture>
+
+<p><strong>Fair play</strong>, on by itself in survival worlds, shows the map as the players could have seen it: land nobody came near
+stays blank paper, and structures appear only where players went.</p>
+<p><img loading="lazy" src="../../docs/screenshots/en-fair-play.webp" alt="Fair play on the map of the example world Journey: blank paper over the land nobody came near, the land the players could see shown with its structures"></p>
+<h2>A world&#39;s window: map and trimming</h2>
+<p>A world&#39;s window opens from the world&#39;s card on the main page. It has three tabs: the map, the trim and the world&#39;s
+disk space.</p>
+<ul>
+<li><strong>Map</strong>, drawn from the world&#39;s region files as seen from above, in every dimension (mods&#39; ones too):<ul>
+<li>the colour of each block comes from its top texture in the game&#39;s jar and the mods&#39; jars; relief is shaded;</li>
+<li>a <strong>height slice</strong>, as in Xaero&#39;s minimap in caves: the map opens cut at the player&#39;s height when the player last
+in that dimension was under the land, and always in the Nether;</li>
+<li><strong>colours</strong>, one at a time, each with a legend: the blocks; <strong>where players were</strong> (chunks coloured by
+<code>InhabitedTime</code>, the time players spent near them); when someone was last there; the disk space each chunk takes;
+unfinished edges (chunks the game only began to make); biomes, named as in the game&#39;s language;</li>
+<li><strong>over the map</strong>: every player with their bed and last death, the world&#39;s spawn and Xaero&#39;s Minimap waypoints;
+structures, underground ones included, each as a badge at its middle: the game&#39;s kinds drawn in code (no files
+of the game&#39;s), a mod&#39;s structure with the mod&#39;s icon (or its first letter). Zoomed out, badges that would overlap
+become one: the rarest structure&#39;s badge with a &quot;+n&quot; count of those under it; Nether portals, each with where it
+leads in the other dimension (to a portal that is already there, or to where the game will build one; a wide
+portal by where one stands in it); things that never appear by themselves
+(beacons, blocks of diamond and netherite, shulker boxes, containers with things in them), told apart from what a
+structure&#39;s blueprint put there; chests players opened. Containers with things and opened chests count only in
+chunks players came near (<code>InhabitedTime</code> above zero): elsewhere mods&#39; buildings or land generated ahead put them;</li>
+<li>&quot;Where to build a portal&quot;, in 2D and 3D: for a place in the Overworld or the Nether, the block to build its pair
+at, the square the game searches there and the portals in it, and whether the way back returns to the same portal
+or goes on to a third one (a one-way pair). It shows the next step to a pair (build at a given block, or break a
+given portal), what other portals would then lead elsewhere, and a floor height near the point. Portals can be
+marked as to be broken and counted without them. The calculation follows the game&#39;s own (26.x): the player&#39;s
+position scaled by 8, the 33 × 33 or 257 × 257 search square at any height, the nearest by distance with height,
+the lower of equals, the world border, and the <code>poi/</code> records the game searches by. Read from the saved world; nothing is written.
+Its &quot;Road through the Nether&quot; takes two places in the Overworld: each one&#39;s pair (judged with the other place&#39;s
+portals in the world, so places whose search squares overlap and lead into each other&#39;s portals are caught), and the
+road in the Nether between the portals the game takes: its length, compass direction (with the F3 &quot;Facing&quot; number),
+height change, the way along x and then z, the straight distance in the Overworld and sprinting times (5.6 blocks a
+second, from the game&#39;s code). The road is drawn on the Nether map and as a strip in 3D, faint where the rock hides
+it. Places are set only in an explicit mode named on a plate over the map or the 3D view (Esc cancels): by a click,
+at a player&#39;s last position, at a portal from a list or by typed coordinates; a click outside the mode moves nothing;</li>
+<li>a click on a chunk opens its card: the structure or biome there, what is worth keeping, how long players stayed
+and when they were last there, the same place in the other dimension and the chunk&#39;s size, each with the sign or
+colour the map gives it (a click on a colour shows the map in those colours); pointing at a structure, a find or
+a mark names it by the pointer, and the line under the map gives the block, biome and players&#39; time;</li>
+<li>a player&#39;s card shows their game mode, stats, inventory and ender chest; structures are found by name; the whole
+dimension can be saved as a PNG in Downloads;</li>
+<li><strong>search</strong> (Ctrl+F) finds items, traders and mobs as well as players, structures and biomes, in every dimension:<ul>
+<li><strong>items</strong> by name or enchantment, wherever they are: players&#39; inventories and ender chests, containers, item frames,
+armour stands, mobs, on the ground, also inside shulker boxes, bundles and mods&#39; backpacks. One line per kind with its
+count; its places are listed with their distance, the nearest to the player first: what the player has on them comes
+before, what mobs hold after, other dimensions last (the Nether&#39;s places by where a portal would lead). A card
+beside the list shows the item and what else lies in that container. The place found is lit on the map (nearby
+places share a badge with a count, and the map is cut at that height when the place is underground) and in 3D, where
+the camera flies to it and looks straight at it;</li>
+<li>players, mobs and traders are read when the search is opened; containers once a word is typed (the region files
+are read through in the background, about 0.9 s for 116 MB on one thread);</li>
+<li><strong>traders</strong> by what they sell or buy, or by profession. A trader&#39;s window shows every offer with the price for the
+chosen player (demand and the villager&#39;s gossip counted as the game does) and, with a tick, after curing it of
+being a zombie: right after, and what remains once the temporary part fades;</li>
+<li><strong>offers to come</strong>: since 26.1 the game picks trades from data files by random sequences saved with the world, so
+the next levels&#39; offers and the next villagers&#39; ones are computed from the seed, with mods&#39; and data packs&#39; trades.
+Modivi checks itself by drawing everything since the world began and comparing it with what the villagers really
+offer; where that differs, only the possible offers and their odds are shown. Not possible in older versions. With
+fair play on, offers to come are shown only after a click;</li>
+<li>a layer shows traders (by profession) and another named mobs and pets;</li>
+<li><strong><code>@mod</code></strong> keeps the search to one mod (JEI&#39;s syntax: <code>@mod</code>, <code>-@mod</code> to leave a mod out, <code>-word</code>, <code>&quot;a phrase&quot;</code>,
+<code>|</code> for &quot;or&quot;). After <code>@</code> the field offers the mods anything found would come from, with their icons and how much
+each would add; a funnel at the end of the field opens the same mods as ticks, and chips under the field take each
+filter away. The typed words are the only state, so a filter can be copied and typed again. A namespace shared by
+several mods (common tags such as <code>c</code>, a library&#39;s files) is attributed to the mod whose id it is, else to the one
+mod with blocks or items of its own there, else to nobody;</li>
+<li><strong>horses</strong> and other mounts (donkeys, mules, llamas, skeleton and zombie horses, camels): speed in blocks per second
+(the speed attribute × 43.17, as riding moves it on a plain block), the height of a full jump in blocks (the jump
+simulated tick by tick), health and bag slots, each with a bar from the worst to the best that kind can have. A
+kind&#39;s places can be listed nearest, fastest or best-jumping first (llamas: roomiest). The attributes are read
+only from the chunks that have a mount in them;</li>
+<li><strong>blocks</strong> by name across the whole dimension (an ore together with its deepslate twin), one kind or several at
+once: each block in the list has a tick, and a bar under the list (as over the lists of mods) finds the ticked
+ones in a single read, up to 64 kinds; Ctrl+Enter ticks the line the arrows chose. Before the first search there
+is a question, since the game gives no such hint (none in a creative world or for a spectator; no search at all in
+fair play). The chunks are read in the background nearest the player first, on up to four threads; while the
+game is open, on one at a low priority, so as not to get in its way. The search can be stopped and what was found
+stays. On the map the finds are dots with the number of blocks and their heights (and which of the kinds are
+there), thinned out where they are thick so the map shows between them; a plate has the nearest place, the one
+before and the next with &quot;3 of 27&quot;, which kind is at the place shown and where, and a way into 3D, where the
+blocks found are framed. The plates of structures, biomes and spawners step back and forth the same way;</li>
+</ul>
+</li>
+<li><strong>where monsters can appear</strong>, a layer of its own, on the map and in 3D: the cells where the game&#39;s rules let a
+monster spawn. Red where it is dark even by day (since 1.18: no light from blocks and the sky&#39;s light at 7 or
+less; older worlds by their version&#39;s rules), and, when chosen, blue where only at night. Not marked: 24 blocks
+around the world&#39;s spawn, the Mushroom Fields and the Deep Dark. On the map it is drawn from 8 pixels per block, in
+3D on the floor of each cell; it stays hidden under the height slice one chose and under fair play&#39;s blank
+paper. The rules are read from the game&#39;s code; they were not checked against spawns in the game;</li>
+<li>the map moves by dragging or with the arrow keys and zooms with the wheel or plus and minus. The same as buttons
+(arrows, plus and minus, and in 3D turning, tilting, up and down) are behind <strong>Movement buttons</strong> at the bottom
+right: shown from the start to whoever may need them by what the system or Modivi&#39;s Accessibility says (a screen
+reader or voice control, sticky, slow or mouse keys, high contrast, bigger text…), hidden for the rest. The hint
+along the bottom hides with its «?». Both choices are kept, for the map and 3D alike;</li>
+<li>the game&#39;s own keys: F1 hides everything over the map or the 3D view, leaving it alone; F3 shows the block, the
+chunk with its region file and the biome by the pointer; F3+G draws the chunks&#39; and regions&#39; borders at any zoom; F2
+saves the map as a picture (each is a switch or a button too); M goes from the map to 3D and back;</li>
+<li><strong>fair play</strong>, on by itself in survival, adventure and hardcore worlds (read from <code>level.dat</code>) and off with one
+click, shows only what the player could have seen: land within their sight of the places players have been (the
+game&#39;s render distance, or Voxy&#39;s or Distant Horizons&#39; when they are installed, read from their settings each time
+the world opens), the rest under the blank paper of an unexplored map; structures and finds only where players
+came near (so are containers, mobs and traders in the search; in a world of several players the search leaves out containers, pets and named mobs); no height slice (in the Nether, as map mods&#39; cave mode shows it: at the players&#39; height, no deeper than 32 blocks), no underground structures
+or spawners, no counts of what is hidden. It guards against seeing by chance, not against cheating: the choice is
+remembered for each world.</li>
+</ul>
+</li>
+</ul>
+<p><img loading="lazy" src="../../docs/screenshots/en-find.webp" alt="Search (Ctrl+F) for diamond in the example world Journey: the items by kind with how many and where, and beside the list the chest nearest the player with what else lies in it"></p>
+<p><img loading="lazy" src="../../docs/screenshots/en-blocks.webp" alt="Diamond ore found all over the example world: a dot in each chunk it lies in, and the plate with the nearest place, 1 of 37,751, the way back and forth, and into 3D"></p>
+<p><img loading="lazy" src="../../docs/screenshots/en-road.webp" alt="Road through the Nether in the example world Nether Road: the portals of the two places on the Nether map with the road between them, and the planner&#39;s card with the pairs, the road&#39;s length and the running time"></p>
+<ul>
+<li><strong>In 3D</strong> (the 3D button on the map): a square of 8 × 8 or 16 × 16 chunks in the blocks&#39; own models and textures, read
+from the game&#39;s jar and the mods&#39; jars, with the biomes&#39; colours and the light the game saved. Nothing is written to
+the world.<ul>
+<li>Far land around it: tiles of real blocks in cells of 2 and 4 blocks (finer where one zooms in), past them rings of
+heights up to 12,288 blocks each way (3,072 blocks on a graphics card without OpenGL 4.5 or <code>GL_ARB_clip_control</code>:
+farther than that, depth needs to be reversed). The Nether&#39;s bedrock roof and whatever lies on it are left out by default, seen from above and from
+inside its caves (a switch in the 3D panel brings them back); a height cut opens caves in every dimension.</li>
+<li><strong>Orbit</strong> turns round a point; <strong>Fly</strong> goes through the blocks as a spectator, or among them as in Creative,
+walking and jumping with their collisions (N switches, as F3+N does in the game). In both, C looks closer, as zoom
+mods do. Search flies to the place found. A click on a villager shows its offers. Nether and End portals lead to
+the other dimension, by the game&#39;s rules.</li>
+<li>With no pointer in the window and the keyboard controlling the view, both Orbit and Fly target the centre.
+Centre a chest, wait for its block information and press Enter. Esc closes the container and returns focus
+to the view. M returns to the map.</li>
+<li>What is pointed at is told at the top of the view: the block or the mob, what is in it, its mod and place.
+Containers open, also one in another (shulker boxes, bundles, mods&#39; backpacks), and so do players: inventory, ender
+chest, the slots of Trinkets, Curios and Accessories.</li>
+<li><strong>What lies in containers nobody opened</strong>: chests (each half of a double one), barrels, dispensers, pots, minecarts
+and boats with a chest, suspicious sand and gravel, mods&#39; containers — whatever the game fills only when it is first
+opened. With «See what&#39;s inside» Modivi draws the loot as the game does: the loot tables from the game&#39;s jar,
+the mods&#39; jars and the world&#39;s data packs in the game&#39;s order, the container&#39;s seed, the enchantments — and lays the
+things in the same slots, ringed by a dashed line. Pointing at it in 3D shows the same. Where mods change loot by code
+(Fabric events, NeoForge loot modifiers), a table depends on what cannot be known without the game (luck, who opens
+it, another mod&#39;s biome), or there is no seed (sand nobody has brushed yet), the lines under the slots say what may
+differ and why, and without a seed what may be there at all. Checked against the game itself on 26.3; for versions
+where Modivi does not foresee traders&#39; offers either, it says it can&#39;t yet. Before the loot is shown there is a
+question, since the game gives no such hint (asked once each time the world is opened; none in a creative world or
+for a spectator); with fair play on the button is off. After «yes» the search (Ctrl+F) finds these things too, among
+the others: the place says «not opened yet», the card «May differ», with why on hovering. Until the question is
+answered, a line at the end of the list says how many containers nobody opened there are and asks it.</li>
+<li><strong>Who has opened a trial chambers&#39; vault</strong>: pointing at a vault in 3D says which key opens it (an ominous one, the
+ominous key), whether you opened it and who else did, by the names the game folder knows; if nobody did, «Nobody has
+opened it yet». The game remembers only the last 128 who opened one, and then that is said too. &quot;You&quot; is the host
+of a world played alone (also one opened to the network) or the world&#39;s only player; on a server with several
+players Modivi does not guess &quot;you&quot; and gives names only. While the search lights the trial chambers, each says
+on the map how many of its vaults you have opened (green once that is all). In fair play only what is about you,
+as in the game itself: there a vault you opened does not light up for you.</li>
+<li><strong>Mobs and things</strong>: animals, monsters, villagers, armour stands, item frames, paintings, minecarts, items on the
+ground, standing as the world saved them. The game keeps its mobs&#39; shapes as code, so Modivi runs that code: a small
+reader of Java classes of its own, which reaches no files, network or threads and has limits on steps, time, depth
+and memory. Mods&#39; mobs come from their model classes or GeckoLib files; where no shape is found, the spawn egg&#39;s
+icon. Checked with Minecraft 26.3; not checked with older versions.</li>
+<li><strong>Time of day</strong> (always light, as in the world, or any hour) and, by choice, <strong>beautiful graphics</strong>: the sun&#39;s
+shadows, light smoothed over each face, water with waves, reflections and a depth one sees into, clouds, rain and
+snow where it is open above (they come and go over a couple of seconds), a look under water. F2 saves the view as a
+PNG in Downloads, up to 3840 pixels wide.</li>
+<li><strong>Inspect</strong>: a ruler between two blocks (the difference along each axis, the blocks counted with both ends, the
+straight distance) and a frame with a handle on each side, which counts what is inside: the blocks it would take to
+build it (in stacks, slots and shulker boxes, with the game&#39;s stack sizes), the containers and everything in them,
+the ore by height (inside the frame only the ore is drawn), and the animals and crops with how many are ripe. All of
+it as the world was last saved.</li>
+<li><strong>X-ray</strong> (a button, or the X key) hides the natural ground: stone, dirt, sand, the Nether&#39;s and the End&#39;s rock,
+infested stone (by the game&#39;s <code>sculk_replaceable</code> tag and the mods&#39; tags), and with it the grass, flowers and snow
+lying on it (the <code>replaceable</code> tags). Ore and everything underground show: mineshafts, geodes, buildings; cave walls
+and the top of the land are thin dark glass, water and lava are pale and see-through, and everything is lit the
+same. It stays on till 3D is closed. No question, as with Inspect: these are the world&#39;s own blocks; no x-ray in
+fair play.</li>
+<li>A world being played is only read; changes show once the game saves them: a changed chunk at most every 10 seconds,
+mobs and players every 5 minutes or when a single-player game is paused (read from the code of Minecraft 26.3).</li>
+</ul>
+</li>
+</ul>
+<p><img loading="lazy" src="../../docs/screenshots/en-3d.webp" alt="The example world Journey in 3D: orbiting a base by the sea, the far land up to the horizon"></p>
+<p><img loading="lazy" src="../../docs/screenshots/en-loot.webp" alt="A mineshaft chest nobody has opened, in 3D: what the game will put in it, each thing ringed by a dashed line, and which mods may add more"></p>
+<p><img loading="lazy" src="../../docs/screenshots/en-vault.webp" alt="Pointing at a trial chambers&#39; vault in 3D: it opens with a Trial Key, you have opened it, and so have Tomas and Kira (made-up names)"></p>
+<p><img loading="lazy" src="../../docs/screenshots/en-xray.webp" alt="X-ray in 3D: the stone around a mineshaft is hidden, its corridors, caves and lava show"></p>
+<ul>
+<li><p><strong>Trim</strong> takes out land players hardly used; the game generates it again, untouched, if someone goes there later.
+There are four ways, from the gentlest, and each takes at least what the one before takes:</p>
+<ul>
+<li><strong>Gentle</strong>: only the unfinished edges, chunks the game began to generate and left; the safest trim.</li>
+<li><strong>Normal</strong>, the default: chunks where players spent less than a minute and that lie farther than a margin from
+every chunk where they spent a minute or more. The margin is how far finished land is made around a player anyway:
+the game&#39;s render distance (<code>options.txt</code>), or farther a mod that saves the chunks it generates around players:
+Voxy Server Side with its generation on (only on a server or in a world opened to LAN), Voxy World Gen V2, or
+Distant Horizons in its mode that saves chunks. Mods that build only their own far picture (Voxy, Voxygen,
+Distant Horizons&#39; other modes) do not count: each was checked in the mod&#39;s code. Unfinished edges go inside the
+margin too.</li>
+<li><strong>Strong</strong>: under two minutes, wherever.</li>
+<li><strong>Very strong</strong>: under ten minutes.</li>
+</ul>
+<p>Under <strong>Adjust</strong> the time, the margin (with where its value comes from) and the land kept around players and
+finds can be changed, and the rule narrowed to places nobody visited for a week up to a year; that is a custom way.
+The margin is found in one pass over the rows of the regions read, so its cost grows with the land, not with the
+margin squared. A trim can cover every dimension.</p>
+<ul>
+<li>Always kept: chunks around every player&#39;s position, bed and last death, the world&#39;s spawn, waypoints, the things
+above and opened chests. Chunks can also be pinned or picked by hand, with a brush or a frame.
+Drag the frame or click two opposite corners. With the map focused, press Enter, move to the opposite corner
+with the arrows and press Enter again. Each arrow moves the centre by one chunk. Esc cancels the first corner.
+Manual marking with the keyboard uses the centre even if the pointer rests over the map.
+To remove only the chunks marked by hand, choose the usual preset, open its settings and move the time slider
+left to zero. Check the count in the plan. Region files of one world can be restored without an installed game
+version. Close the game first.</li>
+<li>Chunks picked by hand that the rules would keep (players stayed there, or one of the places or things above is in
+or near them) are shown in a colour of their own and named in a warning, which can take them out of the pick in one
+step (undoable), so they stay, or take the map to them.</li>
+<li><strong>Undo and redo</strong> (Ctrl+Z; Ctrl+Y or Ctrl+Shift+Z; two buttons over the map) cover every choice not yet written,
+up to 100 steps.</li>
+<li>A question with a three-second wait (it can be switched off) comes before anything is written, and only while the
+game and the world are closed. Pins hold in every dimension, chunks picked by hand only in the dimension shown.</li>
+<li>The trim goes region by region, with its progress, and can be stopped between regions. Each region file is written
+anew, read back and compared chunk by chunk with the old one; before a file is replaced, the old one goes to the
+backup and the journal is updated. What Modivi changed undoes the trim, one entry per dimension; the space is
+freed once that backup is deleted.</li>
+</ul>
+</li>
+<li><p><strong>Disk space</strong>: the world&#39;s size by parts and its mods&#39; caches, as on the Disk space screen.</p>
+</li>
+</ul>
+<p>Region files are read in the background: by several threads while the game is closed, by one at background priority
+while it runs. A summary of every region is kept in <code>modivi/maps/</code> of the game folder, so the next opening reads only
+the regions whose files changed. Formats read: region compression gzip, zlib, none and LZ4, <code>.mcc</code> files for big
+chunks, and chunks from before 1.13 up to 26.3+.</p>
+<p><img loading="lazy" src="../../docs/screenshots/en-space.webp" alt="Disk space: the game folder by kind, what can be freed, and the worlds with their sizes"></p>
+<h2>Disk space</h2>
+<p><strong>More → Disk space</strong> shows what the game takes on the computer and what can be freed. It replaced the old cleanup
+window and keeps everything it did.</p>
+<ul>
+<li><p><strong>The whole game folder by kind:</strong> worlds, mods&#39; caches and data, mods with resource packs and settings, game and
+launcher files (versions, libraries, assets, Java), screenshots and maps, logs and crash reports, Modivi&#39;s own data,
+and folders Modivi does not know, each with its size and <strong>Show in folder</strong>. Other launchers&#39; games and their shared
+files (Prism Launcher, Modrinth App, CurseForge App, ATLauncher) are listed with their sizes.</p>
+</li>
+<li><p><strong>Marks:</strong> &quot;needed for the game&quot;, &quot;comes back by itself&quot;, &quot;left by a removed mod&quot;, &quot;old&quot;, &quot;your own&quot;. Worlds,
+screenshots and the maps of Xaero&#39;s World Map, Xaero&#39;s Minimap and JourneyMap are the player&#39;s own: they are shown
+and never offered for deletion. A folder Modivi does not know gets no mark and no button.</p>
+</li>
+<li><p><strong>Mods&#39; caches</strong>, as each mod describes them (sources, documentation, comments in its settings files; the source is
+named next to each rule in <code>src/space.rs</code>):</p>
+<ul>
+<li>Voxy Server Side / LOD Server Support: <code>&lt;world&gt;/vss-lod/</code>, &quot;derived data, always safe to delete&quot;;</li>
+<li>Voxy: <code>&lt;world&gt;/voxy/</code>, and <code>.voxy/</code> for servers; rebuilt from chunks, or for a whole world with
+<code>/voxy import current</code>;</li>
+<li>Distant Horizons: <code>DistantHorizons.sqlite</code> in each dimension&#39;s <code>data/</code>, and <code>Distant_Horizons_server_data/</code>;</li>
+<li>Bobby: <code>.bobby/</code>; Fabric Loader: <code>.fabric/processedMods/</code>, copies of nested mods it never removes;
+Mixin: <code>.mixin.out/class/</code>, debug output it wipes at every start;</li>
+<li>ReplayMod&#39;s <code>.replay_cache/</code> and Farsight&#39;s <code>farsightpreview/</code>.</li>
+</ul>
+<p>The player&#39;s own, shown and never offered: recordings (ReplayMod, Flashback, Simple Voice Chat, AudioPlayer, Voice
+Chat Recording), copies of worlds (the game&#39;s <code>backups/</code>, FTB Backups, Advanced Backups, Simple Backups, Textile
+Backup, Fast Backups), Ledger&#39;s block log, VoxelMap&#39;s map, Litematica&#39;s and Create&#39;s schematics. Maps drawn for the
+browser (BlueMap, squaremap, Dynmap) are rebuilt by their mods but not offered: redrawing takes hours.</p>
+<p>A cache whose mod is no longer in the game (enabled or disabled) is marked as a leftover.</p>
+</li>
+<li><p><strong>Can be freed:</strong> caches that come back by themselves, leftovers of removed mods, old logs, crash reports beyond the
+ten newest, backups older than a month and the icon cache, each with a tick and what happens after it is gone.
+Deleting is permanent, so it asks first, and the button opens only after three seconds (the wait can be switched
+off, see Settings). Mods&#39; caches are deleted only while the game is closed; the list of paths is checked again
+against the known caches before anything goes.</p>
+</li>
+<li><p><strong>Mods&#39; settings that fill the disk</strong>, taken from the comments in the mod&#39;s own settings file. Example: Voxy Server
+Side generating new terrain up to 512 chunks around the player (which grows the world files), or keeping an
+unlimited store of far terrain; Voxygen building Voxy&#39;s far picture around the player. Each hint offers values
+(within the ranges the mod&#39;s file gives) with what each one gives, for example &quot;an area 4 times smaller&quot; or &quot;Voxy
+draws only up to 218 chunks&quot;; the chosen one is written after a question, and the old file goes to the history of
+changes. <strong>Open the mod&#39;s settings</strong> opens Modivi&#39;s settings editor at that setting.</p>
+</li>
+<li><p><strong>How far land works:</strong> a scheme drawn in code shows the player, the game&#39;s render distance, Voxy&#39;s far picture
+and how far a mod creates real terrain, with numbers from the settings files. In a world&#39;s window each far-land
+file is explained: what it is, what happens if it is deleted, and how trimming relates to it (terrain a mod created
+is real chunks that trimming can remove and the mod can create again; far pictures and stores are separate files).</p>
+</li>
+<li><p><strong>One world:</strong> the world&#39;s window (opened from its card on the main page) shows its terrain by dimension, players,
+data, data packs and its mods&#39; caches, with the same freeing.</p>
+</li>
+<li><p><strong>On the main page</strong>, a quiet line appears when more than 1 GB can be freed.</p>
+</li>
+</ul>
+</main><footer><a href="en.html">All guides</a> · <a href="../index.html?lang=en">Modivi home</a> · <a href="https://github.com/Reoptima/modivi">GitHub</a> · <a href="../../docs/en/worlds.md">Markdown</a></footer></body></html>

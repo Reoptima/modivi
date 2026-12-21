@@ -1,0 +1,38 @@
+# Made-up settings in the shape FTB's mods write them: for tests only.
+# Line two of the file's own note
+
+{
+	# Default: ["north", "south"]
+	sides: [
+		"north",
+		"south"
+	],
+
+	# Shows the gate's name over it
+	# Default: true
+	show_names: true
+
+	# Default: "plain"
+	# Valid values: "plain", "fancy", "none"
+	frame_style: "plain"
+
+	gates: {
+		# How far a gate reaches
+		# Default: 0.5d | Range: 0.0d ~ 4.0d
+		reach: 1.25d
+
+		# Default: 20 | Range: 1 ~ 600
+		cooldown_ticks: 40
+
+		# Default: 3L
+		# Range: 0 ~ +∞
+		max_per_team: 3L
+
+		# Default: [I; 1, 2]
+		ids: [I;
+			1,
+			2
+		],
+		'odd name': 'single'
+	}
+}

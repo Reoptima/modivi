@@ -1,0 +1,1104 @@
+//! The first page with its problems, worlds and helpers. «Ещё» is `more.rs`, the lists are `lists.rs`, the crashes
+//! `crashes.rs`, a mod's page `mod_page.rs`, the catalog `catalog.rs`, the new game version `upgrade.rs`.
+
+use super::lists::{self, Show, Sort, View, Way, bulk_bar, intro, list, visible_items};
+use crate::apply::Fix;
+use crate::game::crash;
+use crate::game::model::{Issue, Item, Level};
+use crate::screens::incoming::For;
+use crate::ui::find_box;
+use crate::ui::*;
+use crate::{App, Tab, game::changes, in_tab, os::open, safe_update};
+use eframe::egui::{self, Align, Align2, Button, Color32, Layout, RichText, vec2};
+use std::collections::HashMap;
+
+/// What the first page keeps between frames: each world's mods the game would not load (as of report `scans` .0),
+/// the newest change and when it was read, the problems before a batch of changes (to see which it fixed), and the
+/// ones just fixed, whose cards fold away (since when).
+#[derive(Default)]
+pub(crate) struct Home {
+    pub(crate) replacement: Option<Box<super::replacement::Outcome>>,
+    pub(crate) lacking: (u64, HashMap<String, Vec<String>>),
+    pub(crate) last: Option<(changes::Batch, f64)>,
+    pub(crate) fixing: Option<Vec<String>>,
+    pub(crate) faded: Vec<(String, f64)>,
+}
+
+/// What «Исправить всё» passes: the fixes of the problems, each once, but those a pinned version holds back and those in
+/// the queue already. None when none of them mends: what is left only switches mods off, and that is pressed on its
+/// own card, never unasked by this button (a single fix is done without a question).
+pub(crate) fn fix_all(r: &crate::game::model::Report, queued: &[Fix]) -> Option<Vec<Fix>> {
+    let mut all: Vec<Fix> = Vec::new();
+    for i in r.issues.iter().filter(|i| i.level != Level::Info) {
+        if let Some((_, f)) = &i.fix
+            && !crate::game::care::held_back(r, f)
+            && !queued.contains(f)
+            && !all.contains(f)
+        {
+            all.push(f.clone());
+        }
+    }
+    let off = |f: &Fix| r.issues.iter().any(|i| i.off && i.fix.as_ref().is_some_and(|(_, g)| g == f));
+    all.iter().any(|f| !off(f)).then_some(all)
+}
+
+/// A world on the first page, as far as the page needs it.
+struct WorldCard {
+    world: crate::world::mods::World,
+    lacking: Vec<String>, // mods it needs that the game would not load now
+}
+
+impl App {
+    /// The first page, «Моя игра»: whether one can play (with the big button), what to do, the worlds, and the
+    /// last change with a way back.
+    pub(crate) fn home(&mut self, ui: &mut egui::Ui, fixes: &mut Vec<Fix>) {
+        let Some(r) = self.report.as_ref() else { return };
+        page_width(ui, HOME_MAX);
+        let ctx = ui.ctx().clone();
+        let now = ctx.input(|i| i.time);
+        // Everything the page needs from the report first: the buttons below change `self`.
+        let problems: Vec<Issue> = r.issues.iter().filter(|i| i.level != Level::Info).cloned().collect();
+        let info: Vec<Issue> = r.issues.iter().filter(|i| i.level == Level::Info).cloned().collect();
+        let errors = problems.iter().filter(|i| i.level == Level::Error).count();
+        let ups = r.items.iter().filter_map(safe_update).count();
+        let update_note = update_note(r);
+        let updates_tab = [Tab::Mods, Tab::Packs, Tab::Shaders, Tab::Datapacks].into_iter()
+            .find(|&tab| r.items.iter().any(|it| it.kind == lists::kind_of(tab) && it.enabled && it.update.is_some())).unwrap_or(Tab::Mods);
+        let recent = r.crashes.iter().find(|g| g.on_home()).map(crash::Group::newest);
+        let startup = recent.filter(|c| c.source == crash::Source::Startup);
+        let failed_start = startup.is_some();
+        let fresh = recent.map(|c| crash::when(&c.time));
+        // «Исправить всё» is there for what Modivi mends; a button that only switches a mod off is no reason for it (it
+        // comes unticked in its question).
+        let mends = problems.iter().any(|i| i.fix.is_some() && !i.off);
+        if self.home.lacking.0 != self.scans {
+            self.home.lacking = (self.scans, crate::world::mods::lacking_by_world(r));
+        }
+        let worlds: Vec<WorldCard> = r.worlds.iter().take(4).map(|w| WorldCard { world: w.clone(), lacking: self.home.lacking.1.get(&w.name).cloned().unwrap_or_default() }).collect();
+        // What is in the queue already: its button is not pressed twice.
+        let queued = self.queue.queued(&self.root);
+        let is_queued = |f: &Fix| queued.contains(f);
+        let fix_all = fix_all(r, &queued);
+        // A card for the first steps (`starter.rs`) has the page's one green button; «Играть» steps back then.
+        let steps = self.starter_steps().is_some();
+        let speed = !steps && crate::game::speed::worth_it(r);
+        // The parts of the page come in one after another when it opens.
+        let (base, mut k) = (ui.opacity(), 0);
+        arrive(ui, base, &mut k);
+
+        // How things are: one headline, one sentence, and the main button.
+        let crashed = errors == 0 && fresh.is_some();
+        let missing = self.profile().is_none() && r.profile.mc.is_empty();
+        let uncertain = missing || r.profile.unconfirmed;
+        // Said as it is: every problem has a button that mends it; some only switch a mod off; some have none.
+        let how = if problems.iter().any(|i| i.fix.is_none()) {
+            "some"
+        } else if problems.iter().any(|i| i.off) {
+            "off"
+        } else {
+            "all"
+        };
+        let (color, title, text) = if errors > 0 {
+            let summary = if problems.len() == 1 && super::replacement::minecraft(&problems[0]).is_some() {
+                t!("pages-mismatch")
+            } else { t!("pages-state-errors-text", n = problems.len(), how = how) };
+            (RED, t!("pages-state-errors"), summary)
+        } else if let Some(c) = startup {
+            let detail = c.resolution.first().cloned().unwrap_or_else(|| t!("pages-crashes-new-startup"));
+            (RED, t!("pages-crash-startup", n = 1), detail)
+        } else if crashed {
+            (RED, t!("pages-state-crashed"), t!("pages-state-crashed-text"))
+        } else if missing {
+            (ORANGE, t!("pages-state-missing"), t!("pages-state-missing-text"))
+        } else if r.profile.unconfirmed {
+            (ORANGE, t!("games-title"), t!("scan-choose-game"))
+        } else if !problems.is_empty() {
+            (ORANGE, t!("pages-state-warns"), t!("pages-state-warns-text", how = how))
+        } else {
+            (GREEN, t!("pages-state-ok"), t!("pages-state-ok-text"))
+        };
+        let color = glide(&ctx, egui::Id::unique("home-color"), color, 0.6);
+        let featured = problems.iter().position(|issue| issue.off && super::replacement::minecraft(issue).is_some());
+        let mut go = None;
+        let hero = egui::Frame::new()
+            .fill(color.gamma_multiply(0.1))
+            .stroke(egui::Stroke::new(1.0, color.gamma_multiply(0.45)))
+            .corner_radius(18.0)
+            .inner_margin(egui::Margin::symmetric(22, 18))
+            .show(ui, |ui| {
+                // Laid out by hand: the words first, then the circle and the buttons are centred on their height.
+                // In a plain row egui centres each piece on the row as tall as it was when that piece came, so
+                // the circle sat high and the words began from its middle.
+                let full = ui.available_rect_before_wrap();
+                // The buttons' column gives way in a narrow window, so the words keep room for a line.
+                let (mark, side, gap) = (66.0, (full.width() * 0.34).clamp(170.0, 230.0), 20.0);
+                // Too narrow even so (big text on a small screen): the buttons go under the words.
+                let stacked = full.width() - mark - gap - side - gap < 260.0;
+                let words_right = if stacked { full.right() } else { full.right() - side - gap };
+                let words_rect = egui::Rect::from_min_max(egui::pos2(full.left() + mark + gap, full.top()), egui::pos2(words_right, full.bottom()));
+                let mut words = ui.new_child(egui::UiBuilder::new().id_salt("hero-words").max_rect(words_rect).layout(Layout::top_down(Align::Min)));
+                words.add(egui::Label::new(RichText::new(title).size(26.0).strong().color(color)).wrap());
+                words.add(egui::Label::new(text).wrap());
+                words.add_space(6.0);
+                self.game_picker(&mut words);
+                let two = crashed || mends; // a main button and «Всё равно играть» under it
+                let side_h = if two { 52.0 + ui.spacing().item_spacing.y + 36.0 } else if steps { 40.0 } else { 58.0 };
+                let said = words.min_rect().height();
+                let (row, side_rect) = if stacked {
+                    let width = (full.right() - words_rect.left()).min(side.max(230.0));
+                    let top = full.top() + said + 10.0;
+                    (said + 10.0 + side_h, egui::Rect::from_min_size(egui::pos2(words_rect.left(), top), vec2(width, side_h)))
+                } else {
+                    let row = said.max(side_h).max(mark);
+                    (row, egui::Rect::from_min_size(egui::pos2(full.right() - side, full.top() + row / 2.0 - side_h / 2.0), vec2(side, side_h)))
+                };
+                let side = side_rect.width();
+                let middle = full.top() + if stacked { said.max(mark) / 2.0 } else { row / 2.0 };
+                // The game shown, so another game with nothing to fix is not taken for one just fixed.
+                let game = egui::Id::unique(("home-sparkles", &self.root, self.profile().map(|p| p.id.as_str())));
+                state_mark(ui, egui::pos2(full.left() + mark / 2.0, middle), color, problems.len(), if crashed { Some(Icon::Bolt) } else { uncertain.then_some(Icon::Help) }, game);
+                let mut buttons = ui.new_child(egui::UiBuilder::new().id_salt("hero-buttons").max_rect(side_rect).layout(Layout::top_down(Align::Center)));
+                let big = |text: String| crate::ui::filled(Button::new(RichText::new(text).size(19.0).strong().color(Color32::WHITE)), ACCENT).min_size(vec2(side, 52.0)).corner_radius(12.0);
+                if crashed {
+                    if buttons.add(big(t!("pages-home-crash-look"))).clicked() {
+                        self.tab = Tab::Crashes;
+                    }
+                    self.play_button(&mut buttons, vec2(side, 36.0), t!("pages-home-play-anyway"), false);
+                } else if two {
+                    let b = buttons.add_enabled(fix_all.is_some(), big(t!("pages-home-fix-all"))).tip(t!("pages-home-fix-all.tip")).on_disabled_hover_text(t!("pages-fix-wait"));
+                    if b.clicked() {
+                        fixes.extend(fix_all.iter().flatten().cloned());
+                    }
+                    self.play_button(&mut buttons, vec2(side, 36.0), t!("pages-home-play-anyway"), false);
+                } else {
+                    // While a card for the first steps shows, «Играть» is the quiet one: the card's button leads.
+                    let label = if errors > 0 { t!("pages-home-play-anyway") } else { t!("pages-home-play") };
+                    self.play_button(&mut buttons, vec2(side, if steps { 40.0 } else { 48.0 }), label, !steps && errors == 0);
+                }
+                ui.allocate_rect(egui::Rect::from_min_size(full.min, vec2(full.width(), row)), egui::Sense::hover());
+                if let Some(issue) = featured.map(|n| &problems[n])
+                    && let Some(i) = super::replacement::minecraft(issue)
+                    && let Some(r) = &self.report
+                    && let Some(it) = r.items.get(i)
+                {
+                    ui.add_space(10.0);
+                    ui.separator();
+                    ui.add_space(8.0);
+                    let pending = self.queue.row(&self.root, &crate::queue::Key::Path(it.path.clone())).is_some();
+                    go = Some((i, super::replacement::problem(ui, issue, it, r, true, pending, fixes)));
+                }
+            });
+        self.spots.insert("home", hero.response.rect);
+        if let (Some((i, action)), Some(r)) = (go, &self.report) {
+            match action {
+                super::replacement::Action::Versions => self.open_versions(r.items[i].path.clone()),
+                super::replacement::Action::Page => self.open_page(super::mod_page::page_for(r,i,Tab::Home)),
+                _ => {}
+            }
+        }
+        if !ui.is_enabled() && self.tour.is_some() {
+            let before = ui.cursor().top();
+            self.starter_cards(ui);
+            if ui.cursor().top() > before {
+                let r = ui.min_rect().with_min_y(before + 12.0);
+                self.spots.insert("starter", r);
+            }
+            if let Some(w) = worlds.first() {
+                ui.add_space(16.0);
+                ui.heading(t!("pages-home-worlds"));
+                world_card(ui, w, crate::time::now());
+            }
+            return;
+        }
+        self.learning_reminder(ui);
+        let returned = self.replacement_success(ui);
+        // Work Modivi did not finish last time (closed, or the computer off): finish it, or not.
+        self.queue_left_card(ui);
+        // A first start with mods, or a starting set; else, once, «Подобрать моды» offered.
+        if errors == 0 { self.starter_cards(ui); }
+
+        // What to do: the problems (each with its button), a crash, updates. Fixed ones fold away.
+        // Playful, a fixed one's tick pops first (`gone_card`).
+        let (pop, fold) = (play(RISE) as f64, 0.55);
+        let ghosts: Vec<(String, f64)> = self.home.faded.iter().map(|(t, since)| (t.clone(), now - since)).filter(|g| g.1 < pop + fold).collect();
+        self.home.faded.retain(|(_, since)| now - since < pop + fold);
+        let keys = crate::game::keys::home_card(&self.opts); // two actions on one key
+        if problems.len() > usize::from(featured.is_some()) || !ghosts.is_empty() || ups > 0 || (fresh.is_some() && !crashed) || keys.is_some() {
+            arrive(ui, base, &mut k);
+            ui.add_space(22.0);
+            caption(ui, &if problems.len() == 1 && featured.is_some() && fresh.is_none() && keys.is_none() { t!("pages-later") } else { t!("pages-home-todo") });
+            ui.add_space(2.0);
+            for (text, age) in &ghosts {
+                gone_card(ui, text, ((age - pop) / fold) as f32, (pop > 0.0).then(|| (age / pop) as f32));
+            }
+            if !ghosts.is_empty() {
+                ctx.request_repaint();
+            }
+            for (n, i) in problems.iter().enumerate() {
+                if featured == Some(n) { continue; }
+                arrive(ui, base, &mut k);
+                let queued = i.fix.as_ref().is_some_and(|(_, f)| is_queued(f));
+                if let Some(crate::game::model::Cause::Version(index, id)) = &i.cause
+                    && id == "minecraft" && i.off
+                    && let Some(r) = &self.report
+                    && let Some(it) = r.items.get(*index).filter(|it| it.current.is_some())
+                {
+                    let pending = self.queue.row(&self.root, &crate::queue::Key::Path(it.path.clone())).is_some();
+                    let mut action = super::replacement::Action::None;
+                    tinted(ui, level_color(i.level), |ui| action = super::replacement::problem(ui, i, it, r, true, queued || pending, fixes));
+                    match action {
+                        super::replacement::Action::Versions => self.open_versions(it.path.clone()),
+                        super::replacement::Action::Page => self.open_page(super::mod_page::page_for(r,*index,Tab::Home)),
+                        _ => {}
+                    }
+                } else {
+                    problem_card(ui, i, None, queued, fixes);
+                }
+            }
+            arrive(ui, base, &mut k);
+            if let (Some(when), false) = (&fresh, crashed) {
+                let title = if failed_start { format!("{} · {when}", t!("pages-crash-startup", n = 1)) } else { t!("pages-home-crash", when = when) };
+                if action_card(ui, Icon::Bolt, RED, &title, &t!("pages-home-crash.text"), &t!("pages-home-crash.button"), false, true).clicked() {
+                    self.tab = Tab::Crashes;
+                }
+            }
+            if let Some((title, text, button)) = &keys {
+                arrive(ui, base, &mut k);
+                if action_card(ui, Icon::Keyboard, ORANGE, title, text, button, false, true).clicked() {
+                    self.open_options(crate::game::options::Screen::Keys);
+                }
+            }
+            if ups > 0 {
+                let b = action_card(ui, Icon::Up, BLUE, &t!("pages-home-updates", n = ups), &update_note, &t!("pages-home-updates.button"), false, true);
+                if b.clicked() {
+                    (self.tab, self.lists.tab, self.lists.show) = (updates_tab, updates_tab, Show::Updates);
+                    self.lists.filter.clear();
+                }
+            }
+        }
+        if !info.is_empty() {
+            arrive(ui, base, &mut k);
+            ui.add_space(6.0);
+            egui::CollapsingHeader::new(t!("pages-info-header", n = info.len())).default_open(false).show(ui, |ui| {
+                for i in &info {
+                    problem_card(ui, i, None, i.fix.as_ref().is_some_and(|(_, f)| is_queued(f)), fixes);
+                }
+            });
+        }
+
+        // The worlds, the last played first: each remembers the mods it was played with.
+        if !worlds.is_empty() {
+            arrive(ui, base, &mut k);
+            ui.add_space(22.0);
+            ui.horizontal(|ui| {
+                caption(ui, &t!("pages-home-worlds"));
+                ui.label(RichText::new(t!("pages-home-worlds.about")).small().weak());
+            });
+            ui.add_space(2.0);
+            let unix = crate::time::now();
+            // As many as fit in one row: four, or two in a narrow window (a name needs room).
+            let n = if ui.available_width() < 760.0 { 2 } else { 4 };
+            let (mut open, mut first) = (None, None);
+            ui.columns(n, |cols| {
+                for (col, w) in cols.iter_mut().zip(&worlds) {
+                    arrive(col, base, &mut k);
+                    let card = world_card(col, w, unix);
+                    first = first.or(Some(card.rect)); // the tour's tips light up the first world
+                    if card.clicked() {
+                        open = Some(w.world.name.clone());
+                    }
+                }
+            });
+            if let Some(rect) = first {
+                self.spots.insert("world-0", rect);
+            }
+            if let Some(name) = open {
+                self.open_world(&self.root.join("saves").join(name));
+            }
+        }
+        if errors > 0 { self.starter_cards(ui); }
+        self.quiz_offer(ui);
+        // How much room can be freed, when it is more than a gigabyte (`space.rs`).
+        arrive(ui, base, &mut k);
+        self.space_note(ui);
+
+        // "Is the game slow?": only while it can help (`speed::worth_it`); else it waits in «Ещё».
+        if speed {
+            arrive(ui, base, &mut k);
+            ui.add_space(20.0);
+            if crate::game::speed::home_row(ui) {
+                self.open_options(crate::game::options::Screen::Speed);
+            }
+        }
+
+        // The last change, and the way back: said as «Что менял Modivi» says it — the deed, not a file.
+        if !returned && let Some((b, read_at)) = self.home.last.clone() {
+            arrive(ui, base, &mut k);
+            let what = crate::screens::history::headline(&b, self.report.as_ref().map_or(&[][..], |r| &r.items));
+            let line = t!("pages-home-last", what = what, when = ago(b.age + (now - read_at).max(0.0) as u64));
+            let (mut undo, mut history) = (false, false);
+            ui.add_space(20.0);
+            egui::Frame::new().fill(ui.visuals().faint_bg_color).corner_radius(12.0).inner_margin(egui::Margin::symmetric(14, 8)).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                egui::Sides::new().shrink_left().show(
+                    ui,
+                    |ui| {
+                        crate::ui::icons::show(ui, Icon::Clock, 18.0, ui.visuals().weak_text_color());
+                        ui.add(egui::Label::new(line).truncate());
+                    },
+                    |ui| {
+                        in_order(ui, |ui| {
+                            let can = !self.queue.has(&self.root, &Fix::Restore(b.path.clone()));
+                            let b = turning(ui, |ui, k| ui.add_enabled(can, Button::new((undo_icon(15.0, k), t!("pages-home-undo")))));
+                            undo = b.tip(t!("pages-home-undo.tip")).clicked();
+                            history = ui.add(Button::new(RichText::new(t!("pages-home-history")).color(GREEN)).frame(false)).clicked();
+                        });
+                    },
+                );
+            });
+            if undo {
+                self.undo_question(b, None);
+            }
+            if history {
+                self.open_history();
+            }
+        }
+        // Now and then, at a calm moment: a quiet word about supporting Modivi (`support.rs`).
+        self.support_note(ui, errors == 0 && !crashed);
+        ui.set_opacity(base);
+    }
+
+    /// «Мои моды»: the four lists behind one switch, with search and filters; under the mods, the helpers.
+    pub(crate) fn build(&mut self, ui: &mut egui::Ui, fixes: &mut Vec<Fix>) {
+        let Some(r) = self.report.as_ref() else { return };
+        let mut tab = if self.tab == Tab::Libraries { Tab::Mods } else { self.tab };
+        let (mut go_catalog, mut pick) = (false, None);
+        // The words under the title wrap in a narrow window, so as not to run under the buttons.
+        egui::Sides::new().shrink_left().show(
+            ui,
+            |ui| {
+                ui.vertical(|ui| {
+                    ui.label(RichText::new(t!("main-nav-build")).size(26.0).strong());
+                    ui.add(egui::Label::new(RichText::new(t!("pages-build-about", game = r.profile.label())).weak()).wrap());
+                });
+            },
+            |ui| {
+                let picking = self.picking();
+                // Left to right, as Tab goes.
+                in_order(ui, |ui| {
+                    // One's own file, picked as dropping it onto the window would bring it. Datapacks go into a world.
+                    let from_file = match tab {
+                        Tab::Mods => Some((For::Mods, t!("pages-build-file"), t!("pages-build-file.tip"))),
+                        Tab::Packs => Some((For::Packs, t!("pages-build-file-pack"), t!("pages-build-file-pack.tip"))),
+                        Tab::Shaders => Some((For::Shaders, t!("pages-build-file-shader"), t!("pages-build-file-shader.tip"))),
+                        _ => None,
+                    };
+                    if let Some((what, text, tip)) = from_file {
+                        let file = Button::new((crate::ui::icons::atom(Icon::Folder, 15.0), text)).min_size(vec2(0.0, 34.0));
+                        if ui.add_enabled(!picking, file).tip(tip).clicked() {
+                            pick = Some(what);
+                        }
+                    }
+                    go_catalog = ui.add(Button::new((crate::ui::icons::atom(Icon::Plus, 15.0), t!("pages-build-add"))).min_size(vec2(0.0, 34.0))).clicked();
+                });
+            },
+        );
+        ui.add_space(10.0);
+        let count = |t: Tab| r.items.iter().filter(|i| in_tab(t, i)).count();
+        let kinds = [Tab::Mods, Tab::Packs, Tab::Shaders, Tab::Datapacks].map(|t| (t, lists::tab_icon(t), intro(t).0.to_string(), count(t)));
+        let tabs = segmented(ui, "kinds", &kinds, &mut tab);
+        self.spots.insert("list-tabs", tabs.rect);
+        if tabs.changed() {
+            (self.tab, self.lists.tab) = (tab, tab);
+        }
+        // What is under the tabs comes in softly when the tab changes (the page itself stays: `App::content`).
+        let since = since(ui.ctx(), egui::Id::unique("list-in"), tab);
+        let secs = anim(0.15);
+        let t = if secs > 0.0 { ((ui.input(|i| i.time) - since) as f32 / secs).min(1.0) } else { 1.0 };
+        if t < 1.0 {
+            ui.multiply_opacity(ease(t));
+            ui.ctx().request_repaint();
+        }
+        hint(ui, intro(tab).1);
+        ui.add_space(4.0);
+
+        // The search box, the filters and the order, in a row that wraps when the window is narrow: the box sits by
+        // what narrows the list together with it.
+        let in_kind = |it: &Item| in_tab(tab, it) || (tab == Tab::Mods && in_tab(Tab::Libraries, it));
+        let ups: Vec<Fix> = r.items.iter().filter(|it| in_kind(it)).filter_map(safe_update).collect();
+        let problems = r.items.iter().enumerate().filter(|(i,it)| in_kind(it) && r.problems(*i).next().is_some()).count();
+        // The chip in the colour of the worst of them, as their rows and the first page show them.
+        let worst = r.items.iter().enumerate().filter(|(_, it)| in_kind(it)).flat_map(|(i, _)| r.problems(i)).map(|p| p.level).min_by_key(|l| matches!(l, Level::Warn));
+        ui.horizontal_wrapped(|ui| {
+            find_box::show(ui, &mut self.lists.filter, egui::Id::unique("search"), &lists::search_hint(tab), 230.0);
+            ui.add_space(4.0);
+            let updates = if ups.is_empty() { t!("pages-show-updates") } else { t!("pages-show-updates-n", n = ups.len()) };
+            for (s, label) in [(Show::All, t!("pages-show-all")), (Show::Problems, format!("{} · {problems}", t!("pages-problems"))), (Show::Updates, updates), (Show::Off, t!("pages-show-off")), (Show::Unknown, t!("pages-show-unknown"))] {
+                let label = match worst.filter(|_| s == Show::Problems && problems > 0) {
+                    Some(l) => RichText::new(label).color(level_color(l)),
+                    None => RichText::new(label),
+                };
+                if chip_icon(ui, self.lists.show == s, None, label).clicked() {
+                    self.lists.show = s;
+                    self.lists.checked.clear();
+                }
+            }
+            ui.add_space(6.0);
+            let sort = egui::ComboBox::from_id_salt("sort").selected_text(self.lists.sort.label()).show_ui(ui, |ui| {
+                for s in [Sort::Problems, Sort::Name, Sort::Newest, Sort::Biggest] {
+                    ui.selectable_value(&mut self.lists.sort, s, s.label());
+                }
+            });
+            name_for_reader(&sort.response, || t!("common-sort"));
+            if tab == Tab::Mods {
+                let names = [(View::List, t!("pages-view-list")), (View::Series, t!("pages-view-series")), (View::Authors, t!("pages-view-authors")), (View::Categories, t!("pages-view-categories"))];
+                let current = names.iter().find(|(v, _)| *v == self.lists.view).map_or(String::new(), |(_, n)| n.clone());
+                let view = egui::ComboBox::from_id_salt("view").selected_text(current).show_ui(ui, |ui| {
+                    for (v, label) in names {
+                        ui.selectable_value(&mut self.lists.view, v, label);
+                    }
+                });
+                name_for_reader(&view.response, || t!("pages-view"));
+            }
+        });
+        // The rows the words and the filter let through; the helpers (libraries) under the mods.
+        let (q, other) = lists::query(r, tab, &self.lists.filter);
+        let (show, sort) = (self.lists.show, self.lists.sort);
+        let ids = visible_items(r, tab, &q, show, sort);
+        let libs = if tab == Tab::Mods { visible_items(r, Tab::Libraries, &q, show, sort) } else { Vec::new() };
+        let typed = !q.is_empty();
+        // The updates of this list and the button that does them all: seen at once, not only under the filter. Not
+        // while searching: it would push what was found down.
+        if !ups.is_empty() && matches!(show, Show::All | Show::Updates) && !typed {
+            ui.add_space(4.0);
+            let (title, text, button) = (t!("pages-home-updates", n = ups.len()), update_note(r), if ups.len() == 1 { t!("pages-update", tag = "") } else { t!("pages-update-all", n = ups.len()) });
+            let new: Vec<Fix> = ups.iter().filter(|f| !self.queue.has(&self.root, f)).cloned().collect();
+            if action_card(ui, Icon::Up, *BLUE, &title, &text, &button, true, !new.is_empty()).tip(t!("pages-update-all.tip")).clicked() {
+                fixes.extend(new);
+            }
+        }
+        ui.add_space(2.0);
+        let open_id = egui::Id::unique(("helpers-open", typed, show as u8));
+        let open = ui.ctx().data(|d| d.get_temp::<bool>(open_id)).unwrap_or(typed || show != Show::All);
+        let total = r.items.iter().filter(|it| in_kind(it)).count();
+        let mut way = None;
+        if total == 0 || (ids.is_empty() && libs.is_empty()) {
+            // A second look, only now: what the words find with the filter «Все».
+            let in_all = |t: Tab| if typed && show != Show::All { visible_items(r, t, &q, Show::All, sort).len() } else { 0 };
+            let in_all = in_all(tab) + if tab == Tab::Mods { in_all(Tab::Libraries) } else { 0 };
+            way = lists::empty(ui, tab, show, if typed { &self.lists.filter } else { "" }, total, in_all);
+        } else if typed || show != Show::All {
+            lists::counted(ui, ids.len() + libs.len(), total, other.then(|| q.words().join(" ")).as_deref());
+        }
+        let rows = self.queue.rows(&self.root);
+        let mut visible = lists::unfolded(ui.ctx(), r, &ids, tab, self.lists.view);
+        if open { visible.extend_from_slice(&libs); }
+        visible.retain(|&i| !rows.contains_key(&r.items[i].path));
+        if !visible.is_empty() {
+            bulk_bar(ui, r, &visible, fixes, &mut self.lists.checked);
+        }
+        ui.add_space(4.0);
+
+        // The helpers: folded, as there is nothing to do with them; open while searching. Shown only when some of
+        // them fit the search and the filter, with how many.
+        let lit = q.words();
+        let (mut opened, mut flip) = (None, false);
+        page_scroll(ui, ("list", tab as u32), |ui| {
+            opened = list(ui, r, &ids, tab, self.lists.view, &lit, &rows, fixes, &mut self.lists.checked).map(|i| (i, tab));
+            if !libs.is_empty() {
+                ui.add_space(8.0);
+                flip = libraries_card(ui, libs.len(), open);
+                self.learning.inline(ui, super::tour::Advice::Files);
+                if open {
+                    ui.add_space(4.0);
+                    if let Some(i) = list(ui, r, &libs, Tab::Libraries, View::List, &lit, &rows, fixes, &mut self.lists.checked) {
+                        opened = Some((i, Tab::Libraries));
+                    }
+                }
+            }
+        });
+        if flip {
+            ui.ctx().data_mut(|d| d.insert_temp(open_id, !open));
+        }
+        let page = opened.map(|(i, t)| crate::screens::mod_page::page_for(r, i, t));
+        if let Some(page) = page {
+            self.open_page(page);
+        }
+        match way {
+            Some(Way::All) => self.lists.show = Show::All,
+            Some(Way::Clear) => self.lists.filter.clear(),
+            Some(Way::Catalog) => {
+                // «Найти новое» for files of this kind, looking up the words typed (not under «Найти датапаки», which
+                // names no words).
+                let words = if total == 0 { String::new() } else { self.lists.filter.trim().to_string() };
+                (self.catalog.query, self.catalog.kind, self.catalog.started) = (words, lists::kind_of(tab), false);
+                go_catalog = true;
+            }
+            None => {}
+        }
+        if go_catalog {
+            self.tab = Tab::Catalog;
+        }
+        if let Some(what) = pick {
+            self.pick_files(what);
+        }
+    }
+}
+
+/// The next part of the first page (`k`) fades in a little after the one before it, once the page opens (see
+/// `App::content`, which notes when). `base`: the page's own opacity while it comes in.
+fn arrive(ui: &mut egui::Ui, base: f32, k: &mut usize) {
+    if !ui.is_enabled() { return; } // The inert tour has no page-in timestamp.
+    let secs = anim(0.3);
+    let t = if secs > 0.0 {
+        let now = ui.input(|i| i.time);
+        let since = ui.ctx().data(|d| d.get_temp::<(u32, f64)>(egui::Id::unique("page-in"))).map_or(now, |p| p.1);
+        let t = ((now - since) as f32 - 0.06 * (*k).min(7) as f32) / secs;
+        if t < 1.0 {
+            ui.ctx().request_repaint();
+        }
+        ease(t.max(0.0))
+    } else {
+        1.0
+    };
+    ui.set_opacity(base * t);
+    *k += 1;
+}
+
+/// The circle at the top of the first page: how many problems (the number rolls down as they are fixed), a
+/// tick that draws itself once everything is fine, or a lightning after a crash. `game`: the game shown.
+fn state_mark(ui: &egui::Ui, center: egui::Pos2, color: Color32, n: usize, symbol: Option<Icon>, game: egui::Id) {
+    let rect = egui::Rect::from_center_size(center, vec2(66.0, 66.0));
+    let ctx = ui.ctx().clone();
+    let shown = ctx.animate_value_with_time(egui::Id::unique("home-count"), n as f32, anim(0.5));
+    if symbol.is_none() { sparkles(ui, rect.center(), n, game); }
+    let p = ui.painter_at(rect);
+    p.circle_filled(rect.center(), 32.0, color.gamma_multiply(0.16));
+    p.circle_stroke(rect.center(), 31.0, egui::Stroke::new(2.0, color.gamma_multiply(0.7)));
+    if let Some(icon) = symbol && n == 0 {
+        crate::ui::icons::paint(&p, egui::Rect::from_center_size(rect.center(), vec2(28.0, 28.0)), icon, color);
+        return;
+    }
+    // Between two numbers: the bigger one leaves upwards, the smaller comes in from below (one font size,
+    // so no new letters go into the font texture while it moves).
+    let low = shown.floor();
+    let t = shown - low; // 1: the bigger number, 0: the smaller
+    let font = egui::FontId::proportional(32.0);
+    let digit = |k: f32, dy: f32, alpha: f32| {
+        if k >= 1.0 {
+            p.text(rect.center() + vec2(0.0, dy), Align2::CENTER_CENTER, (k as usize).to_string(), font.clone(), color.gamma_multiply(alpha));
+        } else {
+            // Zero is a tick.
+            let ok = ctx.animate_bool_with_time(egui::Id::unique("home-ok"), n == 0, anim(0.6));
+            let box_ = egui::Rect::from_center_size(rect.center() + vec2(0.0, dy), vec2(30.0, 30.0));
+            along(&p, &crate::ui::icons::check_in(box_), ok, egui::Stroke::new(3.0, color.gamma_multiply(alpha)));
+        }
+    };
+    if t > 0.0 {
+        digit(low + 1.0, -(1.0 - t) * 20.0, t);
+    }
+    digit(low, t * 20.0, 1.0 - t);
+}
+
+/// Playful: once the last problem is fixed while the window is open, a ring and eight sparks go out of the circle
+/// and melt (`CHEER`), as its tick begins: a reward at the end of the job, and only then. Not at start, nor for
+/// another game (`game`) with nothing to fix.
+fn sparkles(ui: &egui::Ui, center: egui::Pos2, n: usize, game: egui::Id) {
+    let ctx = ui.ctx();
+    if changed(ctx, game, &n).is_some_and(|was| was > 0) && n == 0 {
+        kick(ctx, game);
+    }
+    // They wait for the number to roll down (0.3 s): they are the tick's payoff, not a part of the roll.
+    let wait = 0.3;
+    let Some(k) = kicked(ctx, game, play(wait + CHEER)) else { return };
+    let t = (k * (wait + CHEER) - wait) / CHEER;
+    if t < 0.0 {
+        return;
+    }
+    let (out, fade) = (ease(t), 1.0 - t * t);
+    let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("home-sparkles-layer")));
+    p.circle_stroke(center, 33.0 + 16.0 * out, egui::Stroke::new(2.5 * fade, GREEN.gamma_multiply(0.8 * fade)));
+    let colors = [*GREEN, Color32::from_rgb(250, 204, 21), ACCENT, Color32::from_rgb(110, 200, 255)];
+    for k in 0..8 {
+        let a = std::f32::consts::TAU * (k as f32 / 8.0) + 0.3;
+        let far = 36.0 + (24.0 + 6.0 * (k % 2) as f32) * out;
+        let at = center + vec2(a.cos(), a.sin()) * far;
+        let r = (3.4 - 1.2 * (k % 2) as f32) * (1.0 - t);
+        p.circle_filled(at, r, colors[k % colors.len()].gamma_multiply(fade));
+    }
+}
+
+/// A problem just fixed: a green tick and its words, folding away (`t` from 0 to 1; still whole below 0). Playful, the
+/// tick pops first (`popped` from 0 to 1): from 0.6 of its size to its own, a little past it on the way.
+fn gone_card(ui: &mut egui::Ui, text: &str, t: f32, popped: Option<f32>) {
+    let t = t.clamp(0.0, 1.0);
+    let k = 1.0 - ease(t);
+    let tick = popped.filter(|p| *p < 1.0).map_or(1.0, |p| 0.6 + 0.4 * spring(p));
+    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 52.0 * k), egui::Sense::hover());
+    let p = ui.painter_at(rect);
+    let r = rect.translate(vec2(30.0 * ease(t), 0.0));
+    p.rect_filled(r, 14.0, GREEN.gamma_multiply(0.14 * k));
+    crate::ui::icons::paint(&p, egui::Rect::from_center_size(r.left_center() + vec2(26.0, 0.0), vec2(20.0, 20.0) * tick), Icon::Check, GREEN.gamma_multiply(k));
+    p.text(r.left_center() + vec2(50.0, 0.0), Align2::LEFT_CENTER, text, egui::FontId::proportional(14.0), GREEN.gamma_multiply(k));
+}
+
+/// A problem on the first page: how bad it is, what it is, and the button that fixes it.
+/// `button`: an icon for the button, where its words alone would not show what it does.
+/// `queued`: its fix is in the queue already, so its button waits.
+pub(crate) fn problem_card(ui: &mut egui::Ui, i: &Issue, button: Option<Icon>, queued: bool, fixes: &mut Vec<Fix>) {
+    let color = level_color(i.level);
+    tinted(ui, color, |ui| {
+        egui::Sides::new().shrink_left().show(
+            ui,
+            |ui| {
+                if i.level == Level::Info {
+                    dot(ui, color);
+                } else {
+                    crate::ui::icons::show(ui, Icon::Alert, 22.0, color);
+                }
+                ui.add(egui::Label::new(&i.text).wrap());
+            },
+            |ui| {
+                // Left to right, as Tab goes: the page to look at, then the fix.
+                in_order(ui, |ui| {
+                    // A page the mod's own file names: to see where it comes from (only https, see
+                    // `model::mod_page`); or the site of a loader whose installer is run by hand.
+                    if let Some(url) = i.link.as_ref().filter(|u| u.starts_with("https://")) {
+                        let (label, tip) = match &i.site {
+                            Some(loader) => (t!("pages-issue-loader-site", loader = loader), t!("pages-issue-loader-site-tip", loader = loader, url = url)),
+                            None => (t!("pages-issue-mod-page"), t!("pages-issue-mod-page-tip", url = url)),
+                        };
+                        if ui.button(label).tip(tip).clicked() {
+                            open(url);
+                        }
+                    }
+                    if let Some((label, fix)) = &i.fix {
+                        let b = match button {
+                            Some(icon) => Button::new((crate::ui::icons::atom(icon, 15.0), label.as_str())),
+                            None => Button::new(label),
+                        };
+                        let mut b = ui.add_enabled(!queued, b.min_size(vec2(0.0, 32.0)));
+                        let tip = if i.off {
+                            Some(t!("pages-off-tip"))
+                        } else {
+                            matches!(fix, Fix::Backup(_)).then(|| t!("pages-remove-tip", n = 1))
+                        };
+                        if let Some(tip) = &tip {
+                            b = b.tip(tip.as_str());
+                        }
+                        // A screen reader hears what the button is for: «Убрать старую» alone does not say which.
+                        let about = tip.map_or_else(|| i.text.clone(), |t| format!("{} {t}", i.text));
+                        b.ctx.accesskit_node_builder(b.id, |n| n.set_description(about));
+                        if b.clicked() {
+                            fixes.push(fix.clone());
+                        }
+                    }
+                });
+            },
+        );
+    });
+    ui.add_space(2.0);
+}
+
+fn update_note(r: &crate::game::model::Report) -> String {
+    if let Some(it) = r.issues.iter().find_map(super::replacement::minecraft).and_then(|i| r.items.get(i))
+        && it.update.is_none()
+        && let Some((other, v)) = r.items.iter().find_map(|o| o.update.as_ref().filter(|_| o.enabled).map(|v| (o, v)))
+    {
+        return format!("{} {} · {}", other.name(), v.version, t!("pages-separate", name = it.name()));
+    }
+    t!("pages-home-updates.text")
+}
+
+/// A card with an icon, a line, a grey line and one button (`main`: the green one). Returns the button.
+#[allow(clippy::too_many_arguments)]
+fn action_card(ui: &mut egui::Ui, icon: Icon, color: impl Into<Color32>, title: &str, text: &str, button: &str, main: bool, enabled: bool) -> egui::Response {
+    let color = color.into();
+    let mut b = None;
+    tinted(ui, color, |ui| {
+        egui::Sides::new().shrink_left().show(
+            ui,
+            |ui| {
+                crate::ui::icons::show(ui, icon, 22.0, color);
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                    ui.add(egui::Label::new(RichText::new(title).strong()).wrap());
+                    ui.add(egui::Label::new(RichText::new(text).small().weak()).wrap());
+                });
+            },
+            |ui| {
+                let b_ = if main && icon == Icon::Up {
+                    Button::new((icons::atom(Icon::Up,15.0), RichText::new(button).color(BLUE))).fill(BLUE.gamma_multiply(0.12))
+                } else if main { green_button(Icon::Up, 15.0, button) } else { Button::new(button) };
+                b = Some(ui.add_enabled(enabled, b_.min_size(vec2(0.0, 34.0))));
+            },
+        );
+    });
+    ui.add_space(2.0);
+    b.unwrap_or_else(|| ui.label(""))
+}
+
+/// A world: its own picture (or a drawn one), its name, when it was played, and whether its mods are here. Under
+/// the pointer a gear and «Настроить / проверить» show that a click opens the world's window.
+fn world_card(ui: &mut egui::Ui, card: &WorldCard, unix: u64) -> egui::Response {
+    let w = &card.world;
+    // Under the pointer the card lights up softly, its border in the colour of its state; playful, its picture lifts.
+    let was_over = ui.ctx().data(|d| d.get_temp::<bool>(egui::Id::unique(("world-over", &w.name)))).unwrap_or(false);
+    let hot = ui.ctx().animate_bool_with_time(egui::Id::unique(("world-hot", &w.name)), was_over, anim(0.15));
+    let lift = lifted(ui.ctx(), egui::Id::unique(("world-hot", &w.name)), was_over);
+    let v = ui.visuals();
+    let state = if card.lacking.is_empty() { GREEN } else { ORANGE };
+    let line = mix(v.widgets.inactive.weak_bg_fill, state.gamma_multiply(if w.known { 0.7 } else { 0.0 }), hot);
+    let resp = egui::Frame::new()
+        .fill(mix(v.faint_bg_color, v.widgets.hovered.weak_bg_fill, hot * 0.7))
+        .stroke(egui::Stroke::new(1.0, line))
+        .corner_radius(14.0)
+        .inner_margin(egui::Margin::same(10))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                let (r, _) = ui.allocate_exact_size(vec2(54.0, 54.0), egui::Sense::hover());
+                let r = r.translate(vec2(0.0, -lift));
+                if w.picture.len() == crate::world::mods::BLOCKS * crate::world::mods::BLOCKS {
+                    blocks(ui.painter(), r, &w.picture);
+                } else {
+                    landscape(ui.painter(), r, &w.name);
+                }
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 1.0;
+                    ui.add(egui::Label::new(RichText::new(w.shown()).strong()).truncate().selectable(false));
+                    ui.add(egui::Label::new(RichText::new(t!("pages-home-played", when = ago(unix.saturating_sub(w.played)))).small().weak()).truncate().selectable(false));
+                    if w.known {
+                        let (color, text) = if card.lacking.is_empty() { (GREEN, t!("pages-home-world-ok")) } else { (ORANGE, t!("pages-home-world-lacking", n = card.lacking.len())) };
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 4.0;
+                            bullet(ui, color);
+                            ui.add(egui::Label::new(RichText::new(text).small().color(color)).truncate().selectable(false));
+                        });
+                    }
+                });
+            });
+        })
+        .response;
+    let over = resp.contains_pointer();
+    ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique(("world-over", &w.name)), over));
+    if hot > 0.0 {
+        // The gear and its words in the card's lower right corner, under the name, on a backing of their own.
+        let v = ui.visuals();
+        let font = egui::FontId::proportional(12.5);
+        let galley = ui.painter().layout_no_wrap(t!("pages-home-world-open"), font, v.strong_text_color().gamma_multiply(hot));
+        let size = vec2(galley.size().x + 34.0, 26.0);
+        let at = egui::Rect::from_min_size(resp.rect.right_bottom() - size - vec2(8.0, 8.0), size);
+        ui.painter().rect_filled(at, 13.0, mix(v.window_fill, ACCENT, 0.25).gamma_multiply(hot));
+        crate::ui::icons::paint(ui.painter(), egui::Rect::from_center_size(at.left_center() + vec2(15.0, 0.0), vec2(15.0, 15.0)), Icon::Gear, (*GREEN).gamma_multiply(hot));
+        ui.painter().galley(at.left_center() + vec2(26.0, -galley.size().y / 2.0), galley, Color32::WHITE);
+    }
+    let click = ui.interact(resp.rect, egui::Id::unique(("world-card", &w.name)), egui::Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
+    // For a reader a button named by the world; how its mods are is said after it (the tip).
+    click.widget_info(|| egui::WidgetInfo::labeled(egui::accesskit::Role::Button, true, w.shown()));
+    // Renamed in the game: its folder too, as the game's list shows it under the name.
+    let folder = (w.shown() != w.name).then(|| t!("pages-home-worlds.folder", folder = &w.name));
+    let mods = w.known.then(|| {
+        let names: Vec<&str> = card.lacking.iter().map(String::as_str).collect();
+        if names.is_empty() { t!("pages-home-world-ok.tip") } else { t!("pages-home-world-lacking.tip", names = short_list(&names, 6)) }
+    });
+    let tip: Vec<String> = folder.into_iter().chain(mods).collect();
+    if tip.is_empty() { click } else { click.tip(tip.join("\n")) }
+}
+
+/// A world's own picture, painted as squares of colour.
+pub(crate) fn blocks(p: &egui::Painter, r: egui::Rect, colours: &[[u8; 3]]) {
+    let n = crate::world::mods::BLOCKS;
+    let cell = r.width() / n as f32;
+    for (k, [red, green, blue]) in colours.iter().enumerate() {
+        let at = r.min + vec2((k % n) as f32 * cell, (k / n) as f32 * cell);
+        // A little bigger than the cell, so no thin seams show between squares.
+        p.rect_filled(egui::Rect::from_min_size(at, vec2(cell + 0.5, cell + 0.5)), 0.0, Color32::from_rgb(*red, *green, *blue));
+    }
+}
+
+/// A world without its own picture: a little landscape of blocks, its colours picked by the name.
+pub(crate) fn landscape(p: &egui::Painter, r: egui::Rect, name: &str) {
+    let hash = name.bytes().fold(7u32, |h, b| h.wrapping_mul(31).wrapping_add(b as u32));
+    // (sky, sun, ground, under it): day, sunset, night, snow.
+    let looks = [
+        ((121, 180, 238), (247, 226, 122), (95, 168, 60), (122, 82, 51)),
+        ((240, 160, 96), (255, 210, 122), (79, 143, 53), (107, 70, 48)),
+        ((34, 48, 74), (232, 236, 242), (46, 90, 58), (60, 64, 70)),
+        ((150, 190, 225), (255, 243, 176), (238, 243, 247), (126, 132, 140)),
+    ];
+    let c = |(r, g, b): (u8, u8, u8)| Color32::from_rgb(r, g, b);
+    let (sky, sun, ground, under) = looks[hash as usize % looks.len()];
+    let clip = p.with_clip_rect(r);
+    clip.rect_filled(r, 10.0, c(sky));
+    let cell = r.width() / 6.0;
+    for x in 0..6 {
+        let left = r.left() + x as f32 * cell;
+        let top = r.bottom() - cell * if (hash >> x) & 1 == 1 { 2.0 } else { 1.6 };
+        clip.rect_filled(egui::Rect::from_min_max(egui::pos2(left, top), egui::pos2(left + cell, top + cell * 0.45)), 0.0, c(ground));
+        clip.rect_filled(egui::Rect::from_min_max(egui::pos2(left, top + cell * 0.45), egui::pos2(left + cell, r.bottom())), 0.0, c(under));
+    }
+    clip.rect_filled(egui::Rect::from_min_size(r.right_top() + vec2(-cell * 2.0, cell * 0.8), vec2(cell, cell)), 0.0, c(sun));
+}
+
+/// The folded libraries under the mods: what they are, and a button to show or hide them. True on a click.
+fn libraries_card(ui: &mut egui::Ui, n: usize, open: bool) -> bool {
+    let mut flip = false;
+    egui::Frame::new().fill(ui.visuals().faint_bg_color).stroke(egui::Stroke::new(1.0, ui.visuals().widgets.inactive.weak_bg_fill)).corner_radius(14.0).inner_margin(egui::Margin::symmetric(14, 10)).show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        egui::Sides::new().shrink_left().show(
+            ui,
+            |ui| {
+                crate::ui::icons::show(ui, Icon::Books, 22.0, ui.visuals().weak_text_color());
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                    ui.label(RichText::new(t!("pages-libraries-fold", n = n)).strong());
+                    ui.add(egui::Label::new(RichText::new(intro(Tab::Libraries).1).small().weak()).wrap());
+                });
+            },
+            |ui| flip = ui.button(if open { t!("pages-libraries-fold.hide") } else { t!("pages-libraries-fold.show") }).clicked(),
+        );
+    });
+    flip
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testkit;
+
+    #[test]
+    #[ignore] // switches the global language
+    fn rollback_in_every_language() {
+        use crate::game::model::{Remote, Report};
+        use egui::accesskit::{Action, ActionRequest, Role, TreeId};
+        let root = testkit::game_folder("rollback-ui");
+        for lang in crate::i18n::LANGS {
+            crate::i18n::set(lang.code);
+            let ctx = egui::Context::default();
+            let mut app = App::before_check(&ctx, root.clone());
+            let p = testkit::fabric_game();
+            app.profiles = vec![p.clone()];
+            app.sel = 0;
+            let mut it = testkit::fabric_mod("mods/lib.jar", "Lib", "2.0", &[("minecraft", ">=27")], &[]);
+            it.path = root.join(&it.path);
+            it.local.sha1 = "a".repeat(40);
+            let old = Remote { project: "project".into(), version: "2.0".into(), version_id: "new".into(), date: "2026-02-01".into(), sha1: it.local.sha1.clone(), ..Default::default() };
+            it.previous = Some(Box::new(Remote { version: "1.0".into(), version_id: "old".into(), date: "2026-01-01".into(), sha1: "b".repeat(40), ..old.clone() }));
+            it.current = Some(old);
+            let mut r = Report { profile: p, items: vec![it], online: Some(String::new()), ..Default::default() };
+            crate::game::scan::relations(&mut r);
+            r.issues = crate::game::checks::check(&r, &Default::default()).0;
+            assert!(fix_all(&r, &[]).is_none() && safe_update(&r.items[0]).is_none());
+            app.ask.precheck = false;
+            app.report = Some(r);
+            let mut window = testkit::Window::new(&ctx, 900.0, 560.0);
+            let tree = window.settle(&mut app);
+            let button = t!("versions-back", version = "1.0");
+            let click = |tree: &egui::accesskit::TreeUpdate, label: &str| {
+                let (id, node) = tree.nodes.iter().find(|(_, n)| n.role() == Role::Button && n.label() == Some(label))
+                    .unwrap_or_else(|| panic!("{} {label}", lang.code));
+                let bounds = node.bounds().unwrap();
+                assert!(bounds.x1 <= 900.0 && bounds.y0 >= 0.0 && bounds.y1 <= 560.0, "{} {label} {bounds:?}", lang.code);
+                vec![egui::Event::AccessKitActionRequest(ActionRequest { action: Action::Click, target_tree: TreeId::ROOT, target_node: *id, data: None })]
+            };
+            assert!(testkit::node(&tree, &t!("pages-other-versions")).is_some());
+            assert!(testkit::node(&tree, &t!("scan-fix-off", name = "Lib")).is_some());
+            window.draw_with(&mut app, click(&tree, &button));
+            let tree = window.settle(&mut app);
+            let ask = app.ask.open.as_ref().unwrap();
+            assert!(matches!(&ask.choices[0].fix, Fix::Rollback(_)));
+            let text = &ask.choices[0].text;
+            assert!(text.contains("Lib") && text.contains("2.0") && text.contains("1.0"));
+            assert!(testkit::node(&tree, &t!("versions-risk")).is_some(), "{}", lang.code);
+            let _ = click(&tree, &t!("replacement-apply"));
+            assert_eq!(testkit::node(&tree, &t!("replacement-pin", version = "1.0")).unwrap().toggled(), Some(egui::accesskit::Toggled::True));
+            window.draw_with(&mut app, click(&tree, &t!("common-cancel")));
+            assert!(app.ask.open.is_none() && app.queue.tasks.is_empty());
+        }
+        crate::i18n::set("ru");
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn home_requires_a_confirmed_game_before_saying_ready() {
+        use crate::game::{checks, model::Profile, scan};
+        let root = testkit::game_folder("home-profile");
+        for count in 0..=2 {
+            if count > 0 {
+                let id = ["fabric-loader-0.16.9-1.21.1", "quilt-loader-0.26.0-1.21.1"][count - 1];
+                let dir = root.join("versions").join(id);
+                std::fs::create_dir_all(&dir).unwrap();
+                std::fs::write(dir.join(format!("{id}.json")), r#"{"inheritsFrom":"1.21.1"}"#).unwrap();
+            }
+            let ctx = egui::Context::default();
+            let mut app = App::before_check(&ctx, root.clone());
+            // The periodic launcher probe uses the process-wide root, outside this fixture.
+            app.play.probed = 0.0;
+            assert_eq!(app.profiles.len(), count);
+            let p = app.profile().cloned().unwrap_or_default();
+            assert_eq!(p.unconfirmed, count == 2);
+            let mut r = scan::scan_local(&root, &p);
+            scan::relations(&mut r);
+            r.issues = checks::check(&r, &HashMap::new()).0;
+            app.reading = true;
+            app.fresh = 5;
+            if count == 0 {
+                let wrong = Profile { id: "old".into(), ..Default::default() };
+                let mut other = r.clone();
+                other.profile = wrong;
+                app.report_arrived(root.clone(), 5, Box::new(other), true);
+                app.report_arrived(root.clone(), 4, Box::new(r.clone()), true);
+                assert!(app.reading && app.report.is_none());
+            }
+            let mut win = testkit::Window::new(&ctx, 900.0, 560.0);
+            for done in [false, true] {
+                app.report_arrived(root.clone(), 5, Box::new(r.clone()), done);
+                assert!(app.report.is_some() && app.reading != done);
+                let tree = win.settle(&mut app);
+                let has = |s: String| testkit::node(&tree, &s).is_some();
+                assert_eq!(has(t!("pages-state-ok")), count == 1);
+                assert_eq!(has(t!("pages-state-ok-text")), count == 1);
+                assert_eq!(has(t!("pages-state-missing")), count == 0);
+                if count == 2 {
+                    assert!(has(t!("scan-choose-game")));
+                    assert!(!has(t!("pages-state-warns-text", how = "some")));
+                }
+            }
+        }
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// Only the home cards stop growing. The list uses the space up to the scrollbar.
+    #[test]
+    fn wide_windows_keep_the_page_together() {
+        crate::i18n::set("ru");
+        let root = testkit::game_folder("home-wide");
+        for wide in [900.0_f32, 1280.0, 2077.0, 2600.0] {
+            let right = (wide - 28.0).min(MENU_WIDE + 28.0 + HOME_MAX);
+            let ctx = egui::Context::default();
+            let mut app = App::before_check(&ctx, root.clone());
+            let issue = Issue { cause: None, level: Level::Error, text: "Мод только для игры".into(), fix: Some((t!("scan-fix-remove"), Fix::Backup("mods/a.jar".into()))), link: None, site: None, off: false };
+            let mut it = testkit::item("mods/sodium.jar", testkit::fabric("sodium", "1.0"));
+            it.current = Some(Default::default());
+            app.report = Some(crate::game::model::Report { profile: testkit::fabric_game(), items: vec![it], copy_of: vec![None], issues: vec![issue], online: Some(String::new()), ..Default::default() });
+            let mut window = testkit::Window::new(&ctx, wide, 959.0);
+            let end = |t: &egui::accesskit::TreeUpdate, name: &str| testkit::node(t, name).and_then(|n| n.bounds()).unwrap_or_else(|| panic!("«{name}»")).x1 as f32;
+            let home = window.settle(&mut app);
+            // Inside the card: its margin is 16 points.
+            assert!((end(&home, &t!("scan-fix-remove")) - (right - 16.0)).abs() < 3.0, "{wide}: {}", end(&home, &t!("scan-fix-remove")));
+            (app.tab, app.lists.tab) = (Tab::Mods, Tab::Mods);
+            let build = window.settle(&mut app);
+            let right = wide - 28.0;
+            if wide >= 2077.0 {
+                let y = |label: String| testkit::node(&build, &label).unwrap().bounds().unwrap().y0;
+                assert!((y(t!("common-sort")) - y(t!("pages-view"))).abs() < 2.0);
+            }
+            assert!((end(&build, &t!("pages-build-add")) - right).abs() < 2.0, "{wide}: {}", end(&build, &t!("pages-build-add")));
+            let row = t!("pages-row-name", name = "sodium", version = "1.0", known = "yes", on = "yes");
+            assert!((end(&build, &row) - right).abs() < 2.0, "{wide}: {}", end(&build, &row));
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A page opens at its top, and is where it was left when one comes back to it: the lists, «Ещё», the catalog (with
+    /// its filters beside the results and above them); a mod's page starts at its own top. They shared one place: a
+    /// page opened scrolled as far as the one before it, and that one lost its place.
+    #[test]
+    fn each_page_keeps_its_own_place() {
+        use crate::screens::{mod_page, settings};
+        use egui::accesskit::{Role, TreeUpdate};
+        crate::i18n::set("ru");
+        let root = testkit::game_folder("page-places");
+        std::fs::create_dir_all(root.join("config")).unwrap();
+        for k in 0..2 {
+            let keys: Vec<String> = (0..24).map(|n| format!("\"key{k}_{n:02}\": true")).collect();
+            std::fs::write(root.join(format!("config/mod{k:02}.json")), format!("{{{}}}", keys.join(", "))).unwrap();
+        }
+        // Wide: the catalog's filters stand beside its results. At 900 points they are above.
+        for (wide, tall) in [(1400.0, 620.0), (900.0, 560.0)] {
+            let ctx = egui::Context::default();
+            let mut app = App::before_check(&ctx, root.clone());
+            let items: Vec<Item> = (0..24)
+                .map(|k| {
+                    let mut it = testkit::item(&format!("mods/mod{k:02}.jar"), testkit::fabric(&format!("mod{k:02}"), "1.0"));
+                    it.current = Some(crate::game::model::Remote { project: format!("p{k:02}"), ..Default::default() });
+                    it
+                })
+                .collect();
+            app.report = Some(crate::game::model::Report { profile: testkit::fabric_game(), copy_of: vec![None; 24], items, online: Some(String::new()), ..Default::default() });
+            app.catalog.started = true;
+            app.catalog_msg(crate::screens::catalog::Msg::Tags(Ok(Vec::new()))); // nothing asked of Modrinth
+            app.catalog.hits = (0..16).map(|k| crate::net::modrinth::Hit { id: format!("h{k:02}"), title: format!("Hit {k:02}"), ..Default::default() }).collect();
+            for k in ["p00", "p01"] {
+                let body = format!("# Top of {k}\n\n{}", "A paragraph of a long page.\n\n".repeat(50));
+                let info = crate::net::modrinth::PageInfo { id: k.into(), title: k.into(), body, ..Default::default() };
+                app.page_msg(mod_page::Msg::Info(k.into(), Ok(Box::new(info))));
+            }
+            let mut window = testkit::Window::new(&ctx, wide, tall);
+            // Where the top of what is shown is: a heading or a row, by its words.
+            let content_left = if wide == 900.0 { MENU_COMPACT } else { MENU_WIDE };
+            let y = |t: &TreeUpdate, words: &str| {
+                let is = |n: &egui::accesskit::Node| n.role() != Role::MenuItem && (n.label() == Some(words) || n.value() == Some(words)) && n.bounds().is_some_and(|b| b.x0 > f64::from(content_left));
+                t.nodes.iter().map(|(_, n)| n).filter(|n| is(n)).filter_map(|n| n.bounds()).map(|b| b.y0.round() as i32).min()
+            };
+            let wheel = |by: f32| {
+                let turn = egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: vec2(0.0, -by), phase: egui::TouchPhase::Move, source: egui::MouseWheelSource::Wheel, modifiers: Default::default() };
+                vec![egui::Event::PointerMoved(egui::pos2(700.0, tall - 60.0)), turn]
+            };
+            let row = t!("pages-row-name", name = "mod00", version = "1.0", known = "yes", on = "yes");
+            type Open = Box<dyn Fn(&mut App)>;
+            let page = |k: usize| -> Open {
+                Box::new(move |a: &mut App| {
+                    let p = mod_page::page_for(a.report.as_ref().expect("a report"), k, Tab::Mods);
+                    a.open_page(p);
+                })
+            };
+            let tune = |k: usize| -> Open {
+                let file = root.join(format!("config/mod{k:02}.json"));
+                Box::new(move |a: &mut App| {
+                    let target = settings::Target::Mod { name: format!("mod{k:02}"), jar: None, files: vec![file.clone()] };
+                    let loaded = settings::load(&a.root, &target);
+                    a.open_tune(target.clone());
+                    a.tune_loaded(target, loaded);
+                })
+            };
+            let tab = |t: Tab| -> Open { Box::new(move |a: &mut App| a.tab = t) };
+            let pages: Vec<(&str, Open, String)> = vec![
+                ("the list", tab(Tab::Mods), row),
+                ("a mod's page", page(0), "Top of p00".into()),
+                ("another mod's page", page(1), "Top of p01".into()),
+                ("«Ещё»", tab(Tab::More), t!("more-group-game")),
+                ("the settings", Box::new(|a| a.open_settings()), t!("setup-title")),
+                ("the accessibility", Box::new(|a| a.open_access()), t!("access-title")),
+                ("the catalog", tab(Tab::Catalog), "Hit 00".into()),
+                ("a mod's settings", tune(0), "Key0 00".into()),
+                ("another mod's settings", tune(1), "Key1 00".into()),
+            ];
+            let show = |app: &mut App, window: &mut testkit::Window, k: usize| {
+                (app.page.shown, app.tune, app.opts.open) = (None, None, None);
+                pages[k].1(app);
+                let t = window.settle(app);
+                y(&t, &pages[k].2).unwrap_or_else(|| panic!("{wide}: {} shows «{}»", pages[k].0, pages[k].2))
+            };
+            // Where each is at first, each in a window of its own (nothing was scrolled there).
+            let tops: Vec<i32> = (0..pages.len()).map(|k| show(&mut app, &mut window, k)).collect();
+            let mut left = Vec::new();
+            for (k, page) in pages.iter().enumerate() {
+                assert_eq!(show(&mut app, &mut window, k), tops[k], "{wide}: {} opens at its top", page.0);
+                for _ in 0..2 {
+                    window.draw_with(&mut app, wheel(60.0 + 20.0 * k as f32));
+                    window.settle(&mut app);
+                }
+                let t = window.settle(&mut app);
+                let now = y(&t, &page.2).unwrap_or(i32::MIN);
+                assert!(now < tops[k] - 20, "{wide}: {} does scroll: {} -> {now}", page.0, tops[k]);
+                left.push(now);
+            }
+            for k in (0..pages.len()).rev() {
+                assert_eq!(show(&mut app, &mut window, k), left[k], "{wide}: {} is where it was left", pages[k].0);
+            }
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+}

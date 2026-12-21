@@ -1,0 +1,120 @@
+
+upgrade-loading = どんなバージョンが出ているか調べています…
+
+upgrade-error = うまくいきませんでした。バージョンのリストを調べられません：{ $error }
+
+
+upgrade-newest = あなたは、もういちばん新しいバージョン（{ $version }）です。調べるものはありません。
+
+upgrade-target = 新しいバージョン：
+
+upgrade-check = チェック
+
+upgrade-snapshots = テスト版も表示する
+
+upgrade-snapshots-tip = スナップショットとプレリリースです。本物のバージョンの前に出ます
+
+upgrade-ok = { $version } に切りかえられます
+
+upgrade-ok-text = { $out }個のModは、もうこのバージョン用が出ています{ $likely ->
+        [0] {""}
+       *[other] 。のこりの{ $likely }個は、たぶんそのまま動きます
+    }。
+
+upgrade-wait = Minecraft { $version } 用の準備ができていないModがあります
+
+upgrade-wait-text = { $all }個のうち{ $out }個が、もう出ています{ $likely ->
+        [0] {""}
+       *[other] 。さらに{ $likely }個は、たぶんそのまま動きます
+    }。{ $wait }個のModは、まだ動きません。待ってもいいですし、それらなしで切りかえてもいいです。その場合は、こちらでオフにします。
+
+upgrade-go-title = { $version } に切りかえる
+
+upgrade-go-about = もう出ているものをアップデートして、動かないものをオフにして、ランチャーを切りかえます。先に見せて、聞きます。ボタンひとつでもどせます。
+
+upgrade-go-no-loader = { $version } 用の{ $loader }は、まだ出ていません。まだ切りかえられません。
+
+upgrade-go-only-fabric-quilt = ボタンひとつで切りかえられるのは、FabricとQuiltのときだけです。
+
+upgrade-go = { $version } に切りかえる…
+
+upgrade-bar-tip = 緑はもう出ているもの、青はたぶん動くもの、オレンジはまだ動かないもの、灰色はわからないものです
+
+upgrade-library = ライブラリ
+
+upgrade-version = バージョン { $version }
+
+upgrade-packs = リソースパック：新しいバージョンが出ているのは、{ $all }個中{ $ok }個です（パックは、アップデートしなくても動くことがよくあります）。
+
+upgrade-shaders = シェーダー：新しいバージョンが出ているのは、{ $all }個中{ $ok }個です（パックは、アップデートしなくても動くことがよくあります）。
+
+upgrade-ready-out = もう出ている
+    .sub = 対応バージョンがある
+    .about = もう出ているもの：新しいバージョン用のバージョンがあります
+
+upgrade-ready-likely = たぶん
+    .sub = そのまま動く
+    .about = たぶん動くもの：作った人が新しいバージョンを禁止していませんが、たしかではありません
+
+upgrade-ready-not-yet = まだ
+    .sub = まだ動かない
+    .about = まだ出ていないもの：まだ動かないので、新しいバージョンを待ちます
+
+upgrade-ready-unknown = わからない
+    .sub = Modrinthにない
+    .about = わからないもの：Modrinthにありません。作った人のサイトで調べてください
+
+upgrade-switch = Minecraft { $mc } に切りかえますか？
+    .ok = { $mc } に切りかえる
+    .note = 新しいバージョンで開いたワールドは、古いバージョンではちゃんと開けません。大切なワールドは先にコピーしておいてください。ゲームでワールドを選んで「編集」をおし、「バックアップを作成する」をおします。
+
+upgrade-switch-test = これはテスト版のゲームです。エラーが出やすく、対応するModもあまり出ていません。
+
+upgrade-switch-worlds = { $place }には、{ $mc } にまだ対応していないModのものがあります。そのModが出るまで、新しいバージョンではそこに入らないでください。入ると、そのModのものがずっとなくなってしまいます。
+
+upgrade-switch-up = アップデートする
+    .card = アップデート
+    .short = 対応バージョンがある
+    .about = { $mc } 用のバージョンをModrinthからダウンロードします。古いファイルはバックアップに入れます。
+
+upgrade-switch-keep = そのまま
+    .card = そのまま
+    .short = たぶん動く
+    .about = このModにはさわりません。それぞれにわけが書いてあります。たぶんそのまま動きますが、たしかではありません。
+
+upgrade-switch-off = オフにする
+    .card = オフ
+    .short = まだ動かない
+    .about = 新しいバージョンはまだなく、古いものは新しいゲームでは動きません。ファイルは残るので、出たらオンにできます。チェックをはずすと、Modはオンのままで、ゲームはたぶん動きません。
+
+upgrade-switch-kept = { $name } — { $why }
+
+upgrade-step-loader =
+    { $name } { $loader }
+    { $mc } 用
+    .tip = 新しいバージョン用のModローダーを入れて、ランチャーのインストールをそちらに切りかえます。メモリなどの設定はそのままです。
+
+upgrade-step-mods =
+    Modを
+    アップデートとオフに
+    .tip = 新しいバージョンはModrinthからだけダウンロードして、チェックします。何も消しません。古いファイルはバックアップに、オフにしたものはフォルダーに残ります。
+
+upgrade-step-play =
+    「プレイ」をおすと
+    ランチャーがゲームを入れる
+    .tip = ゲーム { $mc } の本体は、「プレイ」をおしたときにランチャーがダウンロードします。数分かかります。
+
+upgrade-step-undo =
+    やめたくなったら
+    「元にもどす」
+    .tip = 「{ history-title }」のボタンひとつで、ぜんぶもどります。ただし、新しいバージョンで開いたワールドはもどりません。
+
+upgrade-window-how = どうなるか
+
+upgrade-window-mods = Modはどうなるか
+
+upgrade-window-worlds = ワールド
+
+upgrade-window-tick-all = { windows-tick-all }
+
+upgrade-window-untick-all = { windows-untick-all }

@@ -1,0 +1,51 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Crashes · Modivi</title><link rel="icon" href="../assets/m.svg"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../guide.css"><body><header><a href="en.html"><img width="32" alt="" src="../assets/m.svg"> Modivi · Guides</a><a href="ru-crashes.html">Русский</a></header><main><h1>Crashes</h1>
+<p>Crash reports, launches the loader refused and JVM crashes, with identical ones grouped. For each: the mods whose code
+was running, what changed since the last game that did not crash, whether the mod&#39;s authors already know the error,
+and suggestions with buttons (switch a suspect off, more memory, another version, undo recent changes).</p>
+<p><img loading="lazy" src="../../docs/screenshots/en-crash.webp" alt="Crashes: one crash with the mod whose code was running, how to test the idea, and a similar issue from the mod&#39;s tracker"></p>
+<h2>Crash analysis in detail</h2>
+<ul>
+<li><strong>Sources:</strong><ul>
+<li>crash reports;</li>
+<li>the logs of launches the loader refused (unresolved dependencies, mixin failures);</li>
+<li>JVM crashes (<code>hs_err_pid*.log</code>), including those inside the graphics driver and out-of-memory.</li>
+</ul>
+</li>
+<li><strong>Grouping:</strong> identical crashes (same error, different numbers) become one card, with how many times and when.</li>
+<li><strong>Suspects:</strong><ul>
+<li>mods whose code was running, and mods whose mixins were applied at the failing frame;</li>
+<li>Sodium, Fabric API, Lithium and the like are shown last, because nearly every stack passes through them;</li>
+<li>a timeline: when the crashes happened and, where the log says so, when the last game without a crash began. A
+mod in the stack has not necessarily caused the crash;</li>
+<li>each suspect can be switched off for a test (the question names the mods and worlds that need it) and switched
+back on from the same card.</li>
+</ul>
+</li>
+<li><strong>What changed since the last game that did not crash:</strong> mods added, removed or updated, and resource packs
+turned on. This comes from the game logs: Fabric lists mods with versions, NeoForge and Forge list mod files.</li>
+<li><strong>Suggestions with actions:</strong><ul>
+<li>more memory: changes only <code>-Xmx</code> in the launcher profile, capped at half of the RAM and 16 GB;</li>
+<li>another version of the mod;</li>
+<li>undo recent changes;</li>
+<li>run the game on the dedicated GPU.</li>
+</ul>
+</li>
+<li><strong>Known issues:</strong><ul>
+<li>when Crashes opens, Modivi searches the suspect mod&#39;s GitHub issues for the same error, where the mod names its
+repository and the error has words or a method name to search by, and shows each issue found with its status and
+last update. Older crashes are searched on request; a launch the loader refused is not searched;</li>
+<li>only the error words and the mod&#39;s method name are sent.</li>
+</ul>
+</li>
+<li><strong>While Modivi is open:</strong> a new crash or refused launch appears within a few seconds, without a rescan: every 4 s the
+names, sizes and times of the crash files and <code>latest.log</code> are compared, and only the crashes are read again when
+they change. A new crash is announced once; a window in the background asks for attention (on Windows, its taskbar
+button flashes).</li>
+<li><strong>Fabric refusing to start.</strong> Incompatible mods, missing dependencies and wrong versions are read from the loader&#39;s
+own message, several causes of one launch together, with the versions as they were at that launch.</li>
+<li><strong>Old crashes.</strong> A crash in the game becomes old after a later game in which a world was opened and the game closed
+normally; a launch the loader refused, after a later launch reached the menu or a world.</li>
+<li><strong>Off the main page.</strong> A crash can be hidden from the main page and the menu&#39;s count, for this installation; it
+stays in Crashes and comes back if it happens again. Logs are never changed.</li>
+</ul>
+</main><footer><a href="en.html">All guides</a> · <a href="../index.html?lang=en">Modivi home</a> · <a href="https://github.com/Reoptima/modivi">GitHub</a> · <a href="../../docs/en/crashes.md">Markdown</a></footer></body></html>

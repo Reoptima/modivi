@@ -1,0 +1,26 @@
+packflow-unread = Не вдалося перевірити «{ $file }». Повтори перевірку гри.
+packflow-apply = Застосувати вибір
+packflow-other = Інші способи
+packflow-not-picture = Не потрапить до картинки
+packflow-picture = Картинка
+packflow-chat = Для чату · лише з Modrinth
+packflow-file = Файл .mrpack
+packflow-launchers = Для Modivi та інших лаунчерів
+packflow-near = Для комп’ютера в тій самій мережі
+packflow-to-picture = Що потрапить до картинки
+packflow-to-file = Що потрапить у файл
+packflow-to-wifi = Що отримає друг через Wi-Fi
+packflow-paste = Друг вставить картинку в Modivi.
+packflow-downloads = Файл збережеться в «Завантаженнях». Надішлеш його сам.
+packflow-code = Друг знайде збірку в мережі й перевірить код.
+packflow-count = Файлів у збірці · { $n } з { $total }
+packflow-libs = Бібліотеки · { $n }
+packflow-needed = Додано залежностей · { $n }
+packflow-omit = До картинки не потраплять { $names }. Надішли їх файлом або через Wi-Fi.
+packflow-local = Не з Modrinth — { $names }. Одержувач у Modivi сам вирішить, чи ставити їх. Позначки знято.
+packflow-excluded = { $names } · Виключено зі збірки · { $n }. Файли лишаться в грі.
+packflow-unknown = Джерело не підтверджено — { $names }. Одержувачу варто перевірити ці файли.
+packflow-empty = Для цього способу не вибрано доступних файлів.
+
+packflow-confirm = Передати через Wi-Fi?
+packflow-review = Одержувач побачить ці файли після початку роздачі. Звірте коди на обох комп’ютерах.

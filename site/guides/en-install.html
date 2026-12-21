@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Install: Linux, macOS and the command line · Modivi</title><link rel="icon" href="../assets/m.svg"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../guide.css"><body><header><a href="en.html"><img width="32" alt="" src="../assets/m.svg"> Modivi · Guides</a><a href="ru-install.html">Русский</a></header><main><h1>Install: Linux, macOS and the command line</h1>
+<h2>Linux and macOS (experimental)</h2>
+<p>These builds come from GitHub Actions and pass the same tests, but nobody has used them for real yet. Please
+<a href="https://github.com/Reoptima/modivi/issues">report</a> how it goes.</p>
+<ul>
+<li><strong>Linux (x86-64):</strong><ul>
+<li>unpack <code>modivi-linux-x86_64.tar.gz</code> and run <code>./modivi</code>;</li>
+<li>it needs OpenSSL 3 and X11 or Wayland; the file window, the desktop portal (<code>xdg-desktop-portal</code>) or zenity;</li>
+<li>it looks for the game in <code>~/.minecraft</code>, and in <code>~/.var/app/com.mojang.Minecraft/.minecraft</code> for the Flatpak
+launcher;</li>
+<li>other launchers&#39; instances: Prism Launcher in <code>~/.local/share/PrismLauncher</code> or the Flatpak one, ATLauncher in
+<code>~/.local/share/atlauncher</code>, CurseForge in <code>~/Documents/curseforge/minecraft</code>.</li>
+</ul>
+</li>
+<li><strong>macOS 11+ (Apple silicon or Intel):</strong><ul>
+<li>unpack <code>Modivi-macos.zip</code> and move Modivi to Applications;</li>
+<li>the app is not signed with an Apple Developer ID and not notarized by Apple, so macOS stops it the first time it
+is opened. How to open it depends on the version of macOS:<ul>
+<li><strong>macOS 15 Sequoia and later:</strong> Control-click → <strong>Open</strong> no longer gets past this check
+(<a href="https://developer.apple.com/news/?id=saqachfa">Apple</a>). Open Modivi once and close the warning. Then, within
+about an hour, go to <strong>System Settings → Privacy &amp; Security</strong>, scroll down to <strong>Security</strong>, click
+<strong>Open Anyway</strong> next to the message about Modivi and confirm: the warning comes back with an <strong>Open</strong> button,
+and macOS asks for your login password. From then on Modivi opens like any other app (Apple:
+<a href="https://support.apple.com/guide/mac-help/mh40616/mac">Open a Mac app from an unknown developer</a>,
+<a href="https://support.apple.com/en-us/102445">Safely open apps on your Mac</a>);</li>
+<li><strong>macOS 14 Sonoma and earlier:</strong> in the Finder, Control-click Modivi, choose <strong>Open</strong>, then <strong>Open</strong> again
+(<a href="https://support.apple.com/guide/mac-help/mh40616/14.0/mac/14.0">Apple, macOS 14</a>);</li>
+<li><strong>if macOS says that Modivi &quot;is damaged and can&#39;t be opened&quot;</strong>, there is no <strong>Open Anyway</strong> for it. Apple
+names a changed or damaged file as the cause, so first check the download: <code>shasum -a 256 Modivi-macos.zip</code>
+must print the same checksum as the <code>Modivi-macos.zip</code> line of the release&#39;s <code>SHA256SUMS.txt</code>. If it does,
+the file is the one that was published, and this command removes the mark macOS puts on downloaded files,
+which is what makes it check the app
+(<a href="https://developer.apple.com/forums/thread/713051">Apple Developer Technical Support</a>):
+<code>xattr -dr com.apple.quarantine /Applications/Modivi.app</code>. Do this only for a copy from this repository&#39;s
+releases;</li>
+</ul>
+</li>
+<li>it looks for the game in <code>~/Library/Application Support/minecraft</code>, for Prism Launcher&#39;s instances in
+<code>~/Library/Application Support/PrismLauncher</code>, and for CurseForge&#39;s in <code>~/Documents/curseforge/minecraft</code>.</li>
+</ul>
+</li>
+</ul>
+<p>A note from the author: the macOS build asks for these steps because signing it with a Developer ID and having it
+notarized take a paid Apple Developer Program membership, 99 USD a year (prices vary by region,
+<a href="https://developer.apple.com/programs/enroll/">Apple</a>); only the membership&#39;s Account Holder can create a Developer ID
+certificate (<a href="https://developer.apple.com/developer-id/">Apple</a>). If the project gets support, I will pay for it, and
+the macOS build will open like any other downloaded app, after macOS&#39;s usual question and without a visit to the
+settings.</p>
+<h2>Command line</h2>
+<pre><code>Modivi.exe --check                  # run all checks and print them as text, no window
+Modivi.exe &quot;D:\Games\.minecraft&quot;    # open another game folder (an instance&#39;s game folder works too)
+</code></pre>
+</main><footer><a href="en.html">All guides</a> · <a href="../index.html?lang=en">Modivi home</a> · <a href="https://github.com/Reoptima/modivi">GitHub</a> · <a href="../../docs/en/install.md">Markdown</a></footer></body></html>

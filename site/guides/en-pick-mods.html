@@ -1,0 +1,103 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Getting started: Pick mods · Modivi</title><link rel="icon" href="../assets/m.svg"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../guide.css"><body><header><a href="en.html"><img width="32" alt="" src="../assets/m.svg"> Modivi · Guides</a><a href="ru-pick-mods.html">Русский</a></header><main><h1>Getting started: Pick mods</h1>
+<p>A couple of questions (the mod loader, how you play, what you want) and a set of well-known mods for this game version,
+each checked on Modrinth first, for an empty game or for one that already has mods. When the official launcher&#39;s game
+has no loader yet, Modivi installs Fabric or Quilt itself as a new installation in the launcher (NeoForge and Forge go
+through their own installers, with the steps explained), then the mods: one change, one undo.</p>
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/screenshots/en-pick-mods.webp">
+  <img loading="lazy" src="../../docs/screenshots/en-pick-mods.webp" alt="Pick mods: step 1, the mod loader (Fabric, recommended); step 2, what you want in the game: Prettier and Handier ticked, the list of what will be installed grows to Install 14 mods, and a question comes before installing" width="960">
+</picture>
+
+<p><img loading="lazy" src="../../docs/screenshots/en-starter.webp" alt="The main page of a game without mods: the card Start playing with mods, with its Pick mods button"></p>
+<h2>Pick mods in detail</h2>
+<ul>
+<li><p><strong>Pick mods</strong> asks a few questions and offers well-known mods that fit, for an empty game or for one that already
+has mods. It never opens by itself. The main page&#39;s card leads to it, as do a note in Find new, a card in More (Game
+and mods) and Ctrl+K. A game that has mods gets a quiet offer on the main page, with <strong>Not now</strong> and <strong>Don&#39;t ask
+again</strong>; it is not shown while the accessibility welcome or the tour is on, and after the tour it waits for the next
+start.</p>
+</li>
+<li><p><strong>The mod loader</strong> is asked only while the official launcher&#39;s game has none. Fabric is recommended and picked,
+NeoForge is beside it, Quilt and Forge are under a fold. Each card states facts, with live numbers from Modrinth
+(mods for the newest release for each loader; NeoForge&#39;s for 1.21.1 and Forge&#39;s for 1.20.1, where each has the most),
+and links to the loader&#39;s own site. Fabric and Quilt are installed by Modivi (see below). NeoForge and Forge patch the
+game with their own installers, so the page explains the steps and links to their site; when the loader&#39;s version
+appears in <code>versions/</code> (Modivi looks every few seconds), the page comes back on the list with the answers given.</p>
+</li>
+<li><p><strong>How you play and what you want.</strong> &quot;My world for friends&quot; (the game&#39;s Open to LAN), &quot;On a server&quot;, and Faster,
+Prettier, Handier, New things in the game. The defaults are Fabric and Faster, the set the first start installed with
+one button before. The answers are kept in <code>settings.json</code>.</p>
+</li>
+<li><p><strong>The sets.</strong> Each mod is asked of Modrinth for this very game version and loader before it is offered; a beta is
+marked, an alpha is offered only with the alpha update channel. None of them adds blocks or items, so no world comes
+to depend on them. New things in the game has no set: it leads to Find new and its categories.</p>
+<table>
+<thead>
+<tr>
+<th>Wish</th>
+<th>Fabric, Quilt</th>
+<th>NeoForge</th>
+<th>Forge</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Faster</td>
+<td>Sodium, Lithium, FerriteCore, Mod Menu, with Fabric API</td>
+<td>Sodium, Lithium, FerriteCore, ModernFix, Entity Culling</td>
+<td>Embeddium, FerriteCore, ModernFix, Entity Culling, ImmediatelyFast</td>
+</tr>
+<tr>
+<td>Prettier</td>
+<td>Iris, the Complementary Reimagined shader pack, LambDynamicLights</td>
+<td>the same</td>
+<td>Oculus, Complementary Reimagined</td>
+</tr>
+<tr>
+<td>Handier</td>
+<td>Xaero&#39;s Minimap and World Map, JEI, Jade, AppleSkin, Mouse Tweaks, Zoomify</td>
+<td>the same</td>
+<td>Xaero&#39;s Minimap and World Map, JEI, Mouse Tweaks</td>
+</tr>
+<tr>
+<td>My world for friends</td>
+<td>e4mc, Simple Voice Chat</td>
+<td>the same</td>
+<td>Simple Voice Chat</td>
+</tr>
+</tbody></table>
+<p>For Minecraft 26.3 (checked on 19 November 2026) Forge has none of its speed set out; the page says so and links to
+&quot;Is the game slow?&quot;.</p>
+</li>
+<li><p><strong>Who needs a mod</strong> when playing together is Modivi&#39;s own table, not Modrinth&#39;s <code>client_side</code> and <code>server_side</code>
+fields: e4mc declares itself required on both sides, but only the host needs it, and its connection goes through
+its author&#39;s relay servers; Simple Voice Chat declares both sides optional, but works only when everyone and the
+server have it, over LAN and not through e4mc. It is never ticked by itself. On a server, JEI shows recipes only if
+the server has it too, and some servers forbid a minimap&#39;s radar: both are said next to the mod.</p>
+</li>
+<li><p><strong>Only what is missing.</strong> A job done already is not offered again: a map (JourneyMap, VoxelMap, FTB Chunks),
+recipes (REI, EMI), block info (WTHIT, The One Probe), shaders (Iris, Oculus, OptiFine, any shader pack), voice
+(Plasmo Voice), a world over the internet (World Host, Essential), zoom, the inventory, and the jobs of the mods for
+speed of &quot;Is the game slow?&quot; (OptiFine counts as a renderer). A mod of the sets that is installed but switched off is
+switched on, not downloaded again. A mod an installed one declares incompatible, or that declares an installed one
+so, is not offered.</p>
+</li>
+<li><p><strong>One change.</strong> A first start (the official launcher, no loader): the newest stable game version that both the
+loader and Fabric API are out for; the loader installed the way the Fabric installer does (the version JSON and an
+empty jar in <code>versions/</code>, a new installation in <code>launcher_profiles.json</code> with &quot;last played&quot; set to now, which is how
+the launcher picks the one it opens with); then Fabric API and the mods, after a question. On the first Play the
+launcher fetches the game, its libraries and assets itself. For a game with mods, the whole set first goes through
+the pre-install check of Find new at once (the files&#39; metadata read without downloading them); a window appears only
+if it finds something. Either way it is one entry in &quot;What Modivi changed&quot;, and one undo. If the loader cannot be
+installed, the mods are not touched.</p>
+</li>
+<li><p><strong>The shader pack</strong> is switched on after installing; <code>config/iris.properties</code> is kept in the same entry, so the
+undo puts Iris&#39;s settings back. Its line on the page says where to switch it off.</p>
+</li>
+<li><p><strong>Other launchers&#39;</strong> instances change their loader in that launcher: the page says so, and for an instance without
+a loader, where to add one. Modivi only reads those launchers&#39; files.</p>
+</li>
+<li><p><strong>A launcher never opened.</strong> Without <code>launcher_profiles.json</code> Modivi asks to open the launcher once and sign in,
+with a button that opens it.</p>
+</li>
+</ul>
+</main><footer><a href="en.html">All guides</a> · <a href="../index.html?lang=en">Modivi home</a> · <a href="https://github.com/Reoptima/modivi">GitHub</a> · <a href="../../docs/en/pick-mods.md">Markdown</a></footer></body></html>

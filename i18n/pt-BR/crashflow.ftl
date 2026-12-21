@@ -1,0 +1,15 @@
+crashflow-calm = Sem falha
+crashflow-failed = Falha
+crashflow-more = A linha do tempo mostra as últimas falhas. Veja todas as datas nos detalhes.
+crashflow-uncertain = É uma pista. A presença de um mod no erro não prova que ele causou a falha.
+crashflow-authors = Erros semelhantes no GitHub
+crashflow-both = Encontrado nas duas buscas
+crashflow-one = Encontrado em uma busca
+crashflow-ask = Desativar “{ $name }” para testar?
+crashflow-off = Desativar
+crashflow-keep = O arquivo fica na pasta do jogo. Evite abrir um mundo importante sem os mods necessários.
+crashflow-try = Como testar essa hipótese
+crashflow-back = O mod está desativado. Compare o resultado depois de reativá-lo.
+crashflow-test = Desativar para testar…
+crashflow-enable = Reativar
+crashflow-action = { $action } · { $name }

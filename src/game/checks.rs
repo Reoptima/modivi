@@ -1,0 +1,925 @@
+//! The checks that turn a read game folder into a list of problems, each with the button that fixes it; what an
+//! update would break; and which mods are ready for another game version.
+
+use super::model::{Cause, Dep, Issue, Item, Kind, Level, Local, Profile, Remote, Report, client_only, is_library, loader_name, loader_title, mod_page};
+use super::scan::relations;
+use crate::apply::Fix;
+use crate::game::version::{allows, cmp_ver, neoforge_also};
+use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
+
+/// Does the file itself say it works on game version `mc`? None when it does not say.
+pub fn fits_game(it: &Item, mc: &str) -> Option<bool> {
+    let d = it.local.depends.iter().find(|d| d.id == "minecraft")?;
+    allows(d, mc, it.local.maven)
+}
+
+fn fmt_format((major, minor): (u32, u32)) -> String {
+    if minor == 0 || minor == u32::MAX { major.to_string() } else { format!("{major}.{minor}") }
+}
+
+/// Turns a report into problems. Also returns dependency ids that are missing,
+/// so the caller can look them up on Modrinth and call again with `found` (id -> project id, title).
+pub fn check(r: &Report, found: &HashMap<String, (String, String)>) -> (Vec<Issue>, Vec<String>) {
+    let c = Ctx::new(r, found);
+    let mut out = Out::default();
+    if r.profile.unconfirmed {
+        out.add(Level::Warn, t!("scan-choose-game"), None);
+    }
+    let checks: [fn(&Ctx, &mut Out); 13] = [
+        newer_loader,
+        stray,
+        copies,
+        cannot_run,
+        dependencies,
+        rules,
+        known_trouble,
+        unused_libraries,
+        packs,
+        origin,
+        worlds,
+        overlaps,
+        broken_configs,
+    ];
+    for each in checks {
+        each(&c, &mut out);
+    }
+    let Out { mut list, missing, by_hand, origin } = out;
+    list.extend(by_hand);
+    list.extend(origin);
+    // Worst first; within a level, what has a button before what is only said.
+    list.sort_by(|a, b| (a.level, a.fix.is_none(), &a.text).cmp(&(b.level, b.fix.is_none(), &b.text)));
+    (list, missing)
+}
+
+/// What the checks look at: the report, and what is installed by mod id.
+struct Ctx<'a> {
+    r: &'a Report,
+    found: &'a HashMap<String, (String, String)>,
+    items: &'a [Item],
+    p: &'a Profile,
+    mods: Vec<usize>, // switched on and compatible with the selected loader
+    // What is installed: mod id -> [(version, which file provides it; None = the game/loader itself)].
+    have: HashMap<String, Vec<(String, Option<usize>)>>,
+    by_id: HashMap<&'a str, Vec<usize>>, // switched-on mods by their own id
+    loader: String,                      // the loader's name, as the window says it
+    newer: Option<&'a String>,           // a newer loader than the one the game has
+    loader_fix: Option<(String, Fix)>,   // its button, where Modivi puts it in itself
+}
+
+/// Where the checks put what they find.
+#[derive(Default)]
+struct Out {
+    list: Vec<Issue>,
+    missing: Vec<String>, // ids to look up on Modrinth
+    by_hand: Vec<Issue>,  // a newer NeoForge or Forge is wanted: these carry its site
+    origin: Vec<Issue>,   // mods of unknown origin: these also carry a link
+}
+
+impl Out {
+    fn add(&mut self, level: Level, text: String, fix: Option<(String, Fix)>) {
+        self.list.push(Issue { cause: None, level, text, fix, link: None, site: None, off: false });
+    }
+
+    /// A problem Modivi cannot mend itself: its button switches the mod `i` off (the file stays; one switch brings it
+    /// back), so every problem has a button and the game starts.
+    fn add_or_off(&mut self, c: &Ctx, level: Level, text: String, fix: Option<(String, Fix)>, i: usize) {
+        let off = fix.is_none();
+        let fix = fix.or_else(|| {
+            let it = &c.items[i];
+            Some((t!("scan-fix-off", name = it.name()), Fix::Toggle { kind: it.kind, path: it.path.clone(), on: false }))
+        });
+        self.list.push(Issue { cause: None, level, text, fix, link: None, site: None, off });
+    }
+
+    fn mark(&mut self, cause: Cause) {
+        if let Some(issue) = self.list.last_mut() {
+            issue.cause = Some(cause);
+        }
+    }
+
+    fn missing(&mut self, id: &str) {
+        if !self.missing.iter().any(|m| m == id) {
+            self.missing.push(id.to_string());
+        }
+    }
+}
+
+impl<'a> Ctx<'a> {
+    fn new(r: &'a Report, found: &'a HashMap<String, (String, String)>) -> Self {
+        let (p, items) = (&r.profile, &r.items[..]);
+        let mixed = r.ambiguous_loader();
+        let mods: Vec<usize> = (0..items.len()).filter(|&i| !mixed && items[i].kind == Kind::Mod && items[i].enabled && p.accepts(&items[i])).collect();
+        let mut have: HashMap<String, Vec<(String, Option<usize>)>> = HashMap::new();
+        let mut builtin = |id: &str, v: &str| have.entry(id.into()).or_default().push((v.into(), None));
+        builtin("minecraft", &p.mc);
+        if let Some(j) = r.java {
+            builtin("java", &j.to_string());
+        }
+        let loader_ids: &[&str] = match p.loader.as_str() {
+            "fabric" => &["fabricloader"],
+            "quilt" => &["quilt_loader", "fabricloader"],
+            "forge" => &["forge", "javafml", "lowcodefml"],
+            "neoforge" => &["neoforge", "javafml", "lowcodefml"],
+            _ => &[],
+        };
+        for id in loader_ids {
+            builtin(id, &p.loader_ver);
+        }
+        builtin("mixinextras", ""); // bundled with every modern loader
+        for &i in &mods {
+            for (id, v) in &items[i].local.provides {
+                have.entry(id.clone()).or_default().push((v.clone(), Some(i)));
+            }
+        }
+        let mut by_id: HashMap<&str, Vec<usize>> = HashMap::new();
+        for &i in &mods {
+            if !items[i].local.id.is_empty() {
+                by_id.entry(&items[i].local.id).or_default().push(i);
+            }
+        }
+        // A newer loader: Fabric's and Quilt's are offered as a fix wherever a mod asks for it, and mentioned once;
+        // for NeoForge and Forge there is their site, as their installers are run by hand. Another launcher puts in
+        // the loader of its games itself: it is changed there.
+        let newer = r.loader_latest.as_ref().filter(|v| !p.unconfirmed && cmp_ver(v, &p.loader_ver).is_gt());
+        let loader = loader_title(&p.loader);
+        let loader_fix = newer
+            .filter(|_| crate::net::loaders::installs(p))
+            .map(|v| (t!("scan-fix-loader", loader = &loader, version = v), Fix::Loader { version: v.clone(), mc: p.mc.clone() }));
+        Ctx { r, found, items, p, mods, have, by_id, loader, newer, loader_fix }
+    }
+
+    fn backup(&self, i: usize, label: String) -> Option<(String, Fix)> {
+        Some((label, Fix::Backup(self.items[i].path.clone())))
+    }
+
+    fn update(&self, i: usize) -> Option<(String, Fix)> {
+        let it = &self.items[i];
+        it.update.as_ref().map(|u| (t!("scan-fix-update", name = it.name()), Fix::Update { kind: it.kind, old: it.path.clone(), new: u.clone() }))
+    }
+
+    /// The site of the game's loader, for NeoForge and Forge, whose installers are run by hand.
+    fn site(&self) -> Option<String> {
+        crate::net::loaders::loader_site(&self.p.loader, &self.p.mc).filter(|_| self.p.official() || self.p.server())
+    }
+
+    /// A mod the game (or the server) would load: not one of those `cannot_run` tells about.
+    fn runs(&self, i: usize) -> bool {
+        let m = &self.items[i].local;
+        let side = if self.p.server() { !client_only(&self.items[i]) } else { m.env != "server" };
+        !m.loaders.is_empty() && side
+    }
+
+    fn install(&self, id: &str) -> Option<(String, Fix)> {
+        let (pid, t) = self.found.get(id)?;
+        Some((t!("scan-fix-download", name = t), Fix::Install { project: pid.clone(), kind: Kind::Mod, have: self.r.have_for_install(pid), version: None }))
+    }
+}
+
+/// The usual conflict cards name two files. A library can also reject a built-in
+/// version (the game or its loader), or try to supply a built-in id itself.
+pub(super) fn rejects_builtin(r: &Report, changed: &HashSet<usize>) -> bool {
+    let found = HashMap::new();
+    let c = Ctx::new(r, &found);
+    changed.iter().any(|&i| {
+        let m = &r.items[i].local;
+        let builtin = |id: &str| c.have.get(id)?.iter().find(|(_, owner)| owner.is_none());
+        m.provides.iter().any(|(id, _)| builtin(id).is_some())
+            || m.breaks.iter().chain(&m.conflicts).any(|d| builtin(&d.id).is_some_and(|(v, _)| allows(d, v, m.maven) != Some(false)))
+    })
+}
+
+/// Normal scans can leave an unknown range undecided. A rollback needs a definite
+/// answer for the replacement and every rule that can be affected by it.
+pub(super) fn certain_ranges(r: &Report, changed: &HashSet<usize>) -> Result<(), String> {
+    let found = HashMap::new();
+    let c = Ctx::new(r, &found);
+    for &i in c.mods.iter().filter(|&&i| c.runs(i)) {
+        let m = &c.items[i].local;
+        for d in m.depends.iter().chain(&m.breaks).chain(&m.conflicts) {
+            if d.id == "java" && changed.contains(&i) && r.java.is_none() {
+                return Err(t!("versions-unchecked"));
+            }
+            let Some(list) = c.have.get(&d.id) else { continue };
+            if !changed.contains(&i) && !list.iter().any(|(_, j)| j.is_some_and(|k| changed.contains(&k))) { continue; }
+            if d.any.iter().any(|v| v == "*") { continue; }
+            if m.maven && d.any.iter().any(|v| v.starts_with(['[', '(']) && !v.ends_with([']', ')'])) {
+                return Err(t!("versions-unchecked"));
+            }
+            if list.iter().any(|(v, _)| allows(d, v, m.maven).is_none()) {
+                return Err(t!("versions-unchecked"));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// A newer loader is out: said once, with its button or its site.
+fn newer_loader(c: &Ctx, out: &mut Out) {
+    let (Some(v), p) = (c.newer, c.p) else { return };
+    let text = if p.official() {
+        t!("scan-loader-new", loader = &c.loader, version = v, have = &p.loader_ver)
+    } else if p.server() {
+        t!("scan-loader-new-server", loader = &c.loader, version = v, have = &p.loader_ver)
+    } else {
+        t!("scan-loader-new-other", loader = &c.loader, version = v, have = &p.loader_ver, launcher = crate::launcher::others::title(&p.launcher))
+    };
+    let link = c.site().filter(|_| c.loader_fix.is_none());
+    let site = link.as_ref().map(|_| c.loader.clone());
+    out.list.push(Issue { cause: None, level: Level::Info, text, fix: c.loader_fix.clone(), link, site, off: false });
+}
+
+/// Files that are not what their folder is for.
+fn stray(c: &Ctx, out: &mut Out) {
+    for (kind, path) in &c.r.stray {
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        out.add(Level::Warn, t!("scan-stray", folder = folder_name(*kind), file = &name), Some((t!("scan-fix-remove"), Fix::Backup(path.clone()))));
+    }
+    // Mods in a folder inside `mods` (put away by hand, or unpacked so): Fabric, NeoForge and Forge do not look there.
+    // Quilt is left alone: it may read such folders.
+    if c.p.loader != "quilt" {
+        for (path, n) in &c.r.nested {
+            let name = path.file_name().unwrap_or_default().to_string_lossy();
+            out.add(Level::Info, t!("scan-nested", folder = &name, mods = folder_name(Kind::Mod), n = *n), Some((t!("scan-fix-remove"), Fix::Backup(path.clone()))));
+        }
+    }
+}
+
+/// Two files of one mod: the older one goes.
+fn copies(c: &Ctx, out: &mut Out) {
+    for list in c.by_id.values().filter(|l| l.len() > 1) {
+        let mut list = list.clone();
+        list.sort_by(|&a, &b| cmp_ver(&c.items[b].local.version, &c.items[a].local.version));
+        for &old in &list[1..] {
+            out.add(Level::Error, t!("scan-twice", name = c.items[old].name()), c.backup(old, t!("scan-fix-remove-old")));
+            out.mark(Cause::Pair("duplicate", old, list[0], c.items[old].local.id.clone()));
+        }
+    }
+}
+
+/// Files the game would not load: not a mod, for another loader, or only for servers. On a server: mods only for
+/// the game, which may keep it from starting.
+fn cannot_run(c: &Ctx, out: &mut Out) {
+    for (i, it) in c.items.iter().enumerate().filter(|(_, it)| it.kind == Kind::Mod && (it.enabled || it.local.busy)) {
+        let (m, name) = (&it.local, it.name());
+        if m.busy {
+            out.add(Level::Warn, t!("scan-unread", file = &c.items[i].file), None);
+            out.mark(Cause::File(i));
+        } else if m.loaders.is_empty() {
+            let file = &c.items[i].file;
+            let text = if m.problem.is_empty() { t!("scan-not-a-mod", file = file) } else { t!("scan-not-a-mod-why", file = file, why = &m.problem) };
+            out.add(Level::Warn, text, c.backup(i, t!("scan-fix-remove")));
+        } else if c.p.unconfirmed {
+            continue;
+        } else if !c.p.accepts(it) {
+            let wants = m.loaders.iter().map(|l| loader_name(l)).collect::<Vec<_>>().join(" / ");
+            out.add(Level::Error, t!("scan-wrong-loader", name = name, wants = wants, have = loader_name(&c.p.loader)), c.backup(i, t!("scan-fix-remove")));
+        } else if c.p.server() && client_only(&c.items[i]) {
+            out.add(Level::Warn, t!("scan-client-only", name = name), c.backup(i, t!("scan-fix-remove")));
+        } else if !c.p.server() && m.env == "server" {
+            out.add(Level::Info, t!("scan-server-only", name = name), None);
+        }
+    }
+}
+
+pub(super) fn missing_dependencies(r: &Report) -> HashSet<String> {
+    let found = HashMap::new();
+    let c = Ctx::new(r, &found);
+    c.mods.iter().copied().filter(|&i| c.runs(i)).flat_map(|i| &c.items[i].local.depends)
+        .filter(|d| !c.have.contains_key(&d.id) && d.id != "java").map(|d| d.id.clone()).collect()
+}
+
+/// What each mod needs: the game, Java, the loader and other mods, in the versions it allows.
+fn dependencies(c: &Ctx, out: &mut Out) {
+    let p = c.p;
+    let incomplete = c.r.busy_mod().is_some();
+    let unread_off = c.items.iter().any(|it| it.kind == Kind::Mod && !it.enabled && it.local.busy);
+    let choices = c.r.disabled.as_ref().map(|inputs| inputs.choices(c.r, &missing_dependencies(c.r))).unwrap_or_default();
+    let mut peers: Vec<_> = choices.values().flatten().map(|&i| c.items[i].path.clone()).collect();
+    peers.sort();
+    peers.dedup();
+    let mut offered = HashSet::new();
+    let mut undecided = HashSet::new();
+    for i in c.mods.iter().copied().filter(|&i| c.runs(i)) {
+        let (m, name) = (&c.items[i].local, c.items[i].name());
+        for d in &m.depends {
+            if d.id == "java" && c.r.java.is_none() {
+                continue; // the game's Java is not known (its jar is not there): nothing to say about it
+            }
+            let Some(list) = c.have.get(&d.id) else {
+                if incomplete || unread_off {
+                    continue; // an unread jar may provide this id
+                }
+                if let Some(choice) = choices.get(&d.id) {
+                    if let Some(&j) = choice.as_ref() {
+                        if offered.insert(j) && let Some(inputs) = &c.r.disabled {
+                            let it = &c.items[j];
+                            let fix = inputs.fix(&it.path, peers.clone());
+                            out.add(Level::Error, t!("scan-library-off", name = it.name()), Some((t!("scan-fix-enable", name = it.name()), fix)));
+                            out.mark(Cause::Missing(i, d.id.clone()));
+                        }
+                    } else if undecided.insert(&d.id) {
+                        out.add(Level::Error, t!("scan-library-choice", id = &d.id), None);
+                        out.mark(Cause::Missing(i, d.id.clone()));
+                    }
+                    continue;
+                }
+                let fix = c.install(&d.id);
+                let search = if fix.is_none() && c.r.online.is_some() { "failed" } else { "none" };
+                out.missing(&d.id);
+                let (count, versions) = rule(d);
+                out.add_or_off(c, Level::Error, t!("scan-dep-missing", name = name, id = &d.id, count = count, rule = versions, search = search), fix, i);
+                out.mark(Cause::Missing(i, d.id.clone()));
+                continue;
+            };
+            if list.iter().any(|(v, _)| allows(d, v, m.maven).unwrap_or(true)) {
+                continue;
+            }
+            if p.loader == "neoforge" && neoforge_also(&p.mc, &d.id).is_some_and(|v| allows(d, v, true).unwrap_or(true)) {
+                continue;
+            }
+            let (v, prov) = &list[0];
+            if incomplete && prov.is_some() {
+                continue;
+            }
+            let (_, versions) = rule(d); // never empty here: a rule that allows any version is met
+            let fix = match prov {
+                Some(o) => c.update(*o),
+                None if d.id == "minecraft" => c.update(i),
+                None if d.id == "fabricloader" || d.id == "quilt_loader" => c.loader_fix.clone(),
+                None => None,
+            };
+            let text = if d.id == "minecraft" {
+                t!("scan-wrong-game", name = name, rule = versions, have = v)
+            } else {
+                let dep = prov.map_or_else(|| builtin_name(&d.id).to_string(), |o| c.items[o].name().to_string());
+                // The loader's installer: not for another launcher's game, which puts in the loader itself, nor where
+                // the problem's own button puts it in.
+                let installer = if prov.is_none() && d.id != "java" && p.official() && fix.is_none() { "yes" } else { "no" };
+                t!("scan-dep-version", name = name, dep = dep, rule = versions, have = v, installer = installer)
+            };
+            match c.site().filter(|_| fix.is_none() && prov.is_none() && d.id == p.loader) {
+                Some(url) => out.by_hand.push(Issue { cause: Some(Cause::Version(i, d.id.clone())), level: Level::Error, text, fix: None, link: Some(url), site: Some(c.loader.clone()), off: false }),
+                None => {
+                    out.add_or_off(c, Level::Error, text, fix, i);
+                    out.mark(Cause::Version(i, d.id.clone()));
+                }
+            }
+        }
+    }
+}
+
+/// Mods that say they break or clash with another one that is here, in their files or on Modrinth.
+fn rules(c: &Ctx, out: &mut Out) {
+    for i in c.mods.iter().copied().filter(|&i| c.runs(i)) {
+        let (m, name) = (&c.items[i].local, c.items[i].name());
+        for (rules, level, breaks) in [(&m.breaks, Level::Error, true), (&m.conflicts, Level::Warn, false)] {
+            for d in rules {
+                // Of several files that provide one id the game loads the newest: that is the one the rule is about.
+                let loaded = c.have.get(&d.id).and_then(|list| list.iter().max_by(|a, b| cmp_ver(&a.0, &b.0)));
+                let hit = loaded.and_then(|(v, prov)| prov.filter(|&o| o != i && allows(d, v, m.maven).unwrap_or(false)).map(|o| (o, v)));
+                if let Some((o, _)) = hit {
+                    let other = c.items[o].name();
+                    let text = if breaks { t!("scan-breaks", name = name, other = other) } else { t!("scan-conflicts", name = name, other = other) };
+                    out.add(level, text, c.backup(o, t!("scan-fix-remove-name", name = other)));
+                    out.mark(Cause::Pair(if breaks { "breaks" } else { "conflicts" }, i, o, d.id.clone()));
+                }
+            }
+        }
+        if let Some(cur) = &c.items[i].current {
+            for pid in &cur.incompatible {
+                if let Some(&o) = c.mods.iter().find(|&&o| c.items[o].current.as_ref().is_some_and(|x| &x.project == pid)) {
+                    let other = c.items[o].name();
+                    out.add(Level::Error, t!("scan-incompatible", name = name, other = other), c.backup(o, t!("scan-fix-remove-name", name = other)));
+                    out.mark(Cause::Pair("modrinth", i, o, pid.clone()));
+                }
+            }
+        }
+    }
+}
+
+/// Incompatibilities the mods do not declare themselves (a list inside Modivi), and abandoned mods.
+fn known_trouble(c: &Ctx, out: &mut Out) {
+    out.list.extend(crate::game::care::check(c.r, &c.mods));
+}
+
+/// Libraries no mod here needs.
+fn unused_libraries(c: &Ctx, out: &mut Out) {
+    if c.r.busy_mod().is_some() {
+        return;
+    }
+    for &i in &c.mods {
+        let copies = c.by_id.get(c.items[i].local.id.as_str()).map_or(1, |l| l.len()); // a spare copy is told about by `copies`
+        if is_library(&c.items[i]) && copies == 1 && c.r.needed_by.get(i).is_some_and(|v| v.is_empty()) {
+            out.add(Level::Info, t!("scan-unused-library", name = c.items[i].name()), c.backup(i, t!("scan-fix-remove")));
+        }
+    }
+}
+
+/// Resource packs, shaders and datapacks: unreadable, made for another game version, or chosen but gone.
+fn packs(c: &Ctx, out: &mut Out) {
+    let r = c.r;
+    for (i, it) in r.items.iter().enumerate().filter(|(_, it)| it.kind != Kind::Mod) {
+        if it.local.busy {
+            out.add(Level::Warn, t!("scan-unread", file = &it.file), None);
+            out.mark(Cause::File(i));
+        } else if !it.local.problem.is_empty() {
+            let folder = if it.kind == Kind::Datapack { t!("scan-folder-world", world = &it.world) } else { folder_name(it.kind) };
+            out.add(Level::Warn, t!("scan-bad-file", folder = folder, file = &it.file, problem = &it.local.problem), c.backup(i, t!("scan-fix-remove")));
+            continue;
+        }
+        let game = if it.kind == Kind::Datapack { r.data_format } else { r.pack_format };
+        if let (Some((lo, hi)), Some(g)) = (it.local.formats, game) && (g < lo || g > hi) {
+            let (lo, hi, want) = (fmt_format(lo), fmt_format(hi), fmt_format(g));
+            let text = match it.kind {
+                Kind::Datapack => t!("scan-datapack-format", name = it.name(), world = &it.world, lo = lo, hi = hi, want = want),
+                Kind::Plugin => continue, // plugins have no pack format
+                _ => t!("scan-pack-format", name = it.name(), lo = lo, hi = hi, want = want),
+            };
+            out.add(if it.enabled { Level::Warn } else { Level::Info }, text, c.update(i));
+        }
+    }
+    for n in &r.missing_packs {
+        out.add(Level::Warn, t!("scan-pack-missing", name = n), None);
+    }
+}
+
+/// Where mods come from (only known after a successful look at Modrinth). A mod is a program: one Modrinth
+/// knew before and has since taken down is worth a look; one it never knew is only a note, since
+/// CurseForge, GitHub and the authors' sites are fine places too.
+fn origin(c: &Ctx, out: &mut Out) {
+    let (r, items) = (c.r, c.items);
+    if r.profile.unconfirmed || r.online.as_deref() != Some("") {
+        return;
+    }
+    for g in &r.gone {
+        let Some(i) = items.iter().position(|it| it.path == g.path) else { continue };
+        let name = items[i].name();
+        let text = if g.project_gone { t!("scan-project-gone", name = name) } else { t!("scan-version-gone", name = name) };
+        let fix = match &g.other {
+            Some(v) => (t!("scan-fix-replace", version = &v.version), Fix::Update { kind: items[i].kind, old: g.path.clone(), new: v.clone() }),
+            None => (t!("scan-fix-remove"), Fix::Backup(g.path.clone())),
+        };
+        out.add(Level::Warn, text, Some(fix));
+    }
+    for &i in &c.mods {
+        let it = &items[i];
+        if it.current.is_none() && !it.local.sha1.is_empty() && !it.local.loaders.is_empty() && !r.gone.iter().any(|g| g.path == it.path) {
+            let text = t!("scan-unknown-origin", name = it.name());
+            out.origin.push(Issue { cause: None, level: Level::Info, text, fix: c.backup(i, t!("scan-fix-remove")), link: mod_page(&it.local), site: None, off: false });
+        }
+    }
+}
+
+/// Worlds with things of mods the game would not load now: going in there loses them for good.
+fn worlds(c: &Ctx, out: &mut Out) {
+    for (ns, off, worlds) in crate::world::mods::lacking(c.r) {
+        let name = off.map(|i| c.items[i].name().to_string()).or_else(|| c.found.get(&ns).map(|(_, t)| t.clone())).unwrap_or_else(|| ns.clone());
+        let fix = match off {
+            Some(i) => Some((t!("scan-fix-enable", name = &name), Fix::Toggle { kind: Kind::Mod, path: c.items[i].path.clone(), on: true })),
+            None => c.install(&ns),
+        };
+        if off.is_none() {
+            out.missing(&ns);
+        }
+        let state = if off.is_some() { "off" } else { "missing" };
+        out.add(Level::Warn, t!("scan-world-lacking", place = crate::world::mods::place(&worlds), name = name, state = state), fix);
+    }
+}
+
+/// Resource packs that cover each other's pictures.
+fn overlaps(c: &Ctx, out: &mut Out) {
+    for &(hi, lo, n) in &c.r.overlaps {
+        out.add(Level::Info, t!("scan-overlap", pack = c.items[hi].name(), n = n, other = c.items[lo].name()), None);
+    }
+}
+
+/// A broken settings file: the mod reading it often stops the game. Put back as it was, or let the mod
+/// write it anew (the broken one goes to the backup).
+fn broken_configs(c: &Ctx, out: &mut Out) {
+    for cf in &c.r.configs {
+        let Some(b) = &cf.broken else { continue };
+        let text = match cf.owner {
+            Some(i) => t!("scan-config-broken", name = c.items[i].name(), file = &cf.rel, line = b.line),
+            None => t!("scan-config-broken-file", file = &cf.rel, line = b.line),
+        };
+        // Said in «Что менял Modivi» by its mod (else its file); why: this very problem (`said_of`).
+        let name = cf.owner.map_or_else(|| cf.rel.clone(), |i| c.items[i].name().to_string());
+        let said = vec![crate::game::changes::Said { name, ..Default::default() }];
+        let fix = match &cf.good {
+            Some(good) => (t!("scan-fix-config-back"), Fix::Write { path: cf.path.clone(), text: good.clone(), before: cf.before, mode: crate::apply::WriteMode::Replace, said }),
+            None => (t!("scan-fix-config-reset"), Fix::Write { path: cf.path.clone(), text: String::new(), before: cf.before, mode: crate::apply::WriteMode::Reset, said }),
+        };
+        out.add(Level::Error, text, Some(fix));
+    }
+}
+
+/// Problems that updating would bring: the checks run again as if the new versions were in place (`new`: the
+/// file, and what its new version says about itself). Only problems there are not now; notes are left out.
+pub fn after_update(r: &Report, new: &[(PathBuf, Local)]) -> Vec<Issue> {
+    let mut sim = r.clone();
+    sim.disabled = None;
+    for (path, l) in new {
+        if let Some(it) = sim.items.iter_mut().find(|it| &it.path == path) {
+            // Big parts packed inside are not read from the internet: what the old file provided and the new one
+            // did not show counts as still provided, at an unknown version (so it neither breaks nor satisfies a rule).
+            let mut l = l.clone();
+            for (id, _) in &it.local.provides {
+                if !l.provides.iter().any(|(p, _)| p == id) {
+                    l.provides.push((id.clone(), String::new()));
+                }
+            }
+            it.local = l;
+            it.update = None;
+        }
+    }
+    sim.online = None; // no "could not find it on Modrinth": nobody asked
+    relations(&mut sim);
+    let mut seen: HashSet<String> = r.issues.iter().map(|i| i.text.clone()).collect();
+    // A rule can match more than once (a mod and the parts packed inside it): say each problem once.
+    check(&sim, &HashMap::new()).0.into_iter().filter(|i| i.level != Level::Info && seen.insert(i.text.clone())).collect()
+}
+
+/// How ready a file is for another game version.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Ready {
+    Out,     // Modrinth has a version for it (perhaps this very one)
+    Likely,  // nothing new, but the file does not rule that game out (often ">=26.2"): it will probably start
+    NotYet,  // on Modrinth, says it will not run there, and nothing newer is out
+    Unknown, // not on Modrinth: look at the author's site
+}
+
+/// `found`: the newest version Modrinth has for game version `mc`, by the files' SHA-1.
+pub fn ready_for(it: &Item, mc: &str, found: &HashMap<String, Remote>) -> Ready {
+    if found.contains_key(&it.local.sha1) {
+        return Ready::Out;
+    }
+    match (fits_game(it, mc), it.current.is_some()) {
+        (Some(true), _) | (None, true) => Ready::Likely,
+        (Some(false), true) => Ready::NotYet,
+        (_, false) => Ready::Unknown,
+    }
+}
+
+/// What moving to game version `mc` does with the switched-on files (`found` as in `ready_for`).
+#[derive(Debug, Default)]
+pub struct Move {
+    pub update: Vec<(usize, Remote)>,      // a version for that game is out
+    pub off: Vec<usize>,                   // mods that say they will not run there, with nothing newer on Modrinth
+    pub keep: Vec<(usize, &'static str)>, // mods left as they are, and why
+}
+
+pub fn plan_move(r: &Report, mc: &str, found: &HashMap<String, Remote>) -> Move {
+    let mut m = Move::default();
+    let mut files = HashSet::new();
+    for (i, it) in r.items.iter().enumerate() {
+        // Switched-off files stay off, datapacks live in worlds, and a spare copy is for "Проблемы" to take out.
+        if !it.enabled || it.kind == Kind::Datapack || r.copy_of.get(i).copied().flatten().is_some() {
+            continue;
+        }
+        let is_mod = it.kind == Kind::Mod;
+        if it.local.busy {
+            m.keep.push((i, ts!("scan-unread-short")));
+            continue;
+        }
+        match found.get(&it.local.sha1) {
+            Some(v) if it.current.as_ref().is_some_and(|c| c.version_id == v.version_id) => {
+                if is_mod {
+                    m.keep.push((i, ts!("scan-keep-fits")));
+                }
+            }
+            // Two files never turn into one (they would download into the same name).
+            Some(v) if files.insert(v.file.clone()) => m.update.push((i, v.clone())),
+            Some(_) => {}
+            None if !is_mod => {} // packs and shaders usually work as they are
+            None => match ready_for(it, mc, found) {
+                Ready::Likely => m.keep.push((i, ts!("scan-keep-likely"))),
+                Ready::Unknown if fits_game(it, mc).is_none() => m.keep.push((i, ts!("scan-keep-unknown"))),
+                _ => m.off.push(i), // the file itself says it will not run there
+            },
+        }
+    }
+    m
+}
+
+fn builtin_name(id: &str) -> &str {
+    match id {
+        "fabricloader" => "Fabric Loader",
+        "quilt_loader" => "Quilt Loader",
+        "forge" | "javafml" | "lowcodefml" => "Forge",
+        "neoforge" => "NeoForge",
+        "java" => "Java",
+        other => other,
+    }
+}
+
+fn folder_name(kind: Kind) -> String {
+    match kind {
+        Kind::Mod => t!("scan-folder-mods"),
+        Kind::Pack => t!("scan-folder-packs"),
+        Kind::Shader => t!("scan-folder-shaders"),
+        Kind::Datapack => t!("scan-folder-datapacks"),
+        Kind::Plugin => t!("scan-folder-plugins"),
+    }
+}
+
+/// The versions a dependency allows, as the window says them ("1.2 или 1.3"), and how many (0: any will do).
+fn rule(d: &Dep) -> (usize, String) {
+    let any: Vec<&str> = d.any.iter().map(|s| s.as_str()).filter(|s| !s.is_empty() && *s != "*").collect();
+    let text = if any.len() > 1 { any.join(&t!("scan-rule-or")) } else { any.concat() };
+    (any.len(), text)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::game::model::Gone;
+    use crate::testkit::fabric_mod as item;
+
+    /// A broken settings file's button says whose it is, for «Что менял Modivi» (its file's name when no mod's).
+    #[test]
+    fn a_broken_settings_file_is_mended_by_its_mods_name() {
+        crate::i18n::set("ru");
+        let mut sodium = item("sodium.jar", "sodium", "0.6", &[], &[]);
+        sodium.local.name = "Sodium".into();
+        let broken = Some(crate::game::config::Broken { line: 3, what: crate::game::config::Why::Cut });
+        let config = |rel: &str, owner, good: Option<&str>| crate::game::model::Config { before: None, path: format!("config/{rel}").into(), rel: rel.into(), owner, broken: broken.clone(), good: good.map(Into::into) };
+        let r = Report { items: vec![sodium], configs: vec![config("sodium-options.json", Some(0), Some("{}")), config("lone.json", None, None)], ..Default::default() };
+        let (issues, _) = check(&r, &HashMap::new());
+        let said: Vec<Vec<String>> = issues.iter().filter_map(|i| match &i.fix {
+            Some((_, Fix::Write { said, .. })) => Some(said.iter().map(|s| s.name.clone()).collect()),
+            _ => None,
+        }).collect();
+        assert_eq!(said, [vec!["Sodium".to_string()], vec!["lone.json".to_string()]]);
+    }
+
+    #[test]
+    fn mixed_loaders_only_count_files_this_game_loads() {
+        for (active, other) in [("fabric", "neoforge"), ("neoforge", "fabric"), ("quilt", "neoforge")] {
+            let loader = if active == "quilt" { "fabric" } else { active };
+            let mut right = item("wrong-name.jar", "lib", "1", &[], &[]);
+            right.local.loaders = vec![loader.into()];
+            right.local.library = true;
+            let mut wrong = item("other.jar", "lib", "2", &[], &[("app", "*")]);
+            wrong.local.loaders = vec![other.into()];
+            wrong.local.provides.push(("hidden".into(), "1".into()));
+            let mut app = item("app.jar", "app", "1", &[("lib", "*"), ("hidden", "*")], &[("lib", ">=2")]);
+            app.local.loaders = vec!["fabric".into(), "neoforge".into()];
+            let mut r = Report {
+                profile: Profile { loader: active.into(), ..Default::default() },
+                items: vec![right, wrong, app],
+                ..Default::default()
+            };
+            relations(&mut r);
+            let (issues, missing) = check(&r, &HashMap::new());
+            assert_eq!(missing, ["hidden"], "{active}");
+            assert_eq!(r.copy_of, [None; 3]);
+            assert_eq!(r.requires[2], [0]);
+            assert_eq!(r.needed_by[0], [2]);
+            assert_eq!(issues.len(), 2, "{active}: {issues:?}");
+            assert!(issues.iter().all(|i| !matches!(&i.fix, Some((_, Fix::Backup(path))) if path != &r.items[1].path)));
+            r.items[1].local.loaders.push(loader.into());
+            relations(&mut r);
+            assert_eq!(r.copy_of[0], Some(1), "universal duplicate");
+            assert!(check(&r, &HashMap::new()).1.is_empty());
+        }
+    }
+
+    #[test]
+    fn unknown_loader_does_not_make_incompatible_builds_duplicates() {
+        let a = item("first.jar", "lib", "1", &[], &[]);
+        let mut b = item("second.jar", "lib", "2", &[], &[]);
+        b.local.loaders = vec!["neoforge".into()];
+        let mut r = Report { items: vec![a, b], ..Default::default() };
+        relations(&mut r);
+        assert_eq!(r.copy_of, [None; 2]);
+        assert!(check(&r, &HashMap::new()).0.iter().all(|i| i.fix.is_none()));
+    }
+
+    #[test]
+    fn finds_problems() {
+        let r = Report {
+            profile: Profile { id: "x".into(), mc: "26.3".into(), loader: "fabric".into(), loader_ver: "0.20.1".into(), ..Default::default() },
+            items: vec![
+                item("a.jar", "a", "1.0", &[("b", ">=2"), ("c", "*"), ("minecraft", "~26.3")], &[]),
+                item("b.jar", "b", "1.5", &[("fabricloader", ">=0.21")], &[("a", "*")]),
+                item("a-old.jar", "a", "0.9", &[], &[]),
+            ],
+            ..Default::default()
+        };
+        let (issues, missing) = check(&r, &HashMap::new());
+        let text: Vec<&str> = issues.iter().map(|i| i.text.as_str()).collect();
+        assert_eq!(missing, vec!["c"]);
+        for want in [
+            "установлен два раза",
+            "нужна другая версия «b»: нужна >=2, а стоит 1.5",
+            "«c», а его нет",
+            "«Fabric Loader»: нужна >=0.21",
+            "«b» и «a» не работают вместе",
+        ] {
+            assert!(text.iter().any(|t| t.contains(want)), "нет «{want}» в {text:#?}");
+        }
+        assert!(!text.iter().any(|t| t.contains("версии игры")), "лишняя жалоба на версию игры: {text:#?}");
+    }
+
+    /// A mod that wants a newer Fabric Loader: where the problem's button puts it in, the line does not send the
+    /// player to the loader's installer as well (it said «Обнови Fabric Loader через его установщик» beside the button
+    /// «Обновить Fabric Loader до 0.20.1»); without a newer one known (Modrinth and Fabric not answering), it does.
+    #[test]
+    fn the_loader_by_its_button_or_its_installer() {
+        let mut r = Report {
+            profile: Profile { id: "x".into(), mc: "26.3".into(), loader: "fabric".into(), loader_ver: "0.18.1".into(), ..Default::default() },
+            items: vec![item("a.jar", "a", "1.0", &[("fabricloader", ">=0.19")], &[])],
+            loader_latest: Some("0.20.1".into()),
+            ..Default::default()
+        };
+        let issue = |r: &Report| check(r, &HashMap::new()).0.into_iter().find(|i| i.text.contains("Fabric Loader»: нужна")).unwrap();
+        let by_button = issue(&r);
+        assert!(matches!(by_button.fix, Some((_, Fix::Loader { .. }))) && !by_button.text.contains("установщик"), "{}", by_button.text);
+        r.loader_latest = None;
+        let by_hand = issue(&r);
+        assert!(by_hand.text.contains("установщик"), "{}", by_hand.text);
+        assert!(by_hand.off && matches!(by_hand.fix, Some((_, Fix::Toggle { on: false, .. }))), "the mod can be switched off meanwhile");
+    }
+
+    /// A problem Modivi cannot mend still has a button: it switches off the mod that has the problem (its file stays),
+    /// so the game starts. One it can mend keeps its own fix.
+    #[test]
+    fn a_problem_without_a_fix_switches_its_mod_off() {
+        let mut create = item("create.jar", "create", "0.5", &[("minecraft", "1.20.1")], &[]);
+        create.local.name = "Create".into();
+        let jade = item("jade.jar", "jade", "19", &[("cloth-config", "*")], &[]);
+        let r = Report {
+            profile: Profile { id: "x".into(), mc: "26.3".into(), loader: "fabric".into(), loader_ver: "0.19.2".into(), ..Default::default() },
+            items: vec![create, jade],
+            ..Default::default()
+        };
+        let issues = check(&r, &HashMap::new()).0;
+        let of = |words: &str| issues.iter().find(|i| i.text.contains(words)).unwrap_or_else(|| panic!("{words}: {issues:#?}"));
+        for (words, file) in [("другой версии игры", "create.jar"), ("cloth-config", "jade.jar")] {
+            let i = of(words);
+            assert!(i.off, "{words}");
+            assert!(matches!(&i.fix, Some((label, Fix::Toggle { path, on: false, .. })) if path.ends_with(file) && label.starts_with("Выключить")), "{words}: {:?}", i.fix);
+        }
+        // With the mod it needs on Modrinth, the button puts it in instead.
+        let found = HashMap::from([("cloth-config".to_string(), ("9s6osm5g".to_string(), "Cloth Config API".to_string()))]);
+        let issues = check(&r, &found).0;
+        let jade = issues.iter().find(|i| i.text.contains("cloth-config")).unwrap();
+        assert!(!jade.off && matches!(jade.fix, Some((_, Fix::Install { .. }))));
+    }
+
+    /// A file the game would not load is told about once: its needs and rules are not looked at.
+    #[test]
+    fn files_that_cannot_run_are_not_checked_further() {
+        let mut quilt = item("quilt.jar", "q", "1.0", &[("nothing-here", "*")], &[("a", "*")]);
+        quilt.local.loaders = vec!["quilt".into()];
+        let mut server = item("server.jar", "s", "1.0", &[("nothing-there", "*")], &[]);
+        server.local.env = "server".into();
+        let mut odd = item("odd.jar", "", "", &[("nowhere", "*")], &[]);
+        odd.local.loaders.clear();
+        let r = Report {
+            profile: Profile { mc: "26.3".into(), loader: "fabric".into(), loader_ver: "0.20.1".into(), ..Default::default() },
+            items: vec![quilt, server, odd, item("a.jar", "a", "1.0", &[], &[])],
+            ..Default::default()
+        };
+        let (issues, missing) = check(&r, &HashMap::new());
+        let text: Vec<&str> = issues.iter().map(|i| i.text.as_str()).collect();
+        assert!(missing.is_empty(), "{missing:?}");
+        assert_eq!(issues.len(), 3, "{text:#?}");
+        assert_eq!(issues.iter().filter(|i| i.level == Level::Error).count(), 1, "the wrong loader: {text:#?}");
+    }
+
+    #[test]
+    fn update_that_breaks_another() {
+        // Sodium Extra wants exactly the Sodium that is there; a newer Sodium alone breaks it.
+        let mut r = Report {
+            profile: Profile { id: "x".into(), mc: "26.3".into(), loader: "fabric".into(), loader_ver: "0.20.1".into(), ..Default::default() },
+            items: vec![
+                item("sodium.jar", "sodium", "0.9.2+mc26.3", &[], &[]),
+                item("extra.jar", "sodium-extra", "0.9.5+mc26.3", &[("sodium", "0.9.2+mc26.3")], &[]),
+            ],
+            ..Default::default()
+        };
+        relations(&mut r);
+        r.issues = check(&r, &HashMap::new()).0;
+        assert!(r.issues.iter().all(|i| i.level == Level::Info), "{:#?}", r.issues);
+        let sodium = item("sodium.jar", "sodium", "0.9.3-beta.4+mc26.3", &[], &[]).local;
+        let after = after_update(&r, &[("sodium.jar".into(), sodium.clone())]);
+        assert!(after.iter().any(|i| i.text.contains("sodium-extra") && i.text.contains("0.9.2+mc26.3")), "{after:#?}");
+        // Both together: nothing breaks.
+        let extra = item("extra.jar", "sodium-extra", "0.9.6-beta.3+mc26.3", &[("sodium", "0.9.3-beta.4+mc26.3")], &[]).local;
+        let both = after_update(&r, &[("sodium.jar".into(), sodium), ("extra.jar".into(), extra)]);
+        assert!(both.is_empty(), "{both:#?}");
+    }
+
+    /// Moving to 26.4: what is out gets updated, what says no is switched off, the rest stays.
+    #[test]
+    fn moving_to_a_new_game() {
+        let remote = |id: &str, file: &str| Remote { version_id: id.into(), version: id.into(), file: file.into(), ..Default::default() };
+        let on_modrinth = |mut it: Item, sha1: &str| {
+            it.local.sha1 = sha1.into();
+            it.current = Some(remote(&format!("{sha1}1"), &it.file));
+            it
+        };
+        let mut foreign_no = item("e.jar", "e", "1", &[("minecraft", "~26.3")], &[]); // not on Modrinth, says no
+        foreign_no.local.sha1 = "e".into();
+        let mut foreign = item("f.jar", "f", "1", &[], &[]); // not on Modrinth, says nothing
+        foreign.local.sha1 = "f".into();
+        let mut off = on_modrinth(item("g.jar.disabled", "g", "1", &[("minecraft", "~26.3")], &[]), "g");
+        off.enabled = false; // stays off, as it is
+        let pack = Item { kind: Kind::Pack, path: "p.zip".into(), file: "p.zip".into(), enabled: true, ..Default::default() };
+        let r = Report {
+            items: vec![
+                on_modrinth(item("a.jar", "a", "1", &[("minecraft", "~26.3")], &[]), "a"),  // a version for 26.4 is out
+                on_modrinth(item("b.jar", "b", "1", &[("minecraft", ">=26.2")], &[]), "b"), // and this very version fits 26.4
+                on_modrinth(item("c.jar", "c", "1", &[("minecraft", ">=26.2")], &[]), "c"), // nothing new, no upper bound
+                on_modrinth(item("d.jar", "d", "1", &[("minecraft", "~26.3")], &[]), "d"),  // on Modrinth, says no
+                foreign_no,
+                foreign,
+                off,
+                on_modrinth(pack, "p"),
+            ],
+            ..Default::default()
+        };
+        let found = HashMap::from([
+            ("a".to_string(), remote("a2", "a-2.jar")),
+            ("b".to_string(), remote("b1", "b.jar")),
+            ("g".to_string(), remote("g2", "g-2.jar")),
+            ("p".to_string(), remote("p2", "p-2.zip")),
+        ]);
+        let states: Vec<Ready> = r.items[..6].iter().map(|it| ready_for(it, "26.4", &found)).collect();
+        assert_eq!(states, [Ready::Out, Ready::Out, Ready::Likely, Ready::NotYet, Ready::Unknown, Ready::Unknown]);
+        let m = plan_move(&r, "26.4", &found);
+        assert_eq!(m.update.iter().map(|(i, v)| (*i, v.file.as_str())).collect::<Vec<_>>(), [(0, "a-2.jar"), (7, "p-2.zip")]);
+        assert_eq!(m.off, [3, 4]);
+        assert_eq!(m.keep.iter().map(|(i, _)| *i).collect::<Vec<_>>(), [1, 2, 5]);
+    }
+
+    /// Where mods come from: never known to Modrinth is a calm note, taken down from it is a warning with a fix.
+    #[test]
+    fn where_mods_come_from() {
+        let mut known = item("known.jar", "known", "1", &[], &[]);
+        known.current = Some(Remote::default());
+        let mut foreign = item("foreign.jar", "foreign", "1", &[], &[]);
+        // Its own links: issues do not count, the homepage is not https, so the sources it is.
+        use crate::game::jar::Link;
+        foreign.local.links = [(Link::Issues, "https://x.org/issues"), (Link::Site, "http://x.org"), (Link::Sources, "https://github.com/a/b")].map(|(l, u)| (l, u.to_string())).to_vec();
+        let mut odd = item("odd.jar", "odd", "1", &[], &[]);
+        odd.local.links = [(Link::Site, "javascript:alert(1)"), (Link::Sources, "https://a b")].map(|(l, u)| (l, u.to_string())).to_vec();
+        let mut items = vec![known, foreign, item("removed.jar", "removed", "1", &[], &[]), item("gone.jar", "gone", "1", &[], &[]), odd];
+        for (n, it) in items.iter_mut().enumerate() {
+            it.local.sha1 = n.to_string();
+        }
+        let other = Remote { version: "2.0".into(), ..Default::default() };
+        let mut r = Report {
+            items,
+            gone: vec![
+                Gone { path: "removed.jar".into(), project_gone: false, other: Some(other) },
+                Gone { path: "gone.jar".into(), project_gone: true, other: None },
+            ],
+            ..Default::default()
+        };
+        // Before Modrinth answered nothing is said: a file may just not have been asked about.
+        assert!(check(&r, &HashMap::new()).0.iter().all(|i| !i.text.contains("Modrinth")));
+        r.online = Some(String::new());
+        let issues = check(&r, &HashMap::new()).0;
+        let find = |s: &str| issues.iter().find(|i| i.text.contains(s)).unwrap_or_else(|| panic!("нет «{s}» в {issues:#?}"));
+        let f = find("откуда мод «foreign»");
+        assert!(f.level == Level::Info && matches!(&f.fix, Some((l, Fix::Backup(p))) if l == "Убрать" && p.as_os_str() == "foreign.jar"));
+        assert_eq!(f.link.as_deref(), Some("https://github.com/a/b"));
+        assert_eq!(find("откуда мод «odd»").link, None); // nothing but plain https:// is ever opened
+        let v = find("версию мода «removed»");
+        assert!(v.level == Level::Warn && matches!(&v.fix, Some((l, Fix::Update { new, .. })) if l == "Заменить на 2.0" && new.version == "2.0"));
+        let g = find("«gone» целиком пропал");
+        assert!(g.level == Level::Warn && matches!(&g.fix, Some((l, Fix::Backup(_))) if l == "Убрать"));
+        assert_eq!(issues.iter().filter(|i| i.text.contains("Modrinth")).count(), 4, "{issues:#?}");
+        assert!(issues.iter().filter(|i| !i.text.contains("откуда")).all(|i| i.link.is_none()));
+    }
+
+    /// Sentences with parts that come and go read as they did before the texts moved to scan.ftl.
+    #[test]
+    fn texts_with_parts() {
+        let dep = |any: &[&str]| Dep { id: "c".into(), any: any.iter().map(|s| s.to_string()).collect() };
+        let missing = |d: &Dep, search| {
+            let (count, rule) = rule(d);
+            t!("scan-dep-missing", name = "a", id = &d.id, count = count, rule = rule, search = search)
+        };
+        assert_eq!(missing(&dep(&["*"]), "none"), "Для «a» нужен ещё один мод — «c», а его нет.");
+        assert_eq!(
+            missing(&dep(&[">=2", "<1"]), "failed"),
+            "Для «a» нужен ещё один мод — «c» (версии >=2 или <1), а его нет. Найти его на Modrinth не получилось — поищи по названию."
+        );
+        let version = |installer| t!("scan-dep-version", name = "a", dep = "Fabric Loader", rule = ">=0.21", have = "0.20.1", installer = installer);
+        assert_eq!(version("no"), "Для «a» нужна другая версия «Fabric Loader»: нужна >=0.21, а стоит 0.20.1.");
+        assert_eq!(version("yes"), "Для «a» нужна другая версия «Fabric Loader»: нужна >=0.21, а стоит 0.20.1. Обнови Fabric Loader через его установщик.");
+        let lacking = |state| t!("scan-world-lacking", place = "мире «Дом»", name = "X", state = state);
+        assert_eq!(lacking("off"), "В мире «Дом» играли с модом «X», а сейчас он выключен. Если зайти туда без него, всё, что из него там есть, пропадёт навсегда.");
+        assert!(lacking("missing").contains(", а сейчас его нет. Если"));
+        let pictures = |n: usize| t!("scan-overlap", pack = "A", n = n, other = "B");
+        for (n, word) in [(1, "картинку"), (3, "картинки"), (5, "картинок"), (11, "картинок"), (21, "картинку")] {
+            assert_eq!(pictures(n), format!("«A» заменяет {n} {word} из «B». Это нормально — так паки и работают."));
+        }
+        let p = Profile { mc: "26.3".into(), loader: "fabric".into(), loader_ver: "0.20.1".into(), ..Default::default() };
+        assert_eq!((p.label(), Profile { mc: "26.3".into(), ..Default::default() }.label()), ("26.3 — Fabric 0.20.1".into(), "26.3 — без модов".into()));
+    }
+}

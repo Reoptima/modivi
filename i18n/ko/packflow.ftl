@@ -1,0 +1,26 @@
+packflow-unread = ‘{ $file }’ 파일을 확인하지 못했어요. 게임을 다시 검사하세요.
+packflow-apply = 선택 적용
+packflow-other = 다른 방법
+packflow-not-picture = 이미지에서 제외
+packflow-picture = 이미지
+packflow-chat = 채팅용 · Modrinth만
+packflow-file = .mrpack 파일
+packflow-launchers = Modivi와 다른 런처용
+packflow-near = 같은 네트워크의 컴퓨터용
+packflow-to-picture = 이미지 내용
+packflow-to-file = 파일 내용
+packflow-to-wifi = Wi-Fi로 친구가 받을 항목
+packflow-paste = 친구가 Modivi에 이미지를 붙여 넣어요.
+packflow-downloads = 다운로드에 저장돼요. 직접 보내세요.
+packflow-code = 친구가 네트워크에서 팩을 찾고 코드를 확인해요.
+packflow-count = 파일 · 총 { $total }개 중 { $n }개
+packflow-libs = 라이브러리 · { $n }
+packflow-needed = 추가된 의존성 · { $n }
+packflow-omit = 이미지에서 제외됨 — { $names }. 파일이나 Wi-Fi로 보내세요.
+packflow-local = Modrinth 외부 모드 — { $names }. 기본적으로 선택되지 않으며 친구가 설치 여부를 결정해요.
+packflow-excluded = { $names } · 제외된 파일 · { $n }. 게임에는 남아요.
+packflow-unknown = 출처 미확인 — { $names }. 친구가 파일을 확인해야 해요.
+packflow-empty = 이 방법으로 보낼 수 있는 파일을 선택하지 않았어요.
+
+packflow-confirm = Wi-Fi로 공유할까요?
+packflow-review = 공유를 시작하면 상대방이 이 파일을 볼 수 있어요. 두 컴퓨터의 코드를 비교하세요.

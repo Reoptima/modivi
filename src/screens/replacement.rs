@@ -1,0 +1,345 @@
+//! The same version change from a problem, a mod page or the versions window.
+use crate::{App, Tab, apply::Fix, game::{care, model::{Cause, Item, Issue, Report}, rollback::Request}, ui::*};
+use eframe::egui::{self, Button, RichText, vec2};
+use std::path::PathBuf;
+
+pub(crate) struct Outcome {
+    pub req: Box<Request>,
+    pub result: Result<PathBuf, String>,
+}
+
+pub(crate) fn minecraft(issue: &Issue) -> Option<usize> {
+    match &issue.cause {
+        Some(Cause::Version(i, id)) if id == "minecraft" => Some(*i),
+        _ => None,
+    }
+}
+
+pub(crate) fn reason(issue: &Issue, it: &Item, r: &Report) -> String {
+    if minecraft(issue).is_some() && let Some(d) = it.local.depends.iter().find(|d| d.id == "minecraft") {
+        let rule = match d.any.as_slice() {
+            [one] if one.starts_with(">=") && one[2..].chars().all(|ch| ch.is_ascii_digit() || ch == '.') => t!("replacement-minimum", rule = &one[2..]),
+            _ => d.any.join(&t!("scan-rule-or")),
+        };
+        if !rule.is_empty() {
+            return t!("replacement-needs", rule = rule, game = &r.profile.mc);
+        }
+    }
+    issue.text.clone()
+}
+
+#[derive(PartialEq)]
+pub(crate) enum Action { None, Versions, Page, Apply, Cancel, Off }
+
+pub(crate) fn problem(ui: &mut egui::Ui, issue: &Issue, it: &Item, r: &Report, home: bool, queued: bool, fixes: &mut Vec<Fix>) -> Action {
+    let mut action = Action::None;
+    ui.horizontal_top(|ui| {
+        if home { icon(ui, icon_of(it), it.name(), 48.0); }
+        ui.vertical(|ui| {
+            ui.set_width(ui.available_width());
+            if home {
+                ui.add(egui::Label::new(RichText::new(format!("{} {}", it.name(), version_of(it))).size(19.0).strong()).wrap());
+            }
+            let text = reason(issue, it, r);
+            if home { ui.add(egui::Label::new(text).wrap()); }
+            else {
+                ui.horizontal_top(|ui| {
+                    let color = level_color(issue.level);
+                    icons::show(ui, Icon::Alert, 18.0, *color);
+                    ui.add(egui::Label::new(RichText::new(text).size(18.0).color(color)).wrap());
+                });
+            }
+            if let Some(v) = &it.previous {
+                hint(ui, &t!("replacement-found", game = &r.profile.mc, version = &v.version));
+            }
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                if let Some(v) = &it.previous
+                    && ui.add_enabled(!queued, green_button(Icon::Undo, 15.0, t!("versions-back", version = &v.version))).clicked()
+                    && let Some(f) = Request::make(it, &r.profile, *v.clone(), true)
+                {
+                    fixes.push(f);
+                }
+                if it.current.is_some() && ui.add_enabled(!queued, Button::new(t!("pages-other-versions"))).clicked() {
+                    action = Action::Versions;
+                }
+                if let Some((label, fix)) = &issue.fix && (home || !issue.off)
+                    && ui.add_enabled(!queued, Button::new(label)).clicked()
+                {
+                    fixes.push(fix.clone());
+                }
+                if home && link_button(ui, t!("replacement-about")).clicked() { action = Action::Page; }
+            });
+        });
+    });
+    action
+}
+
+fn comparison(ui: &mut egui::Ui, req: &Request, it: Option<&Item>) {
+    egui::Frame::new().fill(ui.visuals().extreme_bg_color).corner_radius(12.0).inner_margin(14).show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        let wide = ui.available_width() >= 460.0 && req.from.chars().count() + req.new.version.chars().count() < 26;
+        let labels = |ui: &mut egui::Ui| {
+            ui.horizontal_top(|ui| {
+                icon(ui, it.map_or("", icon_of), &req.name, 48.0);
+                ui.vertical(|ui| {
+                    ui.add(egui::Label::new(RichText::new(&req.name).strong().size(18.0)).wrap());
+                    hint(ui, &req.profile.label());
+                });
+            });
+        };
+        let versions = |ui: &mut egui::Ui| {
+            ui.spacing_mut().item_spacing.x = 32.0;
+            ui.columns(2, |cols| {
+                hint(&mut cols[0], &t!("versions-now"));
+                cols[0].add(egui::Label::new(RichText::new(&req.from).size(18.0)).wrap());
+                let center = egui::pos2(cols[1].max_rect().left()-15.0, cols[1].cursor().top()+22.0);
+                icons::paint(cols[1].painter(), egui::Rect::from_center_size(center,vec2(16.0,16.0)), Icon::Right, cols[1].visuals().weak_text_color());
+                hint(&mut cols[1], &t!("replacement-selected"));
+                cols[1].add(egui::Label::new(RichText::new(&req.new.version).size(18.0).color(GREEN)).wrap());
+            });
+        };
+        if wide {
+            let w = ui.available_width() * 0.6;
+            ui.horizontal_top(|ui| {
+                ui.allocate_ui(vec2(w, 0.0), |ui| { ui.set_width(w); labels(ui); });
+                ui.vertical(versions);
+            });
+        } else {
+            labels(ui);
+            ui.add_space(6.0);
+            versions(ui);
+        }
+    });
+}
+
+fn popup(ctx: &egui::Context, req: &mut Request, it: Option<&Item>, pinned: bool, failure: Option<&str>) -> Action {
+    let mut action = Action::None;
+    let title = if failure.is_some() { t!("replacement-failed") } else { t!("replacement-title", version = &req.new.version) };
+    let screen = ctx.content_rect();
+    let closed = dismissible(ctx, "replacement", (screen.width()-76.0).clamp(180.0,640.0), &title, |ui| {
+        ui.add_space(8.0);
+        let room = (screen.height() - if ui.available_width() < 520.0 { 230.0 } else { 180.0 }).max(100.0);
+        let body = egui::ScrollArea::vertical().max_height(room).id_salt(("replacement-body",failure.is_some())).show(ui, |ui| {
+            comparison(ui, req, it);
+            ui.add_space(12.0);
+            if let Some(error) = failure {
+                banner(ui, ORANGE, &t!("replacement-stopped"), error);
+                if it.is_some() { ui.label(t!("replacement-kept", version = &req.from)); }
+            } else {
+                ui.add(egui::Label::new(t!("main-rollback-check")).wrap());
+                ui.add_space(8.0);
+                banner(ui, ORANGE, &t!("windows-careful"), &t!("versions-risk"));
+                ui.add_space(8.0);
+                if pinned { req.pin = true; }
+                ui.add_enabled_ui(!pinned, |ui| {
+                    tick(ui, &mut req.pin, t!("replacement-pin", version = &req.new.version));
+                });
+                hint(ui, &if pinned { t!("care-pin-on") } else if req.pin { t!("replacement-skip") } else { t!("replacement-allow") });
+                ui.add_space(8.0);
+                hint(ui, &t!("replacement-copy", version = &req.from));
+            }
+        });
+        fade_below(ui, &body);
+        ui.separator();
+        // As every question: the link on the left, the buttons at the right edge, the one that does it before «Отмена».
+        let mut other = false;
+        let (_, right) = egui::Sides::new().shrink_left().show(ui, |ui| {
+            other = failure.is_none() && it.is_some_and(|it| it.current.is_some()) && link_button(ui, t!("pages-other-versions")).clicked();
+        }, |ui| in_order(ui, |ui| {
+            let mut action = Action::None;
+            if failure.is_some() {
+                if ui.add_enabled(it.is_some_and(|it| it.current.is_some()), green_button(Icon::Left, 15.0, t!("pages-other-versions"))).clicked() {
+                    action = Action::Versions;
+                }
+                if it.is_some_and(|it| it.enabled) && ui.button(t!("pages-switch-off")).clicked() { action = Action::Off; }
+            } else if ui.add_enabled(it.is_some(), green_button(Icon::Check, 15.0, t!("replacement-apply"))).clicked() {
+                action = Action::Apply;
+            }
+            if ui.button(if failure.is_some() { t!("common-close") } else { t!("common-cancel") }).clicked() { action = Action::Cancel; }
+            action
+        }));
+        if other { action = Action::Versions; }
+        if right != Action::None { action = right; }
+    });
+    if closed { Action::Cancel } else { action }
+}
+
+impl App {
+    pub(crate) fn replacing(&self) -> bool {
+        self.ask.open.as_ref().is_some_and(|c| c.choices.len() == 1 && c.fixes.is_empty() && matches!(c.choices[0].fix, Fix::Rollback(_)))
+    }
+
+    pub(crate) fn replacement_window(&mut self, ctx: &egui::Context) {
+        let Some(c) = &mut self.ask.open else { return };
+        let Fix::Rollback(req) = &mut c.choices[0].fix else { return };
+        let report = self.report.as_ref().filter(|r| r.profile == req.profile);
+        let it = report.and_then(|r| r.items.iter().find(|it| it.path == req.old && it.local.sha1 == req.original));
+        let pinned = report.zip(it).is_some_and(|(r,it)| care::pinned(r,it));
+        let path = req.old.clone();
+        let action = popup(ctx, req, it, pinned, None);
+        match action {
+            Action::Apply => {
+                self.close_versions();
+                self.page.going = None;
+                self.confirm_go();
+            }
+            Action::Cancel | Action::Versions => {
+                self.page.going = None;
+                if let Some(c) = self.ask.open.take() { self.asked_back(c.from); }
+                if action == Action::Versions && self.page.versions_of.is_none() { self.open_versions(path); }
+            }
+            _ => {}
+        }
+    }
+
+    pub(crate) fn replacement_failure(&mut self, ctx: &egui::Context, fixes: &mut Vec<Fix>) {
+        if self.home.replacement.as_ref().is_some_and(|outcome| self.profile() != Some(&outcome.req.profile)) {
+            self.home.replacement = None;
+            return;
+        }
+        let Some(outcome) = &mut self.home.replacement else { return };
+        let Err(error) = &outcome.result else { return };
+        let req = &mut outcome.req;
+        let Some(r) = self.report.as_ref().filter(|r| r.profile == req.profile) else { return };
+        let it = r.items.iter().find(|it| it.path == req.old && it.local.sha1 == req.original);
+        let path = req.old.clone();
+        let action = popup(ctx, req, it, false, Some(error));
+        if action != Action::None { self.home.replacement = None; }
+        match action {
+            Action::Versions => self.open_versions(path),
+            Action::Off => fixes.push(Fix::Toggle { kind: crate::game::model::Kind::Mod, path, on: false }),
+            _ => {}
+        }
+    }
+
+    pub(super) fn restore_replacement(&mut self, b: crate::game::changes::Batch, from: &str, version: &str) {
+        self.undo_question(b, None);
+        if let Some(c) = &mut self.ask.open {
+            c.title = t!("replacement-title", version = from);
+            c.notes.insert(0, t!("replacement-undo", version = version, from = from));
+        }
+    }
+
+    pub(crate) fn replacement_success(&mut self, ui: &mut egui::Ui) -> bool {
+        let Some(outcome) = &self.home.replacement else { return false };
+        let Ok(batch) = &outcome.result else { return false };
+        let Some((b,_)) = self.home.last.as_ref().filter(|(b,_)| b.path == *batch) else { return false };
+        let req = &outcome.req;
+        let Some(r) = self.report.as_ref().filter(|r| r.profile == req.profile) else { return false };
+        let Some(i) = r.items.iter().position(|it| it.local.sha1 == req.new.sha1) else { return false };
+        let it = &r.items[i];
+        let (mut page, mut undo) = (false, false);
+        ui.add_space(12.0);
+        card(ui, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                icon(ui, icon_of(it), it.name(), 40.0);
+                ui.vertical(|ui| {
+                    ui.strong(t!("replacement-installed", name = it.name(), version = &req.new.version));
+                    hint(ui, &if care::pinned(r,it) { t!("care-pin-on") } else { t!("replacement-allow") });
+                });
+                page = link_button(ui, t!("replacement-about")).clicked();
+                undo = ui.add_enabled(!self.queue.busy_with(&self.root), Button::new((undo_icon(15.0,None), t!("versions-back", version = &req.from)))).clicked();
+            });
+        });
+        if page { self.open_page(super::mod_page::page_for(r, i, Tab::Home)); }
+        else if undo {
+            let (from, installed) = (req.from.clone(), req.new.version.clone());
+            self.restore_replacement(b.clone(), &from, &installed);
+        }
+        true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{game::model::Remote, testkit};
+    use egui::accesskit::{ActionRequest, Role, TreeId, TreeUpdate};
+
+    fn game(label: &str) -> (App, testkit::Window, Fix) {
+        let root = testkit::game_folder(label);
+        let ctx = egui::Context::default();
+        let mut app = App::before_check(&ctx, root.clone());
+        let p = testkit::fabric_game();
+        app.profiles = vec![p.clone()];
+        let mut it = testkit::fabric_mod("mods/long.jar", "Demo", "3.0", &[("minecraft", ">=27")], &[]);
+        it.local.name = "Luminous pathways through the underground · ".repeat(3);
+        it.path = root.join("mods/long.jar");
+        it.local.sha1 = "a".repeat(40);
+        let old = Remote { project:"demo".into(), version:"3.0".into(), version_id:"new".into(), date:"2026-03-01".into(), sha1:it.local.sha1.clone(), ..Default::default() };
+        let new = Remote { version:"2.0".into(), version_id:"earlier".into(), date:"2026-01-01".into(), sha1:"b".repeat(40), ..old.clone() };
+        it.current = Some(old);
+        it.previous = Some(Box::new(new.clone()));
+        let fix = Request::make(&it, &p, new, true).unwrap();
+        let mut r = Report { profile:p, items:vec![it], online:Some(String::new()), ..Default::default() };
+        r.issues = crate::game::checks::check(&r, &Default::default()).0;
+        app.report = Some(r);
+        (app, testkit::Window::new(&ctx, 900.0, 560.0), fix)
+    }
+
+    fn click(tree: &TreeUpdate, text: &str) -> Vec<egui::Event> {
+        let (id, n) = tree.nodes.iter().find(|(_, n)| n.label() == Some(text) && matches!(n.role(), Role::Button | Role::CheckBox)).unwrap_or_else(|| panic!("{text}"));
+        let b = n.bounds().unwrap();
+        assert!(b.x0 >= 0. && b.x1 <= 900. && b.y0 >= 0. && b.y1 <= 560., "{text} {b:?}");
+        vec![egui::Event::AccessKitActionRequest(ActionRequest { action: egui::accesskit::Action::Click, target_tree: TreeId::ROOT, target_node: *id, data: None })]
+    }
+
+    /// The window's buttons stand at its right edge as in every question, the one that does it before «Отмена», and
+    /// «Другие версии» at the left; there was a gap after them.
+    #[test]
+    fn buttons_at_the_right_edge() {
+        crate::i18n::set("ru");
+        let (mut app, mut win, fix) = game("ux-buttons");
+        app.queue.pause();
+        app.request(vec![fix]);
+        let t = win.settle(&mut app);
+        let at = |text: &str| t.nodes.iter().find(|(_, n)| n.label() == Some(text) && n.role() == Role::Button).and_then(|(_, n)| n.bounds()).unwrap_or_else(|| panic!("{text}"));
+        let (apply, cancel) = (at(&t!("replacement-apply")), at(&t!("common-cancel")));
+        assert!(apply.x1 <= cancel.x0, "the one that does it first: {apply:?} {cancel:?}");
+        // The window is 640 wide in the middle of 900: its right edge, less its margin, is at 750.
+        assert!(cancel.x1 > 735.0, "«Отмена» at the right edge: {cancel:?}");
+        let _ = std::fs::remove_dir_all(&app.root);
+    }
+
+    #[test]
+    fn pin_choice_reaches_only_the_confirmed_queue_task() {
+        for existing in [false, true] {
+            let (mut app, mut win, fix) = game(if existing { "ux-existing" } else { "ux-pin" });
+            let r = app.report.as_mut().unwrap();
+            if existing {
+                care::pin_step(&app.root, &r.items[0]);
+                care::hold(&app.root, r);
+            }
+            app.queue.pause();
+            app.request(vec![fix]);
+            let t = win.settle(&mut app);
+            let label = t!("replacement-pin", version = "2.0");
+            let pin = testkit::node(&t, &label).unwrap();
+            assert_eq!(pin.is_disabled(), existing);
+            assert_eq!(pin.toggled(), Some(egui::accesskit::Toggled::True));
+            if !existing { win.draw_with(&mut app, click(&t, &label)); }
+            let t = win.settle(&mut app);
+            win.draw_with(&mut app, click(&t, &t!("replacement-apply")));
+            assert!(app.ask.open.is_none());
+            assert_eq!(app.queue.tasks.len(), 1);
+            assert!(matches!(&app.queue.tasks[0].fixes[..], [Fix::Rollback(req)] if req.pin == existing));
+            let _ = std::fs::remove_dir_all(&app.root);
+        }
+    }
+
+    #[test]
+    fn failed_check_names_the_reason_and_never_replaces_the_file() {
+        let (mut app, mut win, fix) = game("ux-outcome");
+        let Fix::Rollback(req) = fix else { panic!() };
+        for why in [t!("versions-unknown-file", file = "unknown.jar"), t!("scan-conflicts", name = "one", other = "two")] {
+            app.home.replacement = Some(Box::new(Outcome { req:req.clone(), result:Err(why.clone()) }));
+            let t = win.settle(&mut app);
+            assert!(testkit::node(&t, &why).is_some());
+            assert!(testkit::node(&t, &t!("replacement-apply")).is_none());
+            win.draw_with(&mut app, click(&t, &t!("common-close")));
+            assert!(app.home.replacement.is_none() && app.queue.tasks.is_empty());
+        }
+        let _ = std::fs::remove_dir_all(&app.root);
+    }
+}

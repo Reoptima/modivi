@@ -1,0 +1,15 @@
+crashflow-calm = 正常終了
+crashflow-failed = クラッシュ
+crashflow-more = 直近のクラッシュを表示しています。すべての日時は詳細で確認できます。
+crashflow-uncertain = これは手がかりです。エラーに関わったModが原因とは限りません。
+crashflow-authors = GitHub の類似の問題
+crashflow-both = 両方の検索で一致
+crashflow-one = 片方の検索で一致
+crashflow-ask = 確認のため「{ $name }」を無効にしますか？
+crashflow-off = 無効にする
+crashflow-keep = ファイルはゲームフォルダーに残ります。必要なModを外したまま大切なワールドを開かないでください。
+crashflow-try = 原因の確認方法
+crashflow-back = Modは無効です。再び有効にして結果を比べてください。
+crashflow-test = 確認のため無効にする…
+crashflow-enable = 再び有効にする
+crashflow-action = { $action } · { $name }

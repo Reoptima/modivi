@@ -1,0 +1,69 @@
+[Русский](../ru/check.md) · [Back to README](../../README.md)
+
+# My game: the pre-launch check
+
+The main page says whether the game will start, names each problem in one sentence and puts the button that fixes it
+beside it; where Modivi cannot fix a problem itself (a mod made for another game version with no version for this one, a
+dependency not found), the button turns that mod off instead. **Fix everything** fixes them all, and lists such mods
+unticked in its question. It finds duplicate mods, missing dependencies and versions out of range,
+mods for another game version or loader, declared and known incompatibilities, broken settings files and a launcher
+about to start the game without your mods. Before a change would leave a world without one of its mods, it names that
+world.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="../screenshots/en-fix-all.webp">
+  <img src="../screenshots/en-fix-all.gif" alt="The main page: one problem, the settings file of the Zoomify mod is broken; Fix everything puts back its last good copy, and Everything is ready to play" width="960">
+</picture>
+
+## The checks and their fixes in detail
+
+- One verdict on the main page, whether the game will start, plus the number of problems and a **Fix everything**
+  button.
+- What it detects:
+  - duplicate mods;
+  - missing dependencies;
+  - dependency versions out of range;
+  - mods built for another game version or another loader;
+  - declared incompatibilities (`breaks` / `conflicts` / `incompatible`);
+  - incompatibilities the mods do not declare (see below);
+  - files the game ignores in `mods`, `resourcepacks` or `shaderpacks`;
+  - settings files in `config/` that no longer parse;
+  - a launcher about to start another installation than the one Modivi checks (see below).
+- Each problem has its own fix:
+  - remove the older copy;
+  - download the missing mod from Modrinth;
+  - update;
+  - switch a mod back on;
+  - put back the last good copy of a broken settings file;
+  - select the right installation in the launcher.
+- **Incompatibilities the mods do not declare.** A small list built into the executable (`data/known.txt`, no
+  network) covers documented pairs that the mods' own metadata does not mention: OptiFine with Embeddium, Rubidium
+  or Oculus; Indium with Sodium 0.6 and newer; VulkanMod with Sodium, Iris or Embeddium. Each entry cites its source
+  (the mod's README, wiki, FAQ or its author on the issue tracker), and each problem has a button that switches one of
+  the two mods off. OptiFine is recognised by its classes, as OptiFabric finds it; this has not been tried with a real
+  OptiFine jar yet.
+- **Which installation the launcher will start.** The official launcher has no "selected installation" field: it
+  opens with the installation whose `lastUsed` in `launcher_profiles.json` is the newest (read from the launcher's own
+  UI code, version 3.43, Microsoft Store build), and writes `lastUsed` when you press Play.
+  - If that installation is not the game Modivi checks (for example, "Latest release" was played last), the main
+    page says "The launcher will start the game without mods". "Latest release" and "Latest snapshot" are resolved
+    through the launcher's own copy of Mojang's version list in `versions/`.
+  - The fix gives the checked game's installation the newest `lastUsed` (or adds one), only while the launcher is
+    closed; the old file goes to the backup. While the launcher is open, Modivi says how to pick the installation by
+    hand, in the launcher's own words.
+  - An installation with its own "Game directory" (`gameDir` in `launcher_profiles.json`, written only when set;
+    read from the launcher's UI code, version 3.44.1) is a separate installation in Modivi: its mods, settings and
+    worlds are in that folder, its versions, libraries and assets stay in `.minecraft`. Play, the game's memory and a
+    new loader act on that installation by its key, and never on another installation of the same version.
+  - Not verified against a running launcher: the classic (MSI) launcher is expected to behave the same (same core and
+    UI code); on Linux and macOS the "launcher is open" check has not been tried with real launchers.
+- **Worlds.** Modivi reads which mods each world was last played with:
+  - Fabric API 26.3+: `data/fabric/registry_entries.dat`;
+  - Forge: the block/item/entity registries in `level.dat`;
+  - NeoForge: the loaded mod list in `level.dat`. Only mods whose jar ships blockstates, item models or entity
+    textures count.
+
+  A world opened without one of its mods loses that mod's blocks and items for good. So before you switch off or
+  remove such a mod, Modivi names the worlds at risk (for example, "You played with Macaw's Furniture in Island:
+  without it, everything from it there will be gone"). A world that already lacks a mod is flagged on the main page,
+  with a button to switch the mod back on.

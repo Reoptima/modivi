@@ -1,0 +1,127 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+.overview .nav{gap:clamp(24px,3.4vw,60px)}
+.overview .nav nav{gap:clamp(15px,1.95vw,36px)}
+.overview .intro{padding:clamp(55px,5vw,92px) 0 clamp(75px,7.5vw,120px)}
+#release-note{display:flex;align-items:center;gap:8px;margin-top:15px;font-size:13px;color:#b5c7bb}
+#release-note i{font-style:normal;opacity:.7}
+.overview .pitch p{margin-bottom:29px}
+.bigscene video{width:100%;height:100%;object-fit:cover;border-radius:17px;max-height:none}
+.bigscene{display:block}
+.loopBtn{width:38px;height:38px;display:flex;justify-content:center;align-items:center;background:#10191ce8;color:#fff;border:1px solid #e5fff354;border-radius:50%;flex:none}
+.collage .loopBtn{position:absolute;z-index:10;right:23%;top:calc(4% + 18px)}
+.loopBtn:hover{color:var(--accent);background:#0a100c;border-color:var(--accent)}
+.cinema{padding-block:clamp(56px,6vw,95px)}
+.chapters{display:flex;gap:clamp(15px,2.6vw,48px);margin:19px 0 46px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.chapters button{color:var(--muted);font-size:clamp(16px,1.35vw,20px);font-weight:580;padding:12px 0 16px;position:relative}
+.chapters [aria-pressed=true],.chapters button:hover{color:var(--ink)}
+.chapters [aria-pressed=true]:after{content:"";position:absolute;inset:auto 0 -1px;background:var(--accent);height:3px;animation:enter .23s ease}
+.clipPanel{display:grid;grid-template-columns: .8fr 1.35fr;gap:6%;align-items:center;animation:enter .36s ease both}
+.recording{border-radius:18px;padding:16px 16px 9px;background:linear-gradient(145deg,#1a2126,#12171c);border:1px solid #343d44;box-shadow:0 16px 48px #02090f4a;min-width:0}
+.recording video{aspect-ratio:2.1;object-fit:contain;background:#14191e;max-height:none}
+.playline{display:flex;align-items:center;gap:15px;padding-top:9px}
+.playline .loopBtn{border:0;background:transparent;width:32px}
+.playline .ic{color:var(--muted)}
+.playline input{min-width:0;flex:1;height:24px;accent-color:var(--accent)}
+.worldBand{border-top:1px solid var(--line);padding-block:clamp(60px,6vw,90px);background:linear-gradient(to bottom,#101917,#0e1317)}
+.worldHead,.worldNote,.waypoints,.waypoints button{display:flex;align-items:center;gap:20px}
+.worldHead,.worldNote{justify-content:space-between}
+.worldHead .film,.worldNote a{flex:none}
+.worldHead h2{margin-top:18px;max-width:710px}
+#stops{margin-top:35px}
+.worldFrame{width:100%;height:clamp(440px,44vw,630px);position:relative;isolation:isolate;overflow:hidden;border-radius:20px;background:#0c1513;border:1px solid var(--line)}
+.worldFrame .viewpic{object-position:center 50%}
+.worldFrame:after{content:"";position:absolute;inset:42% 0 0;pointer-events:none;background:linear-gradient(transparent,#07100dd9)}
+.worldCaption{position:absolute;bottom:0;left:0;z-index:2;padding:30px 36px;max-width:650px;font-size:16px;color:#fff}
+.worldCaption b{font-size:clamp(23px,2vw,33px);letter-spacing:-.03em;line-height:1.15}
+.worldCaption div{margin-top:9px;text-shadow:0 2px 3px #0008}
+.marker0{top:39%;left:66%}
+.marker1{top:55%;left:28%}
+.marker2{top:70%;left:51%}
+.pin i{background:#a4ef80;box-shadow:0 0 0 4px #e2ffc338}
+.waypoints{margin-top:14px;gap:10px}
+.waypoints button{background:var(--panel);border:1px solid var(--line);gap:14px;border-radius:13px;padding:9px;font-size:16px;flex:1}
+.waypoints button:hover,.waypoints button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.waypoints img{width:78px;height:49px;object-fit:cover;border-radius:7px}
+.worldNote{font-size:15px;color:var(--muted);margin-top:23px}
+.worldFrame.detail{display:grid;align-items:center;grid-template-columns:37% 63%;padding:60px 32px 32px}
+.worldFrame.detail:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#081410f7,#071211ac),url(assets/village.webp) center/cover;filter:blur(7px)}
+.worldFrame.detail .worldCaption{position:static;grid-column:1;grid-row:1;padding:0 13% 0 8px;font-size:18px}
+.worldFrame.detail img{grid-column:2;max-height:clamp(330px,35vw,510px);width:100%;height:auto;border-radius:12px;animation:enter .38s ease}
+.worldFrame.detail:after{display:none}
+.return{left:38px}
+.contrast .recording,.contrast .worldBand{background:#000;border-color:white}
+.contrast .worldCaption{background:black}
+.contrast #release-note{color:#fff}
+@media(min-width:901px) and (max-width:1120px){
+ .overview .nav nav{gap:15px;font-size:14px}
+ .overview .nav{gap:18px}
+ .overview .get{font-size:14px;padding-inline:11px}
+ .overview .pitch .actions{gap:9px}
+ .overview .pitch .actions .btn{font-size:14px;padding:9px 12px}
+ .worldFrame.detail .worldCaption{font-size:16px}
+}
+/* Smooth only explicit jumps. Native focus/seek shouldn't queue a page animation. */
+:root{scroll-behavior:auto}
+#updates{overflow-anchor:none}
+@media(max-width:960px){
+ .nav nav .navgit{display:none}
+ .waypoints button{flex-direction:column;font-size:14px;gap:6px}
+ .waypoints img{width:100%;height:60px}
+}
+@media(max-width:900px){
+ #release-note{justify-content:center}
+ .overview .intro{padding:40px 0 58px}
+ .clipPanel{display:flex;flex-direction:column;gap:16px;align-items:stretch}
+ .clipText{display:contents}
+ .clipText h2{order:-1;margin:0}
+ .recording{order:0}
+ .clipText p{margin-bottom:0;order:1}
+ .clipText a{order:2;align-self:flex-start}
+ .chapters{gap:6px 19px;margin:15px 0 29px;justify-content:start}
+ .worldHead,.worldNote{flex-wrap:wrap}
+ .worldFrame{height:490px}
+ .worldFrame.detail{display:flex;align-items:center;flex-direction:column;padding:66px 18px 10px;justify-content:center;gap:16px}
+ .worldFrame.detail .worldCaption{font-size:16px;padding:0}
+ .worldFrame.detail img{max-height:260px;object-fit:contain}
+ .worldFrame .return{left:18px;top:15px}
+ .worldCaption{padding:24px}
+ .marker0{top:35%}.marker1{top:51%}.marker2{top:64%}
+}
+@media(max-width:620px){
+ .overview .intro{gap:38px;padding:29px 0 38px}
+ .overview .pitch p{margin-bottom:20px}
+ .overview .actions .btn{padding:10px 13px;font-size:14px}
+ .overview .pitch .film small{display:none}
+ .overview .pitch .actions{gap:8px}
+ #release-note{font-size:12px;gap:5px;margin-top:11px}
+ .collage .loopBtn{height:34px;width:34px;right:24%;top:calc(4% + 9px)}
+ .bigscene video{border-radius:8px}
+ .chapters{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border-bottom:none}
+ .chapters button{font-size:14px;border:1px solid var(--line);padding:10px 2px;border-radius:9px}
+ .chapters [aria-pressed=true]{background:var(--primary);color:var(--on)}
+ .chapters [aria-pressed=true]:after{display:none}
+ .recording{padding:6px}
+ .playline{padding-top:2px;gap:8px}
+ .worldCaption,.worldFrame.detail .worldCaption{font-size:15px}
+ .worldFrame{height:450px}
+ .worldFrame .viewpic{object-position:52% center}
+ .worldFrame.detail{padding:54px 14px 18px}
+ .waypoints{gap:4px}
+ .waypoints button{font-size:12px;min-width:0;padding:4px 4px 8px;border-radius:8px}
+ .waypoints img{height:36px}
+ .worldCaption{padding:16px}
+ .worldFrame:after{background:linear-gradient(transparent,#07100d 95%)}
+ .worldBand{padding:48px 0}
+ .worldNote{font-size:14px}
+ #stops{margin-top:25px}
+}
+@media(max-width:385px){
+ .overview .actions .btn{font-size:13px;padding:10px 9px;gap:6px}
+ .overview .actions .btn svg{width:15px}
+ #release-note{font-size:11px}
+}
+@media(max-width:345px){
+ .overview .actions .btn{font-size:12px;padding-inline:7px}
+ .waypoints button{font-size:11px}
+ .chapters button{font-size:13px}
+}

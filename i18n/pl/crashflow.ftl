@@ -1,0 +1,15 @@
+crashflow-calm = Bez awarii
+crashflow-failed = Awaria
+crashflow-more = Oś pokazuje ostatnie awarie. Wszystkie daty są w szczegółach.
+crashflow-uncertain = To wskazówka. Udział moda w błędzie nie dowodzi, że to on spowodował awarię.
+crashflow-authors = Podobne błędy na GitHubie
+crashflow-both = Oba wyszukiwania pasują
+crashflow-one = Jedno wyszukiwanie pasuje
+crashflow-ask = Wyłączyć „{ $name }” na próbę?
+crashflow-off = Wyłącz
+crashflow-keep = Plik zostanie w folderze gry. Nie otwieraj ważnego świata bez wymaganych modów.
+crashflow-try = Jak to sprawdzić
+crashflow-back = Mod jest wyłączony. Porównaj wynik po ponownym włączeniu.
+crashflow-test = Wyłącz na próbę…
+crashflow-enable = Włącz ponownie
+crashflow-action = { $action } · { $name }

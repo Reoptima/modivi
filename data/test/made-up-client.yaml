@@ -1,0 +1,24 @@
+# Made-up client settings in the shape a far-land mod writes them: for tests only.
+config_version: 1
+
+# What is downloaded.
+lod:
+  receive: true # Download far land from the server.
+  distance_chunks: 0 # 0 = the server's own distance.
+  download:
+    max_columns_per_second: 0 # 0 = no limit.
+    adaptive_rate: true
+
+cache:
+  split_by_world: true # [reconnect] One store for each world.
+  address_aliases: [] # [reconnect] Addresses of the same world.
+
+compatibility:
+  block_fallbacks:
+    default: "minecraft:stone" # [reconnect] A block for the ones not known here.
+    overrides: {} # [reconnect] A server's block -> a block here.
+
+far_players:
+  enabled: true
+  distance:
+    max_blocks: 0 # 0 = the server's own limit.

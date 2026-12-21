@@ -1,0 +1,666 @@
+//! A deliberate return to an earlier release. The queue carries the exact choice, never a cached verdict.
+use super::model::{Cause, Item, Kind, Local, Profile, Remote, Report};
+use super::{care, checks, prefs, scan, variants};
+use crate::apply::{self, Fix, Watch};
+use crate::net::modrinth as api;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
+use std::fs;
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Request {
+    pub old: PathBuf,
+    pub new: Remote,
+    pub profile: Profile,
+    pub from: String,
+    pub name: String,
+    pub(crate) original: String,
+    pub(crate) pin: bool,
+}
+
+fn unavailable() -> String {
+    t!("versions-unchecked")
+}
+
+fn stale() -> String {
+    t!("versions-changed")
+}
+
+fn eligible(it: &Item, p: &Profile) -> bool {
+    it.kind == Kind::Mod && !p.server() && !p.unconfirmed && !p.loader.is_empty() && !p.mc.is_empty()
+        && p.accepts(it) && !super::model::server_only(it) && !it.local.busy
+        && it.current.as_ref().is_some_and(|v| !v.project.is_empty() && !v.date.is_empty() && v.sha1 == it.local.sha1)
+}
+
+fn fits(old: &Remote, new: &Remote, title: &str, channel: &str) -> bool {
+    new.project == old.project && !new.version_id.is_empty() && new.version_id != old.version_id
+        && !new.version.is_empty() && !new.date.is_empty() && new.date < old.date
+        && matches!(new.channel.as_str(), "release" | "beta" | "alpha")
+        && api::on_cdn(&new.url) && scan::plain_name(&new.file) && new.file.to_ascii_lowercase().ends_with(".jar")
+        && new.sha1.len() == 40 && new.sha1.bytes().all(|c| c.is_ascii_hexdigit())
+        && new.sha1 != old.sha1 && api::offered(channel, &new.channel)
+        && variants::key(old, title) == variants::key(new, title)
+}
+
+fn for_game(data: &Value, p: &Profile) -> bool {
+    data["game_versions"].as_array().is_some_and(|a| a.iter().any(|v| v == &p.mc))
+        && data["loaders"].as_array().is_some_and(|a| a.iter().any(|v| v.as_str().is_some_and(|l| super::model::runs_on(l, &p.loader))))
+}
+
+fn previous(it: &Item, list: &[Remote], channel: &str) -> Option<Remote> {
+    let old = it.current.as_ref()?;
+    let title = &it.project.as_ref()?.title;
+    let mut choices = list.iter().filter(|v| fits(old, v, title, channel)).collect::<Vec<_>>();
+    choices.sort_by(|a, b| b.date.cmp(&a.date));
+    let first = *choices.first()?;
+    if choices.iter().skip(1).any(|v| v.date == first.date && v.sha1 != first.sha1) {
+        return None;
+    }
+    Some(first.clone())
+}
+
+/// Called only on the full scan worker. No file downloads until a single choice is confirmed.
+pub fn suggest(r: &mut Report) {
+    let ids: Vec<usize> = r.items.iter().enumerate().filter_map(|(i, it)| {
+        (it.enabled && eligible(it, &r.profile) && it.project.as_ref().is_some_and(|p| matches!(p.client.as_str(), "required" | "optional")) && it.update.is_none()
+            && !r.copy_of.get(i).is_some_and(Option::is_some) && checks::fits_game(it, &r.profile.mc) == Some(false)).then_some(i)
+    }).collect();
+    let answers = crate::net::each(&ids, 4, |&i| {
+        let it = &r.items[i];
+        let project = &it.current.as_ref()?.project;
+        let list = api::fitting(project, Kind::Mod, &r.profile, false).ok()?.iter()
+            .filter(|v| for_game(v, &r.profile))
+            .filter_map(|v| api::remote(v, None)).collect::<Vec<_>>();
+        Some((i, previous(it, &list, &r.channel)?))
+    });
+    for (i, v) in answers.into_iter().flatten() {
+        r.items[i].previous = Some(Box::new(v));
+    }
+}
+
+impl Request {
+    pub fn make(it: &Item, p: &Profile, new: Remote, pin: bool) -> Option<Fix> {
+        if !eligible(it, p) { return None; }
+        let old = it.current.as_ref()?;
+        Some(Fix::Rollback(Box::new(Self {
+            old: it.path.clone(), original: old.sha1.clone(), profile: p.clone(), new, pin,
+            name: it.name().to_string(), from: old.version.clone(),
+        })))
+    }
+
+    pub fn line(&self) -> String {
+        t!("main-update-line", name = &self.name, from = &self.from, to = &self.new.version)
+    }
+
+    fn ensure_game(&self, root: &Path, p: &Profile) -> Result<(), String> {
+        if p != &self.profile || self.old.parent() != Some(root.join("mods").as_path()) || !same_game(root, p) {
+            return Err(stale());
+        }
+        Ok(())
+    }
+}
+
+pub(super) fn same_game(root: &Path, p: &Profile) -> bool {
+    if p.unconfirmed || p.server() || p.loader.is_empty() || p.mc.is_empty() { return false; }
+    if !p.official() {
+        crate::launcher::others::at(root).is_some_and(|g| g.profile == *p)
+    } else if !p.install.is_empty() {
+        crate::launcher::starter::own_folders(&p.launcher_home(root)).iter().any(|g| g.dir == root && g.profile == *p)
+    } else {
+        scan::version_here(root, &p.id) && scan::version_profile(root, &p.id) == *p
+    }
+}
+
+/// Read the actual enabled jars. A partial directory enumeration cannot prove that a mod is absent.
+fn paths(root: &Path, old: &Path) -> Result<Vec<PathBuf>, String> {
+    let mut out = Vec::new();
+    for entry in fs::read_dir(root.join("mods")).map_err(|_| unavailable())? {
+        let path = entry.map_err(|_| unavailable())?.path();
+        if path == old || path.extension().is_some_and(|s| s.eq_ignore_ascii_case("jar")) {
+            if !path.is_file() || path.to_str().is_none() { return Err(unavailable()); }
+            out.push(path);
+        }
+    }
+    out.sort();
+    Ok(out)
+}
+
+fn read(path: &Path, p: &Profile, shown: &str) -> Result<(Local, Vec<Local>), String> {
+    let failed = || t!("scan-unread", file = shown);
+    let hash = scan::sha1_file(path).map_err(|_| failed())?;
+    let (mut local, parts) = super::jar::checked_mod(path, &p.loader).ok_or_else(failed)?;
+    local.sha1 = hash;
+    Ok((local, parts))
+}
+
+struct Snapshot {
+    report: Report,
+    index: usize,
+    parts: Vec<Vec<Local>>,
+}
+
+fn snapshot(root: &Path, p: &Profile, req: &Request) -> Result<Snapshot, String> {
+    req.ensure_game(root, p)?;
+    let mut report = Report { profile: p.clone(), java: scan::game_info(root, p).2, ..Default::default() };
+    let mut parts = Vec::new();
+    for path in paths(root, &req.old)? {
+        let file = super::changes::name(&path);
+        let (local, nested) = read(&path, p, &file)?;
+        report.items.push(Item { file, path, kind: Kind::Mod, enabled: true, local, ..Default::default() });
+        parts.push(nested);
+    }
+    let index = report.items.iter().position(|it| it.path == req.old && it.local.sha1 == req.original).ok_or_else(stale)?;
+    Ok(Snapshot { report, index, parts })
+}
+
+fn lookup(hashes: &[&str], project: &str) -> Result<(Value, Value), String> {
+    let known = api::post("/version_files", json!({"hashes": hashes, "algorithm": "sha1"})).map_err(|_| unavailable())?;
+    let info = api::get(&format!("/project/{}", crate::net::enc(project))).map_err(|_| unavailable())?;
+    Ok((known, info))
+}
+
+fn metadata(known: &Value, hash: &str) -> Result<Remote, String> {
+    let v = &known[hash];
+    let mut r = api::remote(v, Some(hash)).ok_or_else(unavailable)?;
+    if r.sha1 != hash || r.project.is_empty() || r.version_id.is_empty() || !v["dependencies"].is_array() {
+        return Err(unavailable());
+    }
+    // A version-specific exclusion is narrower than a project exclusion. Check both below.
+    r.incompatible.clear();
+    Ok(r)
+}
+
+fn declarations(r: &Report, known: &Value) -> Result<Vec<(Cause, String)>, String> {
+    let mut out = Vec::new();
+    for (i, it) in r.items.iter().enumerate().filter(|(_, it)| it.current.is_some() && r.profile.accepts(it) && it.local.env != "server") {
+        for d in known[&it.local.sha1]["dependencies"].as_array().ok_or_else(unavailable)? {
+            let required = match d["dependency_type"].as_str() {
+                Some("required") => true,
+                Some("incompatible") => false,
+                Some("optional" | "embedded") => continue,
+                _ => return Err(unavailable()),
+            };
+            let project = d["project_id"].as_str().filter(|s| !s.is_empty());
+            let version = d["version_id"].as_str().filter(|s| !s.is_empty());
+            let id = project.or(version).ok_or_else(|| t!("versions-unknown-file", file = &it.file))?;
+            let found = r.items.iter().enumerate().find(|(j, o)| {
+                *j != i && r.profile.accepts(o) && o.local.env != "server" && o.current.as_ref().is_some_and(|v|
+                    project.is_none_or(|p| p == v.project) && version.is_none_or(|n| n == v.version_id))
+            });
+            if required && found.is_none() {
+                let text = t!("versions-requires", name = it.name(), id = id, version = version.unwrap_or("*"));
+                out.push((Cause::Missing(i, format!("modrinth/{id}/{version:?}")), text));
+            } else if !required && let Some((j, other)) = found {
+                out.push((Cause::Pair("modrinth", i, j, id.into()), t!("scan-incompatible", name = it.name(), other = other.name())));
+            }
+        }
+    }
+    Ok(out)
+}
+
+fn problems(r: &Report, known: &Value) -> Result<Vec<(Cause, String)>, String> {
+    let mut out = declarations(r, known)?;
+    out.extend(checks::check(r, &Default::default()).0.into_iter().filter_map(|i| Some((i.cause?, i.text))));
+    Ok(out)
+}
+
+/// Give each embedded mod its own rules and a stable slot on both sides. A standalone
+/// mod takes precedence, otherwise the newest active copy supplies that id.
+pub(super) fn active(r: &Report, parts: &[Vec<Local>]) -> std::collections::BTreeMap<String, (usize, Local)> {
+    let mut active = std::collections::BTreeMap::<String, (usize, Local)>::new();
+    for (owner, jars) in parts.iter().enumerate() {
+        for part in jars {
+            if r.items.iter().any(|it| it.local.id == part.id && r.profile.accepts(it) && it.local.env != "server") {
+                continue;
+            }
+            if active.get(&part.id).is_none_or(|(_, v)| super::version::cmp_ver(&part.version, &v.version).is_gt()) {
+                active.insert(part.id.clone(), (owner, part.clone()));
+            }
+        }
+    }
+    active
+}
+
+fn embedded(before: &mut Report, after: &mut Report, mut parts: Vec<Vec<Local>>, i: usize, new: Vec<Local>) -> HashSet<usize> {
+    let mut changed = HashSet::from([i]);
+    let mut was = active(before, &parts);
+    parts[i] = new;
+    let mut now = active(after, &parts);
+    let ids: std::collections::BTreeSet<_> = was.keys().chain(now.keys()).cloned().collect();
+    for id in ids {
+        let a = was.remove(&id);
+        let b = now.remove(&id);
+        if a.as_ref().map(|x| x.0) != b.as_ref().map(|x| x.0) || b.as_ref().is_some_and(|x| x.0 == i) {
+            changed.insert(after.items.len());
+        }
+        for (r, part) in [(&mut *before, a), (&mut *after, b)] {
+            let it = match part {
+                Some((owner, local)) => Item { path: r.items[owner].path.clone(), file: id.clone(), enabled: true, local, ..Default::default() },
+                None => Item::default(),
+            };
+            r.items.push(it);
+        }
+    }
+    changed
+}
+
+fn compare(snapshot: Snapshot, local: Local, nested: Vec<Local>, known: &Value, target: Remote) -> Result<Item, String> {
+    let Snapshot { report: mut was, index: i, parts } = snapshot;
+    // Server-only jars cannot supply a client dependency.
+    for it in &mut was.items {
+        if it.local.env == "server" { it.enabled = false; }
+    }
+    let mut r = was.clone();
+    let it = &mut r.items[i];
+    if !it.enabled || !r.profile.accepts(it) || it.local.id != local.id || local.env == "server" || !local.loaders.iter().any(|l| super::model::runs_on(l, &r.profile.loader)) {
+        return Err(unavailable());
+    }
+    it.local = local;
+    it.path = it.path.with_file_name(&target.file);
+    it.file.clone_from(&target.file);
+    it.current = Some(target);
+    let changed = embedded(&mut was, &mut r, parts, i, nested);
+    let before: HashSet<_> = problems(&was, known)?.into_iter().map(|(key, _)| key).collect();
+    checks::certain_ranges(&r, &changed)?;
+    for (key, text) in problems(&r, known)? {
+        let touches = match &key {
+            Cause::Pair(_, a, b, _) => changed.contains(a) || changed.contains(b),
+            Cause::File(a) | Cause::Missing(a, _) | Cause::Version(a, _) => changed.contains(a),
+        };
+        if touches || !before.contains(&key) { return Err(text); }
+    }
+    Ok(r.items.swap_remove(i))
+}
+
+/// A retry starts here again. No network or waits after the final comparison of disk contents.
+pub(crate) fn apply(req: &Request, root: &Path, p: &Profile, stamp: &str, watch: &dyn Watch) -> Result<apply::Done, String> {
+    execute(req, root, p, stamp, watch, lookup, |new| apply::download(new, root, watch, &req.name))
+}
+
+fn execute(
+    req: &Request, root: &Path, p: &Profile, stamp: &str, watch: &dyn Watch,
+    fetch: impl FnOnce(&[&str], &str) -> Result<(Value, Value), String>,
+    download: impl FnOnce(&Remote) -> Result<PathBuf, String>,
+) -> Result<apply::Done, String> {
+    let active = || if watch.stopped() { Err(t!("net-why-stopped")) } else { Ok(()) };
+    active()?;
+    let Snapshot { report: mut r, index: i, parts } = snapshot(root, p, req)?;
+    let mut hashes = r.items.iter().map(|it| it.local.sha1.as_str()).collect::<Vec<_>>();
+    hashes.push(&req.new.sha1);
+    let (known, project) = fetch(&hashes, &req.new.project)?;
+    for it in &mut r.items {
+        it.current = Some(metadata(&known, &it.local.sha1).map_err(|_| t!("versions-unknown-file", file = &it.file))?);
+    }
+    let target = metadata(&known, &req.new.sha1).map_err(|_| t!("versions-unknown-file", file = &req.new.file))?;
+    let old = r.items[i].current.as_ref().ok_or_else(unavailable)?;
+    let data = &known[&target.sha1];
+    let title = project["title"].as_str().filter(|t| !t.is_empty()).ok_or_else(unavailable)?;
+    let channel = prefs::load_channel(root);
+    if project["id"] != target.project || project["project_type"] != "mod"
+        || !matches!(project["client_side"].as_str(), Some("required" | "optional"))
+        || old.version != req.from || target.version_id != req.new.version_id || target.project != req.new.project
+        || target.version != req.new.version || target.file != req.new.file || target.channel != req.new.channel
+        || !fits(old, &target, title, &channel)
+        || !for_game(data, p)
+    {
+        return Err(unavailable());
+    }
+    active()?;
+    let tmp = download(&target)?;
+    let (local, nested) = read(&tmp, p, &target.file)?;
+    if local.sha1 != target.sha1 { return Err(stale()); }
+    let java = r.java;
+    let snapshot = r.items.iter().map(|it| (it.path.clone(), it.local.sha1.clone())).collect::<Vec<_>>();
+    let item = compare(Snapshot { report: r, index: i, parts }, local, nested, &known, target)?;
+    watch.hold();
+    active()?;
+    req.ensure_game(root, p)?;
+    if scan::game_info(root, p).2 != java || prefs::load_channel(root) != channel || paths(root, &req.old)?.iter().ne(snapshot.iter().map(|(path, _)| path)) {
+        return Err(stale());
+    }
+    let downloaded = (tmp.clone(), req.new.sha1.clone());
+    for (path, hash) in snapshot.iter().chain([&downloaded]) {
+        active()?;
+        if scan::sha1_file(path).map_err(|_| t!("scan-unread", file = super::changes::name(path)))? != *hash { return Err(stale()); }
+    }
+    let dest = if req.old.extension().is_some_and(|e| e.eq_ignore_ascii_case("disabled")) {
+        item.path.with_file_name(format!("{}.disabled", item.file))
+    } else { item.path.clone() };
+    if dest != req.old && dest.try_exists().map_err(|_| unavailable())? { return Err(stale()); }
+    active()?;
+    if scan::game_running(root, p) { return Err(stale()); }
+    active()?;
+    let mut steps = apply::swap(root, Kind::Mod, &req.old, &tmp, &item.file, stamp)?;
+    scan::forget_cached(root, &req.old, &dest);
+    // The pin goes with the batch: «Вернуть» brings the newer version back unpinned, as it was.
+    if req.pin { steps.extend(care::pin_step(root, &item)); }
+    Ok(apply::Done { log: req.line(), steps, freed: 0 })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{queue, testkit};
+    use crate::game::changes;
+
+    fn read(path: &Path) -> Result<Local, String> {
+        super::read(path, &testkit::fabric_game(), "test.jar").map(|pair| pair.0)
+    }
+
+    fn version(hash: &str, id: &str, n: &str) -> Value {
+        json!({"id":format!("{id}{n}"), "project_id":id, "version_number":n, "version_type":"release",
+            "name":format!("{id} {n}"), "date_published":format!("2026-01-0{n}T01:00:00Z"),
+            "game_versions":["26.3"], "loaders":["fabric"], "dependencies":[],
+            "files":[{"primary":true, "hashes":{"sha1":hash}, "filename":format!("{id}-{n}.jar"),
+                "url":"https://cdn.modrinth.com/mock.jar"}]})
+    }
+
+    struct Fixture {
+        root: PathBuf,
+        tmp: PathBuf,
+        req: Box<Request>,
+        known: Value,
+    }
+
+    impl Drop for Fixture {
+        fn drop(&mut self) { let _ = fs::remove_dir_all(&self.root); }
+    }
+
+    impl Fixture {
+        fn new(label: &str) -> Self {
+            let root = testkit::game_folder(label);
+            let id = "fabric-loader-0.20.1-26.3";
+            let dir = root.join("versions").join(id);
+            fs::create_dir_all(&dir).unwrap();
+            fs::write(dir.join(format!("{id}.json")), r#"{"inheritsFrom":"26.3"}"#).unwrap();
+            let p = scan::version_profile(&root, id);
+            let old = root.join("mods/lib-2.jar");
+            let tmp = root.join("target.part");
+            testkit::zip(&old, &[("fabric.mod.json", r#"{"id":"lib","version":"2","depends":{"minecraft":">=27"}}"#)]);
+            testkit::zip(&tmp, &[("fabric.mod.json", r#"{"id":"lib","version":"1","depends":{"minecraft":"26.3"}}"#)]);
+            let local = read(&old).unwrap();
+            let hash = read(&tmp).unwrap().sha1;
+            let known = json!({(local.sha1.clone()):version(&local.sha1,"lib","2"), (hash.clone()):version(&hash,"lib","1")});
+            let current = Some(metadata(&known, &local.sha1).unwrap());
+            let item = Item { path: old, local, current, enabled:true, ..Default::default() };
+            let Fix::Rollback(req) = Request::make(&item, &p, metadata(&known, &hash).unwrap(), true).unwrap() else { panic!() };
+            Fixture { root, tmp, req, known }
+        }
+
+        fn run(&self, watch: &dyn Watch) -> Result<apply::Done, String> {
+            execute(&self.req, &self.root, &self.req.profile, "one", watch,
+                |_, _| Ok((self.known.clone(), json!({"id":"lib","title":"lib","client_side":"required","project_type":"mod"}))),
+                |_| Ok(self.tmp.clone()))
+        }
+    }
+
+
+    fn with_child(path: &Path, id: &str, n: &str, child: Value) {
+        use std::io::Write;
+        let inner = path.with_extension("zip");
+        testkit::zip(&inner, &[("fabric.mod.json", &child.to_string())]);
+        let mut out = zip::ZipWriter::new(fs::File::create(path).unwrap());
+        let options = zip::write::SimpleFileOptions::default();
+        out.start_file("fabric.mod.json", options).unwrap();
+        let top = json!({"id":id,"version":n,"jars":[{"file":"META-INF/part.jar"}]});
+        out.write_all(top.to_string().as_bytes()).unwrap();
+        out.start_file("META-INF/part.jar", options).unwrap();
+        out.write_all(&fs::read(inner).unwrap()).unwrap();
+        out.finish().unwrap();
+    }
+
+    #[test]
+    fn nested_requirements_and_conflicts_are_checked_in_both_directions() {
+        for (label, child, reverse, allowed) in [
+            ("needs",json!({"depends":{"missing":">=2"}}),json!({}),false),
+            ("breaks",json!({"breaks":{"app":"*"}}),json!({}),false),
+            ("reverse",json!({}),json!({"conflicts":{"lib":"<2"}}),false),
+            ("reverse-need",json!({}),json!({"depends":{"lib":">=2"}}),false),
+            ("invalid",json!({"depends":{"unused":false}}),json!({}),false),
+            ("server",json!({"environment":"server","depends":{"absent":"*"}}),json!({}),true),
+            ("works",json!({"depends":{"app":">=1"}}),json!({"depends":{"lib":"*"}}),true),
+        ] {
+            let mut f = Fixture::new(&format!("rollback-nested-{label}"));
+            let nested = |mut v: Value, id: &str| {
+                v["id"] = id.into();
+                v["version"] = "1".into();
+                v
+            };
+            with_child(&f.tmp,"lib","1",nested(child,"child"));
+            let path = f.root.join("mods/app.jar");
+            with_child(&path,"app","1",nested(reverse,"other-child"));
+            for (path, id) in [(&f.tmp, "lib"), (&path, "app")] {
+                let hash = scan::sha1_file(path).unwrap();
+                f.known[&hash] = version(&hash, id, "1");
+                if id == "lib" { f.req.new = metadata(&f.known, &hash).unwrap(); }
+            }
+            let result = f.run(&());
+            assert_eq!(result.is_ok(), allowed, "{label}: {:?}", result.err());
+            assert_eq!(f.req.old.exists(), !allowed);
+        }
+    }
+
+    #[test]
+    fn second_queued_replacement_sees_the_first_on_disk() {
+        let mut f = Fixture::new("rollback-order");
+        let app = f.root.join("mods/app-2.jar");
+        let next = f.root.join("app.part");
+        testkit::zip(&app, &[("fabric.mod.json", r#"{"id":"app","version":"2"}"#)]);
+        testkit::zip(&next, &[("fabric.mod.json", r#"{"id":"app","version":"1","depends":{"lib":">=2"}}"#)]);
+        testkit::zip(&f.tmp, &[("fabric.mod.json", r#"{"id":"lib","version":"1","depends":{"app":">=2"}}"#)]);
+        for (path,id,n) in [(&app,"app","2"),(&next,"app","1"),(&f.tmp,"lib","1")] {
+            let hash = scan::sha1_file(path).unwrap();
+            f.known[&hash] = version(&hash, id, n);
+        }
+        f.req.new = metadata(&f.known, &scan::sha1_file(&f.tmp).unwrap()).unwrap();
+        let second = Request {
+            old: app.clone(), name: "app".into(), original: scan::sha1_file(&app).unwrap(),
+            new: metadata(&f.known, &scan::sha1_file(&next).unwrap()).unwrap(),
+            ..*f.req.clone()
+        };
+        let mut cached = scan::scan_local(&f.root, &f.req.profile);
+        scan::relations(&mut cached);
+        f.run(&()).unwrap();
+        let result = execute(&second, &f.root, &f.req.profile, "two", &(),
+            |_,_| Ok((f.known.clone(), json!({"id":"app","title":"app","client_side":"optional","project_type":"mod"}))),
+            |_| Ok(next.clone()));
+        assert!(result.is_err());
+        assert_eq!(read(&app).unwrap().version, "2");
+        assert_eq!(read(&f.root.join("mods/lib-1.jar")).unwrap().version, "1");
+    }
+
+    #[test]
+    fn stale_release_or_settings_cannot_be_bypassed_by_retrying() {
+        let mut f = Fixture::new("rollback-metadata");
+        let key = f.req.new.sha1.clone();
+        for (field, value) in [
+            ("loaders", json!(["neoforge"])), ("game_versions",json!(["27"])),
+            ("version_type",json!("beta")), ("name",json!("lib 1 Lite")), ("project_id",json!("another")),
+        ] {
+            f.known[&key][field] = value;
+            assert!(f.run(&()).is_err(), "{field}");
+            assert!(f.req.old.exists());
+            f.known[&key] = version(&key,"lib","1");
+        }
+        f.known[&key]["version_type"] = "beta".into();
+        f.req.new.channel = "beta".into();
+        assert!(f.run(&()).is_err());
+        prefs::save_channel(&f.root, "beta");
+        f.run(&()).unwrap();
+    }
+
+    #[test]
+    fn a_file_missing_from_the_response_is_named() {
+        let f = Fixture::new("rollback-unknown");
+        let path = f.root.join("mods/unlisted.jar");
+        testkit::zip(&path, &[("fabric.mod.json", r#"{"id":"unlisted","version":"1"}"#)]);
+        let e = f.run(&()).err().unwrap();
+        assert!(e.contains("unlisted.jar") && e.contains("Modrinth"), "{e}");
+        assert!(f.req.old.exists());
+    }
+
+    #[test]
+    fn restores_the_real_file_and_keeps_a_pin_after_resume() {
+        let f = Fixture::new("rollback-restore");
+        let fix = Fix::Rollback(f.req.clone());
+        let g = queue::Game { root:f.root.clone(), p:f.req.profile.clone(), at:None, name:"local".into() };
+        queue::keep(&[(g, "test".into(), vec![fix.clone()])]);
+        let left = queue::left(&f.root).unwrap();
+        assert_eq!(left.tasks[0].fixes, [fix]);
+        assert_eq!(queue::replan(&left.tasks[0].fixes, &Report::default()), left.tasks[0].fixes);
+        let done = f.run(&()).unwrap();
+        let installed = f.root.join("mods/lib-1.jar");
+        assert_eq!(read(&installed).unwrap().version, "1");
+        assert!(!f.req.old.exists());
+        let mut r = scan::scan_local(&f.root, &f.req.profile);
+        care::hold(&f.root, &mut r);
+        assert!(care::pinned(&r, &r.items[0]));
+        changes::write_journal(&f.root, "one", &done.steps);
+        changes::restore(&f.root, &changes::backup_dir(&f.root).join("one"), "two").unwrap();
+        assert_eq!(read(&f.req.old).unwrap().sha1, f.req.original);
+        assert!(!installed.exists());
+    }
+
+    /// «Вернуть» of a rollback brings everything back as it was, the pin too: the newer version comes back unpinned, and
+    /// «Обновить все» sees the mod again (it stayed pinned for ever). Its undo pins it again. A rollback journal written
+    /// before pins were its steps is undone as it always was, and leaves the pin alone.
+    #[test]
+    fn undoing_a_rollback_takes_its_pin_away() {
+        let f = Fixture::new("rollback-pin-undo");
+        let done = f.run(&()).unwrap();
+        assert!(done.steps.iter().any(|s| s.dir == changes::PIN_STEP), "the pin is a step of the batch");
+        changes::write_journal_as(&f.root, "one", changes::What::Rollback, &done.steps).unwrap();
+        let shown = changes::batch(&changes::backup_dir(&f.root).join("one")).unwrap();
+        assert!(shown.steps.iter().all(|s| s.dir == "mods"), "the history shows and counts the files: {:?}", shown.steps);
+        let held = |root: &Path| {
+            let mut r = scan::scan_local(root, &f.req.profile);
+            for it in &mut r.items {
+                it.update = Some(Remote { version: "3".into(), ..Default::default() });
+            }
+            care::hold(root, &mut r);
+            (care::pinned(&r, &r.items[0]), r.items[0].update.is_none())
+        };
+        assert_eq!(held(&f.root), (true, true), "pinned after the rollback, its update held back");
+        let undo = changes::restore(&f.root, &changes::backup_dir(&f.root).join("one"), "two").unwrap();
+        assert_eq!(read(&f.req.old).unwrap().sha1, f.req.original, "the newer file back");
+        assert_eq!(held(&f.root), (false, false), "not pinned: «Обновить все» sees it again");
+        changes::write_journal_as(&f.root, "two", changes::What::Undo, &undo).unwrap();
+        changes::restore(&f.root, &changes::backup_dir(&f.root).join("two"), "three").unwrap();
+        assert!(held(&f.root).0, "the undo undone: pinned again");
+
+        // A journal from before: its file steps only. Undone as ever; the pin, put by hand since, stays.
+        let g = Fixture::new("rollback-pin-old");
+        let done = g.run(&()).unwrap();
+        let files: Vec<changes::Undo> = done.steps.into_iter().filter(|s| s.dir != changes::PIN_STEP).collect();
+        changes::write_journal_as(&g.root, "one", changes::What::Rollback, &files).unwrap();
+        changes::restore(&g.root, &changes::backup_dir(&g.root).join("one"), "two").unwrap();
+        assert_eq!(read(&g.req.old).unwrap().sha1, g.req.original);
+        assert!(held(&g.root).0, "an old journal leaves the pin as it is");
+    }
+
+    #[test]
+    fn a_wait_or_cancel_never_authorizes_an_old_snapshot() {
+        struct During(PathBuf);
+        impl Watch for During {
+            fn hold(&self) { fs::write(&self.0, "different").unwrap(); }
+        }
+        struct Stop;
+        impl Watch for Stop { fn stopped(&self) -> bool { true } }
+        let f = Fixture::new("rollback-wait");
+        assert!(f.run(&Stop).is_err());
+        assert!(execute(&f.req, &f.root, &f.req.profile, "no", &(), |_,_| Err(unavailable()), |_| panic!()).is_err());
+        assert!(f.req.ensure_game(&f.root, &Profile::default()).is_err());
+        assert!(f.run(&During(f.root.join("mods/other.jar"))).is_err());
+        assert_eq!(read(&f.req.old).unwrap().sha1, f.req.original);
+        assert!(f.run(&()).is_err(), "unreadable jar on retry");
+        fs::remove_file(f.root.join("mods/other.jar")).unwrap();
+        let _ = scan::scan_local(&f.root, &f.req.profile);
+        assert!(f.run(&During(f.req.old.clone())).is_err());
+        assert!(f.run(&()).is_err(), "never trust the previous cache");
+        assert_eq!(fs::read(&f.req.old).unwrap(), b"different");
+    }
+
+    #[test]
+    fn picks_an_earlier_release_for_the_same_variant_only() {
+        let f = Fixture::new("rollback-pick");
+        let old = metadata(&f.known, &f.req.original).unwrap();
+        let item = Item { current:Some(old), project:Some(super::super::model::Project { title:"lib".into(), ..Default::default() }), ..Default::default() };
+        let good = f.req.new.clone();
+        let mut beta = good.clone();
+        beta.channel = "beta".into();
+        let mut wrong = good.clone();
+        wrong.name.push_str(" Lite");
+        let mut newer = good.clone();
+        newer.date = "2027-01-01".into();
+        assert!(previous(&item, &[wrong, newer, beta.clone()], "release").is_none());
+        assert!(previous(&item, &[beta], "beta").is_some());
+        assert_eq!(previous(&item, std::slice::from_ref(&good), "release"), Some(good));
+    }
+
+    fn trial(other: Item, target: Local, old: Local, other_rules: Value, new_rules: Value) -> Result<Item, String> {
+        let mut a = testkit::item("mods/lib.jar", old);
+        let mut b = other;
+        let known = json!({"a":{"dependencies":[]}, "b":{"dependencies":other_rules}, "c":{"dependencies":new_rules}});
+        a.local.sha1 = "a".into();
+        b.local.sha1 = "b".into();
+        a.current = Some(Remote { project:"lib".into(), version_id:"L2".into(), ..Default::default() });
+        b.current = Some(Remote { project:"app".into(), version_id:"A1".into(), ..Default::default() });
+        let r = Report { profile:testkit::fabric_game(), items:vec![a,b], ..Default::default() };
+        let mut local = target;
+        local.sha1 = "c".into();
+        let remote = Remote { project:"lib".into(), version_id:"L1".into(), file:"lib-1.jar".into(), ..Default::default() };
+        compare(Snapshot { report:r, index:0, parts:vec![vec![],vec![]] }, local, vec![], &known, remote)
+    }
+
+    #[test]
+    fn both_directions_and_missing_nested_providers() {
+        let try_pair = |a, b| trial(b, a, testkit::fabric("lib", "2"), json!([]), json!([]));
+        let app = || testkit::fabric_mod("app.jar", "app", "1", &[], &[]);
+        let lib = || testkit::fabric("lib", "1");
+        assert!(try_pair(lib(), app()).is_ok());
+        for dependency in ["minecraft", "app", "absent"] {
+            let a = testkit::fabric_mod("x", "lib", "1", &[(dependency, ">=99")], &[]).local;
+            assert!(try_pair(a, app()).is_err(), "{dependency}");
+        }
+        for warning in [false, true] {
+            let rule = |id, other| {
+                let mut it = testkit::fabric_mod("x", id, "1", &[], &[(other,"<2")]);
+                if warning { it.local.conflicts = std::mem::take(&mut it.local.breaks); }
+                it
+            };
+            assert!(try_pair(rule("lib", "app").local, app()).is_err());
+            assert!(try_pair(lib(), rule("app", "lib")).is_err());
+        }
+        assert!(try_pair(lib(), testkit::fabric_mod("x","app","1",&[("lib",">=2")], &[])).is_err());
+        assert!(try_pair(lib(), testkit::fabric_mod("x","lib","3",&[], &[])).is_err());
+        let mut old = testkit::fabric("lib", "2");
+        old.provides.push(("nested".into(),"1".into()));
+        let b = testkit::fabric_mod("x","app","1",&[("nested","*")], &[]);
+        assert!(trial(b,lib(),old,json!([]),json!([])).is_err());
+        let preexisting = testkit::fabric_mod("x","app","1",&[("unrelated","*")], &[]);
+        assert!(try_pair(lib(),preexisting).is_ok());
+        assert!(trial(testkit::fabric_mod("x","indium","1",&[], &[]), testkit::fabric("sodium","0.6.1"),
+            testkit::fabric("sodium","0.6.2"),json!([]),json!([])).is_err());
+    }
+
+    #[test]
+    fn project_rules_and_two_individually_possible_changes() {
+        let app = || testkit::fabric_mod("app.jar","app","2",&[],&[]);
+        let lib = || testkit::fabric("lib","1");
+        let old = || testkit::fabric("lib","2");
+        for (left,right) in [
+            (json!([{"dependency_type":"required","project_id":"lib","version_id":"L2"}]),json!([])),
+            (json!([{"dependency_type":"incompatible","version_id":"L1"}]),json!([])),
+            (json!([]),json!([{"dependency_type":"incompatible","project_id":"app"}])),
+            (json!([]),json!([{"dependency_type":"required","project_id":"missing"}])),
+        ] {
+            assert!(trial(app(),lib(),old(),left,right).is_err());
+        }
+        let first = testkit::fabric_mod("lib.jar","lib","1",&[("app",">=2")],&[]).local;
+        assert!(trial(app(),first.clone(),old(),json!([]),json!([])).is_ok());
+        let second = testkit::fabric_mod("app.jar","app","1",&[],&[]);
+        assert!(trial(second,first,old(),json!([]),json!([])).is_err());
+    }
+}

@@ -1,0 +1,39 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Search everything (Ctrl+K) · Modivi</title><link rel="icon" href="../assets/m.svg"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../guide.css"><body><header><a href="en.html"><img width="32" alt="" src="../assets/m.svg"> Modivi · Guides</a><a href="ru-search.html">Русский</a></header><main><h1>Search everything (Ctrl+K)</h1>
+<p>One search over the whole program, opened with Ctrl+K or the magnifier at the top of the menu: pages and actions,
+installed files, single settings of mods with their current values, and the same words on Modrinth. It tolerates
+slips and words typed in the wrong keyboard layout.</p>
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/screenshots/en-search.webp">
+  <img loading="lazy" src="../../docs/screenshots/en-search.webp" alt="Ctrl+K: zoom is typed; single settings of the Zoomify mod with their values and the mod itself are found; Enter opens the setting among the mod's settings" width="960">
+</picture>
+
+<h2>How the search works</h2>
+<p>One search window over the whole program, opened with Ctrl+K (Cmd+K on a Mac) or the magnifier at the top of the side
+menu. As you type it lists, in groups:</p>
+<ul>
+<li><strong>Pages and actions.</strong> Search opens Modivi pages including “More tips”, “Questions and answers” and “Support Modivi”.
+You can also choose “Play” or “Check again”. Enter a name or keyword in the app language or in English.
+For example, “undo” finds the change history and “lag” finds “Game is slow”. Each result shows where to find
+the page without search.</li>
+<li><strong>Installed files:</strong> mods, resource packs, shaders and data packs, by name, mod id and author. Icons appear once the
+mod list has loaded them; until then the first letter is shown, so the search never loads an icon texture
+(2.4 MB for each page of 64 icons) by itself.</li>
+<li><strong>Mod settings:</strong> single settings from the files in <code>config/</code>, named as the mod&#39;s settings screen names them, with
+their current value. Picking one opens the mod&#39;s settings with just that setting shown. They are searched from three
+typed letters (two Chinese, Japanese or Korean characters).</li>
+<li><strong>Modrinth:</strong> the last row searches the catalog for the same words.</li>
+<li><strong><code>@mod</code>:</strong> keeps the search to an installed mod and its settings (<code>@sodium fog</code>); pages, actions and Modrinth are left
+out. After <code>@</code> the installed mods are offered, with how much each would add.</li>
+</ul>
+<p><strong>Overhead.</strong> Until the search has been opened, it reads nothing from disk. Mod settings cost the most: each mod&#39;s jar
+is opened for its language files. So they are read in the background and only once three letters are typed, re-read only
+for mods whose files changed, kept as one text per mod (16 bytes per setting pointing into it), and let go after the
+window has been closed for two minutes. On a real 135-mod pack (9,611 settings) they take 1.7 MB and are read in about a
+second (debug build).</p>
+<p>The keyboard does everything: arrows (or Tab) choose, Enter opens, Esc closes. Matching is Modivi&#39;s own, about 240
+lines and no library: every word must be found, in any order, as a whole word, the start of one, inside a longer one,
+or with a slip (a letter wrong, missing, extra, or two swapped); case and accents are ignored, and keys such as
+<code>showFoodValues</code> are split into words. Words typed with the wrong keyboard layout are recognised for Russian and
+Ukrainian (&quot;ыщвшгь&quot; finds Sodium), and the window says what it searched for. Typing through an input method (Chinese,
+Japanese, Korean) has not been tried yet.</p>
+</main><footer><a href="en.html">All guides</a> · <a href="../index.html?lang=en">Modivi home</a> · <a href="https://github.com/Reoptima/modivi">GitHub</a> · <a href="../../docs/en/search.md">Markdown</a></footer></body></html>

@@ -1,0 +1,15 @@
+crashflow-calm = Çökme yok
+crashflow-failed = Çökme
+crashflow-more = Zaman çizelgesinde son çökmeler var. Tüm tarihler ayrıntılarda.
+crashflow-uncertain = Bu bir ipucu. Modun hatada yer alması çökmeye neden olduğunu kanıtlamaz.
+crashflow-authors = GitHub’daki benzer hatalar
+crashflow-both = İki aramada da bulundu
+crashflow-one = Bir aramada bulundu
+crashflow-ask = Denemek için “{ $name }” kapatılsın mı?
+crashflow-off = Kapat
+crashflow-keep = Dosya oyun klasöründe kalır. Önemli bir dünyayı gerekli modlar olmadan açma.
+crashflow-try = Bu olasılığı dene
+crashflow-back = Mod kapalı. Yeniden açtıktan sonra sonucu karşılaştır.
+crashflow-test = Denemek için kapat…
+crashflow-enable = Yeniden aç
+crashflow-action = { $action } · { $name }

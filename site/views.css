@@ -1,0 +1,280 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* A. A live group of windows, with the update list closest to the player. */
+.overview{background:radial-gradient(ellipse 48% 520px at 78% 315px,#15302c88,transparent),var(--bg)}
+.stage{position:relative;overflow:hidden}
+.stage:before{content:"";position:absolute;inset:0 0 0 36%;background:radial-gradient(#72b49b38 .9px,transparent 1.3px) center / 22px 22px;mask-image:radial-gradient(ellipse closest-side,#000,transparent);pointer-events:none}
+.intro{display:grid;grid-template-columns:47% 53%;align-items:center;padding:clamp(66px,6vw,110px) 0 clamp(89px,8vw,130px)}
+.intro .pitch{z-index:1}
+.intro .pitch h1{font-size:clamp(45px,4.95vw,72px);letter-spacing:-.06em}
+.intro .pitch h1 em{color:var(--accent)}
+.intro .pitch p{max-width:min(88%,465px)}
+.intro .pitch .actions{position:relative;z-index:2}
+.intro .primary{box-shadow:0 6px 24px #75e67014}
+.collage{position:relative;width:100%;aspect-ratio:1.33;isolation:isolate}
+.scene{position:absolute;background:#182025;box-shadow:0 16px 34px -4px #02080dc9,0 0 0 1px #cbf7ea3b;overflow:hidden;border-radius:16px;transition:transform .29s,box-shadow .22s}
+.scene:hover,.scene:focus-visible{transform:translateY(-5px);z-index:9;box-shadow:0 20px 44px -5px #000a,0 0 0 2px var(--accent)}
+.scene img{width:100%;height:100%;object-fit:cover}
+.bigscene{width:95%;left:4%;top:4%;height:84%;padding:6px;border-radius:23px;animation:appear .55s ease-out}
+.bigscene img{border-radius:17px}
+.scene span{display:flex;align-items:center;gap:6px;position:absolute;top:21px;left:21px;font-size:13px;padding:7px 12px;background:#0b1317df;border:1px solid #ffffff30;border-radius:30px;color:white;backdrop-filter:blur(7px)}
+.bigscene span svg{color:#97ef7c}
+.listshot{width:65%;aspect-ratio:2.25;left:-3%;bottom:0;z-index:4;animation:appear .55s .12s both;padding:6px 9px}
+.listshot img{object-fit:contain}
+.mapshot{width:35%;right:-3%;bottom:-1%;height:40%;border:5px solid #1c2529;z-index:3;animation:appear .52s .23s backwards}
+.mapshot span{font-size:12px;top:auto;bottom:10px;left:10px;padding:6px 10px}
+.floating{position:absolute;z-index:6;pointer-events:none;filter:drop-shadow(0 13px 15px #07181067)}
+.grass{width:17%;top:-6%;right:5%;animation:appear .63s .18s backwards}
+.tiny{width:7.4%;top:51%;left:-.5%;animation:appear .5s .28s backwards}
+@keyframes appear{from{opacity:0;transform:translateY(26px) scale(.97)}to{opacity:1}}
+/* C. A guided map with location markers and separate clips. */
+.atlas header{border-bottom:1px solid var(--line)}
+.atlas .nav{height:78px}
+#tour{overflow:hidden;isolation:isolate;position:relative;min-height:clamp(625px,calc(100svh - 78px),895px);display:grid;align-items:center;padding:65px var(--gutter) 163px}
+.viewport{position:absolute;inset:0;z-index:-1;background:#10211e}
+.viewpic{width:100%;height:100%;object-fit:cover;display:block;object-position:50% 49%;animation:arrive .72s ease-out both}
+.viewport:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to right,#041312a6,transparent 55%),linear-gradient(0deg,#06130fb3,transparent 32%);z-index:1}
+@keyframes arrive{from{opacity:.32;transform:scale(1.035)}to{opacity:1;transform:scale(1)}}
+.tourbox{width:clamp(340px,32vw,470px);padding:clamp(26px,2.75vw,45px);background:#101817ef;border:1px solid #eefbc938;backdrop-filter:blur(18px);box-shadow:0 14px 54px #01180b3b;border-radius:19px;animation:enter .3s both;position:relative}
+.tourbox h1{font-size:clamp(43px,4.1vw,65px);line-height:1.02;letter-spacing:-.055em;margin:25px 0 17px}
+.tourbox p{font-size:clamp(16px,1.28vw,20px);color:#d4dfd9;max-width:420px}
+.tourbox small{display:block;font-size:12px;margin-top:18px}
+.tourbox .overline span{margin-left:auto;color:#c2cac4}
+.tourActions{display:flex;gap:10px;margin-top:27px}
+.tourActions .btn{min-height:47px;padding:10px 17px}
+.tourActions .ghost{background:#1015147d;border-color:#ffffff59}
+.pin,.capture,.return{position:absolute;display:flex;align-items:center;gap:8px;z-index:3}
+.pin{flex-direction:column;gap:4px;color:#fff;transform:translate(-50%,-100%);filter:drop-shadow(0 6px 10px #0006)}
+.pin b,.capture,.return{font-size:14px;border:1px solid #fff4;border-radius:10px;background:#101b19ec;padding:7px 13px;font-weight:600}
+.pin b{font-size:13px}
+.pin i{width:54px;height:54px;border-radius:50%;background:var(--primary);border:3px solid #1f241b;display:grid;place-items:center;box-shadow:0 0 0 4px #fff3;transition:transform .25s}
+.pin i svg{width:27px}
+.pin:after{content:"";width:3px;height:24px;background:linear-gradient(white,#fff7);margin-top:-4px}
+.pin:before{content:"";width:12px;height:12px;border-radius:50%;position:absolute;bottom:-6px;background:white;box-shadow:0 0 0 7px #fff5}
+.pin:hover i,.pin:focus-visible i{transform:translateY(-6px) scale(1.08)}
+.p0{left:69%;top:42%}
+.p1{left:49%;top:64%}
+.p2{left:82%;top:66%}
+.capture,.return{top:25px;right:var(--gutter);font-size:13px;color:#fff;border-radius:7px}
+.return{right:auto;left:var(--gutter);min-height:42px}
+.return:hover{background:var(--primary);color:var(--on)}
+.dock{position:absolute;bottom:34px;left:50%;transform:translateX(-50%);display:flex;gap:8px;background:#111a19ed;border:1px solid #ffffff42;border-radius:16px;padding:8px;backdrop-filter:blur(14px);z-index:1}
+.dock button{display:flex;align-items:center;gap:10px;font-size:14px;padding:6px 15px 6px 6px;border-radius:9px;border:1px solid transparent;color:#fff}
+.dock button img{width:57px;height:43px;border-radius:5px;object-fit:cover}
+.dock button[aria-pressed=true]{background:#ffda821c;color:var(--accent);border-color:var(--accent)}
+.dock button:hover{background:#ffffff23}
+.zoomed{background:#0c1918;display:flex;justify-content:flex-end;align-items:center;padding:70px 4vw 138px 41%}
+.zoomed:after{display:none}
+.zoomed img{border-radius:12px;max-height:100%;object-fit:contain;height:auto;animation:enter .45s}
+.atlasNote,.atlasNote div,.estimate,.moreMods{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.atlasNote{padding:27px 0;color:var(--muted);font-size:15px;border-bottom:1px solid var(--line)}
+.atlasNote a,.moreMods .btn{flex:none}
+.trimmap{padding:8px;border:1px solid var(--line);background:var(--panel);border-radius:15px;overflow:hidden}
+.trimmap img{width:100%;aspect-ratio:1160/838;object-fit:cover;border-radius:10px;animation:enter .25s}
+.estimate{justify-content:start;margin-bottom:14px;gap:10px}
+.estimate strong{font-size:clamp(26px,2.6vw,42px);color:var(--accent);letter-spacing:-.05em}
+.estimate span,.estimate .simple{font-size:14px}
+.estimate .simple{margin-left:auto}
+.moreMods{padding:46px 0;border-top:1px solid var(--line)}
+.moreMods h2{font-size:34px;margin-bottom:12px}
+@media(max-width:1060px){
+ .intro .pitch p{font-size:17px}
+ .intro .film small{display:none}
+ .packhead{padding:14px 17px}
+ .packbody{padding:22px 18px 16px}
+ .gameDemo .pitch h1{font-size:4.9vw}
+ .gameDemo .pitch p{font-size:17px}
+ .tourbox{padding:24px}
+ .p1{left:54%}
+}
+@media(max-width:900px){
+ .intro,.gameDemo .split{grid-template-columns:1fr;gap:38px}
+ .pitch{max-width:595px;margin:auto;text-align:center}
+ .pitch .actions,.pitch .overline{justify-content:center}
+ .pitch h1,.gameDemo .pitch h1,.intro .pitch h1{font-size:clamp(40px,8vw,64px)}
+ .pitch p,.intro .pitch p{margin:18px auto 24px;max-width:500px}
+ .intro{padding:44px 0 68px}
+ .intro .film small{display:inline}
+ .collage{width:min(94%,560px);margin:auto}
+ .stage:before{inset:36% 0 0}
+ .intro .pitch br:nth-of-type(2){display:none}
+ .gameDemo{padding:38px 0 128px}
+ .gameDemo .pitch{padding-bottom:0}
+ #pack{max-width:540px;width:100%;margin:auto}
+ .gameDemo canvas{height:40%}
+ .selection{grid-template-columns:1fr;margin-top:25px}
+ .choice img{max-height:50vh;object-fit:contain}
+ .picker{max-width:585px}
+ .choice h2{font-size:24px}
+ .atlas .nav{height:68px}
+ #tour{display:flex;flex-direction:column;align-items:stretch;min-height:auto;padding:0;background:var(--panel)}
+ .viewport{position:relative;height:clamp(290px,52vw,470px);width:100%;overflow:hidden;z-index:0}
+ .viewport:after{background:linear-gradient(0deg,#070e1166,transparent 30%)}
+ .zoomed{padding:54px 4% 24px}
+ .zoomed img{height:100%;object-fit:contain}
+ .tourbox{background:none;border:0;width:100%;box-shadow:none;border-radius:0;padding:29px var(--gutter) 35px;max-width:720px;align-self:center}
+ .tourbox p{max-width:none}
+ .tourbox h1{margin:16px 0 12px;font-size:40px}
+ .tourActions{margin-top:18px}
+ .tourbox small{margin-top:11px}
+ .capture,.return{top:12px}
+ .p0{left:72%;top:41%}
+ .p1{left:27%;top:61%}
+ .p2{left:60%;top:83%}
+ .pin i{width:40px;height:40px}
+ .pin i svg{width:21px}
+ .pin b{padding:5px 10px;font-size:12px}
+ .pin:after{height:14px}
+ .dock{position:static;flex:none;transform:none;order:0;justify-content:center;gap:4px;border:0;background:var(--bg);border-radius:0;padding:10px}
+ .tourbox{order:1}
+ .atlasNote,.moreMods{flex-wrap:wrap}
+}
+@media(max-width:620px){
+ .intro{padding-top:30px;gap:36px;padding-bottom:42px}
+ .pitch h1,.gameDemo .pitch h1,.intro .pitch h1{font-size:clamp(35px,10.1vw,56px)}
+ .pitch p,.intro .pitch p,.gameDemo .pitch p{font-size:16px}
+ .scene,.bigscene img{border-radius:10px}
+ .bigscene{padding:3px}
+ .mapshot{border-width:2px}
+ .listshot{padding:3px}
+ .scene span{font-size:11px;top:10px;left:10px;padding:5px 8px}
+ .mapshot span{display:none}
+ .intro .actions{gap:8px}
+ .gameDemo{padding:27px 0 99px}
+ .gameDemo .split{gap:27px}
+ .gameDemo .actions{gap:16px}
+ .gameDemo .actions .simple{font-size:14px}
+ .packhead{padding:14px}
+ .packhead>div{flex-wrap:wrap;gap:6px 12px}
+ .packbody{padding:19px 16px 14px}
+ .packrow{min-height:60px;gap:9px;padding:10px 0}
+ .packrow i{width:29px}
+ .packrow b{font-size:15px}
+ .packrow .state{font-size:12px;gap:4px;padding:5px 6px}
+ .packrow .state svg{width:15px}
+ .packrow small,.quietnote,.packhead small{font-size:12px}
+ .packTitle strong{font-size:21px}
+ .gameDemo .film small{display:none}
+ .quietnote{margin-top:10px}
+ .gameDemo canvas{height:33%}
+ .viewport{height:clamp(308px,43svh,400px)}
+ .viewpic{object-position:48% 53%}
+ .pin i{width:44px;height:44px}
+ .p1{left:24%;top:60%}
+ .p2{left:62%;top:84%}
+ .p0{left:71%;top:44%}
+ .capture{font-size:11px;padding:5px 9px;top:12px;right:14px}
+ .return{top:11px;left:14px;min-height:34px;font-size:12px}
+ .dock button{flex:1;flex-direction:column;padding:5px 3px;gap:4px;font-size:12px;min-width:0}
+ .dock button img{width:100%;height:35px}
+ .dock{padding:6px 10px}
+ .tourbox{padding:23px var(--gutter)}
+ .tourbox h1{font-size:clamp(33px,8vw,40px)}
+ .tourbox small{font-size:11px}
+ .atlasNote div{align-items:start}
+ .trimtabs button{font-size:13px;padding:7px 8px}
+ .atlasNote{font-size:14px}
+ .moreMods h2{font-size:29px}
+ .index .lab{display:none}
+ .picker{padding-top:24px}
+ .choice p{font-size:14px}
+}
+@media(max-width:390px){
+ .intro .film small,.packrow .state svg{display:none}
+ .gameDemo .actions{gap:10px}
+ .gameDemo .actions .simple{font-size:13px}
+ .progress{display:none}
+ .trimtabs button{font-size:12px;padding:6px}
+ .estimate{flex-wrap:wrap}
+}
+body.contrast{background:#050505}
+.contrast .gameDemo,.contrast .tourbox,.contrast .gameDemo .film{background:#000;color:white}
+.contrast .gameDemo :is(p,em),.contrast .gameDemo .film small,.contrast .tourbox p{color:white}
+.contrast .packhead{background:#111;color:white}
+.contrast .gameDemo canvas{display:none}
+.contrast .logo{filter:brightness(1.65)}
+.contrast .links>*{border-color:#fff}
+.contrast .packrow .state{color:black}
+.contrast .packhead small,.contrast .packhead span{color:white}
+.contrast .tabs button,.contrast .dock button,.contrast .btn{border-color:white}
+.contrast .dock button[aria-pressed=true]{color:#000;background:var(--accent)}
+@media(forced-colors:active){.logo{background:#141819;forced-color-adjust:none}.btn,.tabs button{border:2px solid ButtonText}.tabs [aria-pressed=true],.dock [aria-pressed=true]{outline:3px solid Highlight}.gameDemo canvas{display:none}}
+/* Keep the desktop comparison control clear of the reading column on phones. */
+.nav .mobilegrid,.mobilehint{display:none}
+h1,h2,h3,.gameDemo .pitch h1,.intro .pitch h1,.tourbox h1{letter-spacing:-.045em;font-weight:760;word-spacing:.018em}
+html[lang=ru] .intro .pitch h1{font-size:clamp(42px,4.54vw,68px)}
+html[lang=ru] .intro .pitch p{max-width:91%}
+.overview .pitch .primary{flex-shrink:0}
+.fresh strong{color:var(--accent);animation:enter .25s}
+.zoomed{isolation:isolate}
+.zoomed:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#05100edc,#07100dd1),url(assets/village.webp) center/cover;filter:blur(10px)}
+.zoomed img{max-height:min(58vh,565px);width:auto;max-width:100%;border-radius:12px;margin:auto;box-shadow:0 12px 38px #0004}
+.p0{left:64%;top:46%}
+.p2{left:73%;top:71%}
+#tour{min-height:clamp(640px,calc(100svh - 79px),895px)}
+html[lang=ru] .tourbox h1{font-size:clamp(43px,3.8vw,58px)}
+@media(min-width:901px) and (max-width:1150px){
+ .intro .pitch .btn{padding:11px 14px;font-size:14px}
+ .intro .film small{display:none}
+ .tourActions .btn{font-size:14px;padding:9px 13px}
+ .nav{gap:22px}
+ .nav nav{gap:14px}
+ .nav .logo{width:100px}
+}
+@media(max-width:900px){
+ .switcher{display:none}
+ .nav .mobilegrid{display:inline-flex}
+ .mobilehint{display:block}
+ .intro .pitch br:nth-of-type(2){display:initial}
+ html[lang=ru] .intro .pitch h1{font-size:clamp(33px,8.9vw,54px)}
+ html[lang=ru] .intro .pitch p{max-width:500px}
+ #tour{min-height:0}
+ .p0{left:68%;top:45%}
+ .p2{left:62%;top:84%}
+ .zoomed img{max-height:100%;height:auto}
+ html[lang=ru] .tourbox h1{font-size:clamp(31px,8vw,40px)}
+}
+@media(max-width:620px){
+ .navright{gap:1px}
+ .nav .get{font-size:12px;min-height:39px;padding:8px}
+ .gameDemo .pitch h1,.intro .pitch h1{font-size:clamp(32px,9.45vw,54px)}
+ .gameDemo .actions .simple{font-size:13px}
+ .packhead > div{gap:3px 10px}
+ .packhead b{font-size:15px}
+ .gameDemo .pitch .overline{letter-spacing:.065em}
+ .p0{left:71%;top:45%}
+ .pin b{font-size:12px}
+}
+@media(max-width:375px){
+ .nav .mobilegrid{display:none}
+ .intro .pitch .actions .btn{font-size:13px}
+ .gameDemo .split{width:88%;max-width:88%}
+ .packrow .state{font-size:11px}
+ .packrow i{width:23px}
+ .packhead span{font-size:10px}
+ .packhead>div{display:grid}
+ .gameDemo .actions{gap:14px}
+ .gameDemo .actions .btn{font-size:13px}
+ .tourbox .overline{font-size:10px}
+ .estimate .simple{margin:0}
+}
+@media(max-width:350px){.nav .get{font-size:11px;padding:6px}.locale{min-width:29px}.packbody{padding:12px}.packrow i{display:none}.packTitle strong{font-size:19px}}
+.contrast .zoomed:before{background:black}
+.contrast .tourbox{color:white}
+@media(max-width:900px){.contrast .tourbox{backdrop-filter:none}}
+.contrast .gameDemo .pitch h1 em{color:var(--primary)}
+.contrast .gameDemo .film:hover{background:#272727;color:white}
+.contrast .gameDemo .pitch p{color:white}
+.contrast .packhead b{color:white}
+.contrast .nav .logo{filter:none}
+.contrast.check .logo{filter:brightness(3)}
+.dock{width:max-content;max-width:100%}
+@media(min-width:901px){.mapshot{right:0;width:35.4%}}
+@media(max-width:900px){.dock{width:100%}}
+@media(min-width:900px){.index .choice img{object-fit:cover}}
+.mobilegrid svg,.switcher svg{flex:none}
+@media(max-width:620px){.picker h1{font-size:35px}}
+.index{min-height:100svh}
+#trim,#updates,#features{scroll-margin-top:12px}
+.mobilehint{color:var(--muted)}
+dialog .fallback input{border:1px solid var(--line);border-radius:6px}
+@media(max-width:390px){.get .tabs button{padding-inline:8px}}

@@ -1,0 +1,247 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>My mods · Modivi</title><link rel="icon" href="../assets/m.svg"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../guide.css"><body><header><a href="en.html"><img width="32" alt="" src="../assets/m.svg"> Modivi · Guides</a><a href="ru-my-mods.html">Русский</a></header><main><h1>My mods</h1>
+<p>Everything installed in the game, in tabs for mods, resource packs, shaders and data packs, recognised on Modrinth and
+shown with icons and authors. A switch turns a file off without deleting it. Every question before a change (updates,
+installing a modpack, Fix everything) shows each mod as the list does: icon, name, version and Modrinth&#39;s description.
+Updates show the changelog first, and a check reads the new versions&#39; metadata to report what would break before anything is downloaded. Files from disk
+(<strong>Mod from file…</strong>, or dropped onto the window) are checked before they go in. The instances of other launchers work
+the same way.</p>
+<p>
+  <img loading="lazy" src="../../docs/screenshots/en-modpack.webp" alt="My mods: the mod list narrowed by a search, with a switch and the version of each mod" width="49%">
+  <img loading="lazy" src="../../docs/screenshots/en-mod-page.webp" alt="The versions of a mod: what is new in each newer version, and the button to update" width="49%">
+</p>
+
+<h2>Managing mods, resource packs, shaders and data packs</h2>
+<ul>
+<li><p>Files are recognised on Modrinth by SHA-1 and shown with their icons, authors and categories.</p>
+</li>
+<li><p><strong>Turn off without deleting:</strong></p>
+<ul>
+<li>a mod gets <code>.disabled</code> appended;</li>
+<li>a resource pack is removed from <code>options.txt</code>;</li>
+<li>a shader is chosen in Iris&#39; settings.</li>
+</ul>
+</li>
+<li><p><strong>Updates</strong>, one at a time or all at once:</p>
+<ul>
+<li>the changelog of every version newer than yours is shown before updating;</li>
+<li>&quot;Update all&quot; skips disabled files and never moves a release to a beta.</li>
+</ul>
+</li>
+<li><p><strong>Versions and variants.</strong> <strong>Install</strong> follows the update channel from Settings (a beta only where there is no
+release); <strong>Other versions</strong> picks a version for this game before installing (pinned unless unticked). A version in
+several files (Sildur&#39;s Vibrant Shaders 2.02: Lite … Extreme) asks which; an update keeps the variant installed.</p>
+</li>
+<li><p><strong>Pre-update check:</strong></p>
+<ul>
+<li>Modivi reads the metadata of the new versions straight from the CDN with HTTP range requests instead of
+downloading the jars. Measured in November 2026: FerriteCore 73 KB (its whole jar), Lithium 150 KB of 0.9 MB,
+Sodium 0.8 MB of 1.9 MB, Distant Horizons 4.9 MB of 28 MB. Fabric API, which is mostly nested jars, costs about
+its full 1.8 MB;</li>
+<li>it then runs the same checks as if the updates were already installed, and reports what would break before
+anything is downloaded.</li>
+</ul>
+</li>
+<li><p><strong>Finding the affected mod.</strong> Launch problems come before optional updates on the main page, and <strong>My mods</strong> has
+a <strong>Problems</strong> filter (libraries included) that works together with search and grouping.</p>
+</li>
+<li><p><strong>Going back to an older version.</strong> When a mod needs another game version and has no fitting update, Modivi offers
+the project&#39;s earlier release for this game, loader and update channel, as a choice of its own. Before replacing
+the file (also for an older version picked in the versions window, and with the pre-update check switched off), it
+checks the downloaded jar against the enabled mods and Modrinth&#39;s declarations; a new conflict, a broken
+requirement or a check that could not finish stops the replacement. The mod is then pinned (by default), and the
+old file can be put back from the history. Incompatibilities the mods do not declare can still get through.</p>
+</li>
+<li><p><strong>Pinned versions.</strong> A mod, pack or shader can be pinned on its page. &quot;Update all&quot;, the update counts and <strong>Fix
+everything</strong> leave it alone; its page still says when a newer version is out, with an <strong>Update anyway</strong> button.
+Pins are kept per game, in <code>modivi/pins.json</code> of that game folder, by the mod&#39;s id and its Modrinth project. Updated
+by hand, a pinned mod stays pinned at its new version.</p>
+</li>
+<li><p><strong>A mod file from disk is checked before it goes in.</strong> Pick one or several <code>.jar</code> files with &quot;Mod from file…&quot; in
+&quot;My mods&quot;, or drop them onto the window:</p>
+<ul>
+<li>each is read (<code>fabric.mod.json</code>, <code>quilt.mod.json</code> or <code>mods.toml</code>) and recognised on Modrinth by SHA-1;</li>
+<li>the same checks run as if the files were already installed: game version and loader, missing dependencies,
+version ranges, declared and known incompatibilities;</li>
+<li>one window shows, per file, what it is, whether it fits, what it lacks and which current problems it would solve.
+Missing dependencies found on Modrinth are ticked to come along. A file made for another game version or loader
+is offered as the version Modrinth has for this game instead. A file that is already installed, older than the
+installed copy or broken is said so and not ticked;</li>
+<li>the file is <strong>copied</strong> into <code>mods</code> (the original stays where it was), replacing an older copy of the same mod, as
+an ordinary change that can be undone.</li>
+</ul>
+</li>
+<li><p><strong>Resource packs and shaders from a file.</strong> &quot;Resource pack from file…&quot; and &quot;Shader from file…&quot; on their tabs, or
+<code>.zip</code> files dropped onto the window. A <code>.zip</code> says nothing by its name, so it is told by what is in it (only the
+archive&#39;s list of names is read, in the background): <code>pack.mcmeta</code> at the top is a resource pack (a data pack when
+it has <code>data/</code> and no <code>assets/</code>), a <code>shaders/</code> folder is a shader pack, <code>modrinth.index.json</code> a Modrinth pack. A
+question lists the files; each is <strong>copied</strong> into <code>resourcepacks</code> or <code>shaderpacks</code> (the original stays where it is)
+as a change with a backup, undone in &quot;What Modivi changed&quot;. It goes in switched on (of several shader packs, the
+first): <code>options.txt</code> or <code>config/iris.properties</code> is kept in the same entry, so the undo switches it off again. Not
+while the game is open.
+Data packs are recognised but not put in: they belong to a world.</p>
+</li>
+<li><p><strong>Libraries</strong> are listed separately, each with the mods that depend on it. Libraries nothing depends on any more
+are flagged.</p>
+</li>
+<li><p><strong>Views:</strong> a plain list, by author (so mod series such as <em>RPG Series</em> stay together), by Modrinth category, or with
+add-ons under the mod they extend (Sodium Extra under Sodium).</p>
+</li>
+<li><p><strong>Search within a list</strong> (Ctrl+F): the box sits in the row of filters it works together with and matches as the
+search window does (slips, the other keyboard layout). While the box or a filter narrows the list, it says how many
+rows are shown of how many. When nothing is found, it says what was looked for and where, and offers to search
+without the filter (with how many that would find), to clear the box, or to look the words up on Modrinth.</p>
+</li>
+<li><p><strong>Mod page:</strong></p>
+<ul>
+<li>the Modrinth description, rendered natively: Markdown and the common HTML (tables, alignment, image sizes,
+collapsible sections);</li>
+<li>the gallery;</li>
+<li>where the mod runs (client/server);</li>
+<li>its dependencies and the mods that depend on it;</li>
+<li>links, and any other version to switch to.</li>
+</ul>
+</li>
+<li><p><strong>Abandoned mods.</strong> A mod is noted when its Modrinth project is archived, or when it has not changed for a year and
+has no version for the game version in use. This is only a note under &quot;Just so you know&quot;; the mod&#39;s page lists
+similar mods for this game from Modrinth&#39;s search (by the words of its name, then of its description, within its
+categories, leaving out its own add-ons and its author&#39;s other mods). The search runs only when such a page is
+opened, at most three requests, once per session.</p>
+</li>
+<li><p><strong>Removed from Modrinth.</strong> Modivi notices when Modrinth stops serving a file it once recognised. It tells a
+pulled version (offers a replacement) apart from a project that is gone entirely.</p>
+</li>
+<li><p><strong>When Modrinth does not answer.</strong></p>
+<ul>
+<li>The list keeps the names, icons, authors and categories from the last check that worked (<code>modivi/modrinth.json</code>).
+Updates are not offered until Modrinth answers again.</li>
+<li>The cause is named in words wherever a request fails (the main page, the catalog, a mod&#39;s page, Pick mods, the
+versions, Modivi&#39;s own update): no connection, the site down (5xx), this network refused (403/451), too many
+requests (429), or a retired API version (410, which needs a newer Modivi). Every such failure has a <strong>Try again</strong>
+button next to it that repeats that request: in the catalog, on a mod&#39;s page (its description, and what changed in
+an update), in Pick mods, in the versions list, in the move to another game version, in the check of what updates
+would break, and in Modivi&#39;s own update and its check. The error as it came is under <strong>Details</strong>, with <strong>Copy</strong>.</li>
+<li>A failure of the disk or of a file on this computer is not blamed on the network. The common ones are named in
+words: no space left on the disk, the file open in another program, no access to it, the file missing, a damaged
+or partly downloaded pack file. The cause is read from the system&#39;s error (its kind, or its code, such as Windows&#39;
+112 for a full disk), not from its wording. Anything else is shown as the system reports it.</li>
+<li>A missing Fabric API can still be installed. It comes from Fabric&#39;s own Maven repository and is checked against
+the SHA-1 published next to it. The file is the same one Modrinth serves.</li>
+</ul>
+</li>
+<li><p><strong>Download in small parts</strong> (Settings, beta, on by default; it does nothing until it is needed).</p>
+<ul>
+<li>While it may switch itself on, each file starts with its first 64 KB asked on their own, given 8 s to arrive once
+the answer began (the answer itself may take as long as ever to begin). Where such a start stalls twice, Modivi
+switches to small parts by itself. The rest of a file comes the usual way, and a pause in it is waited out as before.</li>
+<li>Files then come from Modrinth&#39;s CDN in <code>Range</code> pieces, each on a connection of its own, written into the file as
+they come, and checked by SHA-1 as usual. Pieces start at 8 KB and adapt: a stalled piece sets the size a little
+under what one connection carried (down to 1 KB), pieces that come whole grow (up to 4 MB), and every two minutes
+they try past that limit again in case the network changed.</li>
+<li>Two to six connections at once, three at first; one that does not open while others are open means fewer, for ten
+minutes.</li>
+<li>Of Modrinth&#39;s answers only <code>/version_files</code> is split (16 files per request). Other large answers (a project&#39;s full
+version list, Fabric&#39;s list of game versions) still come whole: they wait for each read as long as ever and are
+asked once more when they stall, but on such a network they may not come.</li>
+<li>&quot;Progress&quot; says in plain words why the speed is what it is right now.</li>
+<li>After ten minutes of pieces as big as an ordinary download&#39;s, without a stall, it switches itself off.</li>
+</ul>
+<p>Turned off in Settings, a file that broke off on every try offers to turn it back on next to its reason.</p>
+</li>
+<li><p><strong>Files from elsewhere.</strong> For a file Modrinth does not know, Modivi shows the homepage from the jar&#39;s own metadata.
+It opens <code>https://</code> links only.</p>
+</li>
+</ul>
+<h2>Mod loaders</h2>
+<table>
+<thead>
+<tr>
+<th>Loader</th>
+<th>Mod metadata</th>
+<th>Loader updates</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Fabric</td>
+<td><code>fabric.mod.json</code></td>
+<td>Installed by Modivi, as the Fabric installer does it: a version JSON plus the launcher profile switch</td>
+</tr>
+<tr>
+<td>Quilt</td>
+<td><code>quilt.mod.json</code> (Fabric mods too)</td>
+<td>Same as Fabric</td>
+</tr>
+<tr>
+<td>NeoForge</td>
+<td><code>META-INF/neoforge.mods.toml</code></td>
+<td>Modivi tells you when one is out and links to the site. The installer patches the game, so you run it yourself</td>
+</tr>
+<tr>
+<td>Forge</td>
+<td><code>META-INF/mods.toml</code></td>
+<td>Same as NeoForge</td>
+</tr>
+</tbody></table>
+<ul>
+<li>Version ranges are read the way each loader reads them: Fabric&#39;s SemVer predicates, and Maven ranges for Forge and
+NeoForge.</li>
+<li>Jar-in-jar dependencies are included.</li>
+<li>Fabric is the most tested loader.</li>
+</ul>
+<h2>Other launchers</h2>
+<p>Modivi also finds the instances of four other launchers. <strong>Which installation to show</strong> (the game&#39;s name on the main page, or
+above <strong>Play</strong> on every page) lists them under the official launcher&#39;s game versions, each launcher under its own
+heading, the ones played last first, each with its version, when it was played and its work in the queue; with more
+than six games it has a search:</p>
+<table>
+<thead>
+<tr>
+<th>Launcher</th>
+<th>Where the instances are</th>
+<th>Game version and loader are read from</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Prism Launcher</td>
+<td><code>instances/</code> in its data folder (<code>%APPDATA%\PrismLauncher</code>), or the folder set in <code>prismlauncher.cfg</code></td>
+<td><code>mmc-pack.json</code> of each instance</td>
+</tr>
+<tr>
+<td>Modrinth App (Windows only)</td>
+<td><code>profiles/</code> in its data folder (<code>%APPDATA%\ModrinthApp</code>, or the one moved to in its settings)</td>
+<td>its database <code>app.db</code> (SQLite), opened read-only with the SQLite that comes with Windows (<code>winsqlite3.dll</code>), so the exe carries no SQLite of its own</td>
+</tr>
+<tr>
+<td>CurseForge App</td>
+<td><code>Instances/</code> in its modding folder: <code>%USERPROFILE%\curseforge\minecraft</code> on Windows, <code>~/Documents/curseforge/minecraft</code> on macOS and Linux</td>
+<td><code>minecraftinstance.json</code> inside each instance (<code>gameVersion</code>, <code>baseModLoader</code>)</td>
+</tr>
+<tr>
+<td>ATLauncher</td>
+<td><code>instances/</code> next to ATLauncher: <code>%APPDATA%\ATLauncher</code> (its Windows setup), <code>~/.local/share/atlauncher</code> (its Linux packages), <code>ATLauncher.app/Contents/Java</code> on macOS</td>
+<td><code>instance.json</code> inside each instance (<code>id</code>, <code>launcher.loaderVersion</code>)</td>
+</tr>
+</tbody></table>
+<ul>
+<li>Checks, updates, settings, crash analysis, worlds, sharing and undo work as with the official launcher.</li>
+<li>What the launcher manages stays with it: the loader version, the game&#39;s memory and moving to another game
+version are changed in that launcher. Modivi says where instead of offering a button. <strong>Play</strong> opens that
+launcher (CurseForge App: on Windows only).</li>
+<li>Modivi reads <code>mmc-pack.json</code>, <code>instance.cfg</code>, the Modrinth App&#39;s database, <code>minecraftinstance.json</code> and
+<code>instance.json</code>, and never writes to them.</li>
+<li>Its own data for an instance (backups, the journal, caches) lives in <code>modivi/</code> inside that instance&#39;s game folder,
+so it moves and goes away with the instance. The settings stay in <code>.minecraft/modivi/</code>.</li>
+<li><strong>Their own mod lists.</strong> CurseForge App keeps a list of the mods it installed (<code>installedAddons</code>), and ATLauncher
+one in <code>instance.json</code>. When Modivi updates or switches off a mod, these lists no longer match the folder.
+ATLauncher&#39;s code shows it notices: on its next scan it drops files that are gone and adds new ones as added by
+hand. How CurseForge App reacts is not checked. ATLauncher switches mods off by moving them to <code>disabledmods/</code>;
+Modivi does not show the mods in that folder.</li>
+<li><strong>Tested:</strong> the Modrinth App with a real Fabric 26.3 instance: its version, loader and mods are read correctly, and
+its content list followed Modivi&#39;s changes within seconds without putting old files back. Prism Launcher,
+CurseForge App and ATLauncher are tested only with test folders laid out the way they lay them out (the formats
+were taken from ATLauncher&#39;s source code, from the Modrinth App&#39;s importer for both, and from real
+<code>minecraftinstance.json</code> files), so how they react to changed files is not checked yet.</li>
+<li><strong>Not supported yet:</strong> the Modrinth App on Linux and macOS; a CurseForge modding folder moved in its settings. A
+portable Prism, MultiMC or ATLauncher instance, or a moved CurseForge one, is not found by itself, but opens when
+its game folder is passed on the command line.</li>
+</ul>
+</main><footer><a href="en.html">All guides</a> · <a href="../index.html?lang=en">Modivi home</a> · <a href="https://github.com/Reoptima/modivi">GitHub</a> · <a href="../../docs/en/my-mods.md">Markdown</a></footer></body></html>

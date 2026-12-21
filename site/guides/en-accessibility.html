@@ -1,0 +1,101 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Accessibility · Modivi</title><link rel="icon" href="../assets/m.svg"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../guide.css"><body><header><a href="en.html"><img width="32" alt="" src="../assets/m.svg"> Modivi · Guides</a><a href="ru-accessibility.html">Русский</a></header><main><h1>Accessibility</h1>
+<p>A light or dark theme, or the computer&#39;s (in Settings). Five text sizes up to 200 %, a high contrast mode, reduced
+motion and messages that stay until closed (<strong>More → Accessibility</strong>), each following the system until set otherwise.
+Navigate with the keyboard. Modivi uses AccessKit to expose control names, roles and states to screen readers.</p>
+<p>
+  <img loading="lazy" src="../../docs/screenshots/en-access.webp" alt="Accessibility: high contrast mode on and text at 150 %" width="49%">
+  <img loading="lazy" src="../../docs/screenshots/en-light.webp" alt="The main page in the light theme" width="49%">
+</p>
+
+<h2>Theme, contrast, keyboard, screen readers and text size</h2>
+<ul>
+<li><strong>Theme.</strong> Light, dark, or the same as the computer (the default). &quot;Same as the computer&quot; follows the system setting
+through the window system (eframe/winit) and changes along with it while Modivi is open.</li>
+<li><strong>Status colours</strong> (red, orange, blue, green) have a deeper shade on the light theme, so coloured text keeps a
+contrast of at least 4.5 : 1 on white, as it does on the dark page.</li>
+<li><strong>Contrast.</strong> White text on coloured buttons and counters reads at least 4.5 : 1: the fill is deepened as far as
+needed, its hue kept. The edges of checkboxes, radio buttons, text fields and buttons, and the green edge of the
+chosen filter and tab, are at least 3 : 1 against the page, windows and cards in both themes (WCAG 2.2, 1.4.11).
+A test checks these numbers. The smallest text is 12 points, the minimum Windows uses.</li>
+<li><strong>Words explained.</strong> Harder words the community uses (client pack, port, chunks, JVM Arguments and others) are
+underlined with dots and explained on hover or from the keyboard.</li>
+<li><strong>Keyboard.</strong> Tab and Shift+Tab go through buttons, switches, tabs, filters and list rows; Enter or Space presses.
+A row of a list is gone through from left to right (the row, its tick, &quot;Update&quot;, its settings, its switch), and the
+list scrolls to the row reached.
+The element reached has a 2-point ring around it only while the keyboard is in use, like <code>:focus-visible</code> in a
+browser: Tab or an arrow brings it, a press of the mouse takes it away. A text field clicked keeps its caret and
+gets no extra ring. Tab to a button to read its tip. Queue details show both project and file names.
+In a world&#39;s window Tab
+also reaches the dimensions, the lists, the height and the zoom, and the map itself moves with the arrows and zooms
+with plus and minus while it has the focus. Links inside a mod&#39;s description, which only a pointer can click, are
+put under the paragraph as links of their own while the keyboard is on it.
+A deletion question starts on Cancel, even with the delay disabled. Release the key, select the action
+and press again. The countdown in the label and description shows the time remaining.
+A world opens with focus on the map. When trimming with a frame, click two corners or press Enter at each.
+Arrow keys move the centre by one chunk. Esc cancels the first corner. See <a href="en-worlds.html">trimming</a>.
+Closing help returns focus to the button that opened it. When the list changes order, focus follows the file.
+If the file disappears, the next switch does not inherit its focus.
+The pages behind <strong>More</strong> (and a mod&#39;s page) start with &quot;Back&quot;; Alt+Left and the mouse&#39;s back button do the same,
+as in Windows&#39; own apps, unless a window is open over the page or a text field has the keys. &quot;Back&quot; returns to the
+page the one shown was opened from. A page opened from the keyboard, or while a screen reader listens, puts the
+focus on &quot;Back&quot;, so Tab goes on from the page&#39;s top and a screen reader hears that the page changed. Page titles
+and the headings of their parts are headings for a screen reader, which can jump between them.</li>
+<li><strong>Alternatives to dragging.</strong> Files are picked in the system&#39;s own file window,
+opened in Downloads, any folder allowed: Explorer&#39;s on Windows, NSOpenPanel on macOS, the desktop portal (or
+zenity) on Linux, through the <code>rfd</code> crate. Downloads is the system&#39;s own folder: Windows&#39; known folder wherever it
+was moved, on Linux the one <code>~/.config/user-dirs.dirs</code> names in the desktop&#39;s language (<code>~/Загрузки</code> in Russian).
+Exports go there too. Shortcuts are named as the keyboard has them: Cmd on a Mac, Strg in German. Buttons of
+Windows&#39; own windows that the texts quote (&quot;Allow access&quot;) are given in Windows&#39; display language, which may
+differ from the window&#39;s. It waits off the window&#39;s thread, so the window keeps drawing. The
+pack picture has &quot;Paste picture&quot;, which does what Ctrl+V does. A world&#39;s map and its 3D view have buttons that move
+them as dragging does, behind &quot;Movement buttons&quot;; whoever may need them sees them from the start. Dropping files
+onto the window still works.</li>
+<li><strong>Screen readers and voice control.</strong> The window is exposed through AccessKit: UI Automation on Windows, AT-SPI on
+Linux, NSAccessibility on macOS. The side menu and list tabs are exposed as tabs with
+their counts, a mod&#39;s switch by the mod with its on/off state, a list row by the mod, its version and whether it is
+off, a window by its title. Buttons repeated on every entry of &quot;What Modivi changed&quot; name the entry they act on;
+a button that is enabled after a wait says so. The message at the bottom is a live region.
+Announcements depend on the reader and its settings. Hover or keyboard focus extends the display time,
+even after a gap between frames. New messages wait their turn. With “Messages stay until closed” enabled,
+dismiss the current message to read the next one. The download queue announces changes of state.
+The current byte count is available separately on the progress indicator.
+A test builds the tree
+without a window and fails on any focusable element without a name on the first page, in the mod list, on <strong>More</strong>,
+in Settings and &quot;Share a modpack&quot;, in the accessibility section and its welcome, and in a world&#39;s window. The tree is built only while a screen reader asks for it: without one it costs no memory or CPU
+time. AccessKit adds about 0.3 MB to the exe.</li>
+<li><strong>Narrow window.</strong> The row of tabs above a list drops its counts, and then its names (shown on hover), so it is
+never wider than the page. <strong>More</strong> shows its places as cards (three or two across) while each card has 380 points
+for its whole line, and as a list otherwise: with large text or in a narrow window. Pages of settings and rows are
+at most 1000 points wide, so a button stays near what it is for.</li>
+<li><strong>Low window.</strong> When the side menu&#39;s words do not fit under each other (large text, a small screen), the menu turns
+compact: 72 points wide, its rows and buttons icons alone, their names in tips and for screen readers, a count a
+dot, &quot;Play&quot; an icon. Measured from the height the full menu took, so the menu does not change from page to page. No
+scroll bar.</li>
+<li><strong>Text size.</strong> Five fixed steps: 100, 115, 130, 150 and 200 % (WCAG 1.4.4 and Xbox Accessibility Guideline 101
+ask for 200 %). Until one is picked, the step nearest the system&#39;s own text size is used: Windows&#39; &quot;Text size&quot;
+(<code>UISettings.TextScaleFactor</code>), GNOME&#39;s text scaling; macOS has no such system-wide setting. The whole window
+scales with the text, so buttons and pictures grow too. Long confirmations scroll separately from their buttons in a low window. Ctrl with plus or minus moves a step,
+Ctrl with 0 goes back to the system&#39;s size. With larger text the smallest window stays 900 × 560 at that size;
+where even that does not fit, the main page puts its buttons under the words instead of beside them, and a world&#39;s
+window narrows its search field or puts the dimensions under it.</li>
+<li><strong>Accessibility section</strong> (More → Accessibility, also found by Ctrl+K; a line in the settings leads there). Each
+setting follows the system unless set otherwise; the system is read at start and when the window is returned to,
+never polled:<ul>
+<li><strong>High contrast mode</strong> uses separate palettes for both themes. Tests check a ratio of at least
+7 to 1 for the main text and edge colours, focus ring, switch knob against its track and Disk space segments.
+The switch knob has at least 3 to 1 contrast against its track in ordinary mode. It turns on by itself with a Windows contrast theme, macOS&#39; &quot;Increase
+contrast&quot;, or the desktop portal&#39;s <code>contrast</code> key on Linux.</li>
+<li><strong>Reduce motion</strong>: as the system, always or never. The system&#39;s setting is Windows&#39; &quot;Animation effects&quot;, macOS&#39;
+&quot;Reduce motion&quot;, or the portal&#39;s <code>reduced-motion</code> key (GNOME&#39;s <code>enable-animations</code> where there is no portal).
+Page transitions become immediate and the waiting indicator stays still. The playful ones also have their own switch in <strong>Settings → Look</strong>, on by default;
+with it off, only the motion that shows what changed is left.</li>
+<li><strong>Messages stay until closed</strong>. Otherwise a message at the bottom lasts 5 s (10 s with &quot;Undo&quot;), or as long as
+Windows keeps its notifications if that is longer.</li>
+<li>A line on the screen readers Modivi works with (NVDA, JAWS and Narrator on Windows).</li>
+</ul>
+</li>
+<li><strong>Welcome.</strong> When the system has any of this on (or a screen reader runs), a window says so once, on the first
+start before the tour or after an update before &quot;What&#39;s new&quot;, with a tick per setting to keep it in Modivi.
+Settings are named by what they do, not by who might need them.</li>
+</ul>
+</main><footer><a href="en.html">All guides</a> · <a href="../index.html?lang=en">Modivi home</a> · <a href="https://github.com/Reoptima/modivi">GitHub</a> · <a href="../../docs/en/accessibility.md">Markdown</a></footer></body></html>

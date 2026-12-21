@@ -1,0 +1,221 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Playing together · Modivi</title><link rel="icon" href="../assets/m.svg"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../guide.css"><body><header><a href="en.html"><img width="32" alt="" src="../assets/m.svg"> Modivi · Guides</a><a href="ru-together.html">Русский</a></header><main><h1>Playing together</h1>
+<p>The tools under <strong>More → Multiplayer</strong>:</p>
+<ul>
+<li><strong>Share a modpack.</strong> The modpack as a <code>.mrpack</code> file, as a picture to paste into a chat, or over Wi-Fi to someone
+nearby; a world together with the mods it needs; someone else&#39;s pack taken in the same ways. Mods from someone
+else&#39;s pack that Modrinth doesn&#39;t know arrive unticked, and on Windows the antivirus checks them before they are
+installed.<ul>
+<li>A pack from a file or a picture can go in <strong>as a separate installation</strong> of the official launcher: a new game
+folder (<code>.minecraft/games/&lt;name&gt;</code> by default), its entry in <code>launcher_profiles.json</code> with that <code>gameDir</code>, Fabric or
+Quilt of the pack&#39;s version when the launcher lacks it, the pack&#39;s files and its settings (<code>config/</code>,
+<code>options.txt</code>), and optionally your own options and server list. Modivi picks this way itself when the pack is
+for another game version or loader, or when your game already has mods of its own. One task, undoable; removing
+the installation later moves its whole folder into Modivi&#39;s backups and takes its entry out of the launcher.
+Not yet over Wi-Fi.</li>
+<li>The same separate installation can be made <strong>in Prism Launcher or the Modrinth App</strong>, as each makes a new one, and
+Modivi downloads the pack&#39;s files itself. Prism: <code>instance.cfg</code> and <code>mmc-pack.json</code> in a new instance folder (Prism
+fetches the game and the loader at the first start). Modrinth App: the five rows its own <code>create_instance</code> writes
+into its <code>app.db</code>, in one transaction, only with the app closed and only for the database version Modivi was
+checked against (Modrinth App 0.23.3). The instance is written as installed, ready to play at once, so only for
+a game the Modrinth App has already installed (the game with its loader in <code>meta/versions</code> and the Java it asks
+for); otherwise, and with another database version, the pack is handed to the Modrinth App, which installs the
+game and makes the instance itself. Undo takes the new instance out of the launcher&#39;s list again. Prism only in
+tests.</li>
+</ul>
+</li>
+<li><strong>Check a server.</strong> Whether the servers in the game&#39;s list, or an address you type, will let you in, and the mods a
+Forge server asks for.</li>
+<li><strong>My server</strong> (beta: the section is new and still changing). A server in a folder on this computer: its own problems,
+its mods against the client pack (the mods of your game) with <strong>Sync to server</strong> and <strong>Get from server</strong>, plugins,
+settings and undo.</li>
+</ul>
+<p><img loading="lazy" src="../../docs/screenshots/en-share.webp" alt="Share a modpack: one choice of files for a pack picture, a pack file or Wi-Fi, what goes in the picture, and the other ways"></p>
+<h2>Sharing a modpack</h2>
+<p><img loading="lazy" src="../../docs/screenshots/en-picture.webp" alt="A pack picture: 16 mods encoded in an image to paste into a chat"></p>
+<ul>
+<li><p><strong>One choice of files</strong> for a picture, a file and Wi-Fi. Before anything is sent, Modivi counts what goes by the
+chosen way, with the libraries it needs; a picture leaves out what it cannot carry.</p>
+</li>
+<li><p><strong><code>.mrpack</code> file</strong> (the Modrinth format, also opens in Prism Launcher and the Modrinth App):</p>
+<ul>
+<li>you can share everything or pick files with checkboxes;</li>
+<li>what the picked mods need is added automatically;</li>
+<li>files that are not on Modrinth are embedded in the file.</li>
+</ul>
+</li>
+<li><p><strong>Pack picture:</strong></p>
+<ul>
+<li>the pack is encoded into an image you can paste into a chat. It holds Modrinth version IDs, 7 bytes per file,
+with Reed–Solomon error correction;</li>
+<li>it still decodes after a messenger recompresses it to JPEG or scales it down;</li>
+<li>it fits about 380 files. The recipient copies it and presses &quot;Paste picture&quot; or Ctrl+V in Modivi, or picks or
+drops the image file.</li>
+</ul>
+</li>
+<li><p><strong>Over Wi-Fi to someone nearby</strong>, with no server and no internet:</p>
+<ul>
+<li>the receiving Modivi discovers shared packs on the local network over UDP and matches them by a four-digit code;</li>
+<li>it takes the file list first, then only the files it lacks, over TCP. Each file is checked by SHA-1 against the
+sender&#39;s list and, with internet, against Modrinth; files Modrinth does not know are shown as a separate group;</li>
+<li>progress goes through four steps: list, files, installing, final check;</li>
+<li>after a break or pause Modivi looks for the same pack even if its address changed. It rechecks cached files
+and resumes from the saved position when the data matches. If the pack changed, cancel the transfer and
+select the new share. Matching four digits alone do not resume a transfer;</li>
+<li>the share stops after 15 idle minutes. So far it has been tested between two copies of Modivi on one computer.</li>
+</ul>
+</li>
+<li><p><strong>A world with its mods.</strong> &quot;Share a modpack&quot; → &quot;A world with its mods&quot; → pick a world. Modivi writes one <code>.mrpack</code> to
+&quot;Downloads&quot;:</p>
+<ul>
+<li>the world&#39;s files under <code>overrides/saves/&lt;world&gt;/</code>, without its <code>session.lock</code>;</li>
+<li>the mods the world was played with (read from the world, see Worlds), plus the mods those depend on, and
+optionally all your other switched-on mods. A world that keeps no list of its mods gets all switched-on mods, and
+the window says so;</li>
+<li>large worlds are written in the background with progress and a Stop button, as a <code>.part</code> file renamed only when
+complete. A world open in the game is refused (on Windows its <code>session.lock</code> is seen as locked; tested with a
+lock taken the same way, not yet with a running game). On Linux and macOS that lock only advises and cannot be
+seen, so there a world is refused while the game runs in its folder at all;</li>
+<li>on the other side the file is picked (&quot;Choose world file…&quot;) or dropped onto the window like any pack, and the
+world is one more ticked line. It
+goes into <code>saves</code> under its own name, or &quot;Name (2)&quot; if that name is taken: an existing world is never replaced.
+It is unpacked into <code>.minecraft/modivi/unpacking/</code> first, every path is checked, and world and mods are one batch
+in the history of changes;</li>
+<li>only as a file for now: the Wi-Fi transfer moves single files by SHA-1, and a world is hundreds of them.</li>
+</ul>
+</li>
+<li><p><strong>Installing someone&#39;s pack.</strong> Modivi compares the pack with your files and shows a list with checkboxes:</p>
+<ul>
+<li>missing files are downloaded;</li>
+<li>newer versions are offered as updates;</li>
+<li>where yours is newer, yours is kept;</li>
+<li>identical files are skipped;</li>
+<li>a mod you got from elsewhere (CurseForge, say) is recognised by its mod ID and not installed twice.</li>
+</ul>
+<p>Your files that are not in the pack stay where they are.</p>
+</li>
+<li><p><strong>Server mods:</strong> a separate folder with only what a server needs, and a note on which loader to install there.</p>
+</li>
+<li><p><strong>Files from other people.</strong> A mod is a program, and Modivi can&#39;t vouch for a file that didn&#39;t come from Modrinth.</p>
+<ul>
+<li>When a pack arrives as an <code>.mrpack</code> file or over Wi-Fi, every file, including those packed inside the <code>.mrpack</code>,
+is checked against Modrinth by its SHA-1. Mods Modrinth doesn&#39;t know arrive unticked, in a group of their own.
+You can tick them; before they are installed, a single question for the whole batch explains the risk, and its
+button becomes active after 3 seconds.</li>
+<li>Without an internet connection such mods stay unticked; over Wi-Fi, only files the sender&#39;s Modivi had matched on
+Modrinth are pre-ticked.</li>
+<li>On Windows, each mod that isn&#39;t from Modrinth (including a <code>.jar</code> dropped onto the window) is scanned by the
+system&#39;s antivirus before it reaches <code>mods</code>. This uses the Attachment Manager call that browsers and mail clients
+use (<code>IAttachmentExecute::Save</code>), so it works with any antivirus registered with Windows Security. If a threat is
+found, the mod is not installed; if no antivirus is active, Modivi says the files can&#39;t be checked. Linux and
+macOS have no such check.</li>
+<li>Worlds shared with their mods never bring programs: <code>.exe</code>, <code>.bat</code>, <code>.ps1</code>, <code>.jar</code>, <code>.dll</code>, <code>.lnk</code>, <code>.sh</code>, <code>.app</code>
+and similar files are skipped.</li>
+<li>When you share your pack, mods Modrinth doesn&#39;t know are marked: the recipient gets them unticked and decides.</li>
+</ul>
+</li>
+</ul>
+<p>
+  <img loading="lazy" src="../../docs/screenshots/en-server.webp" alt="Check a server: three servers from the game's list with their verdicts, and the details of the one chosen" width="49%">
+  <img loading="lazy" src="../../docs/screenshots/en-own-server.webp" alt="My server: a server folder, its one problem (a client-side mod) and the client pack held against it" width="49%">
+</p>
+
+<h2>Will a server let you in</h2>
+<ul>
+<li><strong>Which servers.</strong> The ones you added in the game under Multiplayer: Modivi reads the game&#39;s <code>servers.dat</code> (servers
+the game keeps hidden are left out). Any other server can be checked by typing its address.</li>
+<li><strong>How they are asked.</strong> The way the game&#39;s own server list asks them, the Server List Ping: a handshake and a
+status request over TCP, then a ping for the response time. The handshake carries your game&#39;s network protocol
+number, read from the game&#39;s own <code>version.json</code>, so a proxy serving several versions answers for yours. All servers
+are asked at once in the background, with a 5-second limit per step, and only while the window is open.</li>
+<li><strong>One address or the whole list</strong> can be asked again. Free slots are shown when the server reports them; a game
+version that fits is no promise of getting in when the server&#39;s mod list is missing or incomplete.</li>
+<li><strong>What you see</strong> for each server: whether it answers, its game version against yours, players online, its message
+of the day, the response time, and one verdict: will let you in, version fits, might not let you in, won&#39;t let you
+in, not answering.</li>
+<li><strong>Forge mods.</strong> Forge servers list their mods in the answer (<code>forgeData</code>, including the packed <code>d</code> string of
+1.18.2+, or <code>modinfo</code> for 1.7–1.12). Modivi compares that list with your switched-on mods the way Forge&#39;s server
+list does: by mod ID, and versions character by character.<ul>
+<li><strong>Get what&#39;s missing</strong> switches on a copy you already have, and finds the rest on Modrinth in the server&#39;s exact
+version. Where Modrinth has only another version for your game, it is offered unticked.</li>
+<li>A mod in another version has a button that opens that mod&#39;s version list.</li>
+</ul>
+</li>
+<li><strong>Servers that do not say.</strong> Vanilla, Paper, Fabric and Quilt servers do not list their mods, and NeoForge servers
+for 1.20.2 and newer only say that they are modded. Modivi says so and checks only the game version.</li>
+<li><strong>SRV records.</strong> An address without a port can point elsewhere through a DNS SRV record (<code>_minecraft._tcp.&lt;name&gt;</code>),
+as many hosts rely on. Modivi queries it without another library: on Windows through the system resolver
+(<code>DnsQuery_W</code>), elsewhere with one UDP query to the name servers in <code>/etc/resolv.conf</code>.</li>
+<li><strong>Refused last time.</strong> When the game&#39;s own log tells that a server from the list did not let you in for mods you
+lack, its card says so in one quiet line, with <strong>Install</strong>. The log is read only while the window is open:
+<code>logs/latest.log</code> and the three logs before it. A try is the lines after <code>Connecting to &lt;host&gt;, &lt;port&gt;</code> (the address
+as written, matched with the card&#39;s); the mods are the ids in the fixed log lines of Fabric API&#39;s registry sync
+(<code>Registry entry (&lt;id&gt;:…) is missing from local registry</code>, <code>Received unknown remote registry (&lt;id&gt;:…)</code>) and of
+NeoForge&#39;s channels (<code>Channel [&lt;id&gt;:…] failed to connect</code>), not the reason shown on screen, which is in the game&#39;s
+language. Ids your switched-on mods already provide are left out; <strong>Install</strong> looks the rest up on Modrinth as Get
+what&#39;s missing does, in the newest version for your game (the log does not name the server&#39;s). Nowhere else is it
+shown.</li>
+<li><strong>Not checked:</strong> whitelists, bans and plugin checks. The status answer does not reveal them.</li>
+</ul>
+<h2>My server (beta)</h2>
+<p>Beta: the section is new and still changing.</p>
+<p>A small server in a folder on this computer (or in a shared folder at home), where its owner gets it ready before
+moving it to a hosting or a VPS by hand. One page under More → Multiplayer, also found with Ctrl+K. There is no remote
+access: Modivi works only in the folder you pick, never starts or stops the server, and never changes its loader or
+its jar.</p>
+<ul>
+<li><strong>Picking the folder</strong> through the system&#39;s folder window. The folders you add are kept in Modivi&#39;s settings
+(<code>own_servers</code>); taking one off the list leaves its files alone.</li>
+<li><strong>A server, not a game.</strong> A server folder has <code>server.properties</code> (written at the first start) or what a server
+installer leaves: <code>fabric-server-launch.jar</code> or Fabric&#39;s one-file launcher
+<code>fabric-server-mc.&lt;game&gt;-loader.&lt;loader&gt;-launcher.&lt;v&gt;.jar</code>, <code>quilt-server-launch.jar</code>, Forge&#39;s and NeoForge&#39;s
+<code>libraries/net/minecraftforge/forge/</code> and <code>libraries/net/neoforged/neoforge/</code> (<code>.../neoforged/forge/</code> for 1.20.1),
+the jars of Paper, Purpur and Spigot. A game&#39;s folder (<code>options.txt</code>, <code>launcher_profiles.json</code>,
+<code>versions/&lt;id&gt;/&lt;id&gt;.json</code>) is told apart; a folder that is both asks which one is meant.</li>
+<li><strong>Engine and game version</strong> from the installer&#39;s library folders: Fabric&#39;s <code>fabric-loader</code> and <code>intermediary</code>,
+Quilt&#39;s <code>quilt-loader</code>, Forge&#39;s <code>&lt;game&gt;-&lt;forge&gt;</code>, NeoForge&#39;s version mapped to the game&#39;s (three numbers: <code>21.1.77</code>
+is 1.21.1; four numbers: <code>26.1.0.5</code> is 26.1, after NeoForged&#39;s versioning documentation). Otherwise from
+<code>version.json</code> inside a server jar, the jar&#39;s name (<code>paper-1.21.4-232.jar</code>) or <code>versions/&lt;game&gt;/</code>.</li>
+<li><strong>EULA.</strong> Without <code>eula.txt</code>, or with <code>eula=false</code>, the server stops at once; Modivi says so, links to the EULA and
+can open <code>eula.txt</code> for you to change. It never writes <code>eula=true</code> itself.</li>
+<li><strong>Running or Offline:</strong> the status request on <code>127.0.0.1:&lt;server-port&gt;</code> (or <code>server-ip</code>), and on Windows whether its
+jar or its mods are held open by Java. While it runs, its files are not changed: you can look and compare.</li>
+<li><strong>The server&#39;s own problems,</strong> each with its button: the same checks as for the game, from the server&#39;s side. A
+client-side mod (Modrinth&#39;s <code>server_side: unsupported</code>, or <code>&quot;environment&quot;: &quot;client&quot;</code> in the mod) is a problem
+there, &quot;may keep the server from starting&quot;, with <strong>Remove</strong>; a server-side mod is fine. The same rule decides
+what Share → Server mods leaves out (<code>model::client_only</code>).</li>
+<li><strong>Against the client pack</strong> (the mods of your game): one verdict (players with the client pack can join, may not be
+let in, can&#39;t join, another game version or mod loader) and the mods in four groups: <strong>Client and server</strong> (the
+same, other versions, missing on either side), <strong>Server-side mods</strong>, <strong>Client-side mods</strong>, <strong>Side not specified</strong>
+(Modrinth does not know the mod and the mod does not say). Mods are matched by their mod ID, else by their Modrinth
+project.<ul>
+<li><strong>Sync to server:</strong> a plan with ticks. Your file goes in where the server needs it, your version replaces
+another one, client-side mods leave; mods only the server has that the client would need too leave only when
+ticked; server-side mods stay. Files are copied from your game&#39;s <code>mods/</code> (a copy beside it first, then into
+place), so nothing is downloaded.</li>
+<li><strong>Get from server:</strong> the server&#39;s mods your game lacks, and its newer versions, copied into your game.</li>
+<li>A different game version or loader blocks both plans and says where the loader is changed.</li>
+<li><strong>Share client modpack</strong> goes to Share: a file, a picture or Wi-Fi, as for any pack.</li>
+</ul>
+</li>
+<li><strong>Plugins</strong> on a Paper, Spigot or Purpur server (one server; no proxies, no Folia):<ul>
+<li>read from <code>plugins/*.jar</code>: <code>paper-plugin.yml</code> wins over <code>plugin.yml</code>, as Paper reads them (<code>name</code>, <code>version</code>,
+<code>api-version</code> as written, <code>depend</code>/<code>softdepend</code> in both YAML list forms, <code>dependencies.server</code> with <code>required</code>);</li>
+<li>problems with their buttons: a file that is no plugin or is a mod, two copies of one plugin, a missing <code>depend</code>, an
+<code>api-version</code> newer than the server&#39;s game version, a Paper plugin on Spigot; a plugin dropped among a mod
+server&#39;s mods is named as such;</li>
+<li>switched off by <code>.disabled</code> after the name: Paper and Spigot load only <code>*.jar</code> right in <code>plugins/</code> (checked in
+their sources: Paper&#39;s <code>FileProviderSource</code>, Bukkit&#39;s <code>JavaPluginLoader</code>);</li>
+<li>identified and updated through Modrinth by SHA-1, asking only for the server&#39;s own platform (<code>purpur</code>, <code>paper</code>,
+<code>spigot</code>, <code>bukkit</code>): Modrinth answers with a version for any loader asked, so a proxy&#39;s is never asked. No Hangar,
+no Spiget;</li>
+<li>ticked several at once, as in the lists of mods: switched on or off, updated or removed together.</li>
+</ul>
+</li>
+<li><strong>Server settings</strong> (the server&#39;s, its plugins&#39; and its mods&#39;) open in the same settings view as the game&#39;s mods&#39;: <code>server.properties</code>,
+<code>bukkit.yml</code>, <code>spigot.yml</code>, <code>config/paper-global.yml</code>, <code>config/paper-world-defaults.yml</code>, <code>purpur.yml</code>, and the
+files in <code>plugins/&lt;name&gt;/</code>. Saving is a batch in the server&#39;s folder, undone from its history.</li>
+<li><strong>Backups and undo</strong> in the server&#39;s own folder: <code>&lt;server&gt;/modivi/backup/&lt;time&gt;/</code> with its <code>journal.json</code>, and the
+server&#39;s own What Modivi changed undoes a batch. The same batches as everywhere: the question first, several files
+at once, the message with <strong>Undo</strong>.</li>
+</ul>
+</main><footer><a href="en.html">All guides</a> · <a href="../index.html?lang=en">Modivi home</a> · <a href="https://github.com/Reoptima/modivi">GitHub</a> · <a href="../../docs/en/together.md">Markdown</a></footer></body></html>

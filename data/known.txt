@@ -1,0 +1,51 @@
+# Mods that do not work together and do not say so in their own metadata. Read by src/care.rs (`known`) and built
+# into the exe: no network. Pairs that a mod does declare (fabric.mod.json "breaks"/"conflicts", mods.toml
+# "incompatible", Modrinth's "incompatible") are found by the usual check and are not repeated here; a pair below is
+# also skipped for a version that starts declaring it.
+#
+# Only pairs with an official source: the mod's own README, project page, wiki or FAQ, or its author on its issue
+# tracker. Nothing from guesses or forum talk. Each entry names its source above it.
+#
+# Format, one pair per line:   a | b | reason | level | turn off
+#   a, b       a mod id from the jar's own metadata ("sodium"), optionally with a version rule in Fabric's syntax
+#              ("sodium >=0.6.0-"); or "pkg:" and Java packages, comma-separated, for a jar without metadata of its own
+#   reason     which sentence tells why (care-known-<reason> in i18n/*/care.ftl): renderer, shaders, replaced
+#   level      error (the game does not start or crashes) or warn
+#   turn off   a or b: the mod the problem's button switches off
+#
+# OptiFine has no mod id. It is known by its classes: net/optifine/Config.class, or notch/net/optifine/Config.class
+# from 1.17.1 (H1) on. That is how OptiFabric itself finds it:
+# https://github.com/Chocohead/OptiFabric/blob/llama/src/main/java/me/modmuss50/optifabric/mod/OptifineVersion.java
+
+# Embeddium (Sodium for Forge and NeoForge) and OptiFine: its author on the issue tracker, August 2024: the two do
+# the same job and cannot be launched together.
+# https://github.com/FiniteReality/embeddium/issues/372#issuecomment-2303011234
+pkg:net.optifine,notch.net.optifine | embeddium | renderer | error | a
+
+# Rubidium (an older Sodium for Forge) and OptiFine: its README, "Rubidium is not and never will be compatible with
+# Optifine!". The project page on CurseForge says to use Oculus instead of OptiFine for shaders.
+# https://github.com/Asek3/Rubidium/blob/1.20/dev/README.md
+pkg:net.optifine,notch.net.optifine | rubidium | renderer | error | a
+
+# Oculus (Iris for Forge) and OptiFine: its README says it is not and never will be compatible with OptiFine.
+# https://github.com/Asek3/Oculus/blob/1.20.1-new/README.md
+pkg:net.optifine,notch.net.optifine | oculus | shaders | error | a
+
+# Indium and Sodium 0.6 or newer: Indium's README and project page say it is no longer needed since Sodium 0.6.0 and
+# is not compatible with it. Sodium's wiki says the same. (Indium asks for an exact Sodium 0.5 or older, so the usual
+# check also says Sodium is the wrong version, but its button would offer to update Sodium: switching Indium off
+# is the fix.)
+# https://github.com/comp500/Indium/blob/1.21.x/main/README.md
+# https://modrinth.com/mod/indium
+# https://github.com/CaffeineMC/sodium/wiki/Installation
+indium | sodium >=0.6.0- | replaced | error | a
+
+# VulkanMod replaces the game's renderer. Its wiki lists Sodium ("will never be supported"), Iris Shaders and
+# Embeddium under "Crashes". Iris's FAQ says Vulkan mods are incompatible with it and crash the game. Sodium declares
+# it itself only from 0.6.2. The sources do not say which mod to keep; VulkanMod is the one that clashes with all of
+# these, so the button switches it off (the other one can be switched off in the list instead).
+# https://github.com/xCollateral/VulkanMod/wiki/Incompatible-mods
+# https://irisshaders.dev/ ("Does <insert mod> work with Iris?")
+vulkanmod | sodium | renderer | error | a
+vulkanmod | iris | renderer | error | a
+vulkanmod | embeddium | renderer | error | a

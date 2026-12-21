@@ -1,0 +1,15 @@
+crashflow-calm = 正常退出
+crashflow-failed = 崩溃
+crashflow-more = 时间线仅显示最近的崩溃。所有日期都可以在详情中查看。
+crashflow-uncertain = 这只是一条线索。模组与错误有关，并不代表它就是崩溃的原因。
+crashflow-authors = GitHub 上的类似问题
+crashflow-both = 两次搜索均匹配
+crashflow-one = 一次搜索匹配
+crashflow-ask = 要暂时禁用“{ $name }”进行测试吗？
+crashflow-off = 禁用
+crashflow-keep = 文件会保留在游戏文件夹中。请勿在缺少所需模组的情况下打开重要世界。
+crashflow-try = 如何验证猜测
+crashflow-back = 模组已禁用。重新启用后请比较结果。
+crashflow-test = 暂时禁用并测试…
+crashflow-enable = 重新启用
+crashflow-action = { $action } · { $name }

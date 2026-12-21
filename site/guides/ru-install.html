@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Установка: Linux, macOS и командная строка · Modivi</title><link rel="icon" href="../assets/m.svg"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../guide.css"><body><header><a href="ru.html"><img width="32" alt="" src="../assets/m.svg"> Modivi · Справка</a><a href="en-install.html">English</a></header><main><h1>Установка: Linux, macOS и командная строка</h1>
+<h2>Linux и macOS (экспериментально)</h2>
+<p>Эти сборки делает GitHub Actions, и они проходят те же тесты, но в реальной игре их ещё никто не проверял.
+Пожалуйста, <a href="https://github.com/Reoptima/modivi/issues">сообщите</a>, как прошло.</p>
+<ul>
+<li><strong>Linux (x86-64):</strong><ul>
+<li>распакуйте <code>modivi-linux-x86_64.tar.gz</code> и запустите <code>./modivi</code>;</li>
+<li>нужны OpenSSL 3 и X11 или Wayland; для окна выбора файла — портал рабочего стола (<code>xdg-desktop-portal</code>) или zenity;</li>
+<li>игра ищется в <code>~/.minecraft</code>, а для лаунчера из Flatpak — в <code>~/.var/app/com.mojang.Minecraft/.minecraft</code>;</li>
+<li>инстансы других лаунчеров: Prism Launcher — в <code>~/.local/share/PrismLauncher</code> или в его папке из Flatpak,
+ATLauncher — в <code>~/.local/share/atlauncher</code>, CurseForge — в <code>~/Documents/curseforge/minecraft</code>.</li>
+</ul>
+</li>
+<li><strong>macOS 11+ (Apple silicon или Intel):</strong><ul>
+<li>распакуйте <code>Modivi-macos.zip</code> и перенесите Modivi в «Программы»;</li>
+<li>приложение не подписано сертификатом Apple Developer ID и не заверено в Apple (нотаризация), поэтому при первом
+запуске macOS его останавливает. Как открыть, зависит от версии macOS:<ul>
+<li><strong>macOS 15 Sequoia и новее:</strong> нажатие с Control → <strong>Открыть</strong> эту проверку больше не обходит
+(<a href="https://developer.apple.com/news/?id=saqachfa">Apple</a>). Откройте Modivi один раз и закройте предупреждение.
+Затем, в течение примерно часа, откройте <strong>Системные настройки → Конфиденциальность и безопасность</strong>,
+прокрутите до раздела <strong>Безопасность</strong>, нажмите <strong>Все равно открыть</strong> у сообщения о Modivi (на одной из страниц
+Apple эта кнопка названа «Подтвердить вход») и подтвердите: предупреждение появится снова с кнопкой <strong>Открыть</strong>,
+и macOS спросит пароль входа. После этого Modivi открывается как любая другая программа (Apple:
+<a href="https://support.apple.com/ru-ru/guide/mac-help/mh40616/mac">Открытие приложения от неизвестного разработчика на Mac</a>,
+<a href="https://support.apple.com/ru-ru/102445">Безопасное открытие приложений на компьютере Mac</a>);</li>
+<li><strong>macOS 14 Sonoma и более ранние:</strong> в Finder нажмите на Modivi с Control, выберите <strong>Открыть</strong>, затем ещё раз
+<strong>Открыть</strong> (<a href="https://support.apple.com/ru-ru/guide/mac-help/mh40616/14.0/mac/14.0">Apple, macOS 14</a>);</li>
+<li><strong>если macOS пишет, что программа Modivi повреждена и её нельзя открыть</strong>, кнопки <strong>Все равно открыть</strong> для
+неё нет. Причиной Apple называет изменённый или повреждённый файл, поэтому сначала проверьте скачанное:
+<code>shasum -a 256 Modivi-macos.zip</code> должна вывести ту же сумму, что в строке <code>Modivi-macos.zip</code> файла
+<code>SHA256SUMS.txt</code> этого выпуска. Если совпало, файл тот самый, что был выложен, и эта команда снимает отметку,
+которую macOS ставит на скачанные файлы и из-за которой проверяет программу
+(<a href="https://developer.apple.com/forums/thread/713051">служба технической поддержки разработчиков Apple</a>):
+<code>xattr -dr com.apple.quarantine /Applications/Modivi.app</code>. Делайте так только с копией из выпусков этого
+репозитория;</li>
+</ul>
+</li>
+<li>игра ищется в <code>~/Library/Application Support/minecraft</code>, инстансы Prism Launcher — в
+<code>~/Library/Application Support/PrismLauncher</code>, CurseForge — в <code>~/Documents/curseforge/minecraft</code>.</li>
+</ul>
+</li>
+</ul>
+<p>Приписка автора: сборке для macOS нужны эти шаги потому, что подпись сертификатом Developer ID и заверение в Apple
+требуют платного участия в Apple Developer Program — 99 долларов США в год (в разных странах цена своя,
+<a href="https://developer.apple.com/programs/enroll/">Apple</a>); создать сертификат Developer ID может только владелец
+учётной записи участника (<a href="https://developer.apple.com/developer-id/">Apple</a>). Если проект получит поддержку, я оплачу
+участие, и сборка для macOS будет открываться как любая другая скачанная программа: после обычного вопроса macOS и без
+похода в настройки.</p>
+<h2>Командная строка</h2>
+<pre><code>Modivi.exe --check                  # все проверки текстом, без окна
+Modivi.exe &quot;D:\Games\.minecraft&quot;    # открыть другую папку игры (подойдёт и игровая папка инстанса)
+</code></pre>
+</main><footer><a href="ru.html">Все разделы</a> · <a href="../index.html?lang=ru">На главную</a> · <a href="https://github.com/Reoptima/modivi">GitHub</a> · <a href="../../docs/ru/install.md">Markdown</a></footer></body></html>

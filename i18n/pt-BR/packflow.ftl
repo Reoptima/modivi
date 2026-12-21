@@ -1,0 +1,26 @@
+packflow-unread = Não foi possível verificar “{ $file }”. Verifique o jogo de novo.
+packflow-apply = Aplicar seleção
+packflow-other = Outras formas
+packflow-not-picture = Fora da imagem
+packflow-picture = Imagem
+packflow-chat = Para o chat · só Modrinth
+packflow-file = Arquivo .mrpack
+packflow-launchers = Para Modivi e outros inicializadores
+packflow-near = Para outro PC na mesma rede
+packflow-to-picture = Conteúdo da imagem
+packflow-to-file = Conteúdo do arquivo
+packflow-to-wifi = O que seu amigo recebe por Wi-Fi
+packflow-paste = Seu amigo cola a imagem no Modivi.
+packflow-downloads = O arquivo vai para Downloads. Envie você mesmo.
+packflow-code = Seu amigo encontra o pacote na rede e confere o código.
+packflow-count = Arquivos · { $n } de { $total }
+packflow-libs = Bibliotecas · { $n }
+packflow-needed = Dependências adicionadas · { $n }
+packflow-omit = A imagem não inclui { $names }. Envie por arquivo ou Wi-Fi.
+packflow-local = Fora do Modrinth — { $names }. Seu amigo decide se instala no Modivi. As caixas vêm desmarcadas.
+packflow-excluded = { $names } · Arquivos excluídos do pacote · { $n }. Continuam no jogo.
+packflow-unknown = Origem não confirmada — { $names }. Seu amigo deve verificar esses arquivos.
+packflow-empty = Nenhum arquivo disponível selecionado para este método.
+
+packflow-confirm = Compartilhar por Wi-Fi?
+packflow-review = O destinatário verá os arquivos assim que o compartilhamento começar. Confiram os códigos nos dois computadores.

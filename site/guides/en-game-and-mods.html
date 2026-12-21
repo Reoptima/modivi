@@ -1,0 +1,169 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Game and mods · Modivi</title><link rel="icon" href="../assets/m.svg"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../guide.css"><body><header><a href="en.html"><img width="32" alt="" src="../assets/m.svg"> Modivi · Guides</a><a href="ru-game-and-mods.html">Русский</a></header><main><h1>Game and mods</h1>
+<p>The tools under <strong>More → Game and mods</strong>:</p>
+<ul>
+<li><strong>Is the game slow?</strong> Mods for speed that fit this game, what gets in their way, and render distance by the
+computer&#39;s memory.</li>
+<li><strong>Keys.</strong> Actions of the game and of mods that share one key, and rebinding without starting the game.</li>
+<li><strong>Mod settings.</strong> The settings files of mods and shader packs, edited without starting the game, with a check before
+saving and a way back for a broken file.</li>
+<li><strong>New game version.</strong> Which mods are ready for another game version, and the move as one change (Fabric, Quilt).</li>
+</ul>
+<p>
+  <img loading="lazy" src="../../docs/screenshots/en-speed.webp" alt="Is the game slow?: shaders in the way, render distance by the computer's memory, a mod for speed to install" width="49%">
+  <img loading="lazy" src="../../docs/screenshots/en-keys.webp" alt="Keys: two actions of two mods on B, each with an Another key button" width="49%">
+</p>
+
+<h2>Is the game slow?</h2>
+<p>One screen with what usually helps, reached from <strong>More</strong> and, while it can help, from the main page (a mod loader
+is there and Sodium or Embeddium is not on, or two mods get in each other&#39;s way):</p>
+<ul>
+<li><strong>Mods for speed that are not installed yet.</strong> Only well-known, widely used ones: Sodium, Lithium, FerriteCore,
+ModernFix, ImmediatelyFast, Entity Culling, More Culling, Dynamic FPS, BadOptimizations, C2ME, ScalableLux, and for
+Forge and NeoForge Embeddium and Canary where Sodium and Lithium are not available.<ul>
+<li>Availability is not taken from memory: when the screen opens, Modrinth is asked for each candidate&#39;s builds for
+this exact game version and loader. The answer is kept for the session.</li>
+<li>The newest fitting build is what gets installed, so that is the one checked: a mod whose newest build is an
+alpha is offered only when alphas are enabled in the settings; betas are offered and labelled as such.</li>
+<li>Mods for the same job are alternatives: only the first available one is offered (Sodium, else Embeddium;
+Lithium, else Canary), and none if one of them is already installed. A renderer is not offered next to OptiFine,
+nor a mod that declares an installed mod incompatible (or the other way round).</li>
+<li>A known mod that is installed but switched off is offered to be switched on instead of downloaded again.</li>
+</ul>
+</li>
+<li><strong>What gets in the way,</strong> each with a button that fixes it:<ul>
+<li>OptiFine together with Sodium, Embeddium, Rubidium, VulkanMod, Iris or Oculus: turn OptiFine off;</li>
+<li>two mods for the same job (Sodium and Embeddium, Lithium and Canary or Radium, ScalableLux and Starlight): turn
+the second off;</li>
+<li>shaders switched on: turn them off to try without.</li>
+</ul>
+</li>
+<li><strong>Render and simulation distance</strong> (<code>renderDistance</code>, <code>simulationDistance</code> in <code>options.txt</code>) by the computer&#39;s
+memory: up to 4 GB: 6 and 5 chunks; up to 8 GB: 8 and 6; up to 16 GB: 12 and 8; more: 16 and 10. This is a rough
+guide (memory says how big the computer is, not how fast its GPU is), so Modivi only ever lowers values. One button
+writes both lines; the rest of <code>options.txt</code> stays byte for byte, and the change can be undone.</li>
+<li><strong>Network:</strong> only while this screen is open, and once per game version, loader and update channel.</li>
+</ul>
+<h2>Key conflicts</h2>
+<p>Every mod that adds a key binding stores it in the game&#39;s <code>options.txt</code> next to the game&#39;s own
+(<code>key_&lt;action&gt;:&lt;key&gt;</code>). When two actions share a key, one press triggers both. Even the defaults clash sometimes:
+Emotecraft and Xaero&#39;s Minimap both put an action on B (the emote wheel and a new waypoint). Modivi finds these and
+lets you give one of them another key.</p>
+<ul>
+<li><p><strong>Names, as the game shows them.</strong> Actions are named from the language files in the window&#39;s language: the game&#39;s
+own (English from the game&#39;s jar, other languages from the launcher&#39;s asset store) and the mods&#39; own
+(<code>assets/*/lang/&lt;code&gt;.json</code>, English as a fallback). The jar whose English file has the action is the mod it
+belongs to, so translation packs do not take over other mods&#39; actions. Names are worked out in the background after
+each check and reused while the mods, the game version and the language stay the same.</p>
+</li>
+<li><p><strong>Only real conflicts are reported.</strong> Keys shared on purpose are listed apart with the reason, and the main page
+does not mention them:</p>
+<ul>
+<li>F3 combinations (<code>key.debug.*</code>) work only while F3 is held, so they are left out;</li>
+<li>the game&#39;s actions for Creative or Spectator mode only (saving and loading hotbars, the spectator menu);</li>
+<li>a mod&#39;s helper on Shift or Ctrl next to the game&#39;s sneak or sprint (Jade&#39;s details, Carry On), held together by
+design;</li>
+<li>two actions of the same mod (one usually works in a menu, the other in the world);</li>
+<li>the game&#39;s own pair: F3 opens the debug screen and starts the F3 combinations.</li>
+</ul>
+<p>Everything else on one key and modifier is a conflict: two mods, a mod and the game, or two of the game&#39;s actions.
+With Forge and NeoForge a key held with Shift, Ctrl or Alt counts as a different key (<code>key.keyboard.j:SHIFT</code>).</p>
+</li>
+<li><p><strong>Rebinding:</strong> press the new key (keyboard, middle or side mouse button, or Shift, Ctrl or Alt alone). The key is
+taken by its position on the keyboard, the way the game stores it, whatever the layout. Modivi says whether the key
+is free and what already uses it, and offers a few free keys, including ones a window cannot capture, such as the
+keypad. &quot;No key&quot; unbinds the action.</p>
+</li>
+<li><p><strong>Writing <code>options.txt</code>:</strong> only the changed line is rewritten; every other line and the line endings stay as they
+were, and a file that is not UTF-8 is not touched. The old file goes to the backup, so the change can be undone.
+Nothing is written while the game is running, since the game rewrites <code>options.txt</code> when it closes.</p>
+</li>
+</ul>
+<p><img loading="lazy" src="../../docs/screenshots/en-mod-settings.webp" alt="The settings of the Zoomify mod in Modivi: the file in a side list, number fields, a switch and a text field"></p>
+<h2>Mod and shader settings</h2>
+<ul>
+<li><strong>Mod settings without starting the game.</strong> Modivi reads the files in <code>config/</code> (up to four folders deep, up to
+2 MB each):<ul>
+<li>JSON and JSON5 (comments, trailing commas, unquoted keys, single quotes);</li>
+<li>TOML;</li>
+<li>Java <code>.properties</code>;</li>
+<li>YAML, the plain kind: nested <code>key: value</code> lines. Lists, <code>[…]</code>/<code>{…}</code> values, <code>|</code>/<code>&gt;</code> texts, anchors and
+aliases, YAML 1.1 words such as <code>yes</code>/<code>on</code>, files with tabs in the indentation and files of several documents
+are not edited (the file as text still shows them);</li>
+<li>recognised by their content, not their name: FTB&#39;s SNBT (<code>.snbt</code> with <code># Default:</code> comments; quest data is
+skipped), plain HOCON (<code>.conf</code>: BlueMap, LuckPerms), old Forge <code>.cfg</code> (<code>B:name=true</code> in <code>category { }</code>), and
+<code>key = value</code> / <code>key: value</code> lines in <code>.cfg</code>, <code>.txt</code> and <code>.ini</code> (Xaero&#39;s mods, BadOptimizations, JEI). Files of
+these kinds that Modivi cannot read fully are shown as text only and are never reported as broken; files that
+are not settings (shader caches, a mod&#39;s data lines, lists of numbers) are not listed.</li>
+</ul>
+</li>
+<li><strong>Controls:</strong><ul>
+<li>the files and their sections in a side list; Ctrl+F searches names, files, keys and comments;</li>
+<li>values get switches, number fields and text fields;</li>
+<li>a slider appears where the comment gives a range (<code>Range: a ~ b</code>), a drop-down list where it gives
+<code>Allowed Values</code>, and a reset button where it gives a <code>Default Value</code>;</li>
+<li>search covers names, keys and descriptions.</li>
+</ul>
+</li>
+<li><strong>Names and descriptions</strong> come from the mod&#39;s own language files (<code>assets/*/lang/&lt;code&gt;.json</code>, in the window&#39;s
+language, then English). Failing that, they come from the comment in the file or from the key itself
+(<code>showFoodValues</code> becomes &quot;Show food values&quot;).</li>
+<li><strong>Edits are minimal:</strong><ul>
+<li>only the characters of the changed value are replaced; comments, line order and line endings (CRLF/LF) stay
+as they were;</li>
+<li>the result is parsed again before writing, and a file that would not read back is not written;</li>
+<li>files that are not UTF-8 are shown read-only, so their characters cannot be damaged;</li>
+<li>service keys starting with <code>_</code> are hidden, and <code>__comment</code> is shown as a note on the file.</li>
+</ul>
+</li>
+<li><strong>As text:</strong> any settings file can also be edited as plain text, with syntax colouring (keys, strings, numbers,
+booleans, comments, TOML sections). The controls and the text are one draft; known formats are checked as you type.</li>
+<li><strong>Before saving</strong> the old and new values are listed, and single edits can be taken back. If another program changed
+the file meanwhile, the two versions are compared, and checked values can be carried over to the new text. If
+reading or writing fails, the draft stays.</li>
+<li><strong>Shader packs, as in Iris and OptiFine:</strong><ul>
+<li>options are read from the pack&#39;s sources: <code>#define</code> with a <code>[...]</code> list of values, <code>#ifdef</code> / <code>#if</code> toggles,
+<code>const ... // [...]</code>;</li>
+<li>screens, sub-screens, columns, sliders and profiles come from <code>shaders/shaders.properties</code>, names from
+<code>shaders/lang/&lt;code&gt;.lang</code>;</li>
+<li>the pack can be a zip or a folder;</li>
+<li>the choice is written to <code>shaderpacks/&lt;pack&gt;.txt</code> the way Iris writes it: only values that differ from the
+defaults, and lines the pack does not know are kept.</li>
+</ul>
+</li>
+<li><strong>Saving</strong> is an ordinary change:<ul>
+<li>first a window lists every changed setting with its old and new value, each with a <strong>Put back</strong> button, and
+warns that an unsuitable value can break the mod or stop the game from starting. Its <strong>Save</strong> button unlocks
+after three seconds, so a slider moved by accident gets noticed;</li>
+<li>the old file goes to the backup with the journal, and the new one is written to a temporary file first and then
+moved into place. It can be undone in the history of changes.</li>
+</ul>
+</li>
+<li><strong>Broken settings files.</strong> A config file that does not parse can stop the game from starting.<ul>
+<li>On every check Modivi keeps the last readable copy of each settings file in <code>.minecraft/modivi/config-good/</code>.
+A file whose size and modification time have not changed is not read again.</li>
+<li>A broken file is a problem on the main page, fixed with <strong>Put back as it was</strong> (the last good copy). If there is
+no copy, <strong>Reset the settings</strong> moves the file to the backup, and the mod writes a new one on the next start.</li>
+<li>The mod&#39;s settings screen gives the cause in plain words (for example, &quot;a comma is missing between settings&quot;)
+and the line. A third option, <strong>Fix by hand</strong>, opens the file as text with that line highlighted.</li>
+</ul>
+</li>
+</ul>
+<h2>Moving to a new game version</h2>
+<ul>
+<li><strong>Readiness for a target version.</strong> Each mod falls into one of four groups:<ul>
+<li>a build for that version is out;</li>
+<li>it will most likely run as is;</li>
+<li>it is not ready yet;</li>
+<li>unknown: Modrinth does not know the mod, so its author&#39;s site is the place to look.</li>
+</ul>
+</li>
+<li><strong>One-click migration</strong> with Fabric and Quilt, as one change you can undo:<ul>
+<li>installs the loader for the new version and switches the launcher profile, keeping its memory setting;</li>
+<li>updates what has a new build;</li>
+<li>disables what declares it will not run there.</li>
+</ul>
+</li>
+<li>The worlds that hold items from mods being disabled are named in advance.</li>
+<li>For other launchers&#39; instances this page is not shown: they change the game version themselves.</li>
+</ul>
+</main><footer><a href="en.html">All guides</a> · <a href="../index.html?lang=en">Modivi home</a> · <a href="https://github.com/Reoptima/modivi">GitHub</a> · <a href="../../docs/en/game-and-mods.md">Markdown</a></footer></body></html>

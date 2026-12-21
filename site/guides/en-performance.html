@@ -1,0 +1,77 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Performance · Modivi</title><link rel="icon" href="../assets/m.svg"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../guide.css"><body><header><a href="en.html"><img width="32" alt="" src="../assets/m.svg"> Modivi · Guides</a><a href="ru-performance.html">Русский</a></header><main><h1>Performance</h1>
+<ul>
+<li><p><strong>Native window.</strong> Modivi uses egui/eframe on OpenGL (<code>glow</code>), with no web view.</p>
+</li>
+<li><p><strong>Memory</strong>, private (RAM), on Windows 11 with Intel integrated graphics (Intel Graphics, OpenGL), a 1280 × 820
+window, 21–22 seconds after start, with a made-up game folder holding 13 mods of the Pick mods sets and 3 libraries
+(release build; two or three runs each, 16 December 2026; each screen opened by a test hook inside the program, no
+screenshots taken):</p>
+<ul>
+<li>main page: 68–70 MB, the same with the light theme;</li>
+<li>the mod list with icons: 74 MB; a mod&#39;s page with its pictures: 75 MB;</li>
+<li>keys screen: 69–70 MB; &quot;Is the game slow?&quot;: 70 MB; the server check: 70–72 MB;</li>
+<li>the search window (Ctrl+K) with three letters typed: 69 MB;</li>
+<li>the &quot;What&#39;s new&quot; article open and scrolled through: 95 MB; 69–70 MB 17 seconds after it is closed;</li>
+<li>the tour: 75 MB; Pick mods: 74 MB; Settings: 70–71 MB; My server with a server folder of 6 mods: 69–70 MB;</li>
+<li>a world&#39;s window with the map of a world of 830 regions (6.7 GB): 104 MB (release build, November 2026, a game
+folder of 60 mods);</li>
+<li>the same window in 3D (example world of 349 MB, 16 × 16 chunks with all the far land, <code>fast</code> build, 1707 × 996
+window, 1 December 2026, before the 3D changes of 6 and 7 December): 160 MB looking from above, 205 MB in flight, 280 MB with beautiful graphics, 124 MB
+after it is closed (four times over: no growth). On an NVIDIA card the driver itself takes about 130 MB more;</li>
+<li>a mod&#39;s or shader pack&#39;s settings screen takes about the same as the main page.</li>
+</ul>
+<p>An empty egui window already takes about 56 MB there, because of the graphics driver.</p>
+</li>
+<li><p><strong>CPU:</strong> close to zero when idle (the main page: 0.03–0.05 s of CPU time in 3 s). The window is redrawn only when
+something changes. In 3D, with moving water, fire and leaves switched on, it is redrawn 10 times a second, with
+beautiful graphics up to 60 (both from the code, not measured); all of it stands still while Modivi&#39;s window is not
+in front.</p>
+</li>
+<li><p><strong>Network and disk</strong> work in background threads. The &quot;Is the game slow?&quot; screen and the server check use the
+network only while they are open.</p>
+</li>
+<li><p><strong>Images:</strong></p>
+<ul>
+<li>loaded only when they scroll into view;</li>
+<li>downscaled: icons to 128 px, thumbnails to 360 px, everything else to at most 1280 px;</li>
+<li>icons share texture pages of 64 (96 px cells, 2.4 MB each, at most four, 256 icons in all), and a page is
+allocated only when the one before is full: a screen with a dozen icons pays for one page, not for all 256
+cells (9.4 MB). Example from a test folder (<code>fast</code> build, private memory 25 s after start, three runs each):
+the &quot;Pick mods&quot; screen with 16 mods takes 70.7–71.4 MB (76.0–78.1 MB with one texture of 256 cells), a
+list of 135 mods 81.4–82.6 MB (85.1–87.3 MB);</li>
+<li>a page&#39;s images are freed when you leave it.</li>
+</ul>
+</li>
+<li><p><strong>Lists</strong> lay out only the rows in sight; the others keep their place and their Tab stop. While a screen reader
+listens, all rows are laid out. Example (<code>fast</code> build, one frame, layout only): 500 mods take 0.6 ms (6.5 ms with every
+row laid out).</p>
+</li>
+<li><p><strong>Text sizes:</strong> each step draws its letters into egui&#39;s font texture once; on the main page the texture stays
+16 384 × 64 px (4 MB) at every step up to 130 %, also after switching sizes while the window is open. Private
+memory of the main page 20 s after start (1707 × 996 window, <code>fast</code> build, two runs each):
+69.5–69.6 MB at 100 %, 70.0–70.3 MB at 150 %, 74.0–74.5 MB at
+200 %; only those who pick 200 % pay for it. The contrast mode costs nothing.</p>
+</li>
+<li><p><strong>Search:</strong> nothing is read until the window is first opened. Pages and installed files are then indexed in a few
+milliseconds; mod settings only once something is typed, in the background, and a mod is read again only when its
+files change. Example from a made-up pack of 300 mods and 9 300 settings (debug build): the settings are read in
+0.5 s and take about 1.8 MB.</p>
+</li>
+<li><p><strong>Rescans</strong> reuse a cache keyed by file size and modification time.</p>
+</li>
+<li><p><strong>Disk space</strong> is counted in a background thread at background priority (CPU and disk). Folder times are kept in
+<code>space-v2.tsv</code>: a folder whose time has not changed is only looked at, not read; a game folder whose game has run
+since the last count (its <code>logs/latest.log</code> is newer) is read again in full. Examples (debug build, Windows):</p>
+<ul>
+<li>a game folder of 23 GB with 12,643 files: 0.53 s the first time, 0.20 s from the cache; the sizes match WizTree
+to the byte;</li>
+<li>a made-up folder of 47,647 files in 979 folders, with the system&#39;s disk cache warm: 0.10 s read anew, 0.07 s from
+the cache (hyperfine, 10 runs, including 8 ms to start the process).</li>
+</ul>
+</li>
+<li><p><strong>The icon cache</strong> drops what hasn&#39;t been shown for three months and stays under 20 MB.</p>
+</li>
+<li><p><strong>One executable</strong> (Windows), with no installer and no runtime to install.</p>
+</li>
+</ul>
+</main><footer><a href="en.html">All guides</a> · <a href="../index.html?lang=en">Modivi home</a> · <a href="https://github.com/Reoptima/modivi">GitHub</a> · <a href="../../docs/en/performance.md">Markdown</a></footer></body></html>

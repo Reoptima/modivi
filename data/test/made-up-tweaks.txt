@@ -1,0 +1,15 @@
+# Made-up tweaks in the shape of `key: value` lines read as Java properties: for tests only.
+# Every one of these needs a restart.
+
+# Whether clouds are drawn only when seen.
+cache_clouds: true
+# How many ticks pass before the sky is drawn again.
+# Values below 2 turn it off.
+sky_refresh_ticks: 40
+
+#
+# Other
+#
+
+# Do not change this
+tweaks_version: 3

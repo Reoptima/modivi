@@ -1,0 +1,63 @@
+[package]
+name = "modivi"
+version = "0.1.0"
+edition = "2024"
+description = "Keeps the mods, resource packs and shaders of a regular Minecraft in order: problems, updates, crashes, undo"
+license = "GPL-3.0-or-later"
+# The project's page. It is also sent to Modrinth in the program's User-Agent, as Modrinth asks.
+repository = "https://github.com/Reoptima/modivi"
+readme = "README.md"
+
+[dependencies]
+# "clipboard": the system clipboard (arboard). Without it, copying stays inside the window: a pack's picture or
+# the list of mods would never reach a chat, and a pasted picture would never reach Modivi.
+# "accesskit": the window as screen readers and voice control see it (UI Automation, AT-SPI, NSAccessibility);
+# ~310 KB of exe. The tree is built only while one of them asks for it: no memory or time without it.
+eframe = { version = "0.37", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "glow", "wayland", "x11"] }
+# Only for "color_fonts": the emoji in the names mods, worlds and servers have come in colour from the system's font
+# (`ui/emoji.rs`); without it, as outlines on Windows and not at all on Linux and macOS, whose emoji fonts have none.
+# One crate more (glifo, by the authors of vello_cpu, which draws all letters); ~410 KB of exe.
+epaint = { version = "0.37", default-features = false, features = ["color_fonts"] }
+# "native-tls-no-default": the system's TLS without ureq's own list of root certificates (~150 KB). Both agents
+# (`net.rs`, `update.rs`) trust the system's roots; an agent left at ureq's defaults would panic on HTTPS.
+ureq = { version = "3", default-features = false, features = ["native-tls-no-default", "json", "gzip"] }
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+sha1 = "0.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Only read (mods' own files): without "display", which writes TOML.
+toml = { version = "1", default-features = false, features = ["parse", "std", "serde"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
+pulldown-cmark = { version = "0.13", default-features = false }
+# gzip, for the logs of earlier games (crash detective). Already built for `zip`, so it adds nothing.
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
+# The window in 12 languages (Fluent: plural forms and cases are in the texts, not in code).
+fluent-bundle = "0.16"
+# Language codes for Fluent; it builds this anyway, so naming it adds nothing.
+unic-langid = "0.9"
+# The system's own window for picking a file (a mod, a pack, its picture, a world): Explorer's on Windows, NSOpenPanel
+# on macOS, the desktop portal (zenity where there is none) on Linux. Without "gtk3": no GTK. One crate more on Windows,
+# two on Linux and macOS; on Windows the exe grew by less than a thin-LTO build's own noise (±40 KB).
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal", "wayland"] }
+
+[build-dependencies]
+# Deflate at build time, so the window's texts and the exe's icon go in packed. The same library as above: nothing new.
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
+
+[lints.clippy]
+undocumented_unsafe_blocks = "warn" # every unsafe in os.rs has a // SAFETY: comment
+self_named_module_files = "warn"    # folders use mod.rs; no x.rs next to x/
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
+
+# Optimized like release, but built in parallel and incrementally: for screenshots and quick measurements while
+# working. The exe that ships and the numbers in the README come from `--release`.
+[profile.fast]
+inherits = "release"
+lto = "thin"
+codegen-units = 16
+incremental = true

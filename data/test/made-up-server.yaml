@@ -1,0 +1,38 @@
+# Made-up settings in the shape a far-land server mod writes them: for tests only.
+config_version: 1 # The version of this file.
+
+# The service itself.
+service:
+  enabled: true # [restart] Switch the service on.
+
+# How far land is sent.
+lod:
+  distance:
+    # Range: 1 ~ 2048
+    default_chunks: 512 # Used for a dimension not listed below.
+    by_dimension: # 0 switches a dimension off.
+      "minecraft:overworld": 512 # The Overworld.
+      "minecraft:the_nether": 64 # The Nether.
+      "minecraft:the_end": 512 # The End.
+
+generation:
+  enabled: true # Make the land that is missing.
+
+storage:
+  # The store of ready land.
+  # It can grow big.
+  lod_store:
+    enabled: true # [restart] On in a new file.
+    # A smaller cap keeps less ready land.
+    max_size_mib: 0 # 0 = no cap.
+
+privacy:
+  xray:
+    mode: "auto" # [restart] "auto", "on" or "off".
+    hidden_blocks: # Blocks never sent.
+      - "minecraft:diamond_ore"
+      - "minecraft:chest"
+
+far_players:
+  mode: "on" # "off", "opt_in" or "on".
+  excluded_players: [] # Never shown to others.

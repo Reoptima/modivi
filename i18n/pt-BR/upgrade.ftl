@@ -1,0 +1,131 @@
+
+upgrade-loading = Vendo quais versões do jogo já saíram…
+
+upgrade-error = Não foi possível saber a lista de versões: { $error }
+
+
+upgrade-newest = Você já tem a versão mais nova do jogo ({ $version }) — não há nada para verificar.
+
+upgrade-target = Versão nova:
+
+upgrade-check = Verificar
+
+upgrade-snapshots = mostrar versões de teste
+
+upgrade-snapshots-tip = Snapshots e pré-lançamentos: saem antes da versão de verdade
+
+upgrade-ok = Já dá para passar para a { $version }
+
+upgrade-ok-text = Para { $out } { $out ->
+        [1] mod
+       *[other] mods
+    } já há versões para a versão nova{ $likely ->
+        [0] {""}
+        [1] , e mais um provavelmente vai abrir assim mesmo
+       *[other] , e os outros { $likely } provavelmente vão abrir assim mesmo
+    }.
+
+upgrade-wait = Nem todos os mods estão prontos para o Minecraft { $version }
+
+upgrade-wait-text = Já saíram { $out } de { $all }{ $likely ->
+        [0] {""}
+        [1] , e mais 1 provavelmente vai abrir assim mesmo
+       *[other] , e mais { $likely } provavelmente vão abrir assim mesmo
+    }. { $wait } { $wait ->
+        [1] mod ainda não vai abrir
+       *[other] mods ainda não vão abrir
+    }: dá para esperar — ou passar sem { $wait ->
+        [1] ele, e eu o desativo
+       *[other] eles, e eu os desativo
+    }.
+
+upgrade-go-title = Passar para a { $version }
+
+upgrade-go-about = Vou atualizar o que já saiu, desativar o que lá não vai abrir e mudar o launcher. Primeiro eu mostro e pergunto; dá para desfazer com um botão.
+
+upgrade-go-no-loader = Ainda não saiu { $loader } para a { $version } — por enquanto não dá para passar.
+
+upgrade-go-only-fabric-quilt = Com um botão só sei passar a partir de Fabric e Quilt.
+
+upgrade-go = Passar para a { $version }…
+
+upgrade-bar-tip = Os verdes já saíram, os azuis provavelmente vão abrir, os laranja ainda não, os cinza — não se sabe
+
+upgrade-library = biblioteca
+
+upgrade-version = versão { $version }
+
+upgrade-packs = Pacotes de recursos: saíram versões novas para { $ok } de { $all } (os pacotes muitas vezes funcionam mesmo sem atualizar).
+
+upgrade-shaders = Shaders: saíram versões novas para { $ok } de { $all } (os pacotes muitas vezes funcionam mesmo sem atualizar).
+
+upgrade-ready-out = já saíram
+    .sub = há versões para ela
+    .about = Já saíram: têm versões próprias para a versão nova
+
+upgrade-ready-likely = provavelmente
+    .sub = vão abrir assim mesmo
+    .about = Provavelmente vão abrir: o autor não proibiu as versões novas, mas não é certo
+
+upgrade-ready-not-yet = ainda não
+    .sub = por enquanto não abrem
+    .about = Ainda não saíram: por enquanto não vão abrir, é preciso esperar versões novas
+
+upgrade-ready-unknown = não se sabe
+    .sub = não está no Modrinth
+    .about = Não se sabe: não estão no Modrinth — veja no site do autor
+
+upgrade-switch = Passar para o Minecraft { $mc }?
+    .ok = Passar para { $mc }
+    .note = Um mundo aberto na versão nova não vai mais abrir direito na antiga. Copie antes o seu mundo favorito: no jogo, escolha o mundo, clique em “Editar” e depois em “Fazer cópia”.
+
+upgrade-switch-test = Esta é uma versão de teste do jogo: tem erros, e quase não saem mods para ela.
+
+upgrade-switch-worlds = Há itens de mods { $place } que ainda não existem para o { $mc }. Não entre lá na versão nova até esses mods saírem — senão as coisas deles vão sumir para sempre.
+
+upgrade-switch-up = Vou atualizar
+    .card = vou atualizar
+    .short = já há versões para ela
+    .about = Vou baixar do Modrinth as versões feitas para o { $mc }. Os arquivos antigos vão para o backup.
+
+upgrade-switch-keep = Vou deixar
+    .card = vou deixar
+    .short = provavelmente vão abrir
+    .about = Não mexo nestes mods — ao lado de cada um diz o porquê. Provavelmente vão abrir assim mesmo, mas não é certo.
+
+upgrade-switch-off = Vou desativar
+    .card = vou desativar
+    .short = por enquanto não abrem
+    .about = Ainda não há versões novas, e as antigas não abrem no jogo novo. Os arquivos ficam: você ativa quando saírem. Se tirar a marca, o mod continua ativado — e o jogo provavelmente não vai abrir com ele.
+
+upgrade-switch-kept = { $name } — { $why }
+
+upgrade-step-loader =
+    { $name } { $loader }
+    para o { $mc }
+    .tip = Vou instalar o carregador de mods da versão nova e mudar a sua instalação do launcher para ele. A memória e as outras configurações ficam.
+
+upgrade-step-mods =
+    Atualizo
+    e desativo mods
+    .tip = Só baixo as versões novas do Modrinth e verifico. Não apago nada: os arquivos antigos vão para o backup e os desativados ficam na pasta.
+
+upgrade-step-play =
+    “Jogar”:
+    o launcher baixa o jogo
+    .tip = O launcher baixa o jogo { $mc } quando você clicar em “Jogar”. Leva alguns minutos.
+
+upgrade-step-undo =
+    Se desistir:
+    “Desfazer”
+    .tip = Tudo volta com um botão em “{ history-title }” — menos os mundos que você já abriu na versão nova.
+
+upgrade-window-how = COMO VAI SER
+
+upgrade-window-mods = O QUE VAI ACONTECER COM OS MODS
+
+upgrade-window-worlds = Mundos
+
+upgrade-window-tick-all = { windows-tick-all }
+
+upgrade-window-untick-all = { windows-untick-all }

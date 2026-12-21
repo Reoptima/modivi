@@ -1,0 +1,15 @@
+crashflow-calm = Без вильоту
+crashflow-failed = Виліт
+crashflow-more = На шкалі лише останні вильоти. Усі дати є в подробицях.
+crashflow-uncertain = Це підказка. Участь мода в помилці ще не доводить, що причина в ньому.
+crashflow-authors = Схожі помилки на GitHub
+crashflow-both = Збіг за обома запитами
+crashflow-one = Збіг за одним запитом
+crashflow-ask = Вимкнути «{ $name }» для перевірки?
+crashflow-off = Вимкнути
+crashflow-keep = Файл залишиться в папці гри. Не відкривай важливий світ без потрібних йому модів.
+crashflow-try = Як перевірити здогад
+crashflow-back = Мод вимкнено. Порівняй результат після ввімкнення.
+crashflow-test = Вимкнути для перевірки…
+crashflow-enable = Увімкнути знову
+crashflow-action = { $action } · { $name }

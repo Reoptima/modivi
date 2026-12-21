@@ -1,0 +1,15 @@
+crashflow-calm = No crash
+crashflow-failed = Crash
+crashflow-more = The timeline shows the latest crashes. See details for all dates.
+crashflow-uncertain = This is a clue. A mod can be involved without causing the crash.
+crashflow-authors = Similar issues on GitHub
+crashflow-both = Matched both searches
+crashflow-one = Matched one search
+crashflow-ask = Turn off “{ $name }” for a test?
+crashflow-off = Turn off
+crashflow-keep = The file stays in the game folder. Avoid opening an important world without the mods it needs.
+crashflow-try = How to test this idea
+crashflow-back = The mod is off. Compare results after turning it back on.
+crashflow-test = Turn off for a test…
+crashflow-enable = Turn back on
+crashflow-action = { $action } · { $name }

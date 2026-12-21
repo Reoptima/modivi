@@ -1,0 +1,31 @@
+.heartLink,.supp,.supp h2,.supActions,.koButton{display:flex;align-items:center}
+.heartLink{gap:8px}
+.supIcon{width:16px;height:auto;flex:none}
+.supp{padding:62px 0;border-bottom:1px solid var(--line);gap:7%;scroll-margin-top:90px}
+.supp h2{font-size:clamp(30px,3.1vw,44px);gap:15px}
+.supp h2 .supIcon{width:.87em}
+.supp p{font-size:17px;margin:15px 0 22px;max-width:560px}
+.supCreator{flex:1;border-left:1px solid var(--line);padding-left:7%;min-width:34%}
+.supCreator b{font-size:20px}
+.supCreator b a{color:var(--accent);font-weight:650}
+.supCreator p{font-size:15px;max-width:395px;margin:10px 0 16px}
+.supActions{flex-wrap:wrap;gap:12px}
+.supActions .btn{font-size:15px;padding:10px 14px;min-height:45px}
+.koButton{width:fit-content;min-height:44px}
+.koButton img{border-radius:6px;height:auto}
+.koButton:hover,.supCreator b a:hover{filter:brightness(1.12)}
+@media(max-width:1270px){[data-story] .nav nav{gap:15px}.nav nav .navgit{display:none}}
+@media(max-width:1040px){.nav .heartLink{font-size:0;gap:0;width:28px;justify-content:center}.supCreator{min-width:39%;padding-left:4%}.supp{gap:4%}}
+@media(max-width:900px){.supp{display:block;padding:40px 0}.supCreator{padding:26px 0 0;margin-top:26px;border-left:0;border-top:1px solid var(--line)}.supp p{font-size:16px}.supCreator p{font-size:15px}.supActions{gap:10px}.supp h2{font-size:clamp(24px,6.5vw,33px);gap:11px}}
+@media(max-width:600px){.supActions .btn{width:100%}.switcher{display:none}}
+
+.supActions .ref{font-size:14px}
+.footbar .versionLink{margin-left:auto}
+@media(max-width:760px){.footbar .versionLink{margin-left:0}}
+.ways{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:16px}.ways .ref{font-size:14px}
+.supportChoices{display:flex;gap:10px;align-items:center;max-width:348px}
+.supportChoices .koButton:first-child{flex:218}
+.supportChoices .koButton:last-child{flex:120}
+.supportChoices .koButton{min-width:0}
+.supportChoices img{display:block;width:100%;height:auto}
+@media(max-width:365px){.supportChoices{align-items:start;gap:0;flex-direction:column}.supportChoices .koButton:is(:first-child,:last-child){flex:auto}.supportChoices .koButton:first-child{width:218px}.supportChoices .koButton:last-child{width:120px}}

@@ -1,0 +1,26 @@
+packflow-unread = 无法验证“{ $file }”。请重新检查游戏。
+packflow-apply = 应用选择
+packflow-other = 其他方式
+packflow-not-picture = 不包含在图片中
+packflow-picture = 图片
+packflow-chat = 适合聊天 · 仅 Modrinth
+packflow-file = .mrpack 文件
+packflow-launchers = 适用于 Modivi 和其他启动器
+packflow-near = 适用于同一网络中的电脑
+packflow-to-picture = 图片内容
+packflow-to-file = 文件内容
+packflow-to-wifi = 朋友通过 Wi-Fi 收到的内容
+packflow-paste = 朋友将图片粘贴到 Modivi。
+packflow-downloads = 文件会保存到下载文件夹，请自行发送。
+packflow-code = 朋友在网络中找到整合包并核对代码。
+packflow-count = 文件 · { $n } / { $total }
+packflow-libs = 依赖库 · { $n }
+packflow-needed = 自动添加的依赖项 · { $n }
+packflow-omit = 图片不包含 { $names }。请用文件或 Wi-Fi 分享。
+packflow-local = 非 Modrinth 模组 — { $names }。默认不勾选，接收者自行决定是否安装。
+packflow-excluded = { $names } · 已排除 · { $n }。文件仍在游戏中。
+packflow-unknown = 来源未核实 — { $names }。接收者需要检查这些文件。
+packflow-empty = 没有选中适用于此方式的文件。
+
+packflow-confirm = 通过 Wi-Fi 分享？
+packflow-review = 开始分享后，接收方将看到这些文件。请核对两台电脑上的代码。

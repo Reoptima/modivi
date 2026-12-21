@@ -1,0 +1,15 @@
+crashflow-calm = Ohne Absturz
+crashflow-failed = Absturz
+crashflow-more = Die Zeitleiste zeigt die letzten Abstürze. Alle Zeitpunkte stehen in den Details.
+crashflow-uncertain = Das ist ein Hinweis. Ein beteiligter Mod muss den Absturz nicht verursacht haben.
+crashflow-authors = Ähnliche Fehler auf GitHub
+crashflow-both = Beide Suchen passen
+crashflow-one = Eine Suche passt
+crashflow-ask = „{ $name }“ zum Test ausschalten?
+crashflow-off = Ausschalten
+crashflow-keep = Die Datei bleibt im Spielordner. Öffne keine wichtige Welt ohne die nötigen Mods.
+crashflow-try = So prüfst du die Vermutung
+crashflow-back = Der Mod ist aus. Vergleiche das Ergebnis nach dem Einschalten.
+crashflow-test = Zum Test ausschalten…
+crashflow-enable = Wieder einschalten
+crashflow-action = { $action } · { $name }

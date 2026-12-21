@@ -1,0 +1,88 @@
+update-note = Modivi 出新版本了：{ $version }
+
+update-note-open = 新内容
+update-note-compact =
+    { $note }
+    { $button }
+
+update-note-getting = 正在下载新的 Modivi…… { $percent }%
+
+update-note-ready = 新的 Modivi 已下载并检查过
+
+update-window = Modivi 新版本：{ $version }
+
+update-window-have = 你现在用的是 { $version }。
+
+update-kicker = 版本 { $version }
+
+update-news-none = 这里没有写改了什么。
+
+update-go = 更新
+    .tip = 我会从 GitHub 下载新版本，检查它是否完整，再换掉现在这个。在新版本启动之前，现在这个会一直保留。
+
+update-later = 以后再说
+
+update-page = GitHub 上的页面
+    .tip = 在 GitHub 网站上打开这个版本
+
+update-no-file = 这里没有适合你系统的现成文件。可以去 GitHub 上的页面下载。
+
+update-getting = 已下载 { $done }，共 { $total }
+
+update-cancel = { common-stop }
+
+update-ready = 好了：新版本已放好并检查过。现在重启 Modivi 吗？
+
+update-ready-later = 如果现在不重启，下次打开 Modivi 时会自动用新版本。
+
+update-restart = 重启
+    .busy = 请等改动完成
+
+update-not-now = { update-later }
+
+update-restarting = 正在打开新版本……
+
+update-failed = 没能更新：{ $error }
+
+update-error-answer = GitHub 的回答我看不懂
+
+update-error-busy = GitHub 让我们等一等：这台电脑现在问得太多了。请一小时后再试
+
+update-error-sums = 这个版本没有用来检查文件的清单，没检查过的文件我不会放进去
+
+update-error-damaged = 下载的文件和 GitHub 上的不一致：在路上损坏了。我什么都没改
+
+update-error-folder = 我没有权限修改 Modivi 所在文件夹里的文件。请从 GitHub 上的页面下载新版本，换掉现在这个
+
+update-error-start = 新版本没能启动，所以我换回了原来的版本
+
+update-error-start-file = 新版本没能启动。原来的版本在这里：{ $file }。把它名字里的“.old”删掉，就能再用了
+
+update-done = Modivi 已更新：现在是 { $version } 版本
+
+update-news-kicker = { $version } 的新内容
+
+update-news-title = Modivi 的新内容
+
+update-news-again = 以后可以在设置里再次打开这篇文章。
+
+update-news-ok = 知道了
+
+update-section = Modivi 更新
+
+update-auto = 有新版本 Modivi 时告诉我
+
+update-auto-hint = 我每天问一次 GitHub 有没有出新版本。只有你自己点“更新”时我才会下载。
+
+update-version = 你现在的版本是 { $version }。
+
+update-check = 现在检查
+    .tip = 问问 GitHub 有没有新版本
+
+update-found = 出了 { $version } 版本：看看新内容
+
+update-latest = 你用的是最新版本。
+
+update-news-open = { $version } 版的新内容
+
+update-check-failed = 没能检查：{ $error }

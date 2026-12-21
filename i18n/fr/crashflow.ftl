@@ -1,0 +1,15 @@
+crashflow-calm = Sans plantage
+crashflow-failed = Plantage
+crashflow-more = La frise montre les derniers plantages. Toutes les dates sont dans les détails.
+crashflow-uncertain = C’est une piste. Un mod peut être impliqué sans avoir causé le plantage.
+crashflow-authors = Erreurs similaires sur GitHub
+crashflow-both = Trouvé par les deux recherches
+crashflow-one = Trouvé par une recherche
+crashflow-ask = Désactiver « { $name } » pour tester ?
+crashflow-off = Désactiver
+crashflow-keep = Le fichier reste dans le dossier du jeu. Évite d’ouvrir un monde important sans les mods nécessaires.
+crashflow-try = Comment vérifier cette piste
+crashflow-back = Le mod est désactivé. Compare le résultat après l’avoir réactivé.
+crashflow-test = Désactiver pour tester…
+crashflow-enable = Réactiver
+crashflow-action = { $action } · { $name }

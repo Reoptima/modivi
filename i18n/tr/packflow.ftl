@@ -1,0 +1,26 @@
+packflow-unread = “{ $file }” doğrulanamadı. Oyunu tekrar kontrol et.
+packflow-apply = Seçimi uygula
+packflow-other = Diğer yollar
+packflow-not-picture = Görsele eklenmez
+packflow-picture = Görsel
+packflow-chat = Sohbet için · yalnızca Modrinth
+packflow-file = .mrpack dosyası
+packflow-launchers = Modivi ve diğer başlatıcılar için
+packflow-near = Aynı ağdaki bilgisayar için
+packflow-to-picture = Görselin içeriği
+packflow-to-file = Dosyanın içeriği
+packflow-to-wifi = Arkadaşına Wi-Fi ile gidecekler
+packflow-paste = Arkadaşın görseli Modivi’ye yapıştırır.
+packflow-downloads = Dosya İndirilenler’e kaydedilir. Kendin gönder.
+packflow-code = Arkadaşın paketi ağda bulur ve kodu kontrol eder.
+packflow-count = Paketteki dosyalar · { $n } / { $total }
+packflow-libs = Kitaplıklar · { $n }
+packflow-needed = Eklenen bağımlılıklar · { $n }
+packflow-omit = Görsele eklenmeyenler — { $names }. Dosya veya Wi-Fi ile gönder.
+packflow-local = Modrinth dışından — { $names }. Modivi’de alıcı kendisi karar verir. Kutular işaretli gelmez.
+packflow-excluded = { $names } · Pakete alınmayanlar · { $n }. Dosyalar oyunda kalır.
+packflow-unknown = Kaynak doğrulanmadı — { $names }. Arkadaşın bu dosyaları kontrol etmeli.
+packflow-empty = Bu yöntem için uygun dosya seçilmedi.
+
+packflow-confirm = Wi-Fi ile paylaşılsın mı?
+packflow-review = Paylaşım başlayınca alıcı bu dosyaları görebilir. İki bilgisayardaki kodları karşılaştırın.
