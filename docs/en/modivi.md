@@ -93,6 +93,8 @@
 - Nothing is lost: the running exe is renamed to `<name>.old`, the new one takes its name, and **Restart** opens it
   with the same game folder. The new version deletes the old file only after it has drawn its first frame; if it
   closes before that, the old exe is put back. Not restarting is fine too: the new version opens on the next start.
+- On macOS the whole `Modivi.app` is replaced this way, not the program inside it, so the app's signature stays whole.
+  This has not been tried on a real Mac yet.
 - Drafts and pre-releases are never offered. SHA-256 is computed by Modivi's own ~50-line implementation of
   FIPS 180-4, tested against the standard's examples, rather than an extra crate.
 - Where the exe's folder cannot be written to (for example under `Program Files`), or the release has no file for

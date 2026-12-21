@@ -304,11 +304,12 @@ fn from_game(code: &str) -> Option<&'static str> {
     LANGS.iter().find(|l| l.code == ours).map(|l| l.code)
 }
 
-/// The language of a Linux or macOS locale ("ru_RU.UTF-8", "pt_BR", "zh_CN.GB2312"); "C" and "POSIX" say none.
+/// The language of a Linux or macOS locale ("ru_RU.UTF-8", "pt_BR", "zh_CN.GB2312"); "C" and "POSIX" say none. macOS
+/// names Chinese by its letters: "zh-Hans-CN" and "zh-Hans" (simplified, ours), "zh-Hant-TW".
 #[cfg_attr(windows, allow(dead_code))] // Windows says a language id instead; its tests still read locales
 fn from_locale(locale: &str) -> Option<&'static str> {
-    let code = locale.split(['.', '@']).next()?.to_lowercase();
-    from_game(&code)
+    let code = locale.split(['.', '@']).next()?.to_lowercase().replace('-', "_");
+    from_game(if code.starts_with("zh_hans") { "zh_cn" } else { &code })
 }
 
 /// The language the system shows its own windows in.
@@ -859,5 +860,33 @@ mod tests {
         assert_eq!(from_locale("ru_RU.UTF-8"), Some("ru"));
         assert_eq!(from_locale("pt_BR"), Some("pt-BR"));
         assert_eq!(from_locale("C"), None);
+        for (mac, ours) in [("ru-RU", Some("ru")), ("en-RU", Some("en")), ("ja", Some("ja")), ("pt-BR", Some("pt-BR")), ("zh-Hans-CN", Some("zh-CN")), ("zh-Hans_CN", Some("zh-CN")), ("zh-Hans", Some("zh-CN")), ("zh-Hant-TW", None)] {
+            assert_eq!(from_locale(mac), ours, "{mac}");
+        }
+        assert_eq!(crate::os::mac_language("(\n    \"zh-Hans-CN\",\n    \"en-US\"\n)").as_deref(), Some("zh-Hans-CN"));
+        assert_eq!(crate::os::mac_language("(\n    ru\n)").as_deref(), Some("ru"));
+        assert_eq!(crate::os::mac_language("(\n)"), None);
+    }
+
+    /// What macOS says when it asks about the network, Documents and Downloads is there in every language of the
+    /// window, and the app for macOS names the same languages (`macos/`).
+    #[test]
+    fn macos_asks_in_every_language() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("macos");
+        let plist = std::fs::read_to_string(dir.join("Info.plist")).unwrap();
+        assert!(plist.contains(&format!("<string>{}</string>", crate::os::BUNDLE)));
+        let list = plist.split_once("<key>CFBundleLocalizations</key>").unwrap().1.split_once("</array>").unwrap().0;
+        assert_eq!(list.matches("<string>").count(), LANGS.len());
+        for lang in &LANGS {
+            let name = if lang.code == "zh-CN" { "zh-Hans" } else { lang.code };
+            assert!(list.contains(&format!("<string>{name}</string>")), "{name}");
+            let text = std::fs::read_to_string(dir.join(format!("{name}.lproj/InfoPlist.strings"))).unwrap();
+            for key in ["NSLocalNetworkUsageDescription", "NSDocumentsFolderUsageDescription", "NSDownloadsFolderUsageDescription"] {
+                let said = text.lines().find_map(|l| l.strip_prefix(key)?.strip_prefix(" = \"")?.strip_suffix("\";")).unwrap_or_else(|| panic!("{name}: {key}"));
+                assert!(said.chars().count() > 20 && !said.contains(['"', '\\']), "{name}: {said}");
+                // The app's own texts, for a language Modivi has not: the English ones.
+                assert_eq!(plist.contains(&format!("<key>{key}</key><string>{said}</string>")), name == "en", "{name}: {key}");
+            }
+        }
     }
 }

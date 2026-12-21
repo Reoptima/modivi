@@ -178,7 +178,8 @@ impl Play {
 
 fn main() -> eframe::Result {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let root = args.iter().find(|a| !a.starts_with("--")).map(PathBuf::from).unwrap_or_else(game_dir);
+    // "-psn_0_…": what macOS may add to a program opened from the Finder.
+    let root = args.iter().find(|a| !a.starts_with("--") && !a.starts_with("-psn_")).map(PathBuf::from).unwrap_or_else(game_dir);
     prefs::set_main(&root); // the settings are read from here, whichever game is shown
     i18n::init(&root); // first: everything the program says is in the player's language
     if args.iter().any(|a| a == "--check") {
@@ -192,9 +193,11 @@ fn main() -> eframe::Result {
     let win = prefs::setting(&root, prefs::WINDOW);
     let size = |k: &str, min: f64| win[k].as_f64().filter(|v| (min..=20000.0).contains(v)).map(|v| v as f32);
     let (w, h) = (size("w", 900.0).unwrap_or(1280.0), size("h", 560.0).unwrap_or(820.0));
+    // On macOS the app has its own icon, sharp at every size (`AppIcon.icns`); one given here would take its place in the Dock.
+    let icon = if cfg!(target_os = "macos") { egui::IconData::default() } else { egui::IconData { rgba: app_icon::rgba(64), width: 64, height: 64 } };
     let viewport = egui::ViewportBuilder::default()
         .with_title("Modivi")
-        .with_icon(egui::IconData { rgba: app_icon::rgba(64), width: 64, height: 64 })
+        .with_icon(icon)
         .with_inner_size([w, h])
         .with_min_inner_size([900.0, 560.0])
         .with_maximized(win["maximized"].as_bool().unwrap_or(false));

@@ -3,14 +3,22 @@
 let placeIndex=0
 const stopped=new Set()
 let watchers
-const downloadButton=()=>act('get',icon('save',19)+T('Download Modivi','Скачать Modivi'),'btn primary download','aria-describedby="release-note"')
+function downloadButton(){
+ const text=icon('save',19)+T('Download Modivi','Скачать Modivi'),note='aria-describedby="release-note"'
+ return release.version&&windows?exeLink(text,note):act('get',text,'btn primary download',note)
+}
+function releaseNote(){
+ if(!release.version)return T('First release in preparation','Первый выпуск готовится')+' <i>·</i> Windows 10 / 11 <i>·</i> 64-bit'
+ if(!windows)return 'Windows 10 / 11 <i>·</i> Linux <i>·</i> macOS'
+ return `Windows 10 / 11 <i>·</i> 64-bit <i>·</i> ${act('get',otherSystems(),'ref')}<span>${T('The executable is currently unsigned. Windows may ask you to confirm.','Файл пока не подписан. Windows может спросить подтверждение.')}</span>`
+}
 function revisedHome(){
  return `<section class="stage"><div class="wrap intro">
  <div class="pitch"><div class="overline"><span class="dot"></span>${T('Free & open source','Бесплатно · Открытый код')}</div>
  <h1>${T('A mod manager<br>for <em>Minecraft</em>','Менеджер модов<br>для <em>Minecraft</em>')}</h1>
  <p>${T('Update mods, spot conflicts and explore saved worlds in 3D. Keep the launcher you already use for Java Edition.','Обновляй моды, находи конфликты и открывай миры в 3D. Modivi работает с твоим лаунчером Java Edition.')}</p>
  <div class="actions">${downloadButton()}${trailer()}</div>
- <small id="release-note">${T('First release in preparation','Первый выпуск готовится')} <i>·</i> Windows 10 / 11 <i>·</i> 64-bit</small></div>
+ <small id="release-note">${releaseNote()}</small></div>
  <div class="collage">
  <button class="scene bigscene" data-do="world" aria-label="${T('Watch the 28-second world tour','Смотреть 28-секундный ролик о мире')}">
  <video class="loop" data-file="tour-loop" data-key="village" poster="assets/village.webp" muted playsinline loop preload="none" aria-hidden="true" tabindex="-1"></video>

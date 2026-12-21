@@ -1,0 +1,4 @@
+/* What macOS shows when it asks about the network, Documents and Downloads. */
+NSLocalNetworkUsageDescription = "用来通过 Wi-Fi 和身边的电脑分享整合包，并查看你网络里的 Minecraft 服务器。";
+NSDocumentsFolderUsageDescription = "CurseForge 的游戏放在这里。Modivi 会查找它们，好让你看到里面的模组。";
+NSDownloadsFolderUsageDescription = "Modivi 把你分享的整合包保存到这里，并打开你从这里选择的文件。";

@@ -1,0 +1,4 @@
+/* What macOS shows when it asks about the network, Documents and Downloads. */
+NSLocalNetworkUsageDescription = "近くのコンピューターとWi-FiでModパックを共有し、同じネットワークのMinecraftサーバーを見るために使います。";
+NSDocumentsFolderUsageDescription = "CurseForgeのゲームはここにあります。Modiviはそれをさがして、入っているModを見せます。";
+NSDownloadsFolderUsageDescription = "共有するModパックをここに保存し、ここから選んだファイルをひらきます。";

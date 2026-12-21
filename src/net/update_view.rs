@@ -2,7 +2,7 @@
 //! the window with what is new and «Обновить», and the settings' part. Asking GitHub, the download and the swap of
 //! the programs are `update.rs`.
 
-use super::update::{CURRENT, DAY, NEWS, Release, built, check, fetch, news_text, repo, restart, side, swap, tidy};
+use super::update::{CURRENT, DAY, NEWS, Release, built, check, clear, fetch, news_text, repo, restart, side, swap, tidy};
 use crate::game::prefs;
 use crate::time::now;
 use crate::ui::icons::{self, Icon};
@@ -434,7 +434,7 @@ fn buttons(ui: &mut egui::Ui, showing: Showing, stage: &Stage, found: Option<&Re
 
 fn finish_download(exe: &std::path::Path, new: &std::path::Path, stop: &AtomicBool) -> Result<(), String> {
     if stop.load(Relaxed) {
-        let _ = std::fs::remove_file(new);
+        let _ = clear(new);
         return Err(String::new());
     }
     swap(exe, new)

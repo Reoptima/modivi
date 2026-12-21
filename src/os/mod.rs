@@ -33,7 +33,12 @@ pub fn reveal(path: &Path) {
     let _ = std::process::Command::new("explorer").raw_arg(format!("/select,\"{}\"", path.display())).spawn();
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+pub fn reveal(path: &Path) {
+    let _ = std::process::Command::new("open").arg("-R").arg(path).spawn();
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn reveal(path: &Path) {
     open(path.parent().unwrap_or(path));
 }
@@ -1137,16 +1142,24 @@ pub fn ui_language() -> u16 {
     unsafe { GetUserDefaultUILanguage() }
 }
 
+/// Modivi's name for macOS, as `macos/Info.plist` has it.
+#[cfg(any(test, target_os = "macos"))]
+pub const BUNDLE: &str = "io.github.reoptima.modivi";
+
 /// Linux and macOS: the locale in the environment, the first one set (as programs read it). A program opened
-/// from the macOS Finder often has none: then the language chosen in macOS itself.
+/// from the macOS Finder often has none: then the language chosen in macOS, for Modivi alone or for everything.
 #[cfg(not(windows))]
 pub fn locale() -> Option<String> {
     let env = ["LC_ALL", "LC_MESSAGES", "LANG"].iter().find_map(|v| std::env::var(v).ok().filter(|s| !s.is_empty()));
-    let mac = || {
-        let out = std::process::Command::new("defaults").args(["read", "-g", "AppleLocale"]).output().ok()?;
-        Some(String::from_utf8_lossy(&out.stdout).trim().to_string())
-    };
-    env.or_else(|| if cfg!(target_os = "macos") { mac() } else { None })
+    #[cfg(target_os = "macos")]
+    let env = env.or_else(|| [BUNDLE, "-g"].iter().find_map(|d| mac_language(&output("defaults", &["read", d, "AppleLanguages"])?))).or_else(|| output("defaults", &["read", "-g", "AppleLocale"]));
+    env
+}
+
+/// The first language in `defaults read … AppleLanguages`: a list, a language a line ("(", "    \"ru-RU\",", …, ")").
+#[cfg(any(test, target_os = "macos"))]
+pub fn mac_language(list: &str) -> Option<String> {
+    list.lines().map(|l| l.trim_matches(|c: char| !c.is_ascii_alphanumeric())).find(|l| !l.is_empty()).map(String::from)
 }
 
 /// A file mapped into memory, read-only, for as long as the app runs (the system's fonts: they are then not counted
@@ -1176,6 +1189,27 @@ pub fn map_file(path: &Path) -> Option<&'static [u8]> {
         let view = MapViewOfFile(m, FILE_MAP_READ, 0, 0, 0);
         CloseHandle(m);
         (!view.is_null()).then(|| std::slice::from_raw_parts(view as *const u8, len))
+    }
+}
+
+/// A file mapped into memory, read-only, for as long as the app runs (the system's fonts: a colour emoji font on a Mac
+/// is 190 MB).
+#[cfg(not(windows))]
+pub fn map_file(path: &Path) -> Option<&'static [u8]> {
+    use std::ffi::{c_int, c_void};
+    use std::os::fd::AsRawFd;
+    unsafe extern "C" {
+        fn mmap(at: *mut c_void, len: usize, protect: c_int, flags: c_int, file: c_int, offset: i64) -> *mut c_void;
+    }
+    const PROT_READ: c_int = 1;
+    const MAP_PRIVATE: c_int = 2;
+    let file = std::fs::File::open(path).ok()?;
+    let len = usize::try_from(file.metadata().ok()?.len()).ok().filter(|&n| n > 0)?;
+    // SAFETY: a read-only mapping of a file we opened, of its whole length; the mapping outlives the file's handle and
+    // is never undone, so the slice stays valid. The system's fonts are replaced as new files, not rewritten.
+    unsafe {
+        let view = mmap(std::ptr::null_mut(), len, PROT_READ, MAP_PRIVATE, file.as_raw_fd(), 0);
+        (view as isize != -1).then(|| std::slice::from_raw_parts(view as *const u8, len))
     }
 }
 
@@ -1623,27 +1657,6 @@ mod linux {
         for (what, seen) in not {
             assert!(!seen, "{what}: taken for the game");
         }
-    }
-}
-
-/// A file mapped into memory, read-only, for as long as the app runs (the system's fonts: a colour emoji font on a Mac
-/// is 190 MB).
-#[cfg(not(windows))]
-pub fn map_file(path: &Path) -> Option<&'static [u8]> {
-    use std::ffi::{c_int, c_void};
-    use std::os::fd::AsRawFd;
-    unsafe extern "C" {
-        fn mmap(at: *mut c_void, len: usize, protect: c_int, flags: c_int, file: c_int, offset: i64) -> *mut c_void;
-    }
-    const PROT_READ: c_int = 1;
-    const MAP_PRIVATE: c_int = 2;
-    let file = std::fs::File::open(path).ok()?;
-    let len = usize::try_from(file.metadata().ok()?.len()).ok().filter(|&n| n > 0)?;
-    // SAFETY: a read-only mapping of a file we opened, of its whole length; the mapping outlives the file's handle and
-    // is never undone, so the slice stays valid. The system's fonts are replaced as new files, not rewritten.
-    unsafe {
-        let view = mmap(std::ptr::null_mut(), len, PROT_READ, MAP_PRIVATE, file.as_raw_fd(), 0);
-        (view as isize != -1).then(|| std::slice::from_raw_parts(view as *const u8, len))
     }
 }
 

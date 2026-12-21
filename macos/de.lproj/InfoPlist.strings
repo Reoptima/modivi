@@ -1,0 +1,4 @@
+/* What macOS shows when it asks about the network, Documents and Downloads. */
+NSLocalNetworkUsageDescription = "Um Modpacks über WLAN mit einem Computer in der Nähe zu teilen und Minecraft-Server in deinem Netzwerk zu sehen.";
+NSDocumentsFolderUsageDescription = "Hier bewahrt CurseForge seine Spiele auf. Modivi sucht sie, um dir ihre Mods zu zeigen.";
+NSDownloadsFolderUsageDescription = "Hier speichert Modivi die Modpacks, die du teilst, und öffnet Dateien, die du von hier auswählst.";

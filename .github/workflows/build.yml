@@ -60,27 +60,33 @@ jobs:
           cargo build --release --target aarch64-apple-darwin
           cargo build --release --target x86_64-apple-darwin
           version=$(grep -m1 '^version' Cargo.toml | cut -d '"' -f 2)
-          mkdir -p Modivi.app/Contents/MacOS dist
-          lipo -create -output Modivi.app/Contents/MacOS/modivi \
+          app=Modivi.app/Contents
+          mkdir -p $app/MacOS $app/Resources dist
+          lipo -create -output $app/MacOS/modivi \
             target/aarch64-apple-darwin/release/modivi target/x86_64-apple-darwin/release/modivi
-          cat > Modivi.app/Contents/Info.plist <<EOF
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-            <key>CFBundleName</key><string>Modivi</string>
-            <key>CFBundleDisplayName</key><string>Modivi</string>
-            <key>CFBundleIdentifier</key><string>io.github.reoptima.modivi</string>
-            <key>CFBundleExecutable</key><string>modivi</string>
-            <key>CFBundlePackageType</key><string>APPL</string>
-            <key>CFBundleVersion</key><string>${version}</string>
-            <key>CFBundleShortVersionString</key><string>${version}</string>
-            <key>LSMinimumSystemVersion</key><string>11.0</string>
-            <key>NSHighResolutionCapable</key><true/>
-          </dict>
-          </plist>
-          EOF
-          ditto -c -k --keepParent Modivi.app dist/Modivi-macos.zip
+          cp macos/Info.plist $app/
+          plutil -replace CFBundleVersion -string "$version" $app/Info.plist
+          plutil -replace CFBundleShortVersionString -string "$version" $app/Info.plist
+          cp -R macos/*.lproj $app/Resources/
+          plutil -lint $app/Info.plist $app/Resources/*.lproj/InfoPlist.strings
+          # The icon is painted in code (src/ui/app_icon.rs): this test writes its pictures.
+          MODIVI_ICONSET="$PWD/AppIcon.iconset" cargo test --release mac_iconset -- --ignored
+          iconutil -c icns -o $app/Resources/AppIcon.icns AppIcon.iconset
+
+      # Ad hoc, without an Apple certificate. The linker signs the program alone: such a signature knows nothing of
+      # the app's other files, so to macOS the downloaded app is changed or damaged, and it offers no "Open Anyway".
+      # Signed whole, the app is only from an unknown developer, and that button is there. See "Safely open apps on
+      # your Mac" (support.apple.com/102445) and the same two cases in Godot's "Running Godot apps on macOS". Nothing
+      # may change in the app after this.
+      - name: Sign and pack for macOS
+        if: matrix.name == 'macos'
+        run: |
+          codesign --force --deep --sign - Modivi.app
+          codesign --verify --deep --strict --verbose=2 Modivi.app
+          # Without the files' extended attributes: a plain unpacker (Modivi's own update is one) would make files of them.
+          ditto -c -k --norsrc --noextattr --keepParent Modivi.app dist/Modivi-macos.zip
+          unzip -q dist/Modivi-macos.zip -d unpacked
+          codesign --verify --deep --strict --verbose=2 unpacked/Modivi.app
 
       - uses: actions/upload-artifact@v4
         with:

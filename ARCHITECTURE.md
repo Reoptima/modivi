@@ -19,7 +19,9 @@ cargo test --release -- --include-ignored     # plus the ones that use the netwo
 
 **GitHub Actions** ([workflow](.github/workflows/build.yml)):
 - builds and tests on Windows, Linux and macOS;
-- a `v*` tag creates a draft release with all three builds and their SHA-256 checksums.
+- a `v*` tag creates a draft release with all three builds and their SHA-256 checksums;
+- puts `Modivi.app` together from `macos/` (`Info.plist`, and what macOS says when it asks about the network and
+  folders, in every language) and the icon painted by `app_icon.rs`, and signs it whole, ad hoc.
 
 **Publishing a release that Modivi offers:** Modivi sees only a published release that is not marked as a
 pre-release, in a public repository. The draft is an ordinary release; it is published by hand.
@@ -34,7 +36,7 @@ pre-release, in a public repository. The draft is an ordinary release; it is pub
 - **Total RAM:** `/proc/meminfo` on Linux, `sysctl hw.memsize` on macOS.
 - **Reduced motion:** animations follow the system setting (Windows "Animation effects", macOS "Reduce motion",
   GNOME `enable-animations`), the spinners and the message at the bottom too.
-- **System language:** from the environment on Linux, from `AppleLocale` on macOS.
+- **System language:** from the environment on Linux, from the languages chosen in macOS (`AppleLanguages`).
 
 ## How it works
 

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<!-- The app for macOS (.github/workflows/build.yml puts it together and sets the two versions from Cargo.toml).
+     What macOS says when it asks about the network and folders is in <language>.lproj/InfoPlist.strings; the texts
+     here are for the languages Modivi does not have. -->
+<dict>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleName</key><string>Modivi</string>
+	<key>CFBundleDisplayName</key><string>Modivi</string>
+	<key>CFBundleIdentifier</key><string>io.github.reoptima.modivi</string>
+	<key>CFBundleExecutable</key><string>modivi</string>
+	<key>CFBundleIconFile</key><string>AppIcon</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleVersion</key><string>0</string>
+	<key>CFBundleShortVersionString</key><string>0</string>
+	<key>CFBundleDevelopmentRegion</key><string>en</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>ru</string>
+		<string>es</string>
+		<string>pt-BR</string>
+		<string>de</string>
+		<string>fr</string>
+		<string>pl</string>
+		<string>tr</string>
+		<string>uk</string>
+		<string>ja</string>
+		<string>ko</string>
+		<string>zh-Hans</string>
+	</array>
+	<key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+	<key>LSMinimumSystemVersion</key><string>11.0</string>
+	<key>NSHighResolutionCapable</key><true/>
+	<key>NSHumanReadableCopyright</key><string>Copyright © 2026 Reoptima. GPL-3.0-or-later.</string>
+	<key>NSLocalNetworkUsageDescription</key><string>To share modpacks over Wi-Fi with a computer nearby and to see Minecraft servers on your network.</string>
+	<key>NSDocumentsFolderUsageDescription</key><string>CurseForge keeps its games here. Modivi looks for them to show you their mods.</string>
+	<key>NSDownloadsFolderUsageDescription</key><string>Modivi saves the modpacks you share here, and opens the files you pick from here.</string>
+</dict>
+</plist>

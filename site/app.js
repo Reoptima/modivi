@@ -8,6 +8,11 @@ let system=0
 const T=(en,rus)=>ru?rus:en
 const lang=()=>T('en','ru')
 const quiet=()=>calm||motion.matches
+// Only a computer with Windows gets Modivi.exe from the button. A phone or a tablet keeps the link for the computer.
+const platform=navigator.userAgentData?.platform||navigator.platform||''
+const handheld=/android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent)||(platform==='MacIntel'&&navigator.maxTouchPoints>1)
+const windows=!handheld&&/^win/i.test(platform)
+const about=$('meta[name=description]').content
 const act=(k,text,cls='',extra='')=>`<button type="button" class="${cls}" data-do="${k}" ${extra}>${text}</button>`
 const ico=(key,name,label,cls='')=>act(key,icon(name),'ic '+cls,`aria-label="${label}" title="${label}"`)
 const ext=(link,text,cls='')=>`<a href="${link}" class="${cls}" target="_blank" rel="noopener noreferrer">${text}</a>`
@@ -27,9 +32,9 @@ function header(){
 }
 function foot(){
  return `<section class="getSection"><div class="wrap endcap">
- <div><div class="overline">${icon('screen',18)} ${T('Desktop app','Для компьютера')}</div><h2>${T('The first release is in progress','Готовим первый выпуск')}</h2>
+ <div><div class="overline">${icon('screen',18)} ${T('Desktop app','Для компьютера')}</div><h2>${release.version?T('Download Modivi','Скачать Modivi'):T('The first release is in progress','Готовим первый выпуск')}</h2>
  <p>${T('Windows 10 and 11 (64-bit). Linux and macOS builds are experimental.','Windows 10 и 11 (64 бита). Сборки для Linux и macOS экспериментальные.')}</p></div>
- <div class="endBtns">${act('get',T('View builds','Посмотреть сборки')+icon('next'),'btn primary')}${versionLink()}</div></div></section>
+ <div class="endBtns">${release.version&&windows?exeLink(icon('save',19)+release.files[0])+act('get',otherSystems(),'btn ghost'):act('get',T('View builds','Посмотреть сборки')+icon('next'),'btn primary')}${versionLink()}</div></div></section>
  ${supportBlock()}
  <footer class="wrap"><div class="footbar"><a href="#top" aria-label="Modivi">${logo()}</a>
  ${act('docs',guides())}${gh()}${ext('../LICENSE','GPL-3.0-or-later')}
@@ -67,6 +72,11 @@ function render(){
  document.body.classList.toggle('still',quiet())
  document.body.classList.toggle('contrast',bold)
  document.title=T('Modivi · Mod manager for Minecraft','Modivi · Менеджер модов для Minecraft')
+ $('meta[name=description]').content=T(about,'Modivi — менеджер модов для Minecraft: Java Edition. Обновляй моды, находи конфликты и открывай миры в 3D. Modivi работает с твоим лаунчером.')
+ // One file serves both languages, so the address of each is set here and not in index.html.
+ const canonical=$('link[rel=canonical]')||document.head.appendChild(document.createElement('link'))
+ canonical.rel='canonical'
+ canonical.href='https://modivi.me/'+T('','?lang=ru')
  root.innerHTML=header()+'<main id="main">'+revisedHome()+'</main>'+foot()+'<div class="toast" role="status"></div>'
  bindStory()
 }
@@ -77,13 +87,21 @@ function announce(str,visible=false){
  clearTimeout(announce.timer)
  announce.timer=setTimeout(()=>{node.textContent='';node.classList.remove('visible')},3000)
 }
+const systemNames=()=>[T('Windows 10 or 11 · 64-bit','Windows 10 или 11 · 64 бита'),T('Linux · x86-64 · Experimental','Linux · x86-64 · Экспериментально'),T('macOS 11+ · Experimental','macOS 11+ · Экспериментально')]
+const systemNotes=()=>[T('Modivi.exe runs without an installer. The current executable is unsigned. Supports Minecraft Launcher, Prism Launcher, Modrinth App, CurseForge App and ATLauncher.','Modivi.exe работает без установки. У файла пока нет цифровой подписи. Поддерживаются Minecraft Launcher, Prism Launcher, Modrinth App, CurseForge App и ATLauncher.'),T('The .tar.gz build needs OpenSSL 3 and X11 or Wayland. Check the installation guide before trying it.','Для сборки .tar.gz нужны OpenSSL 3 и X11 или Wayland. Сначала прочти инструкцию.'),T('For Apple silicon and Intel. The app is unsigned and has not been notarized by Apple.','Для Apple silicon и Intel. У программы нет подписи Apple Developer ID и нотариального заверения Apple.')]
 function os(){
  const labels=['Windows','Linux','macOS']
  return `<div class="tabs" role="group" aria-label="${T('Operating system','Система')}">${labels.map((o,i)=>act('os-'+i,o,'','aria-pressed="'+(system===i)+'"')).join('')}</div>
- <div class="osdesc"><b>${[T('Windows 10 or 11 · 64-bit','Windows 10 или 11 · 64 бита'),T('Linux · x86-64 · Experimental','Linux · x86-64 · Экспериментально'),T('macOS 11+ · Experimental','macOS 11+ · Экспериментально')][system]}</b>
- <p>${[T('Modivi.exe runs without an installer. The current executable is unsigned. Supports Minecraft Launcher, Prism Launcher, Modrinth App, CurseForge App and ATLauncher.','Modivi.exe работает без установки. У файла пока нет цифровой подписи. Поддерживаются Minecraft Launcher, Prism Launcher, Modrinth App, CurseForge App и ATLauncher.'),T('The .tar.gz build needs OpenSSL 3 and X11 or Wayland. Check the installation guide before trying it.','Для сборки .tar.gz нужны OpenSSL 3 и X11 или Wayland. Сначала прочти инструкцию.'),T('For Apple silicon and Intel. The app is unsigned and has not been notarized by Apple.','Для Apple silicon и Intel. У программы нет подписи Apple Developer ID и нотариального заверения Apple.')][system]}</p>
+ <div class="osdesc"><b>${systemNames()[system]}</b>
+ <p>${systemNotes()[system]}</p>
  <small>Fabric · Quilt · NeoForge · Forge</small></div>
  ${system?docLink('install',T('Platform notes','Об этих системах')):ext('../README'+T('','.ru')+'.md',T('Project README','README проекта')+icon('out',16),'ref')}`
+}
+const otherSystems=()=>T('Other systems','Другие системы')
+const exeLink=(text,extra='')=>`<a class="btn primary download" href="${release.url+release.files[0]}" ${extra}>${text}</a>`
+function downloads(){
+ return `<div class="links files">${release.files.map((file,i)=>`<a href="${release.url+file}"><span><b>${systemNames()[i]}</b><em>${file}</em><small>${systemNotes()[i]}</small></span>${icon('save',20)}</a>`).join('')}</div>
+ <div class="ways"><a class="ref" href="${release.url+release.sums}">${T('Checksums','Контрольные суммы')}</a>${docLink('install',T('Platform notes','Об этих системах'))}${ext(git+'/releases',T('All releases','Все выпуски')+icon('out',17),'ref')}</div>`
 }
 function credits(){
  return `<p>${T('World footage and stills','Мир на кадрах и в роликах')} · ${ext('https://mcmeddon.com/worlds/20240620-ikalyxa','ikalyxa')} — McMeddon · ${ext('https://creativecommons.org/licenses/by-nc/4.0/','CC BY-NC 4.0')} · ${ext('https://mcmeddon.com/terms',T('Creator’s terms','Условия автора'))}. ${T('Captured and cropped in Modivi. The Journey map is a separate example.','Снято в Modivi, кадры обрезаны. Карта Journey — отдельный пример.')}</p>
@@ -94,7 +112,7 @@ function show(key){
  const isFilm=key==='trailer'||key==='world'
  const contents={
  menu:[T('Menu','Меню'),`<div class="links">${build()}${storyNav(true)}${versionLink()}${supportLink()}${act('docs',guides())}${act('prefs',T('Display settings','Настройки отображения'))}${act('trailer',T('Watch trailer','Смотреть ролик'))}${gh()}${act('credits',T('Licenses','Лицензии'))}</div>`],
- get:[T('Modivi for desktop','Modivi для компьютера'),`<p class="notice">${T('The first release hasn’t been published yet. Check GitHub Releases for availability.','Первый выпуск ещё не опубликован. Он появится в разделе Releases на GitHub.')}</p>
+ get:[T('Modivi for desktop','Modivi для компьютера'),release.version&&!handheld?downloads():`${release.version?'':`<p class="notice">${T('The first release hasn’t been published yet. Check GitHub Releases for availability.','Первый выпуск ещё не опубликован. Он появится в разделе Releases на GitHub.')}</p>`}
  <div id="os">${os()}</div><p class="mobilehint">${T('On a phone? Copy the release page link to open later on your computer.','С телефона можно скопировать ссылку на страницу выпусков и открыть её позже на компьютере.')}</p><div class="actions">${ext(git+'/releases',icon('github')+'GitHub Releases'+icon('out',15),'btn primary')}${act('copy',icon('copy',16)+T('Copy link for PC','Копировать для ПК'),'btn ghost')}</div>
  <div class="fallback" hidden><label>${T('Copy this link','Скопируй ссылку')}<input readonly value="${git}/releases"></label></div>`],
  docs:[guides(),`<p>${T('Guides open in a new tab. In Modivi, press ? for step-by-step help.','Инструкции откроются в отдельной вкладке. В программе нажми «?» для пошаговой справки.')}</p><div class="links">${[

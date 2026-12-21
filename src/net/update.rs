@@ -6,7 +6,8 @@
 //! `.github/workflows/build.yml`) and against the SHA-256 GitHub itself keeps of the file, then put in place so
 //! that nothing is lost: the running program is renamed to `<name>.old`, the new one takes its name, and the old
 //! one is deleted only by the new one once it has started (`tidy`). If the new one does not start, the old one is
-//! put back (`restart`).
+//! put back (`restart`). On macOS all this is done with the whole app ("Modivi.app"), not with the program in it: the
+//! app's signature seals its every file, and with a new program among the old ones it would not hold.
 //!
 //! A release marked as a draft or as a pre-release is not offered: GitHub's "latest release" is never one. The note
 //! in the side menu, the window and the settings' part are `update_view.rs`.
@@ -131,8 +132,25 @@ fn sum_for(text: &str, name: &str) -> Option<[u8; 32]> {
 
 // ---------- getting the new version ----------
 
-/// A file next to the program: "Modivi.exe" -> "Modivi.exe.old".
+/// The macOS app a program is in: "…/Modivi.app" for "…/Modivi.app/Contents/MacOS/modivi".
+fn app(exe: &Path) -> Option<&Path> {
+    let inner = exe.parent().filter(|d| d.ends_with("Contents/MacOS"))?;
+    inner.parent()?.parent().filter(|d| d.extension().is_some_and(|e| e.eq_ignore_ascii_case("app")))
+}
+
+/// What an update puts anew: the program, or the whole macOS app it is in.
+fn whole(exe: &Path) -> &Path {
+    app(exe).unwrap_or(exe)
+}
+
+/// Deletes a file, or a folder with all in it (a macOS app is one).
+pub(super) fn clear(path: &Path) -> std::io::Result<()> {
+    if fs::symlink_metadata(path)?.is_dir() { fs::remove_dir_all(path) } else { fs::remove_file(path) }
+}
+
+/// A file next to the program: "Modivi.exe" -> "Modivi.exe.old"; next to the whole app on macOS: "Modivi.app.old".
 pub(super) fn side(exe: &Path, ext: &str) -> PathBuf {
+    let exe = whole(exe);
     let name = exe.file_name().map_or_else(|| "modivi".into(), |n| n.to_string_lossy().into_owned());
     exe.with_file_name(format!("{name}.{ext}"))
 }
@@ -152,12 +170,16 @@ pub(super) fn fetch(a: &Asset, exe: &Path, done: &AtomicU64, stop: &AtomicBool) 
     let out = fs::File::create(&got).map_err(in_folder)?;
     let result = download(&a.url, out, done, stop)
         .and_then(|hash| if hash == want { Ok(()) } else { Err(t!("update-error-damaged")) })
-        .and_then(|()| if packed { unpack(&got, &a.name, &new) } else { Ok(()) });
+        .and_then(|()| match app(exe) {
+            _ if !packed => Ok(()),
+            Some(_) => unpack_app(&got, &new),
+            None => unpack(&got, &a.name, &new),
+        });
     if packed {
         let _ = fs::remove_file(&got);
     }
     if let Err(e) = result {
-        let _ = fs::remove_file(&new);
+        let _ = clear(&new);
         return Err(e);
     }
     #[cfg(unix)]
@@ -189,8 +211,36 @@ fn download(url: &str, mut out: fs::File, done: &AtomicU64, stop: &AtomicBool) -
     Ok(hash.finish())
 }
 
+/// Takes the whole macOS app out of its .zip into the folder `to`: "Modivi.app/Contents/…" becomes "<to>/Contents/…".
+/// Every file as it was sealed, and nothing else: a file more or less, and the signature does not hold.
+fn unpack_app(packed: &Path, to: &Path) -> Result<(), String> {
+    let damaged = |_| t!("update-error-damaged");
+    let mut zip = zip::ZipArchive::new(std::io::BufReader::new(fs::File::open(packed).map_err(in_folder)?)).map_err(damaged)?;
+    let _ = clear(to); // left from a download cut off
+    for i in 0..zip.len() {
+        let mut f = zip.by_index(i).map_err(damaged)?;
+        let Some(name) = f.enclosed_name() else { return Err(t!("update-error-damaged")) };
+        let Ok(inner) = name.strip_prefix("Modivi.app") else { continue };
+        let at = to.join(inner);
+        if f.is_dir() {
+            fs::create_dir_all(&at).map_err(in_folder)?;
+            continue;
+        }
+        at.parent().map_or(Ok(()), fs::create_dir_all).map_err(in_folder)?;
+        let mut out = fs::File::create(&at).map_err(in_folder)?;
+        std::io::copy(&mut (&mut f).take(MOST), &mut out).map_err(in_folder)?;
+        #[cfg(unix)]
+        if f.unix_mode().is_some_and(|m| m & 0o111 != 0) {
+            use std::os::unix::fs::PermissionsExt;
+            out.set_permissions(fs::Permissions::from_mode(0o755)).map_err(in_folder)?;
+        }
+    }
+    let all = ["Contents/MacOS/modivi", "Contents/Info.plist", "Contents/_CodeSignature/CodeResources"].iter().all(|f| to.join(f).is_file());
+    if all { Ok(()) } else { Err(t!("update-error-damaged")) }
+}
+
 /// Takes the program out of a release's package: "modivi" from the Linux .tar.gz, the program inside the macOS
-/// app from its .zip (the app's other files stay as they are).
+/// app from its .zip (for one run without the app around it).
 fn unpack(packed: &Path, name: &str, to: &Path) -> Result<(), String> {
     let file = fs::File::open(packed).map_err(|e| e.to_string())?;
     let program = if name.ends_with(".tar.gz") {
@@ -240,12 +290,13 @@ fn tar_entry(mut r: impl Read, name: &str) -> Option<Vec<u8>> {
 /// running program be renamed, not deleted), so there is something to go back to until the new one has started.
 pub(super) fn swap(exe: &Path, new: &Path) -> Result<(), String> {
     let old = side(exe, "old");
+    let exe = whole(exe);
     let failed = |e| {
-        let _ = fs::remove_file(new);
+        let _ = clear(new);
         in_folder(e)
     };
     if old.exists() {
-        fs::remove_file(&old).map_err(failed)?; // left from an update before
+        clear(&old).map_err(failed)?; // left from an update before
     }
     fs::rename(exe, &old).map_err(failed)?;
     if let Err(e) = fs::rename(new, exe) {
@@ -313,9 +364,10 @@ fn restart_with(exe: &Path, mut new: std::process::Command) -> Result<(), String
 /// The new version did not start: the old one takes its name back. Returns what to say.
 fn roll_back(exe: &Path) -> String {
     let old = side(exe, "old");
+    let exe = whole(exe);
     // Windows lets go of a program's file a moment after it closes.
     for _ in 0..40 {
-        if fs::remove_file(exe).is_ok() || !exe.exists() {
+        if clear(exe).is_ok() || !exe.exists() {
             break;
         }
         std::thread::sleep(Duration::from_millis(100));
@@ -328,14 +380,14 @@ fn roll_back(exe: &Path) -> String {
 pub(super) fn tidy(exe: &Path) {
     // A download cut off when the program was closed: at a start no download is under way.
     for half in ["new", "download"] {
-        let _ = fs::remove_file(side(exe, half));
+        let _ = clear(&side(exe, half));
     }
     let (old, gone) = (side(exe, "old"), side(exe, "del"));
-    if old.exists() && fs::remove_file(&old).is_err() {
+    if old.exists() && clear(&old).is_err() {
         let _ = fs::rename(&old, &gone);
     }
     for _ in 0..240 {
-        if !gone.exists() || fs::remove_file(&gone).is_ok() {
+        if !gone.exists() || clear(&gone).is_ok() {
             return;
         }
         std::thread::sleep(Duration::from_millis(250));
@@ -702,6 +754,77 @@ mod tests {
         unpack(&dir.join("mac.zip"), "Modivi-macos.zip", &dir.join("mac.new")).unwrap();
         assert_eq!(fs::read(dir.join("mac.new")).unwrap(), b"mach-o");
         assert!(unpack(&dir.join("linux.tar.gz"), "Modivi-macos.zip", &dir.join("x")).is_err());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// On macOS the whole app is put anew, as it was signed: every file of the new one and none of the old, nothing
+    /// left inside it; and it all goes back if the new one does not start.
+    #[test]
+    fn a_mac_app_is_put_whole() {
+        let dir = crate::testkit::temp("update-mac-app");
+        let exe = dir.join("Modivi.app/Contents/MacOS/modivi");
+        assert_eq!((app(&exe), whole(&exe)), (Some(&*dir.join("Modivi.app")), &*dir.join("Modivi.app")));
+        assert_eq!(side(&exe, "old"), dir.join("Modivi.app.old"));
+        for alone in ["Modivi.exe", "bin/modivi", "Contents/MacOS/modivi", "Modivi.app/modivi"] {
+            assert_eq!(app(&dir.join(alone)), None, "{alone}");
+        }
+        let files = |root: &Path| {
+            let mut out = Vec::new();
+            let mut dirs = vec![root.to_path_buf()];
+            while let Some(d) = dirs.pop() {
+                for e in fs::read_dir(d).unwrap().flatten() {
+                    if e.path().is_dir() { dirs.push(e.path()) } else { out.push(e.path().strip_prefix(root).unwrap().to_string_lossy().replace('\\', "/")) }
+                }
+            }
+            out.sort();
+            out
+        };
+        let old = ["Contents/Info.plist", "Contents/MacOS/modivi", "Contents/Resources/Old.icns", "Contents/_CodeSignature/CodeResources"];
+        for f in old {
+            let at = dir.join("Modivi.app").join(f);
+            fs::create_dir_all(at.parent().unwrap()).unwrap();
+            fs::write(at, "old").unwrap();
+        }
+        let new = ["Contents/Info.plist", "Contents/MacOS/modivi", "Contents/Resources/AppIcon.icns", "Contents/Resources/ru.lproj/InfoPlist.strings", "Contents/_CodeSignature/CodeResources"];
+        let pack = |files: &[&str]| {
+            let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+            let opts = zip::write::SimpleFileOptions::default();
+            zip.add_directory("Modivi.app/", opts).unwrap();
+            for f in files {
+                zip.start_file(format!("Modivi.app/{f}"), opts.unix_permissions(if f.ends_with("modivi") { 0o755 } else { 0o644 })).unwrap();
+                zip.write_all(b"new").unwrap();
+            }
+            zip.start_file("__MACOSX/Modivi.app/._Contents", opts).unwrap(); // what the Finder's own zips add
+            let at = dir.join("Modivi-macos.zip");
+            fs::write(&at, zip.finish().unwrap().into_inner()).unwrap();
+            at
+        };
+        let next = side(&exe, "new");
+        fs::create_dir_all(next.join("Contents")).unwrap();
+        fs::write(next.join("Contents/half"), "").unwrap(); // a download cut off before
+        unpack_app(&pack(&new), &next).unwrap();
+        assert_eq!(files(&next), new);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let can = |f: &str| fs::metadata(next.join(f)).unwrap().permissions().mode() & 0o111 != 0;
+            assert!(can("Contents/MacOS/modivi") && !can("Contents/Info.plist"));
+        }
+        swap(&exe, &next).unwrap();
+        assert_eq!((files(&dir.join("Modivi.app")), files(&dir.join("Modivi.app.old"))), (new.map(String::from).to_vec(), old.map(String::from).to_vec()));
+        assert_eq!(fs::read(&exe).unwrap(), b"new");
+        // It does not start: the old app is back, whole.
+        assert_eq!(roll_back(&exe), t!("update-error-start"));
+        assert_eq!((files(&dir.join("Modivi.app")), fs::read(&exe).unwrap()), (old.map(String::from).to_vec(), b"old".to_vec()));
+        // It starts: the old app is let go, and what a cut-off download left.
+        unpack_app(&pack(&new), &next).unwrap();
+        swap(&exe, &next).unwrap();
+        fs::create_dir_all(next.join("Contents")).unwrap();
+        tidy(&exe);
+        assert_eq!(files(&dir.join("Modivi.app")), new);
+        assert!(["old", "new", "del", "download"].iter().all(|e| !side(&exe, e).exists()));
+        // Without its seal, it is not the app that was signed.
+        assert_eq!(unpack_app(&pack(&new[..4]), &next), Err(t!("update-error-damaged")));
         let _ = fs::remove_dir_all(&dir);
     }
 
