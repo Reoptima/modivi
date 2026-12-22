@@ -1,5 +1,5 @@
 <h1 align="center">
-<a href="docs/readme/trailer.mp4">
+<a href="https://modivi.me/docs/readme/trailer.mp4">
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/cover-en.webp">
   <img src="docs/readme/cover-en.gif" width="1080" alt="Modivi, a mod manager for Minecraft: Java Edition. A village in 3D, the map, installed mods, a zoom setting and a modpack picture.">
@@ -8,7 +8,7 @@
 </h1>
 
 <p align="center">
-  <a href="docs/readme/trailer.mp4">▶ Trailer (2:02)</a> &nbsp; · &nbsp; <a href="#installation">Installation</a> &nbsp; · &nbsp; <a href="#reference">Reference</a> &nbsp; · &nbsp; <a href="#support-modivi">Support</a> &nbsp; · &nbsp; <a href="README.ru.md">Русский</a>
+  <a href="https://modivi.me">Website</a> &nbsp; · &nbsp; <a href="https://modivi.me/docs/readme/trailer.mp4">▶ Trailer (2:02)</a> &nbsp; · &nbsp; <a href="#installation">Installation</a> &nbsp; · &nbsp; <a href="#reference">Reference</a> &nbsp; · &nbsp; <a href="#support-modivi">Support</a> &nbsp; · &nbsp; <a href="README.ru.md">Русский</a>
 </p>
 
 <p align="center">
@@ -52,7 +52,7 @@ Pick a spot on the map and open it in 3D. Lower the height slice to see inside a
   <img src="docs/readme/inside-motion.webp" width="900" alt="A height slice reveals a room under the roof. The chest contains apples, bread, potatoes and emeralds.">
 </picture>
 
-[▶ Watch the 28-second 3D tour](docs/readme/world.mp4) · [Map, fair play and 3D](docs/en/worlds.md)
+[▶ Watch the 28-second 3D tour](https://modivi.me/docs/readme/world.mp4) · [Map, fair play and 3D](docs/en/worlds.md)
 
 <details>
 <summary><strong>See a Nether portal preview and villager trades</strong></summary>
@@ -139,9 +139,9 @@ In the catalog, you can choose an individual mod and check its dependencies befo
 
 ## Installation
 
-The first release is in preparation. When it is published, download Modivi.exe from [GitHub Releases](https://github.com/Reoptima/modivi/releases) and run it on **64-bit Windows 10 or 11**. There is no installer. The executable is currently unsigned. Check which installation is selected before changing mods.
+Download Modivi.exe from the [latest release](https://github.com/Reoptima/modivi/releases/latest) and run it on **64-bit Windows 10 or 11**. There is no installer. The executable is not signed yet, so Windows may ask you to confirm the first start: [what to press](docs/en/install.md#windows-10-and-11-64-bit). Check which installation is selected before changing mods.
 
-On Windows, Modivi works with Minecraft Launcher, Prism Launcher, the Modrinth App, CurseForge App and ATLauncher. Builds for **Linux and macOS** are experimental. [First start, other platforms and command line](docs/en/install.md)
+On Windows, Modivi works with Minecraft Launcher, Prism Launcher, the Modrinth App, CurseForge App and ATLauncher. Builds for **Linux** (x86-64) and **macOS** (Apple silicon) are in the same release and are experimental. [Other platforms, checking the file and command line](docs/en/install.md)
 
 ## Support Modivi
 

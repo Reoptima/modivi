@@ -37,7 +37,9 @@ version and its required dependencies) and checks all of it as if it were alread
   - Before anything is installed the plan is shown, also when the check found nothing: the files, their versions and
     required dependencies, and a tick for each repair offered with it (a library update, a missing mod, a newer
     loader).
-  - Resource packs and shaders skip the compatibility check.
+  - A resource pack or a shader may require mods, too: Patrix 32x, for example, brings Entity Texture Features, Entity
+    Model Features and Continuity. They are listed in the same plan and checked. If the game has no loader, or a mod
+    has no version for it, Modivi says what the pack goes in without and does not hold the installation.
   - It follows the pre-update check setting.
   - Example (November 2026): Iris 1.11.7 for 26.3 asks for Sodium 0.9.2, while the newest Sodium, 0.9.3-beta.5,
     declares that it breaks Iris up to 1.12.0. Installing Iris now brings the Sodium it names.

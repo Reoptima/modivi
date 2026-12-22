@@ -2,11 +2,11 @@
 
 # Modivi website
 
-The website is not published yet. Its address will be https://modivi.me/. To preview it, in a local copy of the repository, open [index.html](index.html) in a browser. GitHub’s file viewer shows the HTML source. Keep `site/`, `docs/` and `news/` together. There is no server to start.
+The website is https://modivi.me/. To preview changes, in a local copy of the repository, open [index.html](index.html) in a browser. GitHub’s file viewer shows the HTML source. Keep `site/`, `docs/` and `news/` together. There is no server to start.
 
 [![Modivi desktop preview](assets/home-en.jpg)](index.html)
 
-[What’s new](updates-en.html) · [Guides](guides/en.html) · [First version in development](../news/0.1.0/en.md)
+[What’s new](updates-en.html) · [Guides](guides/en.html) · [The article about 0.1.0](../news/0.1.0/en.md)
 
 ## Maintenance
 
@@ -18,9 +18,9 @@ After editing the Markdown guides or bundled news, run `node site/build-pages.cj
 
 `assets/og.jpg` (1200×630) is the picture in link previews, made from `docs/readme/cover-en.webp`.
 
-## Publishing for the first time
+## Setting up the publishing
 
-The order matters: GitHub asks to add the domain to the repository before its DNS records are created, and the workflow fails until Pages is turned on.
+This is needed once. The order matters: GitHub asks to add the domain to the repository before its DNS records are created, and the workflow fails until Pages is turned on.
 
 1. **Verify the domain.** In the GitHub account settings (not the repository’s), open **Pages → Add a domain** and enter `modivi.me`. Create the TXT record GitHub shows, press **Verify** and keep the record.
 2. **Turn on Pages.** In the repository, open **Settings → Pages**. Under **Build and deployment**, set **Source: GitHub Actions**. Under **Custom domain**, enter `modivi.me` and press **Save**. No `CNAME` file is needed.
@@ -49,9 +49,9 @@ Commit it to `main` and run the **Website** workflow again. Nothing is published
 
 ## After a Modivi release
 
-The buttons download the files of the latest release from GitHub. Until the first one is published, the site says that it is in preparation.
+The buttons download the files of the latest release from GitHub.
 
 1. Publish the release on GitHub and check that it has `Modivi.exe`, `modivi-linux-x86_64.tar.gz`, `Modivi-macos.dmg`, `Modivi-macos.zip` and `SHA256SUMS.txt`.
-2. Write its version in [release.js](release.js): `version:'0.1.0'`. The buttons and the marks in “What’s new” follow this line.
-3. Run `node site/build-pages.cjs` and `node site/publish.cjs`, update the release lines in the project README, commit and run the **Website** workflow.
+2. Write its version in [release.js](release.js): `version:'0.1.0'`. The marks in “What’s new” follow this line; without a version the buttons do not download anything.
+3. Run `node site/build-pages.cjs` and `node site/publish.cjs`, commit and run the **Website** workflow.
 4. Try the download on the published site.

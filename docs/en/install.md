@@ -3,8 +3,8 @@
 # Installation and the command line
 
 ## Windows 10 and 11 (64-bit)
-Download `Modivi.exe` from the [releases](https://github.com/Reoptima/modivi/releases) and run it. There is no
-installer.
+Download `Modivi.exe` from the [latest release](https://github.com/Reoptima/modivi/releases/latest) and run it. There
+is no installer.
 
 - **The first start.** The file has no digital signature yet, so Windows may stop it with the message "Windows protected
   your PC". If you downloaded it from this repository's releases, click **More info**, then **Run anyway**

@@ -1,5 +1,5 @@
 <h1 align="center">
-<a href="docs/readme/trailer.mp4">
+<a href="https://modivi.me/docs/readme/trailer.mp4">
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/cover-en.webp">
   <img src="docs/readme/cover-en.gif" width="1080" alt="Modivi — менеджер модов для Minecraft: Java Edition. Деревня в 3D, карта, список модов, настройка зума и картинка сборки.">
@@ -8,7 +8,7 @@
 </h1>
 
 <p align="center">
-  <a href="docs/readme/trailer.mp4">▶ Трейлер (2:02)</a> &nbsp; · &nbsp; <a href="#установка">Установка</a> &nbsp; · &nbsp; <a href="#справочник">Справочник</a> &nbsp; · &nbsp; <a href="#поддержать-modivi">Поддержать</a> &nbsp; · &nbsp; <a href="README.md">English</a>
+  <a href="https://modivi.me/?lang=ru">Сайт</a> &nbsp; · &nbsp; <a href="https://modivi.me/docs/readme/trailer.mp4">▶ Трейлер (2:02)</a> &nbsp; · &nbsp; <a href="#установка">Установка</a> &nbsp; · &nbsp; <a href="#справочник">Справочник</a> &nbsp; · &nbsp; <a href="#поддержать-modivi">Поддержать</a> &nbsp; · &nbsp; <a href="README.md">English</a>
 </p>
 
 <p align="center">
@@ -52,7 +52,7 @@
   <img src="docs/readme/inside-motion.webp" width="900" alt="Срез по высоте открывает комнату под крышей. В сундуке видны яблоки, хлеб, картофель и изумруды.">
 </picture>
 
-[▶ Мир в 3D за 28 секунд](docs/readme/world.mp4) · [Карта, честная игра и 3D](docs/ru/worlds.md)
+[▶ Мир в 3D за 28 секунд](https://modivi.me/docs/readme/world.mp4) · [Карта, честная игра и 3D](docs/ru/worlds.md)
 
 <details>
 <summary><strong>Как выглядят расчёт портала и сделки жителей</strong></summary>
@@ -139,9 +139,9 @@ Modivi показывает, какие моды выполняли код в м
 
 ## Установка
 
-Первый выпуск готовится. Когда он выйдет, скачайте Modivi.exe со [страницы выпусков](https://github.com/Reoptima/modivi/releases) и запустите его на **64-разрядной Windows 10 или 11**. Установщик не нужен. Файл пока без цифровой подписи. Проверьте, что выбрана нужная игра, прежде чем менять моды.
+Скачайте Modivi.exe из [последнего выпуска](https://github.com/Reoptima/modivi/releases/latest) и запустите его на **64-разрядной Windows 10 или 11**. Установщик не нужен. Файл пока без цифровой подписи, поэтому при первом запуске Windows может спросить подтверждение: [что нажать](docs/ru/install.md#windows-10-и-11-64-бита). Проверьте, что выбрана нужная игра, прежде чем менять моды.
 
-Modivi работает с установками Minecraft Launcher, Prism Launcher, Modrinth App, CurseForge App и ATLauncher на Windows. Для **Linux и macOS** доступны экспериментальные сборки. [Первый запуск, другие системы и командная строка](docs/ru/install.md)
+Modivi работает с установками Minecraft Launcher, Prism Launcher, Modrinth App, CurseForge App и ATLauncher на Windows. Сборки для **Linux** (x86-64) и **macOS** (Apple silicon) лежат в том же выпуске, они экспериментальные. [Другие системы, проверка файла и командная строка](docs/ru/install.md)
 
 ## Поддержать Modivi
 
