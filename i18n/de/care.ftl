@@ -2,9 +2,9 @@
 
 ## A pinned version
 care-pin = Diese Version festhalten
-care-pin-tip = Dann lässt „Alles aktualisieren“ diesen Mod in Ruhe, und er bekommt kein Update-Zeichen. Selbst aktualisieren kannst du ihn immer.
-care-pin-on = Festgehalten: „Alles aktualisieren“ lässt ihn in Ruhe.
-care-pin-held = Version { $version } ist da, aber der Mod ist festgehalten und aktualisiert sich deshalb nicht von selbst.
+care-pin-tip = Dann lässt „Alles aktualisieren“ diese Datei in Ruhe, und sie bekommt kein Update-Zeichen. Selbst aktualisieren kannst du sie immer.
+care-pin-on = Festgehalten: „Alles aktualisieren“ lässt die Datei in Ruhe.
+care-pin-held = Version { $version } ist da, aber die Datei ist festgehalten und aktualisiert sich deshalb nicht von selbst.
 care-pin-update = Trotzdem aktualisieren
 care-pin-update-tip = Er bleibt festgehalten, dann auf der neuen Version.
 care-pin-mark = Festgehalten: „Alles aktualisieren“ lässt ihn in Ruhe

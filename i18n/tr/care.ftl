@@ -2,9 +2,9 @@
 
 ## A pinned version
 care-pin = Bu sürümde sabitle
-care-pin-tip = Böylece “Hepsini güncelle” bu moda dokunmaz ve güncelleme işareti çıkmaz. Kendin her zaman güncelleyebilirsin.
+care-pin-tip = Böylece “Hepsini güncelle” bu dosyaya dokunmaz ve güncelleme işareti çıkmaz. Kendin her zaman güncelleyebilirsin.
 care-pin-on = Sabitlendi: “Hepsini güncelle” buna dokunmaz.
-care-pin-held = { $version } sürümü çıktı ama mod sabitlendiği için kendi kendine güncellenmeyecek.
+care-pin-held = { $version } sürümü çıktı ama dosya sabitlendiği için kendi kendine güncellenmeyecek.
 care-pin-update = Yine de güncelle
 care-pin-update-tip = Sabit kalır, artık yeni sürümde.
 care-pin-mark = Sabitlendi: “Hepsini güncelle” buna dokunmaz

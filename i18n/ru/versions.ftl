@@ -11,7 +11,7 @@ versions-choose = Выбрать { $version }…
 versions-loading = Узнаю, какие есть версии…
 # $error: what went wrong.
 versions-failed = Не получилось: { $error }
-versions-none = На Modrinth нет версий этого мода для твоей игры.
+versions-none = На Modrinth нет версий для твоей игры.
 
 # Returning to an older mod. $id and $version identify a required release on Modrinth.
 versions-risk = Некоторые моды могут не работать со старой версией, даже если проверка не нашла проблем.

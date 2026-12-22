@@ -11,7 +11,7 @@ versions-loading = Vendo quais versões existem…
 
 versions-failed = Não foi possível: { $error }
 
-versions-none = O Modrinth não tem versões deste mod para o seu jogo.
+versions-none = O Modrinth não tem versões para o seu jogo.
 
 # Returning to an older mod. $id and $version identify a required release on Modrinth.
 versions-risk = Alguns mods podem não funcionar com a versão antiga, mesmo que a verificação não encontre problemas.

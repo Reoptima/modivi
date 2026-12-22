@@ -2,9 +2,9 @@
 
 ## A pinned version
 care-pin = Pin this version
-care-pin-tip = Then “Update all” leaves this mod alone, and it gets no update badge. You can always update it yourself.
+care-pin-tip = Then “Update all” leaves this file alone, and it gets no update badge. You can always update it yourself.
 care-pin-on = Pinned: “Update all” leaves it alone.
-care-pin-held = Version { $version } is out, but the mod is pinned, so it won't update by itself.
+care-pin-held = Version { $version } is out, but this file is pinned, so it won't update by itself.
 care-pin-update = Update anyway
 care-pin-update-tip = It stays pinned, at the new version.
 care-pin-mark = Pinned: “Update all” leaves it alone

@@ -11,7 +11,7 @@ versions-loading = 어떤 버전이 있는지 알아보는 중…
 
 versions-failed = 안 됐어요: { $error }
 
-versions-none = Modrinth에 내 게임에 맞는 이 모드의 버전이 없어요.
+versions-none = Modrinth에 내 게임에 맞는 버전이 없어요.
 
 # Returning to an older mod. $id and $version identify a required release on Modrinth.
 versions-risk = 검사에서 문제가 없어도 이전 버전에서는 일부 모드가 작동하지 않을 수 있어요.

@@ -11,7 +11,7 @@ versions-loading = 正在查看有哪些版本……
 
 versions-failed = 没能完成：{ $error }
 
-versions-none = Modrinth 上没有这个模组适合你游戏的版本。
+versions-none = Modrinth 上没有适合你游戏的版本。
 
 # Returning to an older mod. $id and $version identify a required release on Modrinth.
 versions-risk = 即使检查没有发现问题，某些模组也可能无法与旧版本一起使用。

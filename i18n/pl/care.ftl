@@ -2,9 +2,9 @@
 
 ## A pinned version
 care-pin = Przypnij tę wersję
-care-pin-tip = Wtedy „Zaktualizuj wszystko” nie ruszy tego moda i nie będzie przy nim znaku aktualizacji. Sam możesz go zaktualizować zawsze.
+care-pin-tip = Wtedy „Zaktualizuj wszystko” nie ruszy tego pliku i nie będzie przy nim znaku aktualizacji. Sam możesz go zaktualizować zawsze.
 care-pin-on = Przypięty: „Zaktualizuj wszystko” go nie rusza.
-care-pin-held = Jest nowa wersja { $version }, ale mod jest przypięty, więc sam się nie zaktualizuje.
+care-pin-held = Jest nowa wersja { $version }, ale plik jest przypięty, więc sam się nie zaktualizuje.
 care-pin-update = Mimo to zaktualizuj
 care-pin-update-tip = Zostanie przypięty — już na nowej wersji.
 care-pin-mark = Przypięty: „Zaktualizuj wszystko” go nie rusza

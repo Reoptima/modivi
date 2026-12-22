@@ -39,6 +39,7 @@ pub(crate) struct Catalog {
     check: Option<Check>,       // a mod being checked before it goes in
     deferred: Option<(u64, Result<Look, String>)>,
     question: Option<Question>, // what putting it in would break, asked
+    names: HashMap<String, String>, // what «Поставить» was pressed for: Modrinth's id -> the name shown there
 }
 
 /// What the background work brings back.
@@ -280,6 +281,11 @@ impl Catalog {
             downloads: 0, icon: String::new(), categories: vec![], updated: String::new(),
         }).collect();
         Self { started: true, tags: Tags::Ready(vec![]), hide: Some(false), hits, total: 3, ..Default::default() }
+    }
+
+    /// The name of a project the catalog has shown or was asked to put in.
+    pub(crate) fn name_of(&self, project: &str) -> Option<String> {
+        self.names.get(project).or_else(|| self.hits.iter().find(|h| h.id == project).map(|h| &h.title)).cloned()
     }
 
     /// Data packs go in as the mod they come as.
@@ -820,6 +826,7 @@ impl App {
         let have: Vec<String> = installed(r).into_iter().map(String::from).collect();
         let fix = Fix::Install { project: project.clone(), kind, have: have.clone(), version: version.clone() };
         if self.catalog.check.is_some() || self.catalog.question.is_some() { return; }
+        self.catalog.names.insert(project.clone(), name.clone());
         let title = name;
         if !self.ask.precheck || kind != Kind::Mod || r.profile.loader.is_empty() {
             // The versions window already confirmed an exact variant.

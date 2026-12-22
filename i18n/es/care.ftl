@@ -2,9 +2,9 @@
 
 ## A pinned version
 care-pin = Fijar esta versión
-care-pin-tip = Así “Actualizar todo” no tocará este mod, y no tendrá la marca de actualización. Siempre puedes actualizarlo tú.
+care-pin-tip = Así “Actualizar todo” no tocará este archivo, y no tendrá la marca de actualización. Siempre puedes actualizarlo tú.
 care-pin-on = Fijado: “Actualizar todo” no lo toca.
-care-pin-held = Ya salió la versión { $version }, pero el mod está fijado, así que no se actualizará solo.
+care-pin-held = Ya salió la versión { $version }, pero el archivo está fijado, así que no se actualizará solo.
 care-pin-update = Actualizar igualmente
 care-pin-update-tip = Seguirá fijado, ya en la versión nueva.
 care-pin-mark = Fijado: “Actualizar todo” no lo toca

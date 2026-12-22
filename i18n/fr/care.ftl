@@ -2,9 +2,9 @@
 
 ## A pinned version
 care-pin = Garder cette version
-care-pin-tip = Alors « Tout mettre à jour » ne touchera pas ce mod, et il n'aura pas de marque de mise à jour. Tu peux toujours le mettre à jour toi-même.
+care-pin-tip = Alors « Tout mettre à jour » ne touchera pas ce fichier, et il n'aura pas de marque de mise à jour. Tu peux toujours le mettre à jour toi-même.
 care-pin-on = Version gardée : « Tout mettre à jour » n'y touche pas.
-care-pin-held = La version { $version } est sortie, mais le mod est gardé tel quel, donc il ne se mettra pas à jour tout seul.
+care-pin-held = La version { $version } est sortie, mais le fichier est gardé tel quel, donc il ne se mettra pas à jour tout seul.
 care-pin-update = Mettre à jour quand même
 care-pin-update-tip = Il restera gardé, sur la nouvelle version.
 care-pin-mark = Version gardée : « Tout mettre à jour » n'y touche pas

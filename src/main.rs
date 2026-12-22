@@ -477,7 +477,7 @@ fn change_title(r: &Report, root: &Path, f: &Fix) -> queue::Title {
         Fix::Write { path, .. } => Title::Config(path.strip_prefix(root).unwrap_or(path).to_string_lossy().replace('\\', "/")),
         _ => {
             let fallback = match f {
-                Fix::Install { project, .. } => Title::Install(project.clone()),
+                Fix::Install { kind, .. } => unnamed(*kind),
                 _ => Title::Other,
             };
             match r.issues.iter().find_map(|i| i.fix.as_ref().filter(|(_, g)| g == f)) {
@@ -486,6 +486,11 @@ fn change_title(r: &Report, root: &Path, f: &Fix) -> queue::Title {
             }
         }
     }
+}
+
+/// An install whose project has no name here: never Modrinth's id for it.
+fn unnamed(kind: Kind) -> queue::Title {
+    if kind == Kind::Mod { queue::Title::Installs(1) } else { queue::Title::Changes(1) }
 }
 
 fn change_line(r: &Report, root: &Path, f: &Fix) -> String {
@@ -930,13 +935,14 @@ impl App {
         match fixes {
             _ if all(|f| matches!(f, Fix::Restore(_))) => Title::Undo,
             [Fix::NewInstall { name, .. }, ..] => Title::NewGame(name.clone()),
-            [one @ Fix::Install { project, .. }] => self.catalog.hits.iter().find(|h| &h.id == project)
-                .map(|h| Title::Install(h.title.clone()))
+            [one @ Fix::Install { project, kind, .. }] => self.catalog.name_of(project)
+                .map(Title::Install)
                 .or_else(|| r.map(|r| change_title(r, root, one)).filter(|t| !matches!(t, Title::Other)))
-                .unwrap_or_else(|| Title::Install(project.clone())),
+                .or_else(|| crate::game::speed::known(project).map(|(name, _)| Title::Install(name.into())))
+                .unwrap_or_else(|| unnamed(*kind)),
             [one] => r.map_or(Title::Changes(1), |r| change_title(r, root, one)),
-            _ if all(|f| matches!(f, Fix::Update { .. })) => Title::Updates(fixes.len()),
-            _ if all(|f| matches!(f, Fix::Install { .. } | Fix::Get { .. })) => Title::Installs(fixes.len()),
+            _ if all(|f| matches!(f, Fix::Update { kind: Kind::Mod, .. })) => Title::Updates(fixes.len()),
+            _ if all(|f| matches!(f, Fix::Install { kind: Kind::Mod, .. } | Fix::Get { kind: Kind::Mod, .. })) => Title::Installs(fixes.len()),
             _ => Title::Changes(fixes.len()),
         }
     }
@@ -2740,6 +2746,28 @@ mod tests {
         app.queue.pause(); // it waits there: nothing runs
         assert!(!app.deliver_left(&l, "x"), "one install is not asked about");
         assert_eq!(app.queue.tasks[0].title.text(), "Поставить rotrBLOCKS");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// The line of work names what goes in as the player saw it: from the catalog, a page or the versions window by the
+    /// name pressed, from «Быстрее» by the mod's own. With no name known, how many, never Modrinth's id.
+    #[test]
+    fn an_install_is_never_named_by_its_id() {
+        crate::i18n::set("ru");
+        let root = crate::testkit::game_folder("install-names");
+        let mut app = App::before_check(&egui::Context::default(), root.clone());
+        app.report = Some(Report { profile: crate::testkit::fabric_game(), ..Default::default() });
+        app.ask.precheck = false;
+        let get = |project: &str, kind| Fix::Install { project: project.into(), kind, have: Vec::new(), version: None };
+        let title = |app: &App, fixes: &[Fix]| app.task_title(app.report.as_ref(), &root, fixes).text();
+        assert_eq!(title(&app, &[get("A8aBF1Xa", Kind::Pack)]), "1 изменение");
+        assert_eq!(title(&app, &[get("A8aBF1Xa", Kind::Mod)]), "Поставить 1 мод");
+        assert_eq!(title(&app, &[get("AANobbMI", Kind::Mod)]), "Поставить Sodium");
+        app.install_checked("A8aBF1Xa".into(), Kind::Pack, "rotrBLOCKS".into(), None, &mut Vec::new());
+        assert_eq!(title(&app, &[get("A8aBF1Xa", Kind::Pack)]), "Поставить rotrBLOCKS");
+        // A batch with a resource pack in it is not «2 мода».
+        assert_eq!(title(&app, &[get("a", Kind::Mod), get("b", Kind::Mod)]), "Поставить 2 мода");
+        assert_eq!(title(&app, &[get("a", Kind::Mod), get("b", Kind::Pack)]), "2 изменения");
         let _ = std::fs::remove_dir_all(&root);
     }
 

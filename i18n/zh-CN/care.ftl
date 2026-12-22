@@ -2,9 +2,9 @@
 
 ## A pinned version
 care-pin = 固定这个版本
-care-pin-tip = 这样“全部更新”就不会动这个模组，也不会显示更新标记。你随时都可以自己更新它。
+care-pin-tip = 这样“全部更新”就不会动这个文件，也不会显示更新标记。你随时都可以自己更新它。
 care-pin-on = 已固定：“全部更新”不会动它。
-care-pin-held = 新版本 { $version } 已经出了，但模组已固定，所以不会自动更新。
+care-pin-held = 新版本 { $version } 已经出了，但文件已固定，所以不会自动更新。
 care-pin-update = 仍然更新
 care-pin-update-tip = 会继续固定，只是换成新版本。
 care-pin-mark = 已固定：“全部更新”不会动它

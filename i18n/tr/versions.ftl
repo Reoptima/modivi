@@ -11,7 +11,7 @@ versions-loading = Hangi sürümlerin olduğuna bakıyorum…
 
 versions-failed = Olmadı: { $error }
 
-versions-none = Modrinth'te bu modun oyununa uygun bir sürümü yok.
+versions-none = Modrinth'te oyununa uygun bir sürüm yok.
 
 # Returning to an older mod. $id and $version identify a required release on Modrinth.
 versions-risk = Kontrol sorun bulmasa bile bazı modlar eski sürümle çalışmayabilir.
