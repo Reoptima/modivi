@@ -543,7 +543,15 @@ impl App {
         let (undo, change): (Vec<Fix>, Vec<Fix>) = l.of(profile).flat_map(|t| t.fixes.iter().cloned()).partition(|f| matches!(f, Fix::Restore(_)));
         for fixes in [undo, change].into_iter().filter(|f| !f.is_empty()) {
             let gone = fixes.clone();
+            let queued = self.queue.tasks.len();
             self.request(fixes);
+            // One install goes on under its old name: by now its project is known only by Modrinth's id.
+            if let [Fix::Install { .. }] = &gone[..]
+                && let Some(t) = self.queue.tasks.get_mut(queued)
+                && let Some(was) = l.of(profile).find(|was| was.fixes == gone && !was.title.is_empty()) {
+                let plain = std::mem::replace(&mut t.title, queue::Title::Other);
+                t.title = queue::Title::Caption(crate::i18n::current(), was.title.clone(), Box::new(plain));
+            }
             if let Some(c) = &mut self.ask.open {
                 // «Отмена» puts the card back as it was, less what went into the queue before this question.
                 let mut back = l.clone();

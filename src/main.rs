@@ -2727,6 +2727,22 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    /// An install left from last time keeps its name: Modrinth's id is all that is known of the project by now.
+    #[test]
+    fn install_left_keeps_its_name() {
+        crate::i18n::set("ru");
+        let root = crate::testkit::temp("left-named");
+        let mut app = App::before_check(&egui::Context::default(), root.clone());
+        app.report = Some(Report { profile: crate::testkit::fabric_game(), ..Default::default() });
+        let fix = Fix::Install { project: "A8aBF1Xa".into(), kind: Kind::Pack, have: Vec::new(), version: None };
+        let saved = queue::Saved { title: "Поставить rotrBLOCKS".into(), profile: "x".into(), fixes: vec![fix] };
+        let l = queue::Left { root: root.clone(), batch: None, tasks: vec![saved] };
+        app.queue.pause(); // it waits there: nothing runs
+        assert!(!app.deliver_left(&l, "x"), "one install is not asked about");
+        assert_eq!(app.queue.tasks[0].title.text(), "Поставить rotrBLOCKS");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     /// What each change says of itself for «Что менял Modivi», as it is asked: the versions before and after, the
     /// problem whose button it is, and an undo told by what it undoes turned round.
     #[test]
