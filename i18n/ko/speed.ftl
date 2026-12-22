@@ -24,7 +24,10 @@ speed-shaders = 셰이더 ‘{ $name }’이(가) 켜져 있어요. 예쁘지만
 
 speed-mods = 최적화 모드
 # $game: the game version and the loader ("26.3 — Fabric 0.20.1").
-speed-mods-about = 수백만 명이 쓰는 잘 알려진 모드만 있어요. { $game }용이 있는지 Modrinth에서 확인했어요.
+speed-mods-about = { $mac ->
+        [yes] 잘 알려진 모드만 있어요.
+       *[other] 수백만 명이 쓰는 잘 알려진 모드만 있어요.
+    } { $game }용이 있는지 Modrinth에서 확인했어요.
 speed-asking = { $game }용으로 무엇이 있는지 Modrinth에서 보는 중…
 speed-no-loader = 모드는 모드 로더(Fabric, NeoForge 등)와 함께 설치해요. 이 게임 버전에는 없어요.
 speed-offline = 안 됐어요: Modrinth에 물어볼 수 없었어요. 인터넷을 확인해 주세요.
@@ -54,6 +57,8 @@ speed-mod-dynamicfps = 게임을 최소화하거나 다른 창에 있을 때 컴
 speed-mod-badoptimizations = 하늘, 빛, 손에 든 지도 같은 쓸데없는 계산을 줄여요.
 speed-mod-c2me = 세상의 새로운 곳을 더 빨리 만들고 불러와요.
 speed-mod-scalablelux = 빛을 더 빨리 계산해서 세상이 더 빨리 불러와져요.
+speed-mod-slipstream = 다 그린 화면을 Mac 화면에 더 빨리 보여 줘요.
+speed-mod-gla = Apple의 오래된 OpenGL 4.1 대신 OpenGL 4.6을 게임에 줘요. 복잡한 셰이더와 Voxy 같은 모드에 필요해요. 코드 일부는 공개되어 있지 않아요.
 
 ## How far the game draws. The game itself calls these «Прорисовка» and «Симуляция».
 speed-distance = 렌더 거리

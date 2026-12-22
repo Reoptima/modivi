@@ -9,6 +9,7 @@ quiz-next = İleri
 
 quiz-loader-question = Hangi mod yükleyicisi kurulsun?
 quiz-loader-about = Yükleyici modları çalıştırır. Her mod kendi yükleyicisi için yapılır, bu yüzden hangi modları kurabileceğin bu seçime bağlıdır.
+quiz-mod-first = “{ $name }” için bir mod yükleyici gerekiyor, bu oyunda ise henüz yok. Yükleyiciyi burada kur, sonra mod için “{ main-nav-catalog }” sayfasına dön.
 quiz-recommended = Önerilen
 quiz-count = Modrinth'te Minecraft { $mc } için mod sayısı: { $count }.
 quiz-count-most = Modrinth'te Minecraft { $mc } için en çok mod: { $count }.
@@ -50,6 +51,7 @@ quiz-group-open = { $wish }: { $all } içinden { $n }
 quiz-group-none = { $wish }: kurulacak bir şey yok
 quiz-looking = Minecraft { $mc } için neler çıktığına bakıyorum…
 quiz-looking-new = Hangi oyun sürümünün uyduğuna ve onun için neler çıktığına bakıyorum…
+quiz-other-game = Minecraft { $shown } için Fabric API ile birlikte { $loader } yok, bu yüzden onu Minecraft { $mc } için kuracağım.
 quiz-failed = Modrinth'e sorulamadı: { $error }
 quiz-is-off = Zaten var ama kapalı: açacağım
 quiz-taken = Zaten var: { $name }

@@ -15,7 +15,7 @@ use crate::ui::icons::{self, Icon};
 use crate::net;
 use crate::game::scan;
 use crate::apply::Fix;
-use crate::game::model::{Dep, Issue, Item, Kind, Level, Profile, Remote, Report};
+use crate::game::model::{Cause, Dep, Issue, Item, Kind, Level, Note, Profile, Remote, Report};
 use crate::ui::*;
 use crate::game::prefs;
 use eframe::egui::{self, Button, RichText};
@@ -30,7 +30,7 @@ use std::sync::OnceLock;
 #[derive(Default)]
 pub struct Care {
     root: PathBuf,                   // the game these belong to: another one starts afresh
-    era: u64,                        // bumped with the game, so late answers about the one before are dropped
+    pub(crate) era: u64,             // bumped with the game, so late answers about the one before are dropped
     pub(crate) seq: u64,             // the newest reading of dropped files
     pub(crate) drop: Option<Stage>,  // the window about dropped files
     pub(crate) queued: Vec<PathBuf>, // dropped before the first check was done: read once it is
@@ -58,7 +58,7 @@ fn today() -> i64 {
 pub fn check(r: &Report, mods: &[usize]) -> Vec<Issue> {
     let mut out = known(r, mods);
     // Modrinth's word on a project is only there after a lookup that worked.
-    if r.online.as_deref() == Some("") {
+    if r.told() == Some("") {
         let today = today();
         for &i in mods {
             let it = &r.items[i];
@@ -66,10 +66,10 @@ pub fn check(r: &Report, mods: &[usize]) -> Vec<Issue> {
                 continue; // a spare copy: "Проблемы" takes it out anyway
             }
             match stale(it, today) {
-                Some(Stale::Archived) => out.push(Issue { cause: None, level: Level::Info, text: t!("care-archived-home", name = it.name()), fix: None, link: None, site: None, off: false }),
+                Some(Stale::Archived) => out.push(Issue { cause: Some(Cause::Note(Note::Archived, i)), level: Level::Info, text: t!("care-archived-home", name = it.name()), fix: None, link: None, site: None, off: false }),
                 Some(Stale::Old(years)) => {
                     let text = t!("care-stale-home", name = it.name(), years = years, mc = &r.profile.mc);
-                    out.push(Issue { cause: None, level: Level::Info, text, fix: None, link: None, site: None, off: false })
+                    out.push(Issue { cause: Some(Cause::Note(Note::Old(years), i)), level: Level::Info, text, fix: None, link: None, site: None, off: false })
                 }
                 None => {}
             }
@@ -199,7 +199,7 @@ fn known(r: &Report, mods: &[usize]) -> Vec<Issue> {
                 let Some(text) = reason_text(&rule.reason, a.name(), b.name()) else { continue };
                 let off = if rule.off_a { a } else { b };
                 let fix = (t!("care-known-fix", name = off.name()), Fix::Toggle { kind: Kind::Mod, path: off.path.clone(), on: false });
-                out.push(Issue { cause: Some(super::model::Cause::Pair("known", i, j, rule.reason.clone())), level: rule.level, text, fix: Some(fix), link: None, site: None, off: false });
+                out.push(Issue { cause: Some(Cause::Pair("known", i, j, rule.reason.clone())), level: rule.level, text, fix: Some(fix), link: None, site: None, off: false });
             }
         }
     }
@@ -452,7 +452,7 @@ pub fn page_part(ui: &mut egui::Ui, care: &Care, r: &Report, it: &Item, fixes: &
             }
         }
     }
-    let Some(s) = stale(it, today()).filter(|_| r.online.as_deref() == Some("")) else { return asked };
+    let Some(s) = stale(it, today()).filter(|_| r.asked(it)) else { return asked };
     let text = match s {
         Stale::Archived => t!("care-archived", name = it.name()),
         Stale::Old(years) => t!("care-stale", name = it.name(), years = years, mc = &r.profile.mc),

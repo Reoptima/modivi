@@ -115,6 +115,8 @@ main-back-files = { $n ->
 main-remove-files = 파일 { $n }개를 뺄까요?
     .ok = 빼기
 
+main-remove-some = 선택한 것을 뺄까요? ({ $n }개)
+
 main-off-files = 파일 { $n }개를 끌까요?
     .ok = 그래도 끄기
 

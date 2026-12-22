@@ -22,6 +22,13 @@ pub(crate) struct Home {
     pub(crate) last: Option<(changes::Batch, f64)>,
     pub(crate) fixing: Option<Vec<String>>,
     pub(crate) faded: Vec<(String, f64)>,
+    pub(crate) notes: super::notes::Notes,
+}
+
+/// Two mods that clash, and an earlier version of one mends it, or may (Modrinth has not answered yet): chosen on its
+/// own card, no mod goes for it unasked.
+fn clash(i: &Issue) -> bool {
+    i.off && i.clash().is_some()
 }
 
 /// What «Исправить всё» passes: the fixes of the problems, each once, but those a pinned version holds back and those in
@@ -29,7 +36,8 @@ pub(crate) struct Home {
 /// own card, never unasked by this button (a single fix is done without a question).
 pub(crate) fn fix_all(r: &crate::game::model::Report, queued: &[Fix]) -> Option<Vec<Fix>> {
     let mut all: Vec<Fix> = Vec::new();
-    for i in r.issues.iter().filter(|i| i.level != Level::Info) {
+    let waits = |i: &Issue| clash(i) || i.clash().is_some() && r.online.is_none();
+    for i in r.issues.iter().filter(|i| i.level != Level::Info && !waits(i)) {
         if let Some((_, f)) = &i.fix
             && !crate::game::care::held_back(r, f)
             && !queued.contains(f)
@@ -58,7 +66,6 @@ impl App {
         let now = ctx.input(|i| i.time);
         // Everything the page needs from the report first: the buttons below change `self`.
         let problems: Vec<Issue> = r.issues.iter().filter(|i| i.level != Level::Info).cloned().collect();
-        let info: Vec<Issue> = r.issues.iter().filter(|i| i.level == Level::Info).cloned().collect();
         let errors = problems.iter().filter(|i| i.level == Level::Error).count();
         let ups = r.items.iter().filter_map(safe_update).count();
         let update_note = update_note(r);
@@ -91,7 +98,7 @@ impl App {
         let missing = self.profile().is_none() && r.profile.mc.is_empty();
         let uncertain = missing || r.profile.unconfirmed;
         // Said as it is: every problem has a button that mends it; some only switch a mod off; some have none.
-        let how = if problems.iter().any(|i| i.fix.is_none()) {
+        let how = if problems.iter().any(|i| i.fix.is_none() || clash(i)) {
             "some"
         } else if problems.iter().any(|i| i.off) {
             "off"
@@ -99,9 +106,12 @@ impl App {
             "all"
         };
         let (color, title, text) = if errors > 0 {
-            let summary = if problems.len() == 1 && super::replacement::minecraft(&problems[0]).is_some() {
-                t!("pages-mismatch")
-            } else { t!("pages-state-errors-text", n = problems.len(), how = how) };
+            // The only problem says it itself, when its card has its own buttons.
+            let summary = match problems.as_slice() {
+                [one] if super::replacement::minecraft(one).is_some() => t!("pages-mismatch"),
+                [one] if clash(one) => t!("pages-clash"),
+                _ => t!("pages-state-errors-text", n = problems.len(), how = how),
+            };
             (RED, t!("pages-state-errors"), summary)
         } else if let Some(c) = startup {
             let detail = c.resolution.first().cloned().unwrap_or_else(|| t!("pages-crashes-new-startup"));
@@ -118,7 +128,7 @@ impl App {
             (GREEN, t!("pages-state-ok"), t!("pages-state-ok-text"))
         };
         let color = glide(&ctx, egui::Id::unique("home-color"), color, 0.6);
-        let featured = problems.iter().position(|issue| issue.off && super::replacement::minecraft(issue).is_some());
+        let featured = problems.iter().position(|issue| issue.off && super::replacement::subject(issue, &r.items).is_some());
         let mut go = None;
         let hero = egui::Frame::new()
             .fill(color.gamma_multiply(0.1))
@@ -177,14 +187,14 @@ impl App {
                 }
                 ui.allocate_rect(egui::Rect::from_min_size(full.min, vec2(full.width(), row)), egui::Sense::hover());
                 if let Some(issue) = featured.map(|n| &problems[n])
-                    && let Some(i) = super::replacement::minecraft(issue)
                     && let Some(r) = &self.report
+                    && let Some(i) = super::replacement::subject(issue, &r.items)
                     && let Some(it) = r.items.get(i)
                 {
                     ui.add_space(10.0);
                     ui.separator();
                     ui.add_space(8.0);
-                    let pending = self.queue.row(&self.root, &crate::queue::Key::Path(it.path.clone())).is_some();
+                    let pending = self.queue.row(&self.root, &crate::queue::Key::Path(it.path.clone())).is_some() || issue.fix.as_ref().is_some_and(|(_, f)| is_queued(f));
                     go = Some((i, super::replacement::problem(ui, issue, it, r, true, pending, fixes)));
                 }
             });
@@ -238,21 +248,21 @@ impl App {
                 if featured == Some(n) { continue; }
                 arrive(ui, base, &mut k);
                 let queued = i.fix.as_ref().is_some_and(|(_, f)| is_queued(f));
-                if let Some(crate::game::model::Cause::Version(index, id)) = &i.cause
-                    && id == "minecraft" && i.off
+                if i.off
                     && let Some(r) = &self.report
-                    && let Some(it) = r.items.get(*index).filter(|it| it.current.is_some())
+                    && let Some(index) = super::replacement::subject(i, &r.items)
+                    && let Some(it) = r.items.get(index).filter(|it| it.current.is_some())
                 {
                     let pending = self.queue.row(&self.root, &crate::queue::Key::Path(it.path.clone())).is_some();
                     let mut action = super::replacement::Action::None;
-                    tinted(ui, level_color(i.level), |ui| action = super::replacement::problem(ui, i, it, r, true, queued || pending, fixes));
+                    named(ui, &problems, n, |ui| tinted(ui, level_color(i.level), |ui| action = super::replacement::problem(ui, i, it, r, true, queued || pending, fixes)));
                     match action {
                         super::replacement::Action::Versions => self.open_versions(it.path.clone()),
-                        super::replacement::Action::Page => self.open_page(super::mod_page::page_for(r,*index,Tab::Home)),
+                        super::replacement::Action::Page => self.open_page(super::mod_page::page_for(r,index,Tab::Home)),
                         _ => {}
                     }
                 } else {
-                    problem_card(ui, i, None, queued, fixes);
+                    named(ui, &problems, n, |ui| problem_card(ui, i, None, queued, fixes));
                 }
             }
             arrive(ui, base, &mut k);
@@ -276,14 +286,13 @@ impl App {
                 }
             }
         }
-        if !info.is_empty() {
+        if let Some(r) = self.report.as_ref().filter(|r| r.issues.iter().any(|i| i.level == Level::Info)) {
             arrive(ui, base, &mut k);
             ui.add_space(6.0);
-            egui::CollapsingHeader::new(t!("pages-info-header", n = info.len())).default_open(false).show(ui, |ui| {
-                for i in &info {
-                    problem_card(ui, i, None, i.fix.as_ref().is_some_and(|(_, f)| is_queued(f)), fixes);
-                }
-            });
+            let open = super::notes::card(ui, r, &mut self.home.notes, &self.queue.rows(&self.root), &queued, fixes);
+            if let Some(i) = open {
+                self.open_page(super::mod_page::page_for(r, i, Tab::Home));
+            }
         }
 
         // The worlds, the last played first: each remembers the mods it was played with.
@@ -642,6 +651,56 @@ fn gone_card(ui: &mut egui::Ui, text: &str, t: f32, popped: Option<f32>) {
     p.text(r.left_center() + vec2(50.0, 0.0), Align2::LEFT_CENTER, text, egui::FontId::proportional(14.0), GREEN.gamma_multiply(k));
 }
 
+/// The card of `list[n]`, its widgets named by what it says and not by its place, as egui names them: when a card above
+/// goes, the keyboard's focus stays on this one's button, and does not slip onto another mod's «Убрать».
+fn named(ui: &mut egui::Ui, list: &[Issue], n: usize, card: impl FnOnce(&mut egui::Ui)) {
+    let text = &list[n].text;
+    let twins = list[..n].iter().filter(|i| &i.text == text).count(); // two spare copies of one mod
+    let id = ui.make_persistent_id(("issue", text, twins));
+    ui.scope_builder(egui::UiBuilder::new().scope_id(id), card);
+    ui.add_space(2.0);
+}
+
+/// A problem's button with its hint. A screen reader hears what it is for (`why`) as well: «Убрать старую» alone does
+/// not say which. True on a click. Once its fix is in the queue (not `enabled`), the keyboard goes on to the next stop:
+/// it would be nowhere, and Tab would begin at the window's top. So a key held down presses only once.
+pub(crate) fn fix_button(ui: &mut egui::Ui, button: Button, enabled: bool, tip: Option<String>, why: &str) -> bool {
+    let id = ui.next_auto_id();
+    if !enabled && ui.memory(|m| m.has_focus(id)) {
+        ui.memory_mut(|m| {
+            m.surrender_focus(id);
+            m.move_focus(egui::FocusDirection::Next);
+        });
+    }
+    let mut b = ui.add_enabled(enabled, button);
+    if let Some(tip) = &tip {
+        b = b.tip(tip.as_str());
+    }
+    // egui does not scroll to what Tab has reached: below the window's edge the focus would go on unseen.
+    if b.gained_focus() && keyboard_used(ui.ctx()) && !ui.clip_rect().contains_rect(b.rect) {
+        b.scroll_to_me(None);
+    }
+    let about = tip.map_or_else(|| why.to_string(), |t| format!("{why} {t}"));
+    b.ctx.accesskit_node_builder(b.id, |n| n.set_description(about));
+    b.clicked() && !super::notes::held_down(ui)
+}
+
+/// The button to a page beside a problem or a note: its words, its hint and the address. A page the mod's own file
+/// names: to see where it comes from (only https, see `model::mod_page`); or the site of a loader whose installer is
+/// run by hand.
+pub(crate) fn site(i: &Issue) -> Option<(String, String, &str)> {
+    let url = i.link.as_deref().filter(|u| u.starts_with("https://"))?;
+    Some(match &i.site {
+        Some(loader) => (t!("pages-issue-loader-site", loader = loader), t!("pages-issue-loader-site-tip", loader = loader, url = url), url),
+        None => (t!("pages-issue-mod-page"), t!("pages-issue-mod-page-tip", url = url), url),
+    })
+}
+
+/// The hint of a button that takes a file out: it can come back.
+pub(crate) fn remove_tip(fix: &Fix) -> Option<String> {
+    matches!(fix, Fix::Backup(_)).then(|| t!("pages-remove-tip", n = 1))
+}
+
 /// A problem on the first page: how bad it is, what it is, and the button that fixes it.
 /// `button`: an icon for the button, where its words alone would not show what it does.
 /// `queued`: its fix is in the queue already, so its button waits.
@@ -651,45 +710,24 @@ pub(crate) fn problem_card(ui: &mut egui::Ui, i: &Issue, button: Option<Icon>, q
         egui::Sides::new().shrink_left().show(
             ui,
             |ui| {
-                if i.level == Level::Info {
-                    dot(ui, color);
-                } else {
-                    crate::ui::icons::show(ui, Icon::Alert, 22.0, color);
-                }
+                crate::ui::icons::show(ui, Icon::Alert, 22.0, color);
                 ui.add(egui::Label::new(&i.text).wrap());
             },
             |ui| {
                 // Left to right, as Tab goes: the page to look at, then the fix.
                 in_order(ui, |ui| {
-                    // A page the mod's own file names: to see where it comes from (only https, see
-                    // `model::mod_page`); or the site of a loader whose installer is run by hand.
-                    if let Some(url) = i.link.as_ref().filter(|u| u.starts_with("https://")) {
-                        let (label, tip) = match &i.site {
-                            Some(loader) => (t!("pages-issue-loader-site", loader = loader), t!("pages-issue-loader-site-tip", loader = loader, url = url)),
-                            None => (t!("pages-issue-mod-page"), t!("pages-issue-mod-page-tip", url = url)),
-                        };
-                        if ui.button(label).tip(tip).clicked() {
-                            open(url);
-                        }
+                    if let Some((label, tip, url)) = site(i)
+                        && ui.button(label).tip(tip).clicked()
+                    {
+                        open(url);
                     }
                     if let Some((label, fix)) = &i.fix {
                         let b = match button {
                             Some(icon) => Button::new((crate::ui::icons::atom(icon, 15.0), label.as_str())),
                             None => Button::new(label),
                         };
-                        let mut b = ui.add_enabled(!queued, b.min_size(vec2(0.0, 32.0)));
-                        let tip = if i.off {
-                            Some(t!("pages-off-tip"))
-                        } else {
-                            matches!(fix, Fix::Backup(_)).then(|| t!("pages-remove-tip", n = 1))
-                        };
-                        if let Some(tip) = &tip {
-                            b = b.tip(tip.as_str());
-                        }
-                        // A screen reader hears what the button is for: «Убрать старую» alone does not say which.
-                        let about = tip.map_or_else(|| i.text.clone(), |t| format!("{} {t}", i.text));
-                        b.ctx.accesskit_node_builder(b.id, |n| n.set_description(about));
-                        if b.clicked() {
+                        let tip = remove_tip(fix).or_else(|| i.off.then(|| t!("pages-off-tip")));
+                        if fix_button(ui, b.min_size(vec2(0.0, 32.0)), !queued, tip, &i.text) {
                             fixes.push(fix.clone());
                         }
                     }
@@ -873,20 +911,25 @@ mod tests {
         use crate::game::model::{Remote, Report};
         use egui::accesskit::{Action, ActionRequest, Role, TreeId};
         let root = testkit::game_folder("rollback-ui");
-        for lang in crate::i18n::LANGS {
+        for (lang, pair) in crate::i18n::LANGS.iter().flat_map(|l| [(l, false), (l, true)]) {
             crate::i18n::set(lang.code);
             let ctx = egui::Context::default();
             let mut app = App::before_check(&ctx, root.clone());
             let p = testkit::fabric_game();
             app.profiles = vec![p.clone()];
             app.sel = 0;
-            let mut it = testkit::fabric_mod("mods/lib.jar", "Lib", "2.0", &[("minecraft", ">=27")], &[]);
+            // Made for another game, or clashing with another mod.
+            let (needs, breaks): (&[_], &[_]) = if pair { (&[], &[("Other", "*")]) } else { (&[("minecraft", ">=27")], &[]) };
+            let mut it = testkit::fabric_mod("mods/lib.jar", "Lib", "2.0", needs, breaks);
             it.path = root.join(&it.path);
             it.local.sha1 = "a".repeat(40);
             let old = Remote { project: "project".into(), version: "2.0".into(), version_id: "new".into(), date: "2026-02-01".into(), sha1: it.local.sha1.clone(), ..Default::default() };
             it.previous = Some(Box::new(Remote { version: "1.0".into(), version_id: "old".into(), date: "2026-01-01".into(), sha1: "b".repeat(40), ..old.clone() }));
             it.current = Some(old);
             let mut r = Report { profile: p, items: vec![it], online: Some(String::new()), ..Default::default() };
+            if pair {
+                r.items.push(testkit::fabric_mod("mods/other.jar", "Other", "1.0", &[], &[]));
+            }
             crate::game::scan::relations(&mut r);
             r.issues = crate::game::checks::check(&r, &Default::default()).0;
             assert!(fix_all(&r, &[]).is_none() && safe_update(&r.items[0]).is_none());
@@ -903,7 +946,24 @@ mod tests {
                 vec![egui::Event::AccessKitActionRequest(ActionRequest { action: Action::Click, target_tree: TreeId::ROOT, target_node: *id, data: None })]
             };
             assert!(testkit::node(&tree, &t!("pages-other-versions")).is_some());
-            assert!(testkit::node(&tree, &t!("scan-fix-off", name = "Lib")).is_some());
+            let other = if pair { t!("scan-fix-remove-name", name = "Other") } else { t!("scan-fix-off", name = "Lib") };
+            let other = testkit::node(&tree, &other).unwrap_or_else(|| panic!("{} {other}", lang.code));
+            let has = |tree: &egui::accesskit::TreeUpdate, text: &str| testkit::node(tree, text).is_some();
+            let why = t!("replacement-clash", name = "Lib", other = "Other");
+            // The headline and the card say what is wrong, and nothing that the buttons under them contradict.
+            assert!(has(&tree, &if pair { t!("pages-clash") } else { t!("pages-mismatch") }), "{}", lang.code);
+            assert_eq!(has(&tree, &why), pair, "{} {why}", lang.code);
+            assert!(!has(&tree, &app.report.as_ref().unwrap().issues[0].text), "{}", lang.code);
+            assert_eq!(other.description() == Some(&format!("{why} {}", t!("pages-remove-tip", n = 1))), pair, "{} {:?}", lang.code, other.description());
+            if pair {
+                // The other mod's page: the same card, about the mod that can go back.
+                let page = super::super::mod_page::page_for(app.report.as_ref().unwrap(), 1, Tab::Home);
+                app.open_page(page);
+                let tree = window.settle(&mut app);
+                assert!(has(&tree, &why) && has(&tree, "Lib 2.0") && has(&tree, &t!("replacement-about")), "{}", lang.code);
+                let _ = click(&tree, &button);
+                app.close_page();
+            }
             window.draw_with(&mut app, click(&tree, &button));
             let tree = window.settle(&mut app);
             let ask = app.ask.open.as_ref().unwrap();
@@ -918,6 +978,30 @@ mod tests {
         }
         crate::i18n::set("ru");
         let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// «Исправить всё» takes no mod out of a clash before Modrinth has answered: an earlier version may mend it. With no
+    /// answer at all, or none found, it does, as before.
+    #[test]
+    fn fix_all_waits_for_modrinth_in_a_clash() {
+        let game = |online: Option<&str>| {
+            let items = vec![testkit::fabric_mod("mods/land.jar", "land", "1", &[], &[("hills", "*")]), testkit::fabric_mod("mods/hills.jar", "hills", "1", &[], &[])];
+            let mut r = crate::game::model::Report { profile: testkit::fabric_game(), items, online: online.map(String::from), ..Default::default() };
+            r.issues = crate::game::checks::check(&r, &Default::default()).0;
+            r
+        };
+        let out = || Some(vec![Fix::Backup("mods/hills.jar".into())]);
+        let first = game(None);
+        assert_eq!(first.issues.iter().filter_map(|i| Some(i.fix.as_ref()?.1.clone())).collect::<Vec<_>>(), out().unwrap(), "its own button is there");
+        assert!(first.issues[0].off, "no «Исправить всё» for it alone");
+        assert_eq!(fix_all(&first, &[]), None);
+        assert_eq!(fix_all(&game(Some("")), &[]), out());
+        assert_eq!(fix_all(&game(Some("no connection")), &[]), out());
+        // Known to have no earlier version: the button stays in its place, and still waits for the answer.
+        let mut again = game(None);
+        again.keep_from(&game(Some("")));
+        assert!(!again.issues[0].off);
+        assert_eq!(fix_all(&again, &[]), None);
     }
 
     #[test]

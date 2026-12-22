@@ -130,6 +130,8 @@ main-remove-files = Remove { $n } { $n ->
     }?
     .ok = Remove
 
+main-remove-some = Remove the selected ones ({ $n })?
+
 main-off-files = Turn off { $n } { $n ->
         [one] file
        *[other] files

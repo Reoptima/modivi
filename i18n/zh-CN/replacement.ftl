@@ -3,6 +3,7 @@ replacement-minimum = { $rule } 或更高版本
 replacement-copy = { $version } 的副本将保留在更改历史中。
 replacement-undo = 固定设置不会改变。将从 { $version } 恢复到 { $from }。
 replacement-needs = 需要 Minecraft { $rule }。你的版本是 { $game }。
+replacement-clash = 这个版本的“{ $name }”不能和“{ $other }”一起用。
 replacement-found = { $game } 可用的版本为 { $version }。替换前将检查文件和其他模组。
 replacement-about = 关于模组
 replacement-selected = 已选择

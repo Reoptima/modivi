@@ -133,11 +133,55 @@ pages-libraries-fold = ライブラリ · { $n }
     .show = 見る
     .hide = かくす
 
-pages-info-header = お知らせだけ（{ $n }） — さわらなくてだいじょうぶです
+pages-notes = お知らせだけ：さわらなくてだいじょうぶです
+
+pages-notes-hint = はずしたいものにチェックをつけてください。いくつでもまとめて選べます
+
+pages-notes-unused = いらないライブラリ
+    .count = いらないライブラリ { $n }個
+    .why = ほかのModのためのものですが、今は使っているModがありません。はずしてもだいじょうぶです。
+
+pages-notes-unknown = ModrinthのではないMod
+    .count = ModrinthのではないMod { $n }個
+    .why = 自分でCurseForgeやGitHubや作った人のサイトからダウンロードしましたか？ それなら問題ありません。思い出せないなら、はずしたほうがいいです。
+
+pages-notes-old = 長いあいだ更新されていないMod
+    .count = 長いあいだ更新なし { $n }個
+    .why = 動いているあいだは大丈夫です。動かなくなったら、「{ care-similar }」ボタンでかわりをさがせます。
+
+pages-notes-rest = そのほか
+    .count = { $alone ->
+        [yes] お知らせ { $n }件
+       *[no] ほか { $n }件
+    }
+
+pages-notes-years = { $years }年以上前
+
+pages-notes-archived = 作者はもう開発していません
+
+pages-notes-folder = 「{ $mods }」フォルダーの中の「{ $folder }」フォルダー
+    .why = Modが{ $n }個あります。ゲームは中のフォルダーからはModを読みこみません
+
+pages-notes-loader = { $loader } { $version } が出ました
+    .why = 今は { $have } です。{ $how ->
+        [launcher] これは{ $launcher }が入れるので、アップデートはインスタンスの設定からできます。
+       *[here] {""}
+    }アップデートしなくてもだいじょうぶですが、新しいModの中には、これが必要なものがあります
+
+pages-notes-format = { $kind ->
+        [data] ワールド「{ $world }」のデータパックです。別のバージョンのゲーム用なので、動かないかもしれません。今はオフです
+       *[pack] 別のバージョンのゲーム用です。絵の一部がおかしく見えるかもしれません。今はオフです
+    }
+
+pages-notes-over = 「{ $other }」の画像を{ $n }枚置きかえています。これは問題ありません。パックはそういうものです
+
+pages-notes-server = サーバー専用です。ふつうのゲームでは何もしません
+
+pages-notes-similar-tip = Modのページの、にたModのところを開きます
 
 pages-remove-tip = ファイルは消えません。「{ history-title }」でもどせます
 
-pages-issue-mod-page = Modのページ
+pages-issue-mod-page = Modのサイト
 
 pages-issue-mod-page-tip = Modのファイルに書いてあるサイトを、ブラウザーで開きます：
     { $url }
@@ -165,6 +209,7 @@ pages-show-off = オフのもの
 pages-show-unknown = Modrinthのではないもの
 
 pages-mismatch = 別の Minecraft バージョンが必要な MOD が 1 つあります。
+pages-clash = いっしょに動かない MOD が 2 つあります。
 pages-separate = 通常の更新です。{ $name } の問題は解消されません。
 pages-problems = 問題
 pages-no-problems = 問題はありません

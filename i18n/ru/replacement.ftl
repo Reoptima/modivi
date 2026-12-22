@@ -3,6 +3,8 @@ replacement-minimum = { $rule } или новее
 replacement-copy = Копия { $version } останется в истории изменений.
 replacement-undo = Закрепление останется. Вместо { $version } будет восстановлена версия { $from }.
 replacement-needs = Нужен Minecraft { $rule }. У тебя { $game }.
+# $name: the mod an earlier version of which gets on with $other.
+replacement-clash = Эта версия «{ $name }» не работает вместе с «{ $other }».
 replacement-found = Для { $game } есть версия { $version }. Перед заменой проверим файл и другие моды.
 replacement-about = О моде
 replacement-selected = Выбрано

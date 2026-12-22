@@ -221,7 +221,9 @@ fn crashes(ui: &mut egui::Ui, r: &Report, fixes: &mut Vec<Fix>, known: &Known, a
     }
     if !old.is_empty() {
         ui.add_space(8.0);
+        // Folded under fresh crashes, open where there are none: the player's own choice is kept for each of the two.
         egui::CollapsingHeader::new(RichText::new(t!("pages-crashes-old", n = old.len())).strong())
+            .id_salt(("crashes-old", fresh.is_empty()))
             .default_open(fresh.is_empty())
             .show(ui, |ui| {
                 for g in &old {

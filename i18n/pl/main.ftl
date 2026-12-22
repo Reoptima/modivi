@@ -134,6 +134,8 @@ main-remove-files = Schować { $n } { $n ->
     }?
     .ok = Schowaj
 
+main-remove-some = Schować zaznaczone ({ $n })?
+
 main-off-files = Wyłączyć { $n } { $n ->
         [one] plik
         [few] pliki

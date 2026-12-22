@@ -3,6 +3,7 @@ replacement-minimum = { $rule } або новіша
 replacement-copy = Копія { $version } залишиться в історії змін.
 replacement-undo = Закріплення не зміниться. Замість { $version } буде відновлено версію { $from }.
 replacement-needs = Потрібен Minecraft { $rule }. У тебе { $game }.
+replacement-clash = Ця версія «{ $name }» не працює разом із «{ $other }».
 replacement-found = Для { $game } є версія { $version }. Перед заміною перевіримо файл та інші моди.
 replacement-about = Про мод
 replacement-selected = Вибрано

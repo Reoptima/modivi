@@ -115,6 +115,8 @@ main-back-files = { $n ->
 main-remove-files = { $n } dosya kaldırılsın mı?
     .ok = Kaldır
 
+main-remove-some = Seçilenler kaldırılsın mı? ({ $n })
+
 main-off-files = { $n } dosya kapatılsın mı?
     .ok = Yine de kapat
 

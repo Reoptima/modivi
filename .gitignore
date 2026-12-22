@@ -1,5 +1,6 @@
 # Build output
 /target
+/dist
 
 # This computer's own build settings (the paths of its SDK): each machine has its own, or none.
 /.cargo/config.toml

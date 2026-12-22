@@ -1,7 +1,7 @@
 //! The checks that turn a read game folder into a list of problems, each with the button that fixes it; what an
 //! update would break; and which mods are ready for another game version.
 
-use super::model::{Cause, Dep, Issue, Item, Kind, Level, Local, Profile, Remote, Report, client_only, is_library, loader_name, loader_title, mod_page};
+use super::model::{Cause, Dep, Issue, Item, Kind, Level, Local, Note, Profile, Remote, Report, client_only, is_library, loader_name, loader_title, mod_page};
 use super::scan::relations;
 use crate::apply::Fix;
 use crate::game::version::{allows, cmp_ver, neoforge_also};
@@ -90,6 +90,15 @@ impl Out {
             Some((t!("scan-fix-off", name = it.name()), Fix::Toggle { kind: it.kind, path: it.path.clone(), on: false }))
         });
         self.list.push(Issue { cause: None, level, text, fix, link: None, site: None, off });
+    }
+
+    /// Two mods that do not work together: the other one can go. Where an earlier version of either mends it
+    /// (`rollback::suggest`), that leads, and «Исправить всё» does not take a mod out for it; nor while Modrinth has not
+    /// answered yet, and it is not known whether there is one.
+    fn clash(&mut self, c: &Ctx, level: Level, text: String, i: usize, o: usize, cause: Cause) {
+        let fix = c.backup(o, t!("scan-fix-remove-name", name = c.items[o].name()));
+        let off = c.r.online.is_none() || [i, o].iter().any(|&x| c.items[x].previous.is_some());
+        self.list.push(Issue { cause: Some(cause), level, text, fix, link: None, site: None, off });
     }
 
     fn mark(&mut self, cause: Cause) {
@@ -226,7 +235,7 @@ fn newer_loader(c: &Ctx, out: &mut Out) {
     };
     let link = c.site().filter(|_| c.loader_fix.is_none());
     let site = link.as_ref().map(|_| c.loader.clone());
-    out.list.push(Issue { cause: None, level: Level::Info, text, fix: c.loader_fix.clone(), link, site, off: false });
+    out.list.push(Issue { cause: Some(Cause::Note(Note::Loader, 0)), level: Level::Info, text, fix: c.loader_fix.clone(), link, site, off: false });
 }
 
 /// Files that are not what their folder is for.
@@ -238,9 +247,10 @@ fn stray(c: &Ctx, out: &mut Out) {
     // Mods in a folder inside `mods` (put away by hand, or unpacked so): Fabric, NeoForge and Forge do not look there.
     // Quilt is left alone: it may read such folders.
     if c.p.loader != "quilt" {
-        for (path, n) in &c.r.nested {
+        for (k, (path, n)) in c.r.nested.iter().enumerate() {
             let name = path.file_name().unwrap_or_default().to_string_lossy();
             out.add(Level::Info, t!("scan-nested", folder = &name, mods = folder_name(Kind::Mod), n = *n), Some((t!("scan-fix-remove"), Fix::Backup(path.clone()))));
+            out.mark(Cause::Note(Note::Folder, k));
         }
     }
 }
@@ -278,6 +288,7 @@ fn cannot_run(c: &Ctx, out: &mut Out) {
             out.add(Level::Warn, t!("scan-client-only", name = name), c.backup(i, t!("scan-fix-remove")));
         } else if !c.p.server() && m.env == "server" {
             out.add(Level::Info, t!("scan-server-only", name = name), None);
+            out.mark(Cause::Note(Note::Server, i));
         }
     }
 }
@@ -381,17 +392,14 @@ fn rules(c: &Ctx, out: &mut Out) {
                 if let Some((o, _)) = hit {
                     let other = c.items[o].name();
                     let text = if breaks { t!("scan-breaks", name = name, other = other) } else { t!("scan-conflicts", name = name, other = other) };
-                    out.add(level, text, c.backup(o, t!("scan-fix-remove-name", name = other)));
-                    out.mark(Cause::Pair(if breaks { "breaks" } else { "conflicts" }, i, o, d.id.clone()));
+                    out.clash(c, level, text, i, o, Cause::Pair(if breaks { "breaks" } else { "conflicts" }, i, o, d.id.clone()));
                 }
             }
         }
         if let Some(cur) = &c.items[i].current {
             for pid in &cur.incompatible {
                 if let Some(&o) = c.mods.iter().find(|&&o| c.items[o].current.as_ref().is_some_and(|x| &x.project == pid)) {
-                    let other = c.items[o].name();
-                    out.add(Level::Error, t!("scan-incompatible", name = name, other = other), c.backup(o, t!("scan-fix-remove-name", name = other)));
-                    out.mark(Cause::Pair("modrinth", i, o, pid.clone()));
+                    out.clash(c, Level::Error, t!("scan-incompatible", name = name, other = c.items[o].name()), i, o, Cause::Pair("modrinth", i, o, pid.clone()));
                 }
             }
         }
@@ -412,6 +420,7 @@ fn unused_libraries(c: &Ctx, out: &mut Out) {
         let copies = c.by_id.get(c.items[i].local.id.as_str()).map_or(1, |l| l.len()); // a spare copy is told about by `copies`
         if is_library(&c.items[i]) && copies == 1 && c.r.needed_by.get(i).is_some_and(|v| v.is_empty()) {
             out.add(Level::Info, t!("scan-unused-library", name = c.items[i].name()), c.backup(i, t!("scan-fix-remove")));
+            out.mark(Cause::Note(Note::Unused, i));
         }
     }
 }
@@ -437,6 +446,9 @@ fn packs(c: &Ctx, out: &mut Out) {
                 _ => t!("scan-pack-format", name = it.name(), lo = lo, hi = hi, want = want),
             };
             out.add(if it.enabled { Level::Warn } else { Level::Info }, text, c.update(i));
+            if !it.enabled {
+                out.mark(Cause::Note(Note::Format, i));
+            }
         }
     }
     for n in &r.missing_packs {
@@ -449,7 +461,7 @@ fn packs(c: &Ctx, out: &mut Out) {
 /// CurseForge, GitHub and the authors' sites are fine places too.
 fn origin(c: &Ctx, out: &mut Out) {
     let (r, items) = (c.r, c.items);
-    if r.profile.unconfirmed || r.online.as_deref() != Some("") {
+    if r.profile.unconfirmed || r.told() != Some("") {
         return;
     }
     for g in &r.gone {
@@ -464,9 +476,9 @@ fn origin(c: &Ctx, out: &mut Out) {
     }
     for &i in &c.mods {
         let it = &items[i];
-        if it.current.is_none() && !it.local.sha1.is_empty() && !it.local.loaders.is_empty() && !r.gone.iter().any(|g| g.path == it.path) {
+        if it.current.is_none() && r.asked(it) && !it.local.sha1.is_empty() && !it.local.loaders.is_empty() && !r.gone.iter().any(|g| g.path == it.path) {
             let text = t!("scan-unknown-origin", name = it.name());
-            out.origin.push(Issue { cause: None, level: Level::Info, text, fix: c.backup(i, t!("scan-fix-remove")), link: mod_page(&it.local), site: None, off: false });
+            out.origin.push(Issue { cause: Some(Cause::Note(Note::Unknown, i)), level: Level::Info, text, fix: c.backup(i, t!("scan-fix-remove")), link: mod_page(&it.local), site: None, off: false });
         }
     }
 }
@@ -491,6 +503,7 @@ fn worlds(c: &Ctx, out: &mut Out) {
 fn overlaps(c: &Ctx, out: &mut Out) {
     for &(hi, lo, n) in &c.r.overlaps {
         out.add(Level::Info, t!("scan-overlap", pack = c.items[hi].name(), n = n, other = c.items[lo].name()), None);
+        out.mark(Cause::Note(Note::Over(n, lo), hi));
     }
 }
 
@@ -894,6 +907,7 @@ mod tests {
         assert!(g.level == Level::Warn && matches!(&g.fix, Some((l, Fix::Backup(_))) if l == "Убрать"));
         assert_eq!(issues.iter().filter(|i| i.text.contains("Modrinth")).count(), 4, "{issues:#?}");
         assert!(issues.iter().filter(|i| !i.text.contains("откуда")).all(|i| i.link.is_none()));
+        assert!(issues.iter().all(|i| (i.level == Level::Info) == matches!(i.cause, Some(Cause::Note(..)))), "{issues:#?}");
     }
 
     /// Sentences with parts that come and go read as they did before the texts moved to scan.ftl.

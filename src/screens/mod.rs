@@ -13,6 +13,7 @@ pub mod mod_page;
 pub mod queue;
 pub mod replacement;
 pub mod more;
+pub(crate) mod notes;
 pub mod search;
 pub mod server;
 pub mod settings;

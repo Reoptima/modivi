@@ -1,5 +1,6 @@
 //! A deliberate return to an earlier release. The queue carries the exact choice, never a cached verdict.
-use super::model::{Cause, Item, Kind, Local, Profile, Remote, Report};
+use super::changes::Batch;
+use super::model::{Cause, Item, Kind, Level, Local, Profile, Remote, Report};
 use super::{care, checks, prefs, scan, variants};
 use crate::apply::{self, Fix, Watch};
 use crate::net::modrinth as api;
@@ -61,19 +62,84 @@ fn previous(it: &Item, list: &[Remote], channel: &str) -> Option<Remote> {
     Some(first.clone())
 }
 
-/// Called only on the full scan worker. No file downloads until a single choice is confirmed.
-pub fn suggest(r: &mut Report) {
-    let ids: Vec<usize> = r.items.iter().enumerate().filter_map(|(i, it)| {
-        (it.enabled && eligible(it, &r.profile) && it.project.as_ref().is_some_and(|p| matches!(p.client.as_str(), "required" | "optional")) && it.update.is_none()
-            && !r.copy_of.get(i).is_some_and(Option::is_some) && checks::fits_game(it, &r.profile.mc) == Some(false)).then_some(i)
-    }).collect();
+/// The mods here that do not work together, as they or Modrinth say: who says it, who says it of whom.
+fn clashes(r: &Report) -> Vec<(&'static str, usize, usize)> {
+    let pair = |i: super::model::Issue| match i.cause {
+        Some(Cause::Pair(by @ ("modrinth" | "breaks" | "conflicts"), a, b, _)) => Some((by, a, b)),
+        _ => None,
+    };
+    checks::check(r, &Default::default()).0.into_iter().filter_map(pair).collect()
+}
+
+/// How many of a mod's files that were here before are looked at.
+const BACK: usize = 6;
+
+/// The files that were here in the place of `file`, the latest first: from change to change back in time, each read from
+/// its copy in the backup. A copy that is gone (taken back by «Вернуть», or cleaned away) is passed over.
+fn stood<'a>(batches: &'a [Batch], p: &'a Profile, file: &str) -> impl Iterator<Item = Local> + 'a {
+    // Switched on or off meanwhile, which no journal tells.
+    fn bare(f: &str) -> &str {
+        f.strip_suffix(".disabled").unwrap_or(f)
+    }
+    let mut file = file.to_string();
+    let mut steps = batches.iter().flat_map(|b| b.steps.iter().rev().map(move |s| (b, s))).filter(|(_, s)| s.dir == "mods" && s.base.is_none() && !s.renamed);
+    std::iter::from_fn(move || {
+        loop {
+            let (b, old) = steps.find_map(|(b, s)| Some((b, s.old.as_ref().filter(|_| s.new.as_deref().map(bare) == Some(bare(&file)))?)))?;
+            file.clone_from(old);
+            if let Ok((local, _)) = read(&b.path.join("mods").join(old), p, old) {
+                return Some(local);
+            }
+        }
+    })
+    .take(BACK)
+}
+
+/// The version of the mod `i` to go back to, of its `list`: none that Modrinth says clashes with a mod here. In a clash
+/// it is the latest of those that were here before (`stood`) whose file gets on with the rest; else, where only Modrinth
+/// tells of the clash, the newest earlier one it says nothing of. What an older file itself says is not known till it
+/// is here.
+fn choose(r: &Report, i: usize, list: Vec<Remote>, stood: impl Iterator<Item = Local>) -> Option<Remote> {
+    let it = &r.items[i];
+    let here: HashSet<&str> = r.items.iter().filter(|o| o.path != it.path && o.kind == Kind::Mod && o.enabled).filter_map(|o| Some(o.current.as_ref()?.project.as_str())).collect();
+    let mut list: Vec<Remote> = list.into_iter().filter(|v| !v.incompatible.iter().any(|p| here.contains(p.as_str()))).collect();
+    let of = |r: &Report| clashes(r).into_iter().filter(|c| c.1 == i || c.2 == i).collect::<Vec<_>>();
+    let clash = of(r);
+    // No file is read for a mod that only needs another game.
+    for was in stood.take(if clash.is_empty() { 0 } else { usize::MAX }) {
+        let Some(v) = previous(it, &list.iter().filter(|v| v.sha1 == was.sha1).cloned().collect::<Vec<_>>(), &r.channel) else { continue };
+        let mut then = r.clone();
+        (then.items[i].local, then.items[i].current) = (was, Some(v.clone()));
+        if of(&then).is_empty() {
+            return Some(v);
+        }
+        list.retain(|x| x.sha1 != v.sha1);
+    }
+    clash.iter().all(|c| c.0 == "modrinth" && c.1 == i).then(|| previous(it, &list, &r.channel))?
+}
+
+/// The mods an earlier version is looked for: made for another game, with no newer version for this one; or `clashing`,
+/// where a newer version that is out may clash as well.
+fn wanted(r: &Report, clashing: &HashSet<usize>) -> Vec<usize> {
+    r.items.iter().enumerate().filter_map(|(i, it)| {
+        (it.enabled && eligible(it, &r.profile) && it.project.as_ref().is_some_and(|p| matches!(p.client.as_str(), "required" | "optional"))
+            && !r.copy_of.get(i).is_some_and(Option::is_some)
+            && (clashing.contains(&i) || it.update.is_none() && checks::fits_game(it, &r.profile.mc) == Some(false))).then_some(i)
+    }).collect()
+}
+
+/// Called only on the full scan worker, with the history it has read (`batches`). No file downloads until a single
+/// choice is confirmed.
+pub fn suggest(r: &mut Report, batches: &[Batch]) {
+    let clashing: HashSet<usize> = clashes(r).into_iter().flat_map(|(_, a, b)| [a, b]).collect();
+    let ids = wanted(r, &clashing);
     let answers = crate::net::each(&ids, 4, |&i| {
         let it = &r.items[i];
         let project = &it.current.as_ref()?.project;
         let list = api::fitting(project, Kind::Mod, &r.profile, false).ok()?.iter()
             .filter(|v| for_game(v, &r.profile))
             .filter_map(|v| api::remote(v, None)).collect::<Vec<_>>();
-        Some((i, previous(it, &list, &r.channel)?))
+        Some((i, choose(r, i, list, stood(batches, &r.profile, &it.file))?))
     });
     for (i, v) in answers.into_iter().flatten() {
         r.items[i].previous = Some(Box::new(v));
@@ -202,7 +268,7 @@ fn declarations(r: &Report, known: &Value) -> Result<Vec<(Cause, String)>, Strin
 
 fn problems(r: &Report, known: &Value) -> Result<Vec<(Cause, String)>, String> {
     let mut out = declarations(r, known)?;
-    out.extend(checks::check(r, &Default::default()).0.into_iter().filter_map(|i| Some((i.cause?, i.text))));
+    out.extend(checks::check(r, &Default::default()).0.into_iter().filter(|i| i.level != Level::Info).filter_map(|i| Some((i.cause?, i.text))));
     Ok(out)
 }
 
@@ -268,6 +334,7 @@ fn compare(snapshot: Snapshot, local: Local, nested: Vec<Local>, known: &Value, 
         let touches = match &key {
             Cause::Pair(_, a, b, _) => changed.contains(a) || changed.contains(b),
             Cause::File(a) | Cause::Missing(a, _) | Cause::Version(a, _) => changed.contains(a),
+            Cause::Note(..) => false,
         };
         if touches || !before.contains(&key) { return Err(text); }
     }
@@ -597,6 +664,93 @@ mod tests {
         assert!(previous(&item, &[wrong, newer, beta.clone()], "release").is_none());
         assert!(previous(&item, &[beta], "beta").is_some());
         assert_eq!(previous(&item, std::slice::from_ref(&good), "release"), Some(good));
+    }
+
+    /// Two mods that clash since one was updated: back to the version that was here before, where its file shows it gets
+    /// on with the other; where only Modrinth tells of the clash, to the newest one it says nothing of.
+    #[test]
+    fn a_clash_goes_back_to_a_version_that_gets_on() {
+        let remote = |project: &str, n: u32| Remote { project: project.into(), version_id: format!("{project}{n}"), version: n.to_string(), channel: "release".into(), date: format!("2026-0{n}-01"),
+            url: format!("https://cdn.modrinth.com/{project}{n}.jar"), file: format!("{project}-{n}.jar"), sha1: n.to_string().repeat(40), ..Default::default() };
+        let list = || vec![remote("land", 3), remote("land", 2), remote("land", 1)];
+        let file = |n: u32, breaks: &[(&str, &str)]| Local { sha1: n.to_string().repeat(40), ..testkit::fabric_mod("x", "land", &n.to_string(), &[], breaks).local };
+        let game = |breaks: &[(&str, &str)]| {
+            let mut a = testkit::item("mods/land-3.jar", file(3, breaks));
+            let mut b = testkit::fabric_mod("mods/hills-5.jar", "hills", "5", &[], &[]);
+            (a.current, b.current) = (Some(remote("land", 3)), Some(remote("hills", 5)));
+            a.project = Some(super::super::model::Project { title: "land".into(), ..Default::default() });
+            Report { profile: testkit::fabric_game(), channel: "release".into(), items: vec![a, b], ..Default::default() }
+        };
+        let told = |v: Option<Remote>| v.map(|v| v.version);
+        let r = game(&[("hills", "*")]);
+        assert_eq!(clashes(&r), [("breaks", 0, 1)]);
+        let choose = |r: &Report, list: Vec<Remote>, stood: Vec<Local>| choose(r, 0, list, stood.into_iter());
+        let clashed = || file(2, &[("hills", "*")]);
+        assert_eq!(told(choose(&r, list(), vec![file(1, &[])])).as_deref(), Some("1"), "the one that was here, not just an earlier one");
+        assert_eq!(told(choose(&r, list(), vec![clashed()])), None, "it clashed too");
+        assert_eq!(told(choose(&r, list(), vec![clashed(), file(3, &[]), clashed(), file(1, &[])])).as_deref(), Some("1"), "the one before it did not");
+        assert_eq!(told(choose(&r, list(), vec![])), None, "what the others' files say is not known");
+        let mut r = game(&[]);
+        assert!(clashes(&r).is_empty());
+        r.items[0].current.as_mut().unwrap().incompatible = vec!["hills".into()];
+        let mut versions = list();
+        versions[1].incompatible = vec!["hills".into()];
+        assert_eq!(told(choose(&r, versions, vec![])).as_deref(), Some("1"), "2 says it clashes as well");
+        let mut r = game(&[]);
+        r.items[1].current.as_mut().unwrap().incompatible = vec!["land".into()];
+        assert_eq!(told(choose(&r, list(), vec![])), None, "the other one says it of every version");
+    }
+
+    /// Back from change to change: each file the next one took the place of, as long as they are kept.
+    #[test]
+    fn the_files_that_stood_here_before() {
+        let root = testkit::temp("rollback-stood");
+        let p = testkit::fabric_game();
+        let mut time = 100;
+        let mut change = |old: &str, new: &str, renamed: bool, kept: bool| {
+            time += 100;
+            let dir = super::super::changes::backup_dir(&root).join(time.to_string());
+            fs::create_dir_all(dir.join("mods")).unwrap();
+            if kept {
+                let version = old.trim_start_matches("land-").split('.').next().unwrap();
+                testkit::zip(&dir.join("mods").join(old), &[("fabric.mod.json", &format!(r#"{{"id":"land","version":"{version}"}}"#))]);
+            }
+            fs::write(dir.join("journal.json"), json!({"time": time, "steps": [{"dir": "mods", "old": "other.jar", "new": "other-2.jar"}, {"dir": "mods", "old": old, "new": new, "renamed": renamed}]}).to_string()).unwrap();
+        };
+        change("land-1.jar", "land-2.jar.disabled", false, true); // updated while it was off
+        change("land-2.jar", "land-2.jar.disabled", true, false); // switched off by a game switch
+        change("land-2.jar", "land-3.jar", false, false); // its copy went back into the game…
+        change("land-3.jar", "land-2.jar", false, true); // …by «Вернуть»
+        change("land-2.jar", "land-3.jar", false, true);
+        let batches = super::super::changes::batches(&root);
+        assert_eq!(batches.len(), 5);
+        let versions = |file: &str| stood(&batches, &p, file).map(|l| l.version).collect::<Vec<_>>();
+        assert_eq!(versions("land-3.jar"), ["2", "3", "1"]);
+        assert_eq!(versions("land-2.jar"), ["3", "1"], "only what came before it");
+        assert!(versions("hills-5.jar").is_empty());
+        for n in 4..20 {
+            change(&format!("land-{}.jar", n - 1), &format!("land-{n}.jar"), false, true);
+        }
+        let batches = super::super::changes::batches(&root);
+        assert_eq!(stood(&batches, &p, "land-19.jar").count(), BACK);
+        let _ = fs::remove_dir_all(root);
+    }
+
+    /// A newer version that is out mends a mod made for another game, and says nothing of a clash.
+    #[test]
+    fn a_clash_looks_back_with_an_update_out_too() {
+        let mut it = testkit::fabric_mod("mods/land.jar", "land", "3", &[("minecraft", ">=99")], &[]);
+        it.local.sha1 = "3".repeat(40);
+        it.current = Some(Remote { project: "land".into(), date: "2026-03-01".into(), sha1: it.local.sha1.clone(), ..Default::default() });
+        it.project = Some(super::super::model::Project { client: "required".into(), ..Default::default() });
+        let mut r = Report { profile: testkit::fabric_game(), items: vec![it], ..Default::default() };
+        let (none, clash) = (HashSet::new(), HashSet::from([0]));
+        assert_eq!(wanted(&r, &none), [0]);
+        r.items[0].update = Some(Remote::default());
+        assert!(wanted(&r, &none).is_empty());
+        assert_eq!(wanted(&r, &clash), [0]);
+        r.items[0].enabled = false;
+        assert!(wanted(&r, &clash).is_empty());
     }
 
     fn trial(other: Item, target: Local, old: Local, other_rules: Value, new_rules: Value) -> Result<Item, String> {

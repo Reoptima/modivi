@@ -1014,9 +1014,7 @@ mod tests {
     #[test]
     fn sparing_the_important() {
         let mut a = Area::default();
-        for i in 0..6 {
-            a.state[i] = cut::HERE | cut::READ | cut::FULL;
-        }
+        a.state[..6].fill(cut::HERE | cut::READ | cut::FULL);
         a.inhabited[1] = 30 * cut::MINUTE as u32; // players stayed long
         a.finds[3] = chunk::BEACON;
         let areas: HashMap<(i32, i32), Box<Area>> = [((0, 0), Box::new(a))].into();
@@ -1058,9 +1056,7 @@ mod tests {
     #[test]
     fn the_warning_at_every_way() {
         let mut a = Area::default();
-        for i in 0..6 {
-            a.state[i] = cut::HERE | cut::READ | cut::FULL;
-        }
+        a.state[..6].fill(cut::HERE | cut::READ | cut::FULL);
         a.inhabited[1] = 30 * cut::MINUTE as u32;
         a.finds[3] = chunk::BEACON;
         a.state[5] = cut::HERE | cut::READ; // unfinished

@@ -9,6 +9,7 @@ quiz-next = 다음
 
 quiz-loader-question = 어떤 모드 로더를 설치할까요?
 quiz-loader-about = 로더는 모드를 실행하는 프로그램이에요. 모드는 저마다 자기 로더용으로 만들어지기 때문에, 고른 로더에 따라 설치할 수 있는 모드가 달라져요.
+quiz-mod-first = ‘{ $name }’에는 모드 로더가 필요한데, 이 게임에는 아직 없어요. 여기서 로더를 먼저 설치한 다음 ‘{ main-nav-catalog }’에서 모드를 설치해 주세요.
 quiz-recommended = 추천
 quiz-count = Modrinth의 Minecraft { $mc }용 모드: { $count }개.
 quiz-count-most = Modrinth에서 Minecraft { $mc }용 모드가 가장 많아요: { $count }개.
@@ -50,6 +51,7 @@ quiz-group-open = { $wish }: { $all }개 중 { $n }개
 quiz-group-none = { $wish }: 설치할 것 없음
 quiz-looking = Minecraft { $mc }용으로 무엇이 나왔는지 보고 있어요…
 quiz-looking-new = 맞는 게임 버전과 그 버전용으로 무엇이 나왔는지 보고 있어요…
+quiz-other-game = Minecraft { $shown }에는 Fabric API까지 갖춘 { $loader } 버전이 없어서, Minecraft { $mc }용으로 설치할게요.
 quiz-failed = Modrinth에 물어보지 못했어요: { $error }
 quiz-is-off = 이미 있지만 꺼져 있어요. 켤게요
 quiz-taken = 이미 있어요: { $name }

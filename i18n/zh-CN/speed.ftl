@@ -24,7 +24,10 @@ speed-shaders = 光影“{ $name }”开着。很好看，但对显卡来说是�
 
 speed-mods = 优化模组
 # $game: the game version and the loader ("26.3 — Fabric 0.20.1").
-speed-mods-about = 只有几百万玩家都在用的知名模组。已在 Modrinth 上确认：它们有适用于 { $game } 的版本。
+speed-mods-about = { $mac ->
+        [yes] 只有知名模组。
+       *[other] 只有几百万玩家都在用的知名模组。
+    }已在 Modrinth 上确认：它们有适用于 { $game } 的版本。
 speed-asking = 正在 Modrinth 上查看 { $game } 有哪些……
 speed-no-loader = 模组要和模组加载器（Fabric、NeoForge 等）一起装。这个游戏版本没有加载器。
 speed-offline = 没能询问 Modrinth。请检查网络。
@@ -54,6 +57,8 @@ speed-mod-dynamicfps = 游戏最小化或你在别的窗口时，几乎不占用
 speed-mod-badoptimizations = 去掉天空、光照和手持地图等多余的计算。
 speed-mod-c2me = 更快地生成和加载世界里的新地方。
 speed-mod-scalablelux = 更快地计算光照，世界加载也更快。
+speed-mod-slipstream = 更快地把画好的画面显示到 Mac 屏幕上。
+speed-mod-gla = 让游戏用上 OpenGL 4.6，代替 Apple 较旧的 4.1：复杂的光影和 Voxy 这样的模组需要它。它的一部分代码没有公开。
 
 ## How far the game draws. The game itself calls these «Прорисовка» and «Симуляция».
 speed-distance = 渲染距离

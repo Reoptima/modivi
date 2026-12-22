@@ -115,6 +115,8 @@ main-back-files = { $n ->
 main-remove-files = 移除 { $n } 个文件？
     .ok = 移除
 
+main-remove-some = 移除选中的（{ $n }）？
+
 main-off-files = 关闭 { $n } 个文件？
     .ok = 还是要关闭
 

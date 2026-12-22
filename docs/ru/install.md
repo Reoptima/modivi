@@ -3,8 +3,9 @@
 # Установка: Linux, macOS и командная строка
 
 ## Linux и macOS (экспериментально)
-Эти сборки делает GitHub Actions, и они проходят те же тесты, но в реальной игре их ещё никто не проверял.
-Пожалуйста, [сообщите](../../../../issues), как прошло.
+Эти сборки делает GitHub Actions, и они проходят те же тесты. Сборку для macOS проверили на одном Mac (Apple M5,
+macOS 27), а сборку для Linux в реальной игре ещё никто не проверял. Пожалуйста, [сообщите](../../../../issues), как
+прошло.
 
 - **Linux (x86-64):**
   - распакуйте `modivi-linux-x86_64.tar.gz` и запустите `./modivi`;
@@ -12,7 +13,7 @@
   - игра ищется в `~/.minecraft`, а для лаунчера из Flatpak — в `~/.var/app/com.mojang.Minecraft/.minecraft`;
   - инстансы других лаунчеров: Prism Launcher — в `~/.local/share/PrismLauncher` или в его папке из Flatpak,
     ATLauncher — в `~/.local/share/atlauncher`, CurseForge — в `~/Documents/curseforge/minecraft`.
-- **macOS 11+ (Apple silicon или Intel):**
+- **macOS 11+ (Apple silicon — M1 и новее):**
   - распакуйте `Modivi-macos.zip` и перенесите Modivi в «Программы»;
   - приложение не подписано сертификатом Apple Developer ID и не заверено в Apple (нотаризация), поэтому при первом
     запуске macOS его останавливает. Как открыть, зависит от версии macOS:

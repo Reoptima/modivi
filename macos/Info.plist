@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
-<!-- The app for macOS (.github/workflows/build.yml puts it together and sets the two versions from Cargo.toml).
+<!-- The app for macOS (macos/build.sh puts it together and sets the two versions from Cargo.toml).
      What macOS says when it asks about the network and folders is in <language>.lproj/InfoPlist.strings; the texts
      here are for the languages Modivi does not have. -->
 <dict>

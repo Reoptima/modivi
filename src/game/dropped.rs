@@ -71,7 +71,7 @@ pub struct Plan {
     together: Vec<Issue>, // problems the dropped files bring only together
     offline: bool,
     no_loader: bool, // the game shown has no mod loader
-    unchecked: bool, // a file Modrinth does not know is to go in, and no antivirus is on to look at it first
+    unchecked: Option<String>, // a file Modrinth does not know is to go in, and no antivirus will look at it first: why
 }
 
 /// While files are dragged over the window: the words for mods (None: what the app says for packs).
@@ -128,7 +128,13 @@ pub fn plan(paths: Vec<PathBuf>, r: &Report) -> Plan {
     };
     let mut plan = decide(read, r, online, &fitting, |ids| if online { net::modrinth::resolve(ids) } else { HashMap::new() });
     plan.offline = !online && plan.files.iter().any(|d| !matches!(d.state, State::Bad(_)));
-    plan.unchecked = plan.files.iter().any(|d| matches!(d.file_fix, Some(Fix::Foreign { .. }))) && crate::os::antivirus() != Some(true);
+    if plan.files.iter().any(|d| matches!(d.file_fix, Some(Fix::Foreign { .. }))) {
+        plan.unchecked = match crate::os::antivirus() {
+            Some(true) => None,
+            Some(false) => Some(t!("dropped-unchecked")),
+            None => Some(t!("windows-strange.antivirus-none")), // macOS and Linux: nothing to ask, so nothing is said to be off
+        };
+    }
     plan
 }
 
@@ -160,7 +166,7 @@ fn decide(
     let newer = outdone(&files);
     let together = check_each(&mut files, &newer, r, resolve);
     offer(&mut files, &newer, r, online, fitting);
-    Plan { files: files.into_iter().map(|(d, _)| d).collect(), together, offline: false, no_loader: r.profile.loader.is_empty(), unchecked: false }
+    Plan { files: files.into_iter().map(|(d, _)| d).collect(), together, offline: false, no_loader: r.profile.loader.is_empty(), unchecked: None }
 }
 
 /// Is installed `x` the mod of dropped `it`: the same id inside, or the same project on Modrinth?
@@ -483,8 +489,8 @@ impl App {
                     if plan.offline {
                         hint(ui, &t!("dropped-offline"));
                     }
-                    if plan.unchecked {
-                        hint(ui, &t!("dropped-unchecked"));
+                    if let Some(why) = &plan.unchecked {
+                        hint(ui, why);
                     }
                     let room = (screen - 260.0).max(160.0);
                     egui::ScrollArea::vertical().max_height(room).show(ui, |ui| {

@@ -352,8 +352,8 @@ pub fn init(root: &Path) -> &'static str {
 
 /// Where each system keeps a font for Chinese, Japanese and Korean: (language, file, face in the file), the
 /// lighter faces first, like the built-in font. Noto Sans CJK (Linux) is one file with all of them: face 0 is
-/// Japanese, 1 Korean, 2 Simplified Chinese. The Linux and macOS places are what those systems usually have;
-/// they are not checked on a real one.
+/// Japanese, 1 Korean, 2 Simplified Chinese. The macOS places are as macOS 27 has them; the Linux ones are what those
+/// systems usually have, not checked on a real one.
 fn font_files() -> Vec<(&'static str, PathBuf, u32)> {
     let mut out = Vec::new();
     if cfg!(windows) {
@@ -388,23 +388,19 @@ fn font_files() -> Vec<(&'static str, PathBuf, u32)> {
 }
 
 /// Chinese, Japanese and Korean letters come from the system's fonts: the built-in ones have none. The files are
-/// mapped, not read: only the parts drawn are loaded, and they are not the app's own memory. On Windows all three
-/// are there (the language list shows each name in its own letters); elsewhere, where the places are guesses, only the
-/// window's own language gets one. That language goes first, for the characters these languages share but draw
+/// mapped, not read: only the parts drawn are loaded, and they are not the app's own memory. On Windows and macOS
+/// all three are there (the language list shows each name in its own letters); elsewhere, where the places are guesses,
+/// only the window's own language gets one. That language goes first, for the characters these languages share but draw
 /// differently. Emoji and other signs: `ui::emoji`.
 pub fn fonts(ctx: &eframe::egui::Context, code: &str) {
     use eframe::egui::{FontData, FontDefinitions, FontFamily};
     static FONTS: Mutex<Vec<(&'static str, FontData)>> = Mutex::new(Vec::new());
     let Ok(mut found) = FONTS.lock() else { return };
     for (lang, path, face) in font_files() {
-        let wanted = cfg!(windows) || lang == code;
+        let wanted = cfg!(any(windows, target_os = "macos")) || lang == code;
         if wanted && !found.iter().any(|(l, _)| *l == lang) && let Some(font) = load(&path) {
             let mut data = FontData::from_blob(font, face);
-            // Yu Gothic stands tall (its line is roomy): its letters sat a third of a line above the
-            // others. Seen on a screenshot; the Chinese and Korean fonts sit right as they are.
-            if path.file_name().is_some_and(|f| f.to_string_lossy().starts_with("YuGoth")) {
-                data.tweak.y_offset_factor = 0.35;
-            }
+            data.tweak.y_offset_factor = lower(&path);
             found.push((lang, data));
         }
     }
@@ -418,6 +414,18 @@ pub fn fonts(ctx: &eframe::egui::Context, code: &str) {
         }
     }
     ctx.set_fonts(defs);
+}
+
+/// How much lower a font's letters go, in parts of their size, to stand on one line with the others. Yu Gothic and
+/// macOS's fonts have roomy lines, and egui puts a font's line in the middle of the row: the letters sat above the
+/// others (seen on screenshots). The Chinese and Korean fonts of Windows sit right as they are.
+fn lower(path: &Path) -> f32 {
+    match path.file_name().map(|f| f.to_string_lossy()).as_deref() {
+        Some(f) if f.starts_with("YuGoth") => 0.35,
+        Some(f) if f.starts_with("ヒラギノ") || f.starts_with("Hiragino") => 0.23,
+        Some("AppleSDGothicNeo.ttc") => 0.06,
+        _ => 0.0,
+    }
 }
 
 type Blob = Arc<dyn AsRef<[u8]> + Send + Sync>;
@@ -451,6 +459,23 @@ fn without_pictures(font: &[u8]) -> Option<Vec<u8>> {
 mod tests {
     use super::*;
     use std::collections::{BTreeMap, BTreeSet};
+
+    /// The fonts of macOS are where `font_files` says, and their letters stand on one line with the window's own: the
+    /// middle of a character is by the middle of a capital letter.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn letters_of_macos_on_one_line() {
+        use eframe::egui::{Color32, Context, FontId, RawInput};
+        assert_eq!(font_files().iter().filter(|(_, f, _)| !f.is_file()).count(), 0);
+        for code in ["ja", "zh-CN", "ko", "ru"] {
+            let ctx = Context::default();
+            fonts(&ctx, code);
+            ctx.run_ui(RawInput::default(), |_| {}).textures_delta.clear();
+            let row = ctx.fonts_mut(|f| f.layout_no_wrap("H日国中文한글".into(), FontId::proportional(64.0), Color32::WHITE));
+            let middle: Vec<f32> = row.rows[0].glyphs.iter().map(|g| (g.pos.y + g.uv_rect.offset.y + g.uv_rect.size.y / 2.0) / 64.0).collect();
+            assert!(middle.iter().all(|m| (m - middle[0]).abs() < 0.07), "{code}: {middle:?}");
+        }
+    }
 
     /// The message ids of a file of texts: lines that start with a letter and have "=" in them (`build.rs`
     /// counts them by the same rule).
@@ -591,6 +616,7 @@ mod tests {
         ("own_server/plugins.rs", "own_server"),
         ("own_server/view.rs", "own_server"),
         ("screens/crashes.rs", "pages"),
+        ("screens/notes.rs", "pages"),
         ("screens/dialogs.rs", "windows"),
         ("screens/home.rs", "pages"),
         ("screens/lists.rs", "pages"),

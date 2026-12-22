@@ -145,14 +145,76 @@ pages-libraries-fold = Bibliothèques · { $n }
     .show = Afficher
     .hide = Masquer
 
-pages-info-header = Pour info seulement ({ $n }) – inutile d'y toucher
+pages-notes = Pour info seulement : inutile d'y toucher
+
+pages-notes-hint = Coche ce que tu veux retirer : tu peux en cocher plusieurs
+
+pages-notes-unused = Bibliothèques en trop
+    .count = { $n } { $n ->
+        [one] bibliothèque
+       *[other] bibliothèques
+    } en trop
+    .why = Elles servent à d'autres mods, mais aucun ne les utilise pour l'instant. Tu peux les retirer.
+
+pages-notes-unknown = Mods qui ne viennent pas de Modrinth
+    .count = { $n } { $n ->
+        [one] mod qui ne vient
+       *[other] mods qui ne viennent
+    } pas de Modrinth
+    .why = Tu les as téléchargés toi-même – sur CurseForge, GitHub ou le site de l'auteur ? Alors tout va bien. Si tu ne te rappelles pas d'où ils viennent, mieux vaut les retirer.
+
+pages-notes-old = Pas mis à jour depuis longtemps
+    .count = { $n } pas mis à jour depuis longtemps
+    .why = Tant qu'ils marchent, tout va bien. S'ils ne marchent plus, le bouton « { care-similar } » aide à trouver un remplaçant.
+
+pages-notes-rest = Le reste
+    .count = { $alone ->
+        [yes] { $n } { $n ->
+            [one] note
+           *[other] notes
+        }
+       *[no] et { $n } de plus
+    }
+
+pages-notes-years = Il y a plus { $years ->
+        [1] d'un an
+       *[other] de { $years } ans
+    }
+
+pages-notes-archived = Ses auteurs ne le développent plus
+
+pages-notes-folder = Dossier « { $folder } » dans le dossier « { $mods } »
+    .why = Il contient { $n } { $n ->
+        [one] mod
+       *[other] mods
+    } : le jeu ne charge pas les mods des sous-dossiers
+
+pages-notes-loader = { $loader } { $version } est sorti
+    .why = Tu as { $have }.{ $how ->
+        [launcher] {" "}C'est { $launcher } qui l'installe : tu peux le mettre à jour dans les réglages de l'instance.
+       *[here] {""}
+    } Ce n'est pas obligatoire, mais certains nouveaux mods en ont besoin
+
+pages-notes-format = { $kind ->
+        [data] Pack de données du monde « { $world } » pour une autre version du jeu : il risque de ne pas marcher. Désactivé pour l'instant
+       *[pack] Pour une autre version du jeu : certaines images risquent d'être fausses. Désactivé pour l'instant
+    }
+
+pages-notes-over = Remplace { $n } { $n ->
+        [one] image
+       *[other] images
+    } de « { $other } ». C'est normal – c'est comme ça que marchent les packs
+
+pages-notes-server = Ne sert que sur les serveurs : dans le jeu normal, il ne fait rien
+
+pages-notes-similar-tip = J'ouvre la page du mod à l'endroit des mods semblables
 
 pages-remove-tip = { $n ->
     [1] Le fichier n'est pas supprimé – tu peux le remettre dans « { history-title } »
    *[other] Les fichiers ne sont pas supprimés – tu peux les remettre dans « { history-title } »
 }
 
-pages-issue-mod-page = Page du mod
+pages-issue-mod-page = Site du mod
 
 pages-issue-mod-page-tip = J'ouvre dans le navigateur le site indiqué dans le fichier du mod lui-même :
     { $url }
@@ -180,6 +242,7 @@ pages-show-off = Désactivés
 pages-show-unknown = Pas de Modrinth
 
 pages-mismatch = Un mod nécessite une autre version de Minecraft.
+pages-clash = Deux mods ne marchent pas ensemble.
 pages-separate = Mise à jour classique. Le problème avec { $name } restera.
 pages-problems = Problèmes
 pages-no-problems = Aucun problème détecté

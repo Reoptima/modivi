@@ -36,7 +36,7 @@ start.</p>
 </li>
 <li><p><strong>The mod loader</strong> is asked only while the official launcher&#39;s game has none. Fabric is recommended and picked,
 NeoForge is beside it, Quilt and Forge are under a fold. Each card states facts, with live numbers from Modrinth
-(mods for the newest release for each loader; NeoForge&#39;s for 1.21.1 and Forge&#39;s for 1.20.1, where each has the most),
+(mods for the game version shown for each loader; NeoForge&#39;s for 1.21.1 and Forge&#39;s for 1.20.1, where each has the most),
 and links to the loader&#39;s own site. Fabric and Quilt are installed by Modivi (see below). NeoForge and Forge patch the
 game with their own installers, so the page explains the steps and links to their site; when the loader&#39;s version
 appears in <code>versions/</code> (Modivi looks every few seconds), the page comes back on the list with the answers given.</p>
@@ -82,6 +82,9 @@ to depend on them. New things in the game has no set: it leads to Find new and i
 <td>Simple Voice Chat</td>
 </tr>
 </tbody></table>
+<p>On macOS <strong>Faster</strong> also offers Slipstream, which presents frames through the macOS compositor, and GLA, which
+gives the game OpenGL 4.6 instead of Apple&#39;s 4.1 (macOS 15.4 or later; part of its code is closed, so it is not
+ticked). Neither is offered next to a mod that draws through Metal itself (Metallum, MetalRender, Pure Metal).</p>
 <p>For Minecraft 26.3 (checked on 19 November 2026) Forge has none of its speed set out; the page says so and links to
 &quot;Is the game slow?&quot;.</p>
 </li>
@@ -98,11 +101,12 @@ speed of &quot;Is the game slow?&quot; (OptiFine counts as a renderer). A mod of
 switched on, not downloaded again. A mod an installed one declares incompatible, or that declares an installed one
 so, is not offered.</p>
 </li>
-<li><p><strong>One change.</strong> A first start (the official launcher, no loader): the newest stable game version that both the
-loader and Fabric API are out for; the loader installed the way the Fabric installer does (the version JSON and an
+<li><p><strong>One change.</strong> A first start (the official launcher, no loader): the game version shown; if the loader or
+Fabric API is not out for it, the newest stable one that both are out for, and the page says so; the loader installed the way the Fabric installer does (the version JSON and an
 empty jar in <code>versions/</code>, a new installation in <code>launcher_profiles.json</code> with &quot;last played&quot; set to now, which is how
 the launcher picks the one it opens with); then Fabric API and the mods, after a question. On the first Play the
-launcher fetches the game, its libraries and assets itself. For a game with mods, the whole set first goes through
+launcher fetches the game (if it is not there yet), its libraries and assets itself. <strong>Install</strong> on a mod in Find new
+leads here first in a game with no loader: without one the mod would not work. For a game with mods, the whole set first goes through
 the pre-install check of Find new at once (the files&#39; metadata read without downloading them); a window appears only
 if it finds something. Either way it is one entry in &quot;What Modivi changed&quot;, and one undo. If the loader cannot be
 installed, the mods are not touched.</p>

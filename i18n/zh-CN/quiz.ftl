@@ -9,6 +9,7 @@ quiz-next = 下一步
 
 quiz-loader-question = 装哪个模组加载器？
 quiz-loader-about = 加载器负责运行模组。每个模组都是为自己的加载器做的，所以选哪个加载器，决定了能装哪些模组。
+quiz-mod-first = “{ $name }”需要模组加载器，而这个游戏还没有。先在这里装好加载器，再回到“{ main-nav-catalog }”装这个模组。
 quiz-recommended = 推荐
 quiz-count = Modrinth 上适用于 Minecraft { $mc } 的模组：{ $count } 个。
 quiz-count-most = Modrinth 上适用于 Minecraft { $mc } 的模组最多：{ $count } 个。
@@ -50,6 +51,7 @@ quiz-group-open = { $wish }：{ $all } 个里装 { $n } 个
 quiz-group-none = { $wish }：没有要装的
 quiz-looking = 正在查看 Minecraft { $mc } 有哪些新版……
 quiz-looking-new = 正在查看哪个游戏版本合适，以及它有哪些模组……
+quiz-other-game = Minecraft { $shown } 没有带 Fabric API 的 { $loader }，所以会装到 Minecraft { $mc }。
 quiz-failed = 没能询问 Modrinth：{ $error }
 quiz-is-off = 已经有了，但被关掉了：我会打开它
 quiz-taken = 已经有了：{ $name }

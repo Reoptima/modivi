@@ -189,6 +189,7 @@ fn main() -> eframe::Result {
     if let Some(fast) = prefs::card_to_ask(&root) {
         os::ask_card(fast); // before the window, whose OpenGL it is for
     }
+    os::name_program();
     // The window opens as big as it was last time.
     let win = prefs::setting(&root, prefs::WINDOW);
     let size = |k: &str, min: f64| win[k].as_f64().filter(|v| (min..=20000.0).contains(v)).map(|v| v as f32);
@@ -303,12 +304,14 @@ fn launcher_of(p: Option<&Profile>) -> Option<(PathBuf, Vec<String>)> {
     }
 }
 
-/// The official launcher's version picked once its versions are read again after a task (`was`: the task's version
-/// before, `sel`: its version now): the task's new one if the one picked was the task's, else the one picked as it was
-/// (another game may be shown meanwhile, and it does not change by itself).
-fn follow(list: &[Profile], picked: Option<&str>, was: &str, sel: usize) -> usize {
+/// The official launcher's version picked once its versions are read again after a task (`before`: the versions so far,
+/// `was`: the task's version before, `sel`: its version now): the task's new one if the one picked was the task's or
+/// the task brought it (a first start with mods), else the one picked as it was (another game may be shown meanwhile,
+/// and it does not change by itself).
+fn follow(list: &[Profile], before: &[Profile], picked: Option<&str>, was: &str, sel: usize) -> usize {
+    let brought = !before.iter().any(|p| p.id == was) && list.get(sel).is_some_and(|p| p.id == was);
     match picked {
-        Some(id) if id != was => list.iter().position(|p| p.id == id).unwrap_or(sel),
+        Some(id) if id != was && !brought => list.iter().position(|p| p.id == id).unwrap_or(sel),
         _ => sel,
     }
 }
@@ -362,6 +365,8 @@ fn said_of(r: &Report, root: &Path, f: &Fix, keys: Option<&crate::game::keys::Fo
     match f {
         Fix::Update { old, new, .. } => find(old).map(|it| of(it, &new.version)).into_iter().collect(),
         Fix::Rollback(req) => vec![said(req.name.clone(), req.from.clone(), req.new.version.clone())],
+        // A folder inside `mods`, a stray file: no mod of the report, so by its own name.
+        Fix::Backup(path) if find(path).is_none() && !why.is_empty() => vec![said(path.file_name().unwrap_or_default().to_string_lossy().into_owned(), String::new(), String::new())],
         Fix::Toggle { path, .. } | Fix::Backup(path) | Fix::Disable(path) => find(path).map(|it| of(it, "")).into_iter().collect(),
         Fix::Install { project, .. } => {
             let name = r.items.iter().find_map(|it| it.current.as_ref().filter(|c| &c.project == project).map(|_| it.name().to_string())).unwrap_or_default();
@@ -481,6 +486,7 @@ fn change_line(r: &Report, root: &Path, f: &Fix) -> String {
 impl App {
     fn new(cc: &eframe::CreationContext, root: PathBuf) -> Self {
         os::card_asked();
+        os::catch_quit();
         let mut app = App::before_check(&cc.egui_ctx, root);
         // The launcher selected at startup can have its own options.txt.
         if app.game.is_some() {
@@ -601,6 +607,7 @@ impl App {
         self.close_page();
         self.report = None;
         self.lists.checked.clear();
+        self.home.notes = Default::default();
         self.tune = None;
         self.opts = Default::default(); // another game: another options.txt
         self.page.versions_of = None;
@@ -689,10 +696,13 @@ impl App {
         match at {
             Some(s) => queue::Game { root: s.root.clone(), p: s.profile.clone(), name: s.name(), at: Some(s) },
             None => {
-                let p = self.profile().cloned().unwrap_or_default();
+                let shown = self.profile().cloned().unwrap_or_default();
                 // A first start with mods: the fixes are for the new installation, not for the game shown.
-                let p = self.quiz.batch(&p, fixes).unwrap_or(p);
-                queue::Game { root: self.root.clone(), p, at: None, name: self.game_name() }
+                let (p, name) = match self.quiz.batch(&shown, fixes) {
+                    Some(new) => (new.clone(), new.label()),
+                    None => (shown, self.game_name()),
+                };
+                queue::Game { root: self.root.clone(), p, at: None, name }
             }
         }
     }
@@ -733,8 +743,9 @@ impl App {
         // What its removals break as the question told it: what more they break when its turn comes is asked about.
         let asked = r.map(|r| queue::needed_names(r, &fixes)).unwrap_or_default();
         let said: Vec<(Fix, changes::Said)> = r.map(|r| fixes.iter().flat_map(|f| said_of(r, &game.root, f, self.opts.seen.as_ref().map(|s| &s.keys)).into_iter().map(|s| (f.clone(), s))).collect()).unwrap_or_default();
-        // It goes: the rows it changes are ticked no more (in the game's lists and among a server's plugins).
+        // It goes: the rows it changes are ticked no more (in the game's lists, among its notes and a server's plugins).
         lists::untick(&mut self.lists.checked, &fixes);
+        lists::untick(&mut self.home.notes.ticked, &fixes);
         self.own.untick(&fixes);
         let id = self.queue.push(title, game, fixes, undo);
         if let Some(t) = self.queue.get(id) {
@@ -752,16 +763,16 @@ impl App {
         if !self.queue.may_start(id) {
             return self.next_task();
         }
-        let profiles = &self.profiles;
+        let (profiles, shown) = (&self.profiles, self.sel);
         let mut check_trim = None;
         let Some(t) = self.queue.get(id) else { return };
         // The official launcher's version the task was asked for is gone: a task before it moved the game (a new
         // loader). The same game and loader: on with the new version; another game: the player decides.
-        if t.game.at.is_none() && t.game.p.official() && t.game.p.install.is_empty() && !profiles.iter().any(|p| p.id == t.game.p.id) {
+        if queue::gone(&t.game, &t.fixes, profiles) {
             match profiles.iter().find(|p| p.mc == t.game.p.mc && p.loader == t.game.p.loader) {
                 Some(p) => t.game.p = p.clone(),
                 None => {
-                    let now = profiles.iter().find(|p| p.loader == t.game.p.loader).map_or_else(String::new, |p| p.mc.clone());
+                    let now = profiles.iter().find(|p| p.loader == t.game.p.loader).or(profiles.get(shown)).map_or_else(String::new, |p| p.mc.clone());
                     if let [Fix::Restore(path)] = t.fixes.as_slice() {
                         // Only the worker reads the journal, never the UI thread.
                         check_trim = Some((path.clone(), now));
@@ -1017,6 +1028,17 @@ impl App {
             })
             .collect();
         let backups = fixes.iter().filter(|f| matches!(f, Fix::Backup(_))).count();
+        // A folder inside `mods` is no file of the list: the question names it too, with what the note says of it.
+        let folders: Vec<(String, Face)> = fixes
+            .iter()
+            .filter_map(|f| {
+                let Fix::Backup(p) = f else { return None };
+                let (path, n) = r.nested.iter().find(|(d, _)| d == p)?;
+                let name = path.file_name().unwrap_or_default().to_string_lossy();
+                let title = t!("pages-notes-folder", folder = &name, mods = t!("scan-folder-mods"));
+                Some((String::new(), Face { title, job: t!("pages-notes-folder.why", n = *n), letter: name.into_owned(), ..Default::default() }))
+            })
+            .collect();
         // A problem Modivi cannot mend has a button that switches its mod off: in «Исправить всё» that comes unticked, under
         // a heading of its own, so nothing is switched off unsaid; the problems with no button at all are counted.
         let off = |f: &Fix| r.issues.iter().any(|i| i.off && i.fix.as_ref().is_some_and(|(_, g)| g == f));
@@ -1046,7 +1068,8 @@ impl App {
         } else if !choices.is_empty() {
             (t!("main-update-files", n = choices.len()), t!("main-update-files.ok"), Vec::new(), choices, fixes)
         } else if backups > 0 {
-            (t!("main-remove-files", n = backups), t!("main-remove-files.ok"), Vec::new(), choices, fixes)
+            let title = if folders.is_empty() { t!("main-remove-files", n = backups) } else { t!("main-remove-some", n = backups) };
+            (title, t!("main-remove-files.ok"), Vec::new(), choices, fixes)
         } else {
             (t!("main-off-files", n = leaving.len()), t!("main-off-files.ok"), Vec::new(), choices, fixes)
         };
@@ -1054,7 +1077,7 @@ impl App {
         let faces: Vec<(String, Face)> = if several || !lines.is_empty() || !choices.is_empty() {
             Vec::new()
         } else {
-            leaving.iter().map(|&i| (String::new(), face_of(&model::Look::of(&r.items[i], version_of(&r.items[i]).to_string())))).collect()
+            leaving.iter().map(|&i| (String::new(), face_of(&model::Look::of(&r.items[i], version_of(&r.items[i]).to_string())))).chain(folders).collect()
         };
         let danger = !warn.is_empty();
         let notes = if several && unfixed > 0 { vec![t!("main-changes-left", n = unfixed)] } else { Vec::new() };
@@ -1306,7 +1329,7 @@ impl App {
                 let (whole, tenths) = tenths(r.ms as f64 / 1000.0);
                 // One line: in a narrow window it moves under the buttons whole rather than breaking in two.
                 ui.add(egui::Label::new(RichText::new(t!("main-checked", n = r.items.len(), whole = whole, tenths = tenths)).small().weak()).extend());
-                if let Some(e) = r.online.as_deref().filter(|e| !e.is_empty()) {
+                if let Some(e) = r.told().filter(|e| !e.is_empty()) {
                     let text = match net::silence(e) {
                         net::Silence::Net => t!("main-offline"),
                         net::Silence::Down => t!("main-offline-down"),
@@ -1457,13 +1480,7 @@ impl App {
 impl eframe::App for App {
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
         self.keep_size();
-        // Paused work and tasks waiting for a decision both bypass the close question.
-        if self.queue.running().is_none() && self.queue.close != queue::Close::Now {
-            let left: Vec<(queue::Game, String, Vec<Fix>)> = self.queue.waiting().chain(self.queue.deciding()).map(|t| (t.game.clone(), t.title.text(), t.untried())).collect();
-            if !left.is_empty() {
-                queue::keep(&left);
-            }
-        }
+        queue::keep(&self.queue.undone());
         self.reopened();
     }
 
@@ -1559,7 +1576,7 @@ impl App {
             Msg::Profiles(mut list, sel, was) => {
                 let previous = self.profile().cloned();
                 let picked = self.profiles.get(self.sel);
-                self.sel = follow(&list, picked.map(|p| p.id.as_str()), &was, sel);
+                self.sel = follow(&list, &self.profiles, picked.map(|p| p.id.as_str()), &was, sel);
                 if let Some(p) = list.get_mut(self.sel)
                     && picked.is_some_and(|old| old.id == p.id && !old.unconfirmed)
                 {
@@ -1586,12 +1603,12 @@ impl App {
 
     /// A report came: a first look (`done` false) or the full one, after Modrinth.
     fn report_came(&mut self, mut r: Box<Report>, done: bool) {
-        self.starter_mark(&mut r); // the launcher about to start another game is a problem too
         if let (false, Some(old)) = (done, &self.report)
             && old.profile == r.profile
         {
             r.keep_from(old);
         }
+        self.starter_mark(&mut r); // the launcher about to start another game is a problem too
         if let (true, Some(before)) = (done, &self.home.fixing) {
             // Problems gone after a batch of changes: their cards fold away instead of vanishing.
             let now = self.ctx.input(|i| i.time);
@@ -2114,6 +2131,42 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    /// Closed while a game is only read again after its task: nothing is asked, and what is not done is still kept: the
+    /// rest of a task paused before its first change, and a task waiting for the player. Not a task done whole or
+    /// cancelled.
+    #[test]
+    fn closing_while_the_game_is_read_keeps_the_work() {
+        let root = crate::testkit::game_folder("read-close");
+        let mut app = App::before_check(&egui::Context::default(), root.clone());
+        let g = queue::Game { root: root.clone(), p: crate::testkit::fabric_game(), at: None, name: String::new() };
+        let fix = |name: &str| Fix::Backup(root.join("mods").join(name));
+        let q = &mut app.queue;
+        let paused = q.push("Обновить".into(), g.clone(), vec![fix("a.jar")], Default::default());
+        q.get(paused).unwrap().state = queue::State::Runs;
+        q.pause();
+        q.on(queue::Event::Applied(paused, Default::default()));
+        for (name, state) in [("b.jar", queue::State::Decide), ("cancelled.jar", queue::State::Stopped)] {
+            let id = q.push("Убрать".into(), g.clone(), vec![fix(name)], Default::default());
+            q.get(id).unwrap().state = state;
+        }
+        assert!(q.running().is_some() && !q.cut_short(), "closing asks nothing");
+        eframe::App::on_exit(&mut app, None);
+        let kept = |root: &Path| queue::left(root).map_or_else(Vec::new, |l| l.tasks.iter().flat_map(|t| t.fixes.clone()).collect());
+        assert_eq!(kept(&root), [fix("a.jar"), fix("b.jar")]);
+        // Done whole, one of its fixes without luck: «Готово» offers to try that again, the next start does not.
+        std::fs::remove_file(crate::game::prefs::home(&root).join("queue.json")).unwrap();
+        let q = &mut app.queue;
+        q.tasks.clear();
+        let done = q.push("Обновить".into(), g, vec![fix("a.jar"), fix("b.jar")], Default::default());
+        q.get(done).unwrap().state = queue::State::Runs;
+        q.on(queue::Event::Tried(done, Box::new(fix("a.jar")), true));
+        q.on(queue::Event::Tried(done, Box::new(fix("b.jar")), false));
+        q.on(queue::Event::Applied(done, Default::default()));
+        eframe::App::on_exit(&mut app, None);
+        assert_eq!(kept(&root), []);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     /// An update in its question is the mod as the lists show it: its tick says the whole line to a screen reader, and
     /// «Что нового» under it says whose news it unfolds.
     #[test]
@@ -2379,6 +2432,44 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    /// Tab never leaves the window's edge behind: what it reaches scrolls into sight, on every page and in the menu, in
+    /// the smallest window. egui does not scroll by itself: in «Ещё» and «Настройки» the focus went on unseen.
+    #[test]
+    fn tab_stays_in_sight() {
+        crate::i18n::set("ru");
+        let mut lost: Vec<String> = Vec::new();
+        for (height, tabs) in [(560.0, &[(Tab::More, "Ещё"), (Tab::Settings, "Настройки"), (Tab::Access, "Доступность"), (Tab::Share, "Поделиться")][..]), (330.0, &[(Tab::More, "Ещё")])] {
+            let root = crate::testkit::game_folder(&format!("tab-in-sight-{height}"));
+            let ctx = egui::Context::default();
+            let mut app = App::before_check(&ctx, root.clone());
+            app.report = Some(Report { profile: crate::testkit::fabric_game(), online: Some(String::new()), ..Default::default() });
+            let mut w = crate::testkit::Window::new(&ctx, 900.0, height);
+            for &(tab, title) in tabs {
+                app.sub_page(tab);
+                app.tab = tab;
+                w.settle(&mut app);
+                let (mut stops, mut first) = (0, None);
+                for _ in 0..150 {
+                    w.draw_with(&mut app, vec![egui::Event::Key { key: egui::Key::Tab, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() }]);
+                    let t = w.settle(&mut app);
+                    let Some(r) = ctx.memory(|m| m.focused()).and_then(|id| ctx.read_response(id)) else { continue };
+                    if first == Some(r.id) {
+                        break;
+                    }
+                    first.get_or_insert(r.id);
+                    stops += 1;
+                    if !r.interact_rect.expand(1.0).contains_rect(r.rect) {
+                        let name = t.nodes.iter().find(|(id, _)| *id == t.focus).and_then(|(_, n)| n.label()).unwrap_or_default().to_string();
+                        lost.push(format!("{title} {height}: «{name}» {:?}", r.rect));
+                    }
+                }
+                assert!(stops > 8, "{title}: Tab goes round, {stops} stops");
+            }
+            let _ = std::fs::remove_dir_all(root);
+        }
+        assert!(lost.is_empty(), "{} out of sight:\n{}", lost.len(), lost.join("\n"));
+    }
+
     /// In a window too low for the side menu's words, the menu is compact: its rows the icons alone, each still named
     /// for a screen reader (and its tip), «Играть» too; in a tall window the words come back.
     #[test]
@@ -2470,7 +2561,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
-    /// Tab goes from left to right through the buttons on the right of a problem («Страница мода», then «Убрать») and
+    /// Tab goes from left to right through the buttons on the right of a problem («Сайт мода», then «Убрать») and
     /// of «Мои моды»'s title («Мод из файла…», then «Добавить новое»): egui adds that side from its right end.
     #[test]
     fn tab_reads_the_buttons_left_to_right() {
@@ -2579,11 +2670,13 @@ mod tests {
     #[test]
     fn the_version_picked_stays() {
         let p = |id: &str| Profile { id: id.into(), ..Default::default() };
-        let list = [p("a"), p("b-new")];
-        assert_eq!(follow(&list, Some("b-old"), "b-old", 1), 1, "the task's: its new version");
-        assert_eq!(follow(&list, Some("a"), "b-old", 1), 0, "another one: stays");
-        assert_eq!(follow(&list, Some("gone"), "b-old", 1), 1, "gone: the task's");
-        assert_eq!(follow(&list, None, "b-old", 1), 1);
+        let (list, before) = ([p("a"), p("b-new")], [p("a"), p("b-old"), p("gone")]);
+        assert_eq!(follow(&list, &before, Some("b-old"), "b-old", 1), 1, "the task's: its new version");
+        assert_eq!(follow(&list, &before, Some("a"), "b-old", 1), 0, "another one: stays");
+        assert_eq!(follow(&list, &before, Some("gone"), "b-old", 1), 1, "gone: the task's");
+        assert_eq!(follow(&list, &before, None, "b-old", 1), 1);
+        assert_eq!(follow(&list, &before[..1], Some("a"), "b-new", 1), 1, "a first start with mods: the version it brought");
+        assert_eq!(follow(&list[..1], &before[..1], Some("a"), "b-new", 0), 0, "it did not come");
     }
 
     /// «Доставить остальные» goes through the usual question (several files at once here), not straight into the
@@ -2645,6 +2738,11 @@ mod tests {
         let mut r = r;
         r.issues.push(model::Issue { level: Level::Error, text: "Файл настроек сломан".into(), fix: Some(("Создать заново".into(), broken.clone())), link: None, site: None, off: false, cause: None });
         assert_eq!(said_of(&r, &root, &broken, None), [Said { name: "Iris".into(), why: "Файл настроек сломан".into(), ..Default::default() }]);
+        // A folder inside `mods`, no mod of the report.
+        let folder = Fix::Backup("mods/old".into());
+        assert_eq!(said_of(&r, &root, &folder, None), []);
+        r.issues.push(model::Issue { level: Level::Info, text: "Игра туда не смотрит".into(), fix: Some(("Убрать".into(), folder.clone())), link: None, site: None, off: false, cause: None });
+        assert_eq!(said_of(&r, &root, &folder, None), [Said { name: "old".into(), why: "Игра туда не смотрит".into(), ..Default::default() }]);
         let _ = std::fs::remove_dir_all(&root);
     }
 

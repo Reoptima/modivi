@@ -121,9 +121,38 @@ fn deepen(color: Color32, ratio: f32) -> Color32 {
 /// the mouse takes it away, and the focus off a button too, so no pressed look stays after a click. Those who
 /// never touch Tab never see it. Text fields keep their focus and caret and get no ring: their edge says it. What is
 /// dragged as well (the world's map, its height) keeps the focus a click gave it, so its keys go on working.
+/// It brings what Tab has reached into sight too, whatever scrolls it (a page, the menu, a list in a window): egui does
+/// not, and past the edge the focus went on unseen. In the middle and at once, as a browser does.
 #[derive(Default)]
 struct FocusRing {
     mouse: bool, // the mouse was pressed in this frame
+    /// What Tab has reached out of sight, where it is, and for how many frames it has stood there. A list may scroll to
+    /// it in its own way, and begins a frame or two later: only what stands still is asked for.
+    lost: Option<(egui::Id, egui::Pos2, u8)>,
+    ask: Option<egui::Id>, // to be scrolled to in the next frame
+}
+
+impl FocusRing {
+    fn follow(&mut self, r: &egui::Response) {
+        // What is higher than half the window (a file's text) is seen in part anyway, and scrolls by itself.
+        let hidden = !r.interact_rect.expand(1.0).contains_rect(r.rect) && r.rect.height() < r.ctx.content_rect().height() / 2.0;
+        let lost = self.lost.take().filter(|(id, ..)| *id == r.id);
+        if !hidden || !keyboard_used(&r.ctx) {
+            return;
+        }
+        let at = r.rect.min;
+        let still = match lost {
+            _ if r.gained_focus() => 0,
+            Some((_, was, still)) => if was == at { still + 1 } else { 0 },
+            None => return,
+        };
+        if still < 3 {
+            self.lost = Some((r.id, at, still));
+        } else {
+            self.ask = Some(r.id);
+        }
+        r.ctx.request_repaint();
+    }
 }
 
 /// Whether the keyboard is in use: Tab or an arrow pressed since the mouse last was. Known from the start of each
@@ -143,6 +172,11 @@ impl egui::Plugin for FocusRing {
     }
 
     fn on_begin_pass(&mut self, ui: &mut egui::Ui) {
+        if let Some(id) = self.ask.take() {
+            use egui::accesskit::{Action, ActionRequest, TreeId};
+            let request = ActionRequest { action: Action::ScrollIntoView, target_tree: TreeId::ROOT, target_node: id.accesskit_id(), data: None };
+            ui.ctx().input_mut(|i| i.events.push(egui::Event::AccessKitActionRequest(request)));
+        }
         let (said, mouse) = ui.ctx().input(|i| {
             let (mut said, mut mouse) = (None, false);
             for e in &i.events {
@@ -164,6 +198,7 @@ impl egui::Plugin for FocusRing {
         let ctx = ui.ctx();
         let mouse = std::mem::take(&mut self.mouse);
         let Some(r) = ctx.memory(|m| m.focused()).and_then(|id| ctx.read_response(id)) else { return };
+        self.follow(&r);
         if !r.sense.senses_click() || egui::text_edit::TextEditState::load(ctx, r.id).is_some() {
             return;
         }
@@ -640,8 +675,14 @@ pub fn in_order<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R
 /// from its right end). `right_width`: the room kept for the right side, as wide as it was the pass before. Returns how
 /// wide it came out: told apart from what it was, the caller has the pass drawn again (as `in_order` does).
 pub fn sides_in_order(ui: &mut egui::Ui, right_width: f32, left: impl FnOnce(&mut egui::Ui), right: impl FnOnce(&mut egui::Ui)) -> f32 {
+    sides_of(ui, right_width, ui.spacing().interact_size.y, left, right)
+}
+
+/// `sides_in_order` for a row `tall` high (as it was the pass before): both sides are in its middle, also when the words
+/// on the left take several lines.
+pub fn sides_of(ui: &mut egui::Ui, right_width: f32, tall: f32, left: impl FnOnce(&mut egui::Ui), right: impl FnOnce(&mut egui::Ui)) -> f32 {
     let mut row = ui.available_rect_before_wrap();
-    row.max.y = row.min.y + ui.spacing().interact_size.y;
+    row.max.y = row.min.y + tall;
     let edge = row.right() - right_width;
     let lead = row.with_max_x((edge - ui.spacing().item_spacing.x).max(row.left()));
     let side = |ui: &mut egui::Ui, rect: Rect| ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(egui::Layout::left_to_right(egui::Align::Center)));
@@ -1100,6 +1141,16 @@ pub fn page_scroll<R>(ui: &mut egui::Ui, key: impl std::hash::Hash + std::fmt::D
     });
     ui.advance_cursor_after_rect(page);
     out
+}
+
+/// At the end of a page with something that scrolls sideways on it (a mod's pictures): brings what Tab has just reached
+/// there into sight. `FocusRing` does it everywhere else, but egui scrolls only the innermost of two, here sideways.
+pub fn show_focus(ui: &egui::Ui) {
+    let Some(r) = ui.memory(|m| m.focused()).and_then(|id| ui.ctx().read_response(id)) else { return };
+    let here = r.layer_id == ui.layer_id() && ui.min_rect().contains(r.rect.center());
+    if here && r.gained_focus() && keyboard_used(ui.ctx()) && !r.interact_rect.contains_rect(r.rect) {
+        ui.scroll_to_rect(r.rect, None);
+    }
 }
 
 /// «← Назад» of a page one went into. Alt+← and the mouse's back button do the same, as in Windows' own apps, unless
@@ -1870,6 +1921,28 @@ pub fn files(n: usize) -> String {
 mod tests {
     use super::*;
 
+    /// egui names a block that unfolds by its heading. With a number in it, a new number is a new block, closed again
+    /// (as «Просто к сведению» was after every change), so such a block has a name of its own.
+    #[test]
+    fn headings_with_numbers_have_names_of_their_own() {
+        let (mut dirs, mut seen) = (vec![std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src")], 0);
+        while let Some(dir) = dirs.pop() {
+            for path in std::fs::read_dir(dir).unwrap().flatten().map(|e| e.path()) {
+                if path.is_dir() {
+                    dirs.push(path);
+                    continue;
+                }
+                let code = std::fs::read_to_string(&path).unwrap_or_default();
+                for block in code.split(concat!("CollapsingHeader", "::new(")).skip(1) {
+                    let made = block.split(".show").next().unwrap_or_default();
+                    seen += 1;
+                    assert!(!(made.contains(" = ") || made.contains("format!")) || made.contains(".id_salt("), "{}: {made}", path.display());
+                }
+            }
+        }
+        assert!(seen > 5, "{seen}");
+    }
+
     /// The words come out as they did when they were written in the code.
     #[test]
     fn words_in_russian() {
@@ -2064,6 +2137,35 @@ mod tests {
         run(&a, egui::Event::Key { key: egui::Key::Tab, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() });
         run(&b, egui::Event::PointerButton { pos: egui::pos2(1.0, 1.0), button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() });
         assert!(keyboard_used(&a) && !keyboard_used(&b));
+    }
+
+    /// Tab down a list in a window and back up: what it reaches is in sight, though nothing in the list sees to it.
+    #[test]
+    fn a_list_in_a_window_follows_tab() {
+        let ctx = egui::Context::default();
+        setup(&ctx);
+        let mut time = 0.0;
+        let mut draw = |events: Vec<egui::Event>| {
+            time += 0.1;
+            let screen = Rect::from_min_size(egui::Pos2::ZERO, vec2(600.0, 400.0));
+            ctx.run_ui(egui::RawInput { time: Some(time), screen_rect: Some(screen), events, ..Default::default() }, |ui| {
+                egui::Modal::new(egui::Id::unique("list")).show(ui.ctx(), |ui| {
+                    egui::ScrollArea::vertical().max_height(150.0).show(ui, |ui| (0..30).for_each(|k| drop(ui.button(format!("row {k}")))));
+                });
+            })
+            .textures_delta
+            .clear();
+        };
+        draw(Vec::new());
+        let mut reached = std::collections::HashSet::new();
+        for modifiers in [[egui::Modifiers::NONE; 30], [egui::Modifiers::SHIFT; 30]].concat() {
+            draw(vec![egui::Event::Key { key: egui::Key::Tab, physical_key: None, pressed: true, repeat: false, modifiers }]);
+            (0..8).for_each(|_| draw(Vec::new()));
+            let r = ctx.memory(|m| m.focused()).and_then(|id| ctx.read_response(id)).expect("a row has the focus");
+            assert!(r.interact_rect.expand(1.0).contains_rect(r.rect), "{:?} is seen as {:?}", r.rect, r.interact_rect);
+            reached.insert(r.id);
+        }
+        assert_eq!(reached.len(), 30);
     }
 
     /// A page keeps its width whether it scrolls or not, and the bar is drawn right of it, inside the window.

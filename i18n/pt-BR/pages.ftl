@@ -98,12 +98,61 @@ pages-libraries-fold = Bibliotecas · { $n }
     .show = Mostrar
     .hide = Ocultar
 
-pages-info-header = Só para você saber ({ $n }) — não precisa mexer
+pages-notes = Só para você saber: não precisa mexer
+pages-notes-hint = Marque o que você quer tirar: podem ser vários de uma vez
+pages-notes-unused = Bibliotecas sobrando
+    .count = { $n } { $n ->
+        [one] biblioteca
+       *[other] bibliotecas
+    } sobrando
+    .why = Elas servem para outros mods, mas agora nenhum usa. Dá para tirá-las.
+pages-notes-unknown = Mods que não são do Modrinth
+    .count = { $n } { $n ->
+        [one] mod que não é
+       *[other] mods que não são
+    } do Modrinth
+    .why = Foi você que baixou, do CurseForge, do GitHub ou do site do autor? Então está tudo certo. Se não lembra de onde vieram, é melhor tirar.
+pages-notes-old = Há muito tempo sem atualização
+    .count = { $n } há muito tempo sem atualização
+    .why = Enquanto funcionarem, tudo bem. Se pararem de funcionar, o botão “{ care-similar }” ajuda a achar um substituto.
+pages-notes-rest = Outras coisas
+    .count = { $alone ->
+        [yes] { $n } { $n ->
+            [one] aviso
+           *[other] avisos
+        }
+       *[no] e mais { $n }
+    }
+pages-notes-years = Há mais de { $years ->
+        [1] um ano
+       *[other] { $years } anos
+    }
+pages-notes-archived = Os autores não o desenvolvem mais
+pages-notes-folder = Pasta “{ $folder }” dentro da pasta “{ $mods }”
+    .why = Dentro dela há { $n } { $n ->
+        [one] mod
+       *[other] mods
+    }: o jogo não carrega mods de subpastas
+pages-notes-loader = Saiu { $loader } { $version }
+    .why = Você tem { $have }.{ $how ->
+        [launcher] {" "}Quem instala é { $launcher }: dá para atualizar nas configurações da instância.
+       *[here] {""}
+    } Não é obrigatório atualizar, mas alguns mods novos precisam dessa versão
+pages-notes-format = { $kind ->
+        [data] Pacote de dados do mundo “{ $world }” para outra versão do jogo: pode não funcionar. Agora está desativado
+       *[pack] Para outra versão do jogo: parte das imagens pode ficar errada. Agora está desativado
+    }
+pages-notes-over = Troca { $n } { $n ->
+        [one] imagem
+       *[other] imagens
+    } de “{ $other }”. Isso é normal — é assim que os pacotes funcionam
+pages-notes-server = Serve só para servidores: no jogo normal ele não faz nada
+pages-notes-similar-tip = Abro a página do mod na parte dos mods parecidos
 pages-remove-tip = { $n ->
     [1] O arquivo não é apagado — dá para desfazer em “{ history-title }”
    *[other] Os arquivos não são apagados — dá para desfazer em “{ history-title }”
 }
-pages-issue-mod-page = Página do mod
+pages-issue-mod-page = Site do mod
 pages-issue-mod-page-tip = Vou abrir no navegador o site que está indicado no próprio arquivo do mod:
     { $url }
 
@@ -124,6 +173,7 @@ pages-show-updates = Com atualizações
 pages-show-off = Desativados
 pages-show-unknown = Não são do Modrinth
 pages-mismatch = Um mod precisa de outra versão do Minecraft.
+pages-clash = Dois mods não funcionam juntos.
 pages-separate = Atualização normal. O problema com { $name } vai continuar.
 pages-problems = Problemas
 pages-no-problems = Nenhum problema encontrado

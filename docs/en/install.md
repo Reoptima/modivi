@@ -3,8 +3,8 @@
 # Install: Linux, macOS and the command line
 
 ## Linux and macOS (experimental)
-These builds come from GitHub Actions and pass the same tests, but nobody has used them for real yet. Please
-[report](../../../../issues) how it goes.
+These builds come from GitHub Actions and pass the same tests. The macOS build was checked on one Mac (Apple M5,
+macOS 27); nobody has used the Linux build for real yet. Please [report](../../../../issues) how it goes.
 
 - **Linux (x86-64):**
   - unpack `modivi-linux-x86_64.tar.gz` and run `./modivi`;
@@ -13,7 +13,7 @@ These builds come from GitHub Actions and pass the same tests, but nobody has us
     launcher;
   - other launchers' instances: Prism Launcher in `~/.local/share/PrismLauncher` or the Flatpak one, ATLauncher in
     `~/.local/share/atlauncher`, CurseForge in `~/Documents/curseforge/minecraft`.
-- **macOS 11+ (Apple silicon or Intel):**
+- **macOS 11+ (Apple silicon: M1 and later):**
   - unpack `Modivi-macos.zip` and move Modivi to Applications;
   - the app is not signed with an Apple Developer ID and not notarized by Apple, so macOS stops it the first time it
     is opened. How to open it depends on the version of macOS:

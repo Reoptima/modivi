@@ -13,10 +13,11 @@ pub fn label(v: &Remote, title: &str) -> String {
 }
 
 /// The same made plain, to find a variant again in a newer version: small letters, without the game's versions and
-/// the words around them ("Count start from 0 - for Minecraft 26.1+" → "count start from 0").
+/// the words around them ("Count start from 0 - for Minecraft 26.1+" → "count start from 0"), and without its own
+/// number where the name says only a part of it ("v3.1.0+beta3 ~ Fabric 26.3" of 3.1.0+beta3-fabric-26.3).
 pub fn key(v: &Remote, title: &str) -> String {
-    let lower = words(v, title).to_lowercase();
-    let plain = lower.split(|c: char| c.is_whitespace() || "()[]-|:,".contains(c)).filter(|w| !w.is_empty() && !game_version(w) && !["for", "minecraft", "mc"].contains(w));
+    let (lower, number) = (words(v, title).to_lowercase(), v.version.to_lowercase());
+    let plain = lower.split(|c: char| c.is_whitespace() || "()[]-|:,".contains(c)).filter(|w| !w.is_empty() && !game_version(w) && !own_number(w, &number) && !["for", "minecraft", "mc"].contains(w));
     plain.collect::<Vec<_>>().join(" ")
 }
 
@@ -69,6 +70,13 @@ fn cut(name: &str, part: &str) -> String {
     }
 }
 
+/// "v3.1.0+beta3", "beta3", "rc.1": a part of the version's `number`. A lone "0" or "16x" may be the variant itself.
+fn own_number(w: &str, number: &str) -> bool {
+    let w = w.strip_prefix('v').unwrap_or(w);
+    let early = ["alpha", "beta", "rc", "pre"].iter().filter_map(|p| w.strip_prefix(p)).any(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit() || c == '.'));
+    (early || w.contains('.') && w.starts_with(|c: char| c.is_ascii_digit())) && number.contains(w)
+}
+
 /// "26.1+", "1.21.4", "mc26.3": a game's version in a name.
 fn game_version(w: &str) -> bool {
     let w = w.trim_start_matches("mc").trim_end_matches('+');
@@ -118,6 +126,14 @@ mod tests {
         let jei = [v("x", "31.15.0.77", "31.15.0.77", "jei-26.3-fabric-31.15.0.77.jar"), v("y", "31.15.0.77", "31.15.0.77", "jei-26.3-fabric-31.15.0.77.jar")];
         assert_eq!(numbers(&jei, "Just Enough Items"), [vec![0]]);
         assert_eq!(label(&jei[0], "Just Enough Items"), "jei-26.3-fabric-31.15.0.77");
+
+        // Tectonic's own number in its name (21.12) is no variant; a pack's size is, in the number too.
+        let key = |number: &str, name: &str| key(&v("t", number, name, "t.jar"), "Tectonic");
+        for (number, name) in [("3.1.0+beta3-fabric-26.3", "v3.1.0+beta3 ~ Fabric 26.3"), ("3.1.0-beta3-fabric", "3.1.0 beta3 ~ Fabric 26.3")] {
+            assert_eq!(key(number, name), key("3.0.32-fabric-26.3", "3.0.32 ~ Fabric 26.3"), "{name}");
+        }
+        assert_ne!(key("1.0-16x", "Pack 1.0 16x"), key("1.0-32x", "Pack 1.0 32x"));
+        assert_ne!(key("10", "Count start from 0"), key("10", "Count start from 1"));
 
         // «Поставить» takes the newest of the updates offered, else the newest.
         let mut b = list.clone();

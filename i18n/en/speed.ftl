@@ -24,7 +24,10 @@ speed-shaders = The “{ $name }” shaders are on. They look great, but they ar
 
 speed-mods = Mods for speed
 # $game: the game version and the loader ("26.3 — Fabric 0.20.1").
-speed-mods-about = Only well-known mods that millions of players use. Checked on Modrinth: they are out for { $game }.
+speed-mods-about = { $mac ->
+        [yes] Only well-known mods.
+       *[other] Only well-known mods that millions of players use.
+    } Checked on Modrinth: they are out for { $game }.
 speed-asking = Looking on Modrinth for what there is for { $game }…
 speed-no-loader = Mods go in together with a mod loader: Fabric, NeoForge or another. This game version has none.
 speed-offline = Couldn't ask Modrinth. Check the internet connection.
@@ -54,6 +57,8 @@ speed-mod-dynamicfps = When the game is minimized or you're in another window, i
 speed-mod-badoptimizations = Cuts out needless work with the sky, the light and maps in hand.
 speed-mod-c2me = Creates and loads new parts of the world faster.
 speed-mod-scalablelux = Works out light faster, so the world loads faster.
+speed-mod-slipstream = Gets finished frames onto the Mac's screen faster.
+speed-mod-gla = Gives the game OpenGL 4.6 instead of Apple's older 4.1: complex shaders and mods like Voxy ask for it. Part of its code is closed: the author doesn't publish it.
 
 ## How far the game draws. The game itself calls these «Прорисовка» and «Симуляция».
 speed-distance = Render distance

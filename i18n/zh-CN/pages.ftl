@@ -133,11 +133,55 @@ pages-libraries-fold = 前置库 · { $n }
     .show = 显示
     .hide = 收起
 
-pages-info-header = 只是告诉你一声（{ $n }）——可以不管
+pages-notes = 只是告诉你一声：可以不管
+
+pages-notes-hint = 勾选想移除的：可以一次选好几个
+
+pages-notes-unused = 多余的前置库
+    .count = { $n } 个多余的前置库
+    .why = 它们是给其他模组用的，但现在没有模组在用。可以移除。
+
+pages-notes-unknown = 不是来自 Modrinth 的模组
+    .count = { $n } 个不是来自 Modrinth 的模组
+    .why = 是你自己从 CurseForge、GitHub 或作者的网站下载的吗？那就没问题。不记得了——最好移除。
+
+pages-notes-old = 很久没有更新
+    .count = { $n } 个很久没有更新
+    .why = 只要它们还能用，就没关系。要是不能用了，“{ care-similar }”按钮可以帮你找到替代的。
+
+pages-notes-rest = 其他
+    .count = { $alone ->
+        [yes] { $n } 条提示
+       *[no] 还有 { $n } 条
+    }
+
+pages-notes-years = { $years } 年多以前
+
+pages-notes-archived = 作者已经不再开发它
+
+pages-notes-folder = “{ $mods }”文件夹里的“{ $folder }”文件夹
+    .why = 里面有 { $n } 个模组：游戏不会从里面的文件夹加载模组
+
+pages-notes-loader = { $loader } { $version } 出了
+    .why = 你现在是 { $have }。{ $how ->
+        [launcher] 它由 { $launcher } 安装：可以在实例设置里更新。
+       *[here] {""}
+    }不一定要更新，但有些新模组需要它
+
+pages-notes-format = { $kind ->
+        [data] 世界“{ $world }”的数据包，为另一个游戏版本而做：可能不能用。现在已关闭
+       *[pack] 为另一个游戏版本而做：有些图片可能显示不对。现在已关闭
+    }
+
+pages-notes-over = 替换了“{ $other }”里的 { $n } 张图片。这很正常——资源包本来就是这样工作的
+
+pages-notes-server = 只给服务器用：在普通游戏里它什么也不做
+
+pages-notes-similar-tip = 打开模组页面里类似模组的那一部分
 
 pages-remove-tip = 文件不会被删除——可以在“{ history-title }”里恢复
 
-pages-issue-mod-page = 模组页面
+pages-issue-mod-page = 模组网站
 
 pages-issue-mod-page-tip = 会在浏览器里打开模组文件里写的那个网站：
     { $url }
@@ -165,6 +209,7 @@ pages-show-off = 已关闭的
 pages-show-unknown = 不是来自 Modrinth
 
 pages-mismatch = 有一个模组需要其他 Minecraft 版本。
+pages-clash = 有两个模组不能一起用。
 pages-separate = 常规更新。{ $name } 的问题仍会存在。
 pages-problems = 问题
 pages-no-problems = 未发现问题

@@ -9,6 +9,7 @@ quiz-next = Siguiente
 
 quiz-loader-question = ¿Qué cargador de mods instalar?
 quiz-loader-about = El cargador es lo que pone en marcha los mods. Cada mod está hecho para su cargador, así que de la elección depende qué mods puedes instalar.
+quiz-mod-first = “{ $name }” necesita un cargador de mods, y este juego aún no tiene. Instala aquí el cargador y luego vuelve a “{ main-nav-catalog }” por el mod.
 quiz-recommended = Recomendado
 quiz-count = Mods para Minecraft { $mc } en Modrinth: { $count }.
 quiz-count-most = La mayor cantidad de mods para Minecraft { $mc } en Modrinth: { $count }.
@@ -50,6 +51,7 @@ quiz-group-open = { $wish }: { $n } de { $all }
 quiz-group-none = { $wish }: no voy a instalar nada
 quiz-looking = Miro qué ha salido para Minecraft { $mc }…
 quiz-looking-new = Miro qué versión del juego encaja y qué ha salido para ella…
+quiz-other-game = No hay { $loader } con Fabric API para Minecraft { $shown }, así que lo instalaré para Minecraft { $mc }.
 quiz-failed = No se pudo preguntar a Modrinth: { $error }
 quiz-is-off = Ya está, pero desactivado: lo activo
 quiz-taken = Ya está: { $name }

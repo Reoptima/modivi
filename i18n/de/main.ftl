@@ -124,6 +124,8 @@ main-remove-files = { $n } { $n ->
     } entfernen?
     .ok = Entfernen
 
+main-remove-some = Ausgewähltes entfernen ({ $n })?
+
 main-off-files = { $n } { $n ->
         [one] Datei
        *[other] Dateien

@@ -415,7 +415,7 @@ impl App {
         let two = width >= 760.0;
         let room = (screen.height() - 230.0).clamp(130.0, 380.0);
         let source = path.as_ref().and_then(|path| r.items.iter().position(|it| &it.path == path));
-        let why = source.and_then(|i| r.problems(i).find(|issue| super::replacement::minecraft(issue).is_some())
+        let why = source.and_then(|i| r.problems(i).find(|issue| super::replacement::subject(issue, &r.items) == Some(i))
             .map(|issue| super::replacement::reason(issue, &r.items[i], r)));
         let can = !self.checking();
         let crate::screens::mod_page::Pages { versions_of, news, going, .. } = &mut self.page;

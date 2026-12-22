@@ -3,6 +3,7 @@ replacement-minimum = { $rule } oder neuer
 replacement-copy = Eine Kopie von { $version } bleibt im Änderungsverlauf.
 replacement-undo = Die Fixierung bleibt unverändert. Version { $from } ersetzt { $version }.
 replacement-needs = Minecraft { $rule } wird benötigt. Du hast { $game }.
+replacement-clash = Diese Version von „{ $name }“ funktioniert nicht zusammen mit „{ $other }“.
 replacement-found = Für { $game } gibt es Version { $version }. Wir prüfen zuerst die Datei und die anderen Mods.
 replacement-about = Über den Mod
 replacement-selected = Ausgewählt

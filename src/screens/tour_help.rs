@@ -681,7 +681,7 @@ mod tests {
                 assert!(crate::testkit::node(&list, &book.topics[0].name).is_some());
                 let dialog = || ctx.memory(|m| m.area_rect(Id::unique("learning-desk"))).unwrap();
                 assert!(ctx.content_rect().expand(1.0).contains_rect(dialog()), "{} {width} {:?}", lang.code, dialog());
-                for i in 0..24 {
+                for (i, t) in book.topics.iter().enumerate() {
                     let desk = &mut app.tour.as_mut().unwrap().desk;
                     desk.selected = Some(i);
                     desk.top = true;
@@ -690,7 +690,6 @@ mod tests {
                     let tree = w.draw(&mut app);
                     let rect = dialog();
                     assert!(ctx.content_rect().expand(1.0).contains_rect(rect), "{} {i} {width} {rect:?}", lang.code);
-                    let t = &book.topics[i];
                     assert!(crate::testkit::node(&tree, &t.name).is_some(), "{} {}", lang.code, t.name);
                     assert!(crate::testkit::node(&tree, &t.answer).is_some(), "{} {}", lang.code, t.answer);
                 }

@@ -26,7 +26,7 @@ pub enum State {
     Runs,     // its fixes are being done
     Checking, // done; its game is being read again
     Done,
-    Stopped, // «Остановить»: what was done stays, the rest was not
+    Stopped, // «Отменить остальное»: what was done stays, the rest is not done
     Decide,  // it cannot run as asked (its game moved to another version meanwhile): `why`, and the player decides
 }
 
@@ -249,6 +249,19 @@ impl Queue {
         self.running().is_some() || (!self.paused && self.tasks.iter().any(|t| t.state == State::Waits))
     }
 
+    /// What closing Modivi now leaves for next time (`keep`): the tasks not done, and of one whose game is only read
+    /// again, what the pause held back. What it tried without luck is offered in «Готово» of this run alone.
+    pub fn undone(&self) -> Vec<(Game, String, Vec<Fix>)> {
+        let over = |t: &Task| matches!(t.state, State::Done | State::Stopped) || (t.state == State::Checking && !t.holds());
+        self.tasks.iter().filter(|t| !over(t)).map(|t| (t.game.clone(), t.title.text(), t.left())).collect()
+    }
+
+    /// Closing now would cut work short. A task whose fixes are done, its game only being read again, loses nothing by
+    /// it (`undone` is kept without a question), unless the launcher is to open after it.
+    pub fn cut_short(&self) -> bool {
+        self.busy() && (self.play_after || self.tasks.iter().any(|t| matches!(t.state, State::Runs | State::Waits)))
+    }
+
     /// The task the pause holds: the one stopped by it, else the next one to go.
     pub fn held(&self) -> Option<&Task> {
         self.paused.then(|| self.tasks.iter().find(|t| t.state == State::Waits)).flatten()
@@ -347,13 +360,6 @@ impl Queue {
     /// The tasks waiting for the player.
     pub fn deciding(&self) -> impl Iterator<Item = &Task> {
         self.tasks.iter().filter(|t| t.state == State::Decide)
-    }
-
-    /// «Остановить»: the running task stops before its next fix (a download in progress breaks off).
-    pub fn stop(&mut self, id: u64) {
-        if let Some(t) = self.get(id) {
-            t.stop.store(true, Ordering::Relaxed);
-        }
     }
 
     /// The work for a game (`profile`: its version, for the official launcher's that share a folder), for the list of
@@ -456,7 +462,6 @@ impl Queue {
             }
             Event::Checked(id) => {
                 if let Some(t) = self.get(id) {
-                    let stopped = t.stop.load(Ordering::Relaxed);
                     if t.holds() {
                         // Paused: it waits again with what it did not do; the files that came in part stay, to go on.
                         if let Some(b) = t.rest() {
@@ -464,8 +469,7 @@ impl Queue {
                         }
                     } else {
                         // Paused after its last change: nothing was cut short, it is done.
-                        t.state = if stopped && !t.pausing { State::Stopped } else { State::Done };
-                        (t.pausing, t.ended) = (false, crate::time::now());
+                        (t.state, t.pausing, t.ended) = (State::Done, false, crate::time::now());
                     }
                 }
                 self.unpause_if_idle();
@@ -645,6 +649,13 @@ pub fn needed_new(asked: &[(String, Vec<String>)], now: Vec<(String, Vec<String>
         .collect()
 }
 
+/// The official launcher's version a task was asked for is not among those there (`profiles`), and the task does not
+/// bring it itself, as a first start with mods does: its loader makes it.
+pub fn gone(g: &Game, fixes: &[Fix], profiles: &[Profile]) -> bool {
+    let brings = |f: &Fix| matches!(f, Fix::Loader { version, mc } if *version == g.p.loader_ver && *mc == g.p.mc);
+    g.at.is_none() && g.p.official() && g.p.install.is_empty() && !profiles.iter().any(|p| p.id == g.p.id) && !fixes.iter().any(brings)
+}
+
 /// A task's fixes made again from the newest reading of its game, when its turn comes (tasks before it may have changed
 /// the game): a mod put in knows what is there by now (no library twice), an update starts from the file there now, and
 /// one that is done already (or whose mod is gone) is left out.
@@ -695,11 +706,6 @@ impl Task {
             }
         }
         failed
-    }
-
-    /// Its fixes not tried yet.
-    pub fn untried(&self) -> Vec<Fix> {
-        self.fixes.iter().filter(|f| !self.done.iter().any(|(d, _)| d == *f)).cloned().collect()
     }
 
     /// Whether «Пауза» cut it short: it goes back to wait with what is left (a pause after its last change does not).
@@ -820,6 +826,21 @@ mod tests {
         Game { root: root.into(), p: Profile { id: "fabric".into(), ..Default::default() }, at: None, name: String::new() }
     }
 
+    /// A first start with mods is for a version the launcher does not have yet: its loader makes it. Another loader, or
+    /// none, does not; a version there is not gone.
+    #[test]
+    fn a_first_start_brings_its_version() {
+        let mut g = game("/g");
+        g.p = Profile { id: "fabric-loader-0.20.1-26.4".into(), mc: "26.4".into(), loader: "fabric".into(), loader_ver: "0.20.1".into(), ..Default::default() };
+        let plain = Profile { id: "26.3".into(), mc: "26.3".into(), ..Default::default() };
+        let loader = |v: &str| Fix::Loader { version: v.into(), mc: "26.4".into() };
+        let game_there = [plain, g.p.clone()];
+        assert!(gone(&g, &[Fix::Backup("/g/mods/a.jar".into())], &game_there[..1]));
+        assert!(gone(&g, &[loader("0.19.0")], &game_there[..1]));
+        assert!(!gone(&g, &[loader("0.20.1")], &game_there[..1]));
+        assert!(!gone(&g, &[], &game_there));
+    }
+
     #[test]
     fn close_now_leaves_the_next_task_waiting() {
         let mut q = Queue::default();
@@ -832,6 +853,24 @@ mod tests {
         q.on(Event::Checked(first));
         assert!(q.running().is_none() && q.next_up().is_none());
         assert_eq!(q.waiting().next().unwrap().id, next);
+    }
+
+    /// Closing is asked about while files go in or wait to, not while the game is only read again after them.
+    #[test]
+    fn a_close_asks_only_about_work_it_cuts_short() {
+        let mut q = Queue::default();
+        assert!(!q.cut_short());
+        let id = q.push("first".into(), game("/g"), vec![], Default::default());
+        assert!(q.cut_short(), "waits");
+        q.get(id).unwrap().state = State::Runs;
+        assert!(q.cut_short(), "runs");
+        q.get(id).unwrap().state = State::Checking;
+        assert!(q.busy() && !q.cut_short(), "read again");
+        q.play_after = true;
+        assert!(q.cut_short(), "the launcher is to open");
+        q.play_after = false;
+        q.push("next".into(), game("/g"), vec![], Default::default());
+        assert!(q.cut_short(), "another waits");
     }
 
     /// One task at a time, in the order asked; a waiting one can be taken out, a running one cannot.
@@ -1058,14 +1097,14 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
-    /// A fix broken off by «Остановить» (or Modivi closing) is not among the done: it is kept for next time.
+    /// A fix broken off by «Пауза» (or Modivi closing) is not among the done: it is kept for next time.
     #[test]
     fn a_stopped_fix_is_left() {
         let mut q = Queue::default();
         let (a, b) = (Fix::Backup("/g/mods/a.jar".into()), Fix::Backup("/g/mods/b.jar".into()));
         let id = q.push("t".into(), game("/g"), vec![a.clone(), b.clone()], Default::default());
         q.on(Event::Tried(id, Box::new(a), true)); // b was stopped: no word of it came
-        assert_eq!(q.get(id).unwrap().untried(), [b]);
+        assert_eq!(q.get(id).unwrap().left(), [b]);
         assert_eq!(q.get(id).unwrap().failed(), 0, "stopped is not failed");
     }
 
@@ -1149,8 +1188,9 @@ mod tests {
         }
         let n = told.lock().unwrap().len();
         assert_eq!(n, 2, "{:?}", told.lock().unwrap());
-        q.stop(id);
-        w.hold(); // the game «open» for ever: «Остановить» ends the wait
+        q.get(id).unwrap().state = State::Runs;
+        q.pause();
+        w.hold(); // the game «open» for ever: «Пауза» ends the wait
         assert!(w.stopped());
     }
 }

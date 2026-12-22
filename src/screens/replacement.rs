@@ -15,7 +15,22 @@ pub(crate) fn minecraft(issue: &Issue) -> Option<usize> {
     }
 }
 
+/// The mod another version of which mends this problem: one made for another game version, or that one of two
+/// clashing mods an earlier version of which is known to get on with the other.
+pub(crate) fn subject(issue: &Issue, items: &[Item]) -> Option<usize> {
+    match issue.clash() {
+        Some((a, b)) => [a, b].into_iter().find(|&i| items.get(i).is_some_and(|it| it.previous.is_some())),
+        None => minecraft(issue),
+    }
+}
+
+/// Why it is a problem, for the mod `it`. Where an earlier version of one of two clashing mods mends it: that it is this
+/// version of it, whichever of them is asked about; the problem's own words tell to keep one of the two.
 pub(crate) fn reason(issue: &Issue, it: &Item, r: &Report) -> String {
+    if let Some(Cause::Pair("breaks" | "modrinth", a, b, _)) = &issue.cause && let Some(i) = subject(issue, &r.items) {
+        let other = if i == *a { *b } else { *a };
+        return t!("replacement-clash", name = r.items[i].name(), other = r.items[other].name());
+    }
     if minecraft(issue).is_some() && let Some(d) = it.local.depends.iter().find(|d| d.id == "minecraft") {
         let rule = match d.any.as_slice() {
             [one] if one.starts_with(">=") && one[2..].chars().all(|ch| ch.is_ascii_digit() || ch == '.') => t!("replacement-minimum", rule = &one[2..]),
@@ -31,22 +46,24 @@ pub(crate) fn reason(issue: &Issue, it: &Item, r: &Report) -> String {
 #[derive(PartialEq)]
 pub(crate) enum Action { None, Versions, Page, Apply, Cancel, Off }
 
-pub(crate) fn problem(ui: &mut egui::Ui, issue: &Issue, it: &Item, r: &Report, home: bool, queued: bool, fixes: &mut Vec<Fix>) -> Action {
+/// The card of a problem another version of `it` mends. `named`: with its picture, its name and a way to its page;
+/// on its own page these are there already.
+pub(crate) fn problem(ui: &mut egui::Ui, issue: &Issue, it: &Item, r: &Report, named: bool, queued: bool, fixes: &mut Vec<Fix>) -> Action {
     let mut action = Action::None;
     ui.horizontal_top(|ui| {
-        if home { icon(ui, icon_of(it), it.name(), 48.0); }
+        if named { icon(ui, icon_of(it), it.name(), 48.0); }
         ui.vertical(|ui| {
             ui.set_width(ui.available_width());
-            if home {
+            if named {
                 ui.add(egui::Label::new(RichText::new(format!("{} {}", it.name(), version_of(it))).size(19.0).strong()).wrap());
             }
             let text = reason(issue, it, r);
-            if home { ui.add(egui::Label::new(text).wrap()); }
+            if named { ui.add(egui::Label::new(&text).wrap()); }
             else {
                 ui.horizontal_top(|ui| {
                     let color = level_color(issue.level);
                     icons::show(ui, Icon::Alert, 18.0, *color);
-                    ui.add(egui::Label::new(RichText::new(text).size(18.0).color(color)).wrap());
+                    ui.add(egui::Label::new(RichText::new(&text).size(18.0).color(color)).wrap());
                 });
             }
             if let Some(v) = &it.previous {
@@ -63,12 +80,12 @@ pub(crate) fn problem(ui: &mut egui::Ui, issue: &Issue, it: &Item, r: &Report, h
                 if it.current.is_some() && ui.add_enabled(!queued, Button::new(t!("pages-other-versions"))).clicked() {
                     action = Action::Versions;
                 }
-                if let Some((label, fix)) = &issue.fix && (home || !issue.off)
-                    && ui.add_enabled(!queued, Button::new(label)).clicked()
+                if let Some((label, fix)) = &issue.fix && (named || !issue.off || issue.clash().is_some())
+                    && super::home::fix_button(ui, Button::new(label), !queued, super::home::remove_tip(fix), &text)
                 {
                     fixes.push(fix.clone());
                 }
-                if home && link_button(ui, t!("replacement-about")).clicked() { action = Action::Page; }
+                if named && link_button(ui, t!("replacement-about")).clicked() { action = Action::Page; }
             });
         });
     });
@@ -326,6 +343,66 @@ mod tests {
             assert!(matches!(&app.queue.tasks[0].fixes[..], [Fix::Rollback(req)] if req.pin == existing));
             let _ = std::fs::remove_dir_all(&app.root);
         }
+    }
+
+    /// The words of a clash name the version that is wrong, on the row of either mod; «keep just one of them» stays where
+    /// there is nothing else to do, and a milder word where the mod says only that.
+    #[test]
+    fn the_words_of_a_clash_fit_its_buttons() {
+        crate::i18n::set("ru");
+        let look = |mild: bool, previous: bool| {
+            let mut a = testkit::fabric_mod("mods/a.jar", "Tectonic", "3", &[], &[]);
+            let rule = vec![crate::game::model::Dep { id: "Terralith".into(), any: vec!["*".into()] }];
+            if mild { a.local.conflicts = rule } else { a.local.breaks = rule }
+            a.previous = previous.then(Default::default);
+            let mut r = Report { profile: testkit::fabric_game(), items: vec![testkit::fabric_mod("mods/b.jar", "Terralith", "2", &[], &[]), a], online: Some(String::new()), ..Default::default() };
+            r.issues = crate::game::checks::check(&r, &Default::default()).0;
+            let said = [0, 1].map(|i| reason(r.problems(i).next().unwrap(), &r.items[i], &r));
+            assert_eq!(said[0], said[1]);
+            (said[0].clone(), r.issues[0].text.clone())
+        };
+        assert_eq!(look(false, true).0, "Эта версия «Tectonic» не работает вместе с «Terralith».");
+        for (mild, previous) in [(false, false), (true, false), (true, true)] {
+            let (said, text) = look(mild, previous);
+            assert_eq!(said, text, "{mild} {previous}");
+        }
+    }
+
+    /// Two mods that clash since one was updated: the page of the other one, too, offers that one's earlier version, by its
+    /// name, and leads to its page; not only its own removal.
+    #[test]
+    fn the_other_mods_page_has_the_same_card() {
+        crate::i18n::set("ru");
+        let (mut app, mut win, _) = game("clash-page");
+        let r = app.report.as_mut().unwrap();
+        (r.items[0].local.name, r.items[0].local.depends) = ("Demo".into(), Vec::new());
+        r.items[0].local.breaks = vec![crate::game::model::Dep { id: "other".into(), any: vec!["*".into()] }];
+        r.items[0].current.as_mut().unwrap().project.clear(); // its page asks Modrinth nothing
+        r.items.push(testkit::fabric_mod("mods/other.jar", "other", "5.0", &[], &[]));
+        let mut r = Report { profile: r.profile.clone(), items: r.items.clone(), online: r.online.clone(), ..Default::default() };
+        crate::game::scan::relations(&mut r);
+        r.issues = crate::game::checks::check(&r, &Default::default()).0;
+        let page = |i: usize| crate::screens::mod_page::page_for(&r, i, Tab::Home);
+        let (own, other) = (page(0), page(1));
+        app.report = Some(r);
+        let has = |t: &TreeUpdate, text: String| testkit::node(t, &text).is_some();
+        let remove = t!("scan-fix-remove-name", name = "other");
+        for (page, named) in [(own, false), (other, true)] {
+            app.open_page(page);
+            let t = win.settle(&mut app);
+            assert!(has(&t, t!("versions-back", version = "2.0")) && has(&t, remove.clone()));
+            assert_eq!((has(&t, "Demo 3.0".into()), has(&t, t!("replacement-about"))), (named, named));
+        }
+        let t = win.settle(&mut app);
+        win.draw_with(&mut app, click(&t, &t!("replacement-about")));
+        let t = win.settle(&mut app);
+        assert!(!has(&t, t!("replacement-about")) && has(&t, t!("versions-back", version = "2.0")), "the page of «Demo»");
+        // The other one's removal waits in the queue: its button is not pressed twice.
+        app.queue.pause();
+        app.request(vec![Fix::Backup("mods/other.jar".into())]);
+        let t = win.settle(&mut app);
+        assert!(testkit::node(&t, &remove).unwrap().is_disabled());
+        let _ = std::fs::remove_dir_all(&app.root);
     }
 
     #[test]

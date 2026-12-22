@@ -23,7 +23,7 @@ through their own installers, with the steps explained), then the mods: one chan
   start.
 - **The mod loader** is asked only while the official launcher's game has none. Fabric is recommended and picked,
   NeoForge is beside it, Quilt and Forge are under a fold. Each card states facts, with live numbers from Modrinth
-  (mods for the newest release for each loader; NeoForge's for 1.21.1 and Forge's for 1.20.1, where each has the most),
+  (mods for the game version shown for each loader; NeoForge's for 1.21.1 and Forge's for 1.20.1, where each has the most),
   and links to the loader's own site. Fabric and Quilt are installed by Modivi (see below). NeoForge and Forge patch the
   game with their own installers, so the page explains the steps and links to their site; when the loader's version
   appears in `versions/` (Modivi looks every few seconds), the page comes back on the list with the answers given.
@@ -41,6 +41,10 @@ through their own installers, with the steps explained), then the mods: one chan
   | Handier | Xaero's Minimap and World Map, JEI, Jade, AppleSkin, Mouse Tweaks, Zoomify | the same | Xaero's Minimap and World Map, JEI, Mouse Tweaks |
   | My world for friends | e4mc, Simple Voice Chat | the same | Simple Voice Chat |
 
+  On macOS **Faster** also offers Slipstream, which presents frames through the macOS compositor, and GLA, which
+  gives the game OpenGL 4.6 instead of Apple's 4.1 (macOS 15.4 or later; part of its code is closed, so it is not
+  ticked). Neither is offered next to a mod that draws through Metal itself (Metallum, MetalRender, Pure Metal).
+
   For Minecraft 26.3 (checked on 19 November 2026) Forge has none of its speed set out; the page says so and links to
   "Is the game slow?".
 - **Who needs a mod** when playing together is Modivi's own table, not Modrinth's `client_side` and `server_side`
@@ -54,11 +58,12 @@ through their own installers, with the steps explained), then the mods: one chan
   speed of "Is the game slow?" (OptiFine counts as a renderer). A mod of the sets that is installed but switched off is
   switched on, not downloaded again. A mod an installed one declares incompatible, or that declares an installed one
   so, is not offered.
-- **One change.** A first start (the official launcher, no loader): the newest stable game version that both the
-  loader and Fabric API are out for; the loader installed the way the Fabric installer does (the version JSON and an
+- **One change.** A first start (the official launcher, no loader): the game version shown; if the loader or
+  Fabric API is not out for it, the newest stable one that both are out for, and the page says so; the loader installed the way the Fabric installer does (the version JSON and an
   empty jar in `versions/`, a new installation in `launcher_profiles.json` with "last played" set to now, which is how
   the launcher picks the one it opens with); then Fabric API and the mods, after a question. On the first Play the
-  launcher fetches the game, its libraries and assets itself. For a game with mods, the whole set first goes through
+  launcher fetches the game (if it is not there yet), its libraries and assets itself. **Install** on a mod in Find new
+  leads here first in a game with no loader: without one the mod would not work. For a game with mods, the whole set first goes through
   the pre-install check of Find new at once (the files' metadata read without downloading them); a window appears only
   if it finds something. Either way it is one entry in "What Modivi changed", and one undo. If the loader cannot be
   installed, the mods are not touched.

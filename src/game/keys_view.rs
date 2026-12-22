@@ -149,7 +149,7 @@ impl App {
                 }
                 if !calm.is_empty() {
                     ui.add_space(12.0);
-                    egui::CollapsingHeader::new(t!("keys-calm", n = calm.len())).default_open(false).show(ui, |ui| {
+                    egui::CollapsingHeader::new(t!("keys-calm", n = calm.len())).id_salt("keys-calm").show(ui, |ui| {
                         hint(ui, &t!("keys-calm.text"));
                         ui.add_space(4.0);
                         for c in &calm {

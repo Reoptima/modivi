@@ -652,6 +652,11 @@ impl App {
         self.tune_reload();
     }
 
+    /// Settings changed and not saved.
+    pub(crate) fn tune_unsaved(&self) -> bool {
+        self.tune.as_ref().is_some_and(Tune::dirty)
+    }
+
     pub(crate) fn tune_block_exit(&mut self) -> bool {
         if let Some(t) = self.tune.as_mut().filter(|t| t.dirty()) {
             if t.checking.is_none() && !t.nav.preflight && t.nav.offered.is_none() && !t.leaving

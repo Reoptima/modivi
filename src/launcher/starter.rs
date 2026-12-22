@@ -2,10 +2,10 @@
 //! one Modivi checks.
 //!
 //! - **A first start with mods.** When the official launcher has no mod loader at all, the first page leads to «Подобрать
-//!   моды» (`quiz.rs`): the newest full release of the game that Fabric (or Quilt) and Fabric API are out for
-//!   (`first_game`), a new installation for it in the launcher, and the mods picked there. It is one batch, so the
-//!   history of changes takes all of it back at once. NeoForge and Forge rebuild the game with their own installers:
-//!   for them, their site and what to do there.
+//!   моды» (`quiz.rs`): the game version shown, or the newest full release if Fabric (or Quilt) and Fabric API are
+//!   not out for it (`first_game`), a new installation for it in the launcher, and the mods picked there. It is one
+//!   batch, so the history of changes takes all of it back at once. NeoForge and Forge rebuild the game with their own
+//!   installers: for them, their site and what to do there.
 //! - **A starting set.** A game that has a loader but no mods yet is led there too.
 //! - **The launcher's choice.** When the launcher opens, it picks the installation played last: the newest
 //!   `lastUsed` in launcher_profiles.json (read from the launcher's own code, version 3.43). Picking another one in
@@ -35,11 +35,18 @@ pub(crate) fn releases(loader: &str) -> Result<Vec<String>, String> {
     Ok(list.as_array().into_iter().flatten().filter(|v| v["stable"] == true).filter_map(|v| v["version"].as_str().map(String::from)).collect())
 }
 
-/// The game a first start with Fabric or Quilt goes to: the newest full release that the loader and Fabric API (the
+/// The releases a first start tries, in order: the one the player has open (`shown`), if it is a full release the
+/// loader knows, then the newest ones.
+fn tries(releases: Vec<String>, shown: &str) -> Vec<String> {
+    let mine = releases.iter().find(|mc| *mc == shown).cloned();
+    mine.into_iter().chain(releases.into_iter().take(4).filter(|mc| mc != shown)).collect()
+}
+
+/// The game a first start with Fabric or Quilt goes to: the first of `tries` that the loader and Fabric API (the
 /// base nearly every mod for them needs) are out for, as the installation it will be. Off the window's thread: it
 /// asks the internet.
-pub fn first_game(loader: &str) -> Result<Profile, String> {
-    for mc in releases(loader)?.into_iter().take(4) {
+pub fn first_game(loader: &str, shown: &str) -> Result<Profile, String> {
+    for mc in tries(releases(loader)?, shown) {
         if net::modrinth::versions_only(FABRIC_API, Kind::Mod, &target(loader, &mc, ""))?.is_empty() {
             continue;
         }
@@ -380,6 +387,17 @@ fn iso(ms: i64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The version shown goes first, an old one too; one the loader does not know (a snapshot) leaves the newest.
+    #[test]
+    fn the_version_shown_is_tried_first() {
+        let all = || ["26.4.1", "26.4", "26.3", "26.2", "26.1", "1.21.1"].map(String::from).to_vec();
+        assert_eq!(tries(all(), "26.3"), ["26.3", "26.4.1", "26.4", "26.2"]);
+        assert_eq!(tries(all(), "1.21.1"), ["1.21.1", "26.4.1", "26.4", "26.3", "26.2"]);
+        for unknown in ["26w51a", "1.12.2", ""] {
+            assert_eq!(tries(all(), unknown), ["26.4.1", "26.4", "26.3", "26.2"], "{unknown}");
+        }
+    }
     use crate::apply::Fix;
     use crate::game::changes;
     use std::fs;

@@ -49,7 +49,7 @@ fn corner(x: f32, y: f32, size: f32) -> f32 {
     (0.5 - outside).clamp(0.0, 1.0)
 }
 
-/// The icon for macOS, which `.github/workflows/build.yml` packs into the app as `AppIcon.icns`.
+/// The icon for macOS, which `macos/build.sh` packs into the app as `AppIcon.icns`.
 ///
 /// macOS wants the shape drawn: an 824 px square in the middle of 1024, its corners those of Apple's own rounded
 /// rectangle (not arcs: they begin to bend earlier). macOS 26 and later fit an icon of that shape to their own; one

@@ -442,9 +442,9 @@ mod tests {
     /// A region's tiles up to `level`: every pixel green at height `h`.
     fn kept(level: usize, h: i16) -> Kept {
         let mut k = Kept::default();
-        for l in 0..=level {
+        for (l, tile) in k.levels.iter_mut().enumerate().take(level + 1) {
             let side = 32 << l;
-            k.levels[l] = Some(Arc::new(Tile { side, px: vec![Color32::from_rgb(10, 200, 20); side * side], heights: vec![h; side * side], gaps: Vec::new() }));
+            *tile = Some(Arc::new(Tile { side, px: vec![Color32::from_rgb(10, 200, 20); side * side], heights: vec![h; side * side], gaps: Vec::new() }));
         }
         k
     }

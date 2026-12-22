@@ -155,6 +155,8 @@ main-remove-files = Убрать { $n } { $n ->
        *[many] файлов
     }?
     .ok = Убрать
+# The same with a folder among them (its mods go with it). $n: how many are ticked.
+main-remove-some = Убрать выбранное ({ $n })?
 # Switching off files that other mods need. $n: how many files.
 main-off-files = Выключить { $n } { $n ->
         [one] файл

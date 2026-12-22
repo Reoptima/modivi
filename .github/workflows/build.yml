@@ -36,8 +36,6 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.name == 'macos' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - name: Libraries for the window and the network
         if: matrix.name == 'linux'
@@ -69,39 +67,9 @@ jobs:
           mkdir dist
           tar -C target/release -czf dist/modivi-linux-x86_64.tar.gz modivi
 
-      - name: Build for macOS (one app for Apple silicon and Intel)
+      - name: Build for macOS (Apple silicon)
         if: matrix.name == 'macos'
-        run: |
-          # Both at once: the last step of each takes one core for about ten minutes (and up to 3 GB of memory).
-          cargo build --release --target aarch64-apple-darwin --target x86_64-apple-darwin
-          version=$(grep -m1 '^version' Cargo.toml | cut -d '"' -f 2)
-          app=Modivi.app/Contents
-          mkdir -p $app/MacOS $app/Resources dist
-          lipo -create -output $app/MacOS/modivi \
-            target/aarch64-apple-darwin/release/modivi target/x86_64-apple-darwin/release/modivi
-          cp macos/Info.plist $app/
-          plutil -replace CFBundleVersion -string "$version" $app/Info.plist
-          plutil -replace CFBundleShortVersionString -string "$version" $app/Info.plist
-          cp -R macos/*.lproj $app/Resources/
-          plutil -lint $app/Info.plist $app/Resources/*.lproj/InfoPlist.strings
-          # The icon is painted in code (src/ui/app_icon.rs): this test writes its pictures.
-          MODIVI_ICONSET="$PWD/AppIcon.iconset" cargo test mac_iconset -- --ignored
-          iconutil -c icns -o $app/Resources/AppIcon.icns AppIcon.iconset
-
-      # Ad hoc, without an Apple certificate. The linker signs the program alone: such a signature knows nothing of
-      # the app's other files, so to macOS the downloaded app is changed or damaged, and it offers no "Open Anyway".
-      # Signed whole, the app is only from an unknown developer, and that button is there. See "Safely open apps on
-      # your Mac" (support.apple.com/102445) and the same two cases in Godot's "Running Godot apps on macOS". Nothing
-      # may change in the app after this.
-      - name: Sign and pack for macOS
-        if: matrix.name == 'macos'
-        run: |
-          codesign --force --deep --sign - Modivi.app
-          codesign --verify --deep --strict --verbose=2 Modivi.app
-          # Without the files' extended attributes: a plain unpacker (Modivi's own update is one) would make files of them.
-          ditto -c -k --norsrc --noextattr --keepParent Modivi.app dist/Modivi-macos.zip
-          unzip -q dist/Modivi-macos.zip -d unpacked
-          codesign --verify --deep --strict --verbose=2 unpacked/Modivi.app
+        run: macos/build.sh
 
       - uses: actions/upload-artifact@v4
         with:

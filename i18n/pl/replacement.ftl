@@ -3,6 +3,7 @@ replacement-minimum = { $rule } lub nowsza
 replacement-copy = Kopia { $version } pozostanie w historii zmian.
 replacement-undo = Przypięcie się nie zmieni. Wersja { $from } zastąpi { $version }.
 replacement-needs = Wymagany Minecraft { $rule }. Masz { $game }.
+replacement-clash = Ta wersja „{ $name }” nie działa razem z „{ $other }”.
 replacement-found = Wersja { $version } jest dostępna dla { $game }. Najpierw sprawdzimy plik i pozostałe mody.
 replacement-about = O modzie
 replacement-selected = Wybrano

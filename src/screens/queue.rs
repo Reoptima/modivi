@@ -406,9 +406,21 @@ impl App {
         act
     }
 
-    /// Closing the window before the work is done: asked first; «Закрыть сейчас» stops the running task, keeps what is
-    /// not done for next time, and closes once the task has stopped.
+    /// The question about work not done ended without closing.
+    fn close_not_now(&mut self) {
+        self.queue.close = Close::No;
+        self.world.stays();
+    }
+
+    /// Whether closing now would lose something: what `queue_close` asks about.
+    fn unfinished(&self) -> bool {
+        self.queue.cut_short() || self.tune_unsaved() || self.world.unfinished()
+    }
+
+    /// Closing the window before the work is done: asked first; «Закрыть сейчас» stops the running task as «Пауза» does,
+    /// and closes once it has stopped. What is not done is kept for next time as the window closes (`App::on_exit`).
     pub(crate) fn queue_close(&mut self, ctx: &egui::Context) {
+        crate::os::ask_before_quit(self.unfinished()); // Cmd+Q on macOS does not go through the window
         let requested = ctx.input(|i| i.viewport().close_requested());
         if requested && self.tune_block_exit() {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
@@ -416,16 +428,16 @@ impl App {
             return;
         }
         let exit = self.world.exit_requested(ctx);
-        if exit && !requested && !self.queue.busy() {
+        if exit && !requested && !self.queue.cut_short() {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         }
-        if exit && self.queue.busy() && self.queue.close != Close::Now {
+        if exit && self.queue.cut_short() && self.queue.close != Close::Now {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             self.queue.close = Close::Asking;
             self.setup.again = false;
         }
         match self.queue.close {
-            Close::Asking if !self.queue.busy() => self.queue.close = Close::No,
+            Close::Asking if !self.queue.cut_short() => self.close_not_now(),
             Close::Asking => {
                 let done = self.queue.running().map_or(0, |t| t.done.len());
                 let total = self.queue.running().map_or(0, |t| t.fixes.len());
@@ -451,20 +463,14 @@ impl App {
                 match go {
                     Some(true) => {
                         self.queue.close = Close::Now;
-                        if let Some(id) = self.queue.running().map(|t| t.id) {
-                            self.queue.stop(id);
-                        }
+                        self.queue.pause();
                     }
-                    Some(false) => self.queue.close = Close::No,
-                    None if gone => self.queue.close = Close::No,
+                    Some(false) => self.close_not_now(),
+                    None if gone => self.close_not_now(),
                     None => {}
                 }
             }
-            Close::Now if self.queue.running().is_none_or(|t| t.state != State::Runs) => {
-                let left: Vec<(queue::Game, String, Vec<Fix>)> = self.queue.waiting().chain(self.queue.deciding()).map(|t| (t.game.clone(), t.title.text(), t.untried())).collect();
-                queue::keep(&left); // once, as the window closes
-                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-            }
+            Close::Now if self.queue.running().is_none_or(|t| t.state != State::Runs) => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
             Close::Now => ctx.request_repaint_after(std::time::Duration::from_millis(100)), // the running task stops
             Close::No => {}
         }
@@ -940,6 +946,32 @@ mod tests {
         w.settle(&mut app);
         w.draw_with(&mut app, escape());
         assert!(app.tour.is_none() && app.queue.running().is_some());
+    }
+
+    /// «Закрыть сейчас» stops the running task; its game may be read again before the next frame: what the task did not
+    /// do is kept all the same.
+    #[test]
+    fn close_now_keeps_the_rest_however_soon_the_task_ends() {
+        use egui::accesskit::{Action, ActionRequest, Role, TreeId};
+        for read_at_once in [false, true] {
+            let (mut app, ctx) = update_queue("close-now");
+            app.queue.go_on();
+            app.queue.tasks[0].state = State::Runs;
+            let (id, fixes) = (app.queue.tasks[0].id, app.queue.tasks[0].fixes.clone());
+            app.queue.close = Close::Asking;
+            let mut w = crate::testkit::Window::new(&ctx, 900.0, 560.0);
+            let tree = w.settle(&mut app);
+            let (button, _) = tree.nodes.iter().find(|(_, n)| n.role() == Role::Button && n.label() == Some(t!("queue-close-now").as_str())).unwrap();
+            w.draw_with(&mut app, vec![egui::Event::AccessKitActionRequest(ActionRequest { action: Action::Click, target_tree: TreeId::ROOT, target_node: *button, data: None })]);
+            assert_eq!(app.queue.close, Close::Now);
+            app.queue.on(queue::Event::Applied(id, Default::default()));
+            if read_at_once { app.queue.on(queue::Event::Checked(id)); }
+            w.draw(&mut app);
+            eframe::App::on_exit(&mut app, None);
+            let left = queue::left(&app.root).map_or_else(Vec::new, |l| l.tasks);
+            assert_eq!(left.iter().flat_map(|t| t.fixes.clone()).collect::<Vec<_>>(), fixes, "read at once: {read_at_once}");
+            let _ = std::fs::remove_dir_all(&app.root);
+        }
     }
 
     #[test]

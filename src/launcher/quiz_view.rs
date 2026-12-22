@@ -20,7 +20,7 @@ pub struct Quiz {
     wishes: bool,                                   // on the second step
     others: bool,                                   // Quilt and Forge are shown
     facts: Option<Result<Facts, String>>,           // the numbers of the loaders' cards
-    facts_asked: bool,
+    facts_asked: Option<String>,                    // the game version they are, or will be, for
     found: Option<(String, Result<Found, String>)>, // what fits, and the game it was asked for (`key`)
     asking: Option<String>,
     here: Option<(u64, Here)>,                      // what the game has, as of report `App::scans`
@@ -28,11 +28,12 @@ pub struct Quiz {
     waiting: bool,                                  // gone to put in NeoForge or Forge: back on the list once it is in
     later: bool,                                    // «Не сейчас», or the page found: not offered again until Modivi opens next
     to_list: bool,                                  // «Посмотреть список»: the list is scrolled to
+    for_mod: Option<String>,                        // the mod whose «Поставить» led here: a loader goes in first
 }
 
 /// What the background brings.
 pub enum Msg {
-    Facts(Result<Facts, String>),
+    Facts(String, Result<Facts, String>), // for this game version
     Found(String, Box<Result<Found, String>>), // boxed: what is found is big, the other messages small
 }
 
@@ -84,6 +85,13 @@ impl App {
         self.quiz_answers();
         self.quiz.wishes = wishes || !self.quiz_start();
         self.quiz.later = true; // found: not offered on the first page again this time
+        self.quiz.for_mod = None;
+    }
+
+    /// «Поставить» on the mod `name` in a game with no loader: nothing would come of it, so the loader is asked first.
+    pub(crate) fn quiz_before_mod(&mut self, name: String) {
+        self.open_quiz(false);
+        self.quiz.for_mod = Some(name);
     }
 
     fn quiz_answers(&mut self) -> &mut Answers {
@@ -118,7 +126,7 @@ impl App {
         let channel = r.map_or("", |r| r.channel.as_str());
         match r {
             Some(r) if !start => format!("{}|{}|{channel}", r.profile.launcher, r.profile.id),
-            _ => format!("new|{loader}|{channel}"),
+            _ => format!("new|{loader}|{}|{channel}", r.map_or("", |r| r.profile.mc.as_str())),
         }
     }
 
@@ -130,16 +138,16 @@ impl App {
             return;
         }
         let Some(r) = self.report.as_ref() else { return };
-        let game = (!start).then(|| r.profile.clone());
-        let (loader, channel) = (loader.to_string(), r.channel.clone());
+        let (shown, loader, channel) = (r.profile.clone(), loader.to_string(), r.channel.clone());
         self.quiz.asking = Some(key.clone());
-        self.spawn(move || AppMsg::Quiz(Msg::Found(key, Box::new(quiz::look(&loader, game, &channel)))));
+        self.spawn(move || AppMsg::Quiz(Msg::Found(key, Box::new(quiz::look(&loader, shown, start, &channel, crate::os::mac())))));
     }
 
     /// What the background brought.
     pub(crate) fn quiz_msg(&mut self, m: Msg) {
         match m {
-            Msg::Facts(f) => self.quiz.facts = Some(f),
+            Msg::Facts(mc, f) if self.quiz.facts_asked.as_ref() == Some(&mc) => self.quiz.facts = Some(f),
+            Msg::Facts(..) => {} // another version is shown by now
             Msg::Found(key, found) => {
                 if self.quiz.asking.as_ref() == Some(&key) {
                     self.quiz.asking = None;
@@ -203,7 +211,7 @@ impl App {
             ui.add_space(4.0);
         }
         if start && !self.quiz.wishes {
-            self.quiz_loader(ui);
+            self.quiz_loader(ui, &p.mc);
         } else {
             self.quiz_wishes(ui, &p, start);
         }
@@ -211,10 +219,14 @@ impl App {
 
     // ---------- the first step: the loader ----------
 
-    fn quiz_loader(&mut self, ui: &mut egui::Ui) {
-        if !self.quiz.facts_asked {
-            self.quiz.facts_asked = true;
-            self.spawn(|| AppMsg::Quiz(Msg::Facts(quiz::facts())));
+    fn quiz_loader(&mut self, ui: &mut egui::Ui, mc: &str) {
+        if self.quiz.facts_asked.as_deref() != Some(mc) {
+            (self.quiz.facts, self.quiz.facts_asked) = (None, Some(mc.to_string()));
+            let mc = mc.to_string();
+            self.spawn(move || {
+                let facts = quiz::facts(&mc);
+                AppMsg::Quiz(Msg::Facts(mc, facts))
+            });
         }
         let picked = self.quiz_answers().loader.clone();
         let mut next = false;
@@ -233,6 +245,12 @@ impl App {
         let mut others = self.quiz.others;
         page_scroll(ui, "quiz-loader", |ui| {
             page_width(ui, PAGE_MAX);
+            if let Some(name) = &self.quiz.for_mod {
+                tinted(ui, BLUE, |ui| {
+                    ui.add(egui::Label::new(t!("quiz-mod-first", name = name)).wrap());
+                });
+                ui.add_space(8.0);
+            }
             let words = ui.label(RichText::new(t!("quiz-loader-question")).size(18.0).strong());
             as_heading(&words, 2);
             hint(ui, &t!("quiz-loader-about"));
@@ -302,7 +320,7 @@ impl App {
         let wide = ui.available_width() >= 900.0;
         let width = if wide { WIDE } else { PAGE_MAX };
         let already = |w: Wish| {
-            let names = here_now.already(w, &loader);
+            let names = here_now.already(w, &loader, crate::os::mac());
             (!names.is_empty()).then(|| t!("quiz-already", names = names.join(&t!("common-list-sep"))))
         };
         let mut act = Act::default();
@@ -363,7 +381,15 @@ impl App {
                     Some(Err(e)) => {
                         act.again = crate::ui::failure(ui, &t!("quiz-failed", error = crate::net::say(e, "Modrinth")), e, true);
                     }
-                    Some(Ok(f)) => list_of(ui, f, &rows, &answers, api, act),
+                    Some(Ok(f)) => {
+                        if start && !by_hand && f.game.mc != p.mc {
+                            tinted(ui, BLUE, |ui| {
+                                ui.add(egui::Label::new(t!("quiz-other-game", loader = loader_name(&loader), shown = p.mc.as_str(), mc = f.game.mc.as_str())).wrap());
+                            });
+                            ui.add_space(6.0);
+                        }
+                        list_of(ui, f, &rows, &answers, api, act);
+                    }
                 }
                 after(ui, act);
             };
@@ -464,7 +490,9 @@ impl App {
             let g = &f.game;
             let name = crate::launcher::starter::install_name(&g.loader, &g.mc);
             notes.push(t!("quiz-ask-what", loader = loader_name(&g.loader), version = g.loader_ver.as_str(), mc = g.mc.as_str(), name = name));
-            notes.push(t!("quiz-ask-download", mc = g.mc.as_str()));
+            if !self.root.join("versions").join(&g.mc).join(format!("{}.jar", g.mc)).is_file() {
+                notes.push(t!("quiz-ask-download", mc = g.mc.as_str()));
+            }
             if crate::launcher::starter::launcher_open() == Some(true) {
                 warn.push(t!("quiz-ask-open"));
             } else {
@@ -901,9 +929,9 @@ mod tests {
     /// Everything of the sets for `game`'s loader out for it: what Modrinth would say, without asking it.
     fn found(game: Profile, new: bool) -> Found {
         let remote = |id: &str| Remote { project: id.into(), file: format!("{id}.jar"), version: "1.0".into(), channel: "release".into(), ..Default::default() };
-        let out = quiz::PICKS.iter().filter(|p| p.fits(&game.loader)).map(|p| (p.project, Some(remote(p.project)))).collect();
+        let out = quiz::PICKS.iter().filter(|p| p.fits(&game.loader, None)).map(|p| (p.project, Some(remote(p.project)))).collect();
         let api = matches!(game.loader.as_str(), "fabric" | "quilt").then(|| remote(crate::net::modrinth::FABRIC_API));
-        Found { game, new, api, out, error: None, icons: Default::default() }
+        Found { game, new, api, out, error: None, icons: Default::default(), mac: None }
     }
 
     /// The page by the keyboard and a screen reader. A game with a loader: each answer a tick box named by its title,
@@ -996,7 +1024,7 @@ mod tests {
         (app.profiles, app.sel) = (vec![crate::testkit::fabric_game(), plain.clone()], 1);
         app.report = Some(Report { profile: plain, online: Some(String::new()), ..Default::default() });
         app.quiz.facts = Some(Ok(Facts { mc: "26.3".into(), counts: vec![("fabric", "", 10_557), ("neoforge", "", 5_933), ("quilt", "", 2_941), ("forge", "", 2_892)] }));
-        app.quiz.facts_asked = true;
+        app.quiz.facts_asked = Some("26.3".into());
         app.tab = Tab::More;
         app.open_quiz(false);
         draw(&mut app, Vec::new());
@@ -1019,6 +1047,32 @@ mod tests {
         draw(&mut app, vec![back]);
         draw(&mut app, Vec::new());
         assert!(app.tab == Tab::Quiz && !app.quiz.wishes, "«Назад» from the second step: the first one");
+
+        // What is asked is for the version shown: another one is asked anew. A loader not out for it goes to another
+        // game, and the list says so.
+        let said = |t: &TreeUpdate, text: &str| t.nodes.iter().any(|(_, n)| n.label() == Some(text) || n.value() == Some(text));
+        let other = t!("quiz-other-game", loader = "Fabric", shown = "26.3", mc = "26.2");
+        app.quiz_answers().loader = "fabric".into();
+        let key = app.quiz_key(true, "fabric");
+        assert!(key.contains("|26.3|"), "{key}");
+        for (mc, told) in [("26.3", false), ("26.2", true)] {
+            app.quiz.found = Some((key.clone(), Ok(found(crate::launcher::starter::target("fabric", mc, "0.20.1"), true))));
+            app.quiz.wishes = true;
+            draw(&mut app, Vec::new());
+            assert_eq!(said(&draw(&mut app, Vec::new()), &other), told, "{mc}");
+        }
+
+        // «Поставить» on a mod in this game: the loader first, and why; no task that cannot go through.
+        app.tab = Tab::Catalog;
+        let mut fixes = Vec::new();
+        app.install_checked("demo".into(), crate::game::model::Kind::Mod, "Demo".into(), None, &mut fixes);
+        assert!(fixes.is_empty() && !app.catalog_asks() && app.tab == Tab::Quiz && !app.quiz.wishes);
+        draw(&mut app, Vec::new());
+        let why = t!("quiz-mod-first", name = "Demo");
+        assert!(said(&draw(&mut app, Vec::new()), &why));
+        app.open_quiz(false);
+        draw(&mut app, Vec::new());
+        assert!(!said(&draw(&mut app, Vec::new()), &why), "opened by itself: no mod to tell of");
         let _ = std::fs::remove_dir_all(&root);
     }
 }

@@ -137,6 +137,8 @@ main-remove-files = Прибрати { $n } { $n ->
     }?
     .ok = Прибрати
 
+main-remove-some = Прибрати вибране ({ $n })?
+
 main-off-files = Вимкнути { $n } { $n ->
         [one] файл
         [few] файли

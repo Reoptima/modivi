@@ -811,6 +811,10 @@ impl App {
     /// Modrinth (a small part of each). Even without the metadata check the player confirms first.
     pub(crate) fn install_checked(&mut self, project: String, kind: Kind, name: String, version: Option<String>, fixes: &mut Vec<Fix>) {
         let Some(r) = self.report.as_ref() else { return };
+        // No mod runs without a loader: that first. An installation not read for sure may have one.
+        if kind == Kind::Mod && r.profile.loader.is_empty() && !r.profile.unconfirmed && !r.profile.server() {
+            return self.quiz_before_mod(name);
+        }
         // A data pack from its page goes in as the mod it comes as (a lone data pack belongs in one world).
         let kind = if kind == Kind::Datapack && !r.profile.loader.is_empty() { Kind::Mod } else { kind };
         let have: Vec<String> = installed(r).into_iter().map(String::from).collect();

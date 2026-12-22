@@ -29,8 +29,8 @@ const ASSET: Option<&str> = if cfg!(all(windows, target_arch = "x86_64")) {
     Some("Modivi.exe")
 } else if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
     Some("modivi-linux-x86_64.tar.gz")
-} else if cfg!(target_os = "macos") {
-    Some("Modivi-macos.zip") // one app for Apple silicon and Intel
+} else if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+    Some("Modivi-macos.zip")
 } else {
     None
 };
@@ -326,13 +326,13 @@ pub(super) fn restart(exe: &Path) -> Result<(), String> {
 
 /// Starts a program just written. Linux will not start a file still open for writing ("Text file busy"), and a
 /// process another thread starts while the file is being written holds a copy of that handle until its own exec:
-/// a moment, so a few more tries, a short wait apart.
+/// usually a moment, so more tries, a short wait apart. On a computer under load (the tests on GitHub) half a second
+/// was once not enough: up to five.
 fn spawn(c: &mut std::process::Command) -> std::io::Result<std::process::Child> {
-    let mut tries = 0;
+    let since = std::time::Instant::now();
     loop {
         match c.spawn() {
-            Err(e) if e.kind() == std::io::ErrorKind::ExecutableFileBusy && tries < 10 => {
-                tries += 1;
+            Err(e) if e.kind() == std::io::ErrorKind::ExecutableFileBusy && since.elapsed() < Duration::from_secs(5) => {
                 std::thread::sleep(Duration::from_millis(50));
             }
             started => return started,

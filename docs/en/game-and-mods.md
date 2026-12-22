@@ -31,6 +31,8 @@ is there and Sodium or Embeddium is not on, or two mods get in each other's way)
     Lithium, else Canary), and none if one of them is already installed. A renderer is not offered next to OptiFine,
     nor a mod that declares an installed mod incompatible (or the other way round).
   - A known mod that is installed but switched off is offered to be switched on instead of downloaded again.
+  - On macOS also Slipstream and GLA (macOS 15.4 or later; part of GLA's code is closed, so **Install all**
+    leaves it out), but not next to a mod that draws through Metal itself (Metallum, MetalRender, Pure Metal).
 - **What gets in the way,** each with a button that fixes it:
   - OptiFine together with Sodium, Embeddium, Rubidium, VulkanMod, Iris or Oculus: turn OptiFine off;
   - two mods for the same job (Sodium and Embeddium, Lithium and Canary or Radium, ScalableLux and Starlight): turn

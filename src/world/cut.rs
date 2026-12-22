@@ -776,9 +776,7 @@ mod tests {
         let mut all: Vec<(usize, u32, u8)> = (0..1024).map(|i| (i, 0, 0)).collect();
         all[3].1 = 90 * MINUTE as u32; // long time spent, finished
         let mut a = area(&all);
-        for i in 0..1024 {
-            a.saved[i] = 1000; // saved on day 1000
-        }
+        a.saved.fill(1000); // saved on day 1000
         a.saved[1] = 1095; // saved five days before day 1100
         a.state[2] = HERE | READ; // unfinished
         a.state[3] = HERE | READ; // unfinished, but players spent time there
@@ -1147,11 +1145,11 @@ mod tests {
         for rx in -13..13 {
             for rz in -13..14 {
                 let mut a = area(&(0..1024).map(|i| (i, 0, 0)).collect::<Vec<_>>());
-                for i in 0..1024 {
+                for (i, inhabited) in a.inhabited.iter_mut().enumerate() {
                     let (x, z) = (rx * 32 + (i % 32) as i32, rz * 32 + (i / 32) as i32);
                     let base = [(0, 0), (200, -150), (-300, 250)].iter().any(|b| (x - b.0).abs() < 8 && (z - b.1).abs() < 8);
                     let trail = (x - z).abs() < 4 || (z + 2 * x).abs() < 3;
-                    a.inhabited[i] = if base { 30 * MINUTE as u32 } else if trail { 2 * MINUTE as u32 } else { (i % 7) as u32 * 100 };
+                    *inhabited = if base { 30 * MINUTE as u32 } else if trail { 2 * MINUTE as u32 } else { (i % 7) as u32 * 100 };
                 }
                 areas.insert((rx, rz), a);
             }

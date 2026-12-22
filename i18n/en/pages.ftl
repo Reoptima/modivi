@@ -145,14 +145,76 @@ pages-libraries-fold = Libraries · { $n }
     .show = Show
     .hide = Hide
 
-pages-info-header = Just so you know ({ $n }) — you can ignore these
+pages-notes = Just so you know: you can leave these alone
+
+pages-notes-hint = Tick what you want to remove: several at once is fine
+
+pages-notes-unused = Unneeded libraries
+    .count = { $n } unneeded { $n ->
+        [one] library
+       *[other] libraries
+    }
+    .why = They are for other mods, but none of your mods uses them right now. You can remove them.
+
+pages-notes-unknown = Mods not from Modrinth
+    .count = { $n } { $n ->
+        [one] mod
+       *[other] mods
+    } not from Modrinth
+    .why = Did you download them yourself, from CurseForge, GitHub or the author's website? Then it's fine. If you don't remember where, better remove them.
+
+pages-notes-old = Not updated for a long time
+    .count = { $n } not updated for a long time
+    .why = As long as they work, all is well. If one stops working, the “{ care-similar }” button helps you find a replacement.
+
+pages-notes-rest = Everything else
+    .count = { $alone ->
+        [yes] { $n } { $n ->
+            [one] note
+           *[other] notes
+        }
+       *[no] and { $n } more
+    }
+
+pages-notes-years = More than { $years ->
+        [1] a year
+       *[other] { $years } years
+    } ago
+
+pages-notes-archived = Its authors no longer develop it
+
+pages-notes-folder = The folder “{ $folder }” inside the folder “{ $mods }”
+    .why = It has { $n } { $n ->
+        [one] mod
+       *[other] mods
+    } in it: the game doesn't load mods from folders inside
+
+pages-notes-loader = { $loader } { $version } is out
+    .why = You have { $have }.{ $how ->
+        [launcher] {" "}{ $launcher } installs it: you can update it in the instance's settings.
+       *[here] {""}
+    } You don't have to update, but some new mods need it
+
+pages-notes-format = { $kind ->
+        [data] A data pack of the world “{ $world }” for a different version of the game: it may not work. It's turned off now
+       *[pack] For a different version of the game: some pictures may look wrong. It's turned off now
+    }
+
+pages-notes-over = Replaces { $n } { $n ->
+        [one] picture
+       *[other] pictures
+    } from “{ $other }”. That's fine, it's how packs work
+
+pages-notes-server = Only for servers: it does nothing in the normal game
+
+pages-notes-similar-tip = I'll open the mod's page at the mods similar to it
 
 pages-remove-tip = { $n ->
     [1] The file won't be deleted: you can put it back in “{ history-title }”
    *[other] The files won't be deleted: you can put them back in “{ history-title }”
 }
 
-pages-issue-mod-page = Mod page
+pages-issue-mod-page = Mod website
 
 pages-issue-mod-page-tip = I'll open the website listed in the mod's own file in your browser:
     { $url }
@@ -180,6 +242,7 @@ pages-show-off = Turned off
 pages-show-unknown = Not from Modrinth
 
 pages-mismatch = One mod requires another Minecraft version.
+pages-clash = Two mods don't work together.
 pages-separate = A regular update. The problem with { $name } will remain.
 pages-problems = Problems
 pages-no-problems = No problems found

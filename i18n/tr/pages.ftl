@@ -136,14 +136,61 @@ pages-libraries-fold = Kütüphaneler · { $n }
     .show = Göster
     .hide = Gizle
 
-pages-info-header = Sadece bilgi için ({ $n }) — dokunmasan da olur
+pages-notes = Sadece bilgi için: dokunmasan da olur
+
+pages-notes-hint = Kaldırmak istediklerini işaretle: birkaçını birden seçebilirsin
+
+pages-notes-unused = Gereksiz kütüphaneler
+    .count = { $n } gereksiz kütüphane
+    .why = Başka modlar içindir ama şu an hiçbir mod onları kullanmıyor. Kaldırılabilir.
+
+pages-notes-unknown = Modrinth'ten olmayan modlar
+    .count = Modrinth'ten olmayan { $n } mod
+    .why = Kendin mi indirdin — CurseForge'dan, GitHub'dan ya da yapımcının sitesinden? O zaman sorun yok. Nereden olduğunu hatırlamıyorsan kaldır.
+
+pages-notes-old = Uzun süredir güncellenmeyenler
+    .count = uzun süredir güncellenmeyen { $n } mod
+    .why = Çalıştıkları sürece sorun yok. Çalışmaz olurlarsa “{ care-similar }” düğmesi yerine geçecek bir mod bulmana yardım eder.
+
+pages-notes-rest = Diğerleri
+    .count = { $alone ->
+        [yes] { $n } not
+       *[no] ve { $n } not daha
+    }
+
+pages-notes-years = { $years ->
+        [1] Bir yıldan
+       *[other] { $years } yıldan
+    } daha eski
+
+pages-notes-archived = Yapımcıları artık geliştirmiyor
+
+pages-notes-folder = “{ $mods }” klasörünün içindeki “{ $folder }” klasörü
+    .why = İçinde { $n } mod var: oyun alt klasörlerden mod yüklemez
+
+pages-notes-loader = { $loader } { $version } çıktı
+    .why = Sende { $have } var.{ $how ->
+        [launcher] {" "}Onu { $launcher } kuruyor: oyun örneğinin ayarlarından güncelleyebilirsin.
+       *[here] {""}
+    } Güncellemek şart değil ama bazı yeni modlar onu ister
+
+pages-notes-format = { $kind ->
+        [data] “{ $world }” dünyasının veri paketi, başka bir oyun sürümü için: çalışmayabilir. Şu an kapalı
+       *[pack] Başka bir oyun sürümü için: bazı resimler yanlış görünebilir. Şu an kapalı
+    }
+
+pages-notes-over = “{ $other }” paketindeki { $n } resmin yerine geçiyor. Bu normal — paketler böyle çalışır
+
+pages-notes-server = Sadece sunucular için: normal oyunda hiçbir işe yaramaz
+
+pages-notes-similar-tip = Modun sayfasını benzer modların olduğu yerde açarım
 
 pages-remove-tip = { $n ->
     [1] Dosya silinmez — “{ history-title }”nden geri getirebilirsin
    *[other] Dosyalar silinmez — “{ history-title }”nden geri getirebilirsin
 }
 
-pages-issue-mod-page = Mod sayfası
+pages-issue-mod-page = Modun sitesi
 
 pages-issue-mod-page-tip = Modun dosyasında yazan siteyi tarayıcıda açarım:
     { $url }
@@ -171,6 +218,7 @@ pages-show-off = Kapalı olanlar
 pages-show-unknown = Modrinth'ten olmayanlar
 
 pages-mismatch = Bir mod başka bir Minecraft sürümü gerektiriyor.
+pages-clash = İki mod birlikte çalışmıyor.
 pages-separate = Normal güncelleme. { $name } sorunu çözülmeyecek.
 pages-problems = Sorunlar
 pages-no-problems = Sorun bulunamadı

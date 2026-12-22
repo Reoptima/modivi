@@ -15,6 +15,10 @@ world.
   <img src="../screenshots/en-fix-all.gif" alt="The main page: one problem, the settings file of the Zoomify mod is broken; Fix everything puts back its last good copy, and Everything is ready to play" width="960">
 </picture>
 
+Below the problems is **Just so you know**: unneeded libraries, mods that are not from Modrinth, abandoned mods and other
+small things that do not stop the game from starting. **Fix everything** leaves them alone; what is not needed can be
+ticked and removed in one go.
+
 ## The checks and their fixes in detail
 
 - One verdict on the main page, whether the game will start, plus the number of problems and a **Fix everything**
@@ -36,6 +40,17 @@ world.
   - switch a mod back on;
   - put back the last good copy of a broken settings file;
   - select the right installation in the launcher.
+- **Just so you know.** What does not stop the game from starting is kept in a block of its own and is not counted as
+  a problem. Closed, the block says what there is and how many; open, it has the notes in groups:
+  - libraries no mod needs any more;
+  - files that are not on Modrinth;
+  - mods abandoned by their authors;
+  - the rest: a folder inside `mods`, a new loader version, a pack made for another game version, a pack on top of
+    another pack, a server-only mod.
+
+  Rows with something to remove have a tick box. The ticked files go to the backup as one change, and one **Undo** brings
+  them all back; for several files Modivi asks first. Where there is something else to do, the row has a button for
+  it: update, find similar mods or open the mod's site. The row itself opens the mod's page.
 - **Incompatibilities the mods do not declare.** A small list built into the executable (`data/known.txt`, no
   network) covers documented pairs that the mods' own metadata does not mention: OptiFine with Embeddium, Rubidium
   or Oculus; Indium with Sodium 0.6 and newer; VulkanMod with Sodium, Iris or Embeddium. Each entry cites its source
@@ -56,7 +71,7 @@ world.
     worlds are in that folder, its versions, libraries and assets stay in `.minecraft`. Play, the game's memory and a
     new loader act on that installation by its key, and never on another installation of the same version.
   - Not verified against a running launcher: the classic (MSI) launcher is expected to behave the same (same core and
-    UI code); on Linux and macOS the "launcher is open" check has not been tried with real launchers.
+    UI code); on Linux the "launcher is open" check has not been tried with a real launcher.
 - **Worlds.** Modivi reads which mods each world was last played with:
   - Fabric API 26.3+: `data/fabric/registry_entries.dat`;
   - Forge: the block/item/entity registries in `level.dat`;

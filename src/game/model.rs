@@ -130,6 +130,7 @@ pub struct Item {
     // would switch the variant; the versions window opens on it, and a variant is picked by hand.
     pub other_variant: Option<Remote>,
     pub library: bool, // set by `relations`
+    pub unasked: bool, // a first look with what the report before learned (`keep_from`), and that one had no such file
     pub world: String, // datapacks: the world they belong to
 }
 
@@ -190,6 +191,37 @@ pub enum Cause {
     Missing(usize, String),
     Version(usize, String),
     Pair(&'static str, usize, usize, String),
+    Note(Note, usize), // nothing to mend; the item it is about (`Folder`: which of `Report::nested`; `Loader`: 0)
+}
+
+/// What a note is about: its group and its words in «Просто к сведению» (`screens/notes.rs`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Note {
+    Unused,             // a library no mod needs
+    Unknown,            // not from Modrinth
+    Old(i64),           // whole years without a change
+    Archived,
+    Folder,             // mods in a folder inside `mods`
+    Loader,             // a newer one is out
+    Format,             // a pack switched off, made for another game version
+    Over(usize, usize), // a pack over another: how many pictures, and which it covers
+    Server,             // a mod for servers alone
+}
+
+impl Cause {
+    /// The same cause in another report, where the item `i` is at `at[i]`; None: a file of it is not there.
+    fn moved(&self, at: &[Option<usize>]) -> Option<Cause> {
+        let at = |i: usize| at.get(i).copied().flatten();
+        Some(match self {
+            Cause::File(i) => Cause::File(at(*i)?),
+            Cause::Missing(i, id) => Cause::Missing(at(*i)?, id.clone()),
+            Cause::Version(i, id) => Cause::Version(at(*i)?, id.clone()),
+            Cause::Pair(by, i, j, id) => Cause::Pair(by, at(*i)?, at(*j)?, id.clone()),
+            Cause::Note(Note::Folder | Note::Loader, _) => self.clone(),
+            Cause::Note(Note::Over(n, other), i) => Cause::Note(Note::Over(*n, at(*other)?), at(*i)?),
+            Cause::Note(note, i) => Cause::Note(*note, at(*i)?),
+        })
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -200,7 +232,20 @@ pub struct Issue {
     pub fix: Option<(String, Fix)>,
     pub link: Option<String>, // a page to look at in the browser, next to the fix (only https://)
     pub site: Option<String>, // the loader whose own site `link` is; None: the mod's page
-    pub off: bool,            // `fix` only switches the mod off: Modivi cannot mend this itself
+    // `fix` only switches the mod off, or takes it out where an earlier version may mend it: Modivi cannot mend this
+    // itself, so the player presses it on its own card.
+    pub off: bool,
+}
+
+impl Issue {
+    /// Two mods that do not work together, as one of them or Modrinth says: who says it, and of whom. An earlier version
+    /// of either may mend it (`rollback::suggest`).
+    pub fn clash(&self) -> Option<(usize, usize)> {
+        match self.cause {
+            Some(Cause::Pair("breaks" | "conflicts" | "modrinth", a, b, _)) => Some((a, b)),
+            _ => None,
+        }
+    }
 }
 
 /// The page a mod's own file points to, to see where it comes from: its homepage, else its sources.
@@ -300,6 +345,7 @@ pub struct Report {
     pub overlaps: Vec<(usize, usize, usize)>, // (higher pack, lower pack, files covered)
     pub worlds: Vec<crate::world::mods::World>,    // what each world remembers about mods
     pub online: Option<String>,               // None: not asked yet, "": ok, else the error
+    pub kept: Option<String>,                 // a first look (`online` is None) with what the report before learned: its `told`
     pub remembered: Option<u64>,              // Modrinth did not answer: when it said what the list shows
     pub ms: u128,
     // Links between enabled mods, by item index (filled by `relations`):
@@ -335,7 +381,7 @@ impl Report {
                         mark(*i);
                         if *kind != "duplicate" { mark(*j); }
                     }
-                    None => {}
+                    Some(Cause::Note(..)) | None => {}
                 }
                 match issue.fix.as_ref().map(|(_, f)| f) {
                     Some(Fix::Enable(req)) => {
@@ -382,24 +428,67 @@ impl Report {
         self.items.iter().find(|it| it.kind == Kind::Mod && it.enabled && it.local.busy)
     }
 
+    /// How Modrinth answered: now, or (a first look) when the report before asked.
+    pub fn told(&self) -> Option<&str> {
+        self.online.as_deref().or(self.kept.as_deref())
+    }
+
+    /// Modrinth did answer about this file: what it does not know of it, it does not know.
+    pub fn asked(&self, it: &Item) -> bool {
+        self.told() == Some("") && !it.unasked
+    }
+
     /// A first look after a change knows nothing Modrinth said yet. Until the full report comes (a second or so), it
     /// keeps what the last full one learned for the very same files and problems: otherwise a problem's button and
-    /// «Исправить всё» blink away, and libraries count as mods in the menu, for just that second.
+    /// «Исправить всё» blink away, half of the notes go and come back, and libraries count as mods in the menu, for
+    /// just that second.
     pub fn keep_from(&mut self, old: &Report) {
-        for it in &mut self.items {
-            let Some(o) = old.items.iter().find(|o| o.path == it.path && o.local.sha1 == it.local.sha1) else { continue };
+        // Each file's place in the old report, if it is the very same one.
+        let same: Vec<Option<usize>> = self.items.iter().map(|it| old.items.iter().position(|o| o.path == it.path && o.local.sha1 == it.local.sha1)).collect();
+        for (it, o) in self.items.iter_mut().zip(&same) {
+            let Some(o) = o.map(|o| &old.items[o]) else {
+                it.unasked = true;
+                continue;
+            };
+            it.unasked = o.unasked;
             if it.project.is_none() {
                 (it.project, it.current, it.update) = (o.project.clone(), o.current.clone(), o.update.clone());
-                it.other_variant.clone_from(&o.other_variant);
-            }
-            // The player's own mark decides by itself, and may have just changed.
-            if !self.marks.contains_key(&mark_key(it)) {
-                it.library |= o.library;
+                (it.previous, it.other_variant) = (o.previous.clone(), o.other_variant.clone());
             }
         }
-        for i in self.issues.iter_mut().filter(|i| i.fix.is_none()) {
-            if let Some(o) = old.issues.iter().find(|o| o.text == i.text) {
-                i.fix.clone_from(&o.fix);
+        // Checked again with that: the names as Modrinth has them, its libraries, its notes and incompatibilities.
+        self.kept = old.told().map(String::from);
+        self.remembered = old.remembered;
+        self.loader_latest = old.loader_latest.clone();
+        self.gone = old.gone.iter().filter(|g| self.items.iter().zip(&same).any(|(it, o)| o.is_some() && it.path == g.path)).cloned().collect();
+        super::scan::relations(self);
+        self.issues = super::checks::check(self, &HashMap::new()).0;
+        self.problem_rows.take();
+        for n in 0..self.issues.len() {
+            let i = &self.issues[n];
+            if let Some((a, b)) = i.clash() {
+                // Its button is right as it is, the other mod's file may be a new one. What was learned of it: whether
+                // an earlier version mends it, or that there is none.
+                let found = [a, b].iter().any(|&x| self.items[x].previous.is_some());
+                let off = found || old.issues.iter().find(|o| o.text == i.text).is_none_or(|o| o.off);
+                self.issues[n].off = off;
+            } else if i.fix.is_none() || i.off {
+                let cause = i.cause.as_ref().map(|c| c.moved(&same));
+                let was = old.issues.iter().find(|o| match &cause {
+                    Some(c) => c.is_some() && *c == o.cause,
+                    None => o.cause.is_none() && o.text == i.text,
+                });
+                let Some((o, (label, fix))) = was.filter(|o| !o.off).and_then(|o| Some((o, o.fix.as_ref()?))) else { continue };
+                let fix = match fix {
+                    Fix::Install { project, kind, version, .. } => Fix::Install { project: project.clone(), kind: *kind, have: self.have_for_install(project), version: version.clone() },
+                    Fix::Loader { .. } => fix.clone(),
+                    Fix::Update { old: path, .. } if same.iter().flatten().any(|&x| &old.items[x].path == path) => fix.clone(),
+                    _ => continue,
+                };
+                // The words go with the button: without it, a loader is to be got from its site.
+                let (text, label) = (o.text.clone(), label.clone());
+                let i = &mut self.issues[n];
+                (i.text, i.fix, i.off) = (text, Some((label, fix)), false);
             }
         }
     }
@@ -462,28 +551,117 @@ mod tests {
     use super::*;
     use crate::testkit::item;
 
-    /// A first look keeps what the full report before it learned for the same files and problems, and nothing for a
-    /// file that changed or a mark the player set.
+    /// A first look keeps what the full report before it learned for the same files, the notes that come of it too, and
+    /// nothing for a file that changed or a mark the player set.
     #[test]
     fn first_look_keeps_what_modrinth_said() {
-        let file = |sha: &str| item("mods/a.jar", Local { sha1: sha.into(), id: "a".into(), ..Default::default() });
-        let fix = Fix::Install { project: "balm".into(), kind: Kind::Mod, have: Vec::new(), version: None };
-        let issue = |fix: Option<(String, Fix)>| Issue { cause: None, level: Level::Error, text: "needs balm".into(), fix, link: None, site: None, off: false };
-        let mut old = Report { items: vec![Item { library: true, project: Some(Project::default()), ..file("1") }], issues: vec![issue(Some(("Скачать".into(), fix)))], ..Default::default() };
-        let first = |sha: &str| Report { items: vec![file(sha)], issues: vec![issue(None)], ..Default::default() };
-        let mut same = first("1");
-        same.keep_from(&old);
-        assert!(same.items[0].library && same.items[0].project.is_some() && same.issues[0].fix.is_some());
-        let mut changed = first("2");
-        changed.keep_from(&old);
+        let file = |path: &str, sha: &str| item(path, Local { sha1: sha.into(), id: path[5..6].into(), loaders: vec!["fabric".into()], ..Default::default() });
+        let first = |sha: &str| Report { profile: crate::testkit::fabric_game(), items: vec![file("mods/a.jar", sha), file("mods/b.jar", "b")], ..Default::default() };
+        let looked = |r: &mut Report| {
+            crate::game::scan::relations(r);
+            r.issues = crate::game::checks::check(r, &HashMap::new()).0;
+        };
+        let texts = |r: &Report| r.issues.iter().map(|i| i.text.clone()).collect::<Vec<_>>();
+        // «a» is a library nobody needs by Modrinth's word alone, and «b» is not there.
+        let mut old = first("1");
+        old.online = Some(String::new());
+        old.items[0].project = Some(Project { categories: vec!["library".into()], ..Default::default() });
+        old.items[0].current = Some(Remote::default());
+        looked(&mut old);
+        assert!(old.items[0].library && old.issues.len() == 2, "{:?}", texts(&old));
+
+        let kept = |mut r: Report, old: &Report| {
+            looked(&mut r);
+            assert!(r.issues.is_empty());
+            r.keep_from(old);
+            r
+        };
+        let same = kept(first("1"), &old);
+        assert!(same.items[0].library && same.items[0].project.is_some());
+        assert_eq!(texts(&same), texts(&old));
+        assert_eq!(texts(&kept(first("1"), &same)), texts(&old), "two changes in a row");
+        // Another file in its place: Modrinth was not asked about it, so it is not one that Modrinth does not know.
+        let changed = kept(first("2"), &old);
         assert!(!changed.items[0].library && changed.items[0].project.is_none());
+        assert_eq!(texts(&changed), texts(&old)[1..]);
+        assert_eq!(texts(&kept(first("2"), &changed)), texts(&old)[1..], "two changes in a row");
         let mut marked = first("1");
         marked.marks.insert("a".into(), false);
-        marked.keep_from(&old);
-        assert!(!marked.items[0].library);
-        old.issues[0].text = "something else".into();
-        let mut other = first("1");
-        other.keep_from(&old);
-        assert!(other.issues[0].fix.is_none());
+        assert!(!kept(marked, &old).items[0].library);
+        old.online = Some("connection failed".into());
+        assert!(kept(first("1"), &old).issues.len() < 2, "no answer: no word on where it is from");
+    }
+
+    /// Two mods that clash, as a first look after a change tells of them: the earlier version found for the same file
+    /// stays, and so does what «Исправить всё» may do; the other mod is taken out at the path it has now.
+    #[test]
+    fn first_look_keeps_the_way_out_of_a_clash() {
+        use crate::testkit::{fabric_game, fabric_mod};
+        let look = |land: &str, hills: &str, online: Option<&str>, previous: bool| {
+            let mut a = fabric_mod(&format!("mods/land-{land}.jar"), "land", land, &[], &[("hills", "*")]);
+            let mut b = fabric_mod(&format!("mods/hills-{hills}.jar"), "hills", hills, &[], &[]);
+            (a.local.sha1, b.local.sha1) = (land.repeat(40), hills.repeat(40));
+            if online == Some("") {
+                a.project = Some(Project::default());
+                a.previous = previous.then(Default::default);
+            }
+            let mut r = Report { profile: fabric_game(), items: vec![a, b], online: online.map(String::from), ..Default::default() };
+            r.issues = crate::game::checks::check(&r, &Default::default()).0;
+            r
+        };
+        let kept = |mut new: Report, old: &Report| {
+            new.keep_from(old);
+            let i = new.issues.iter().find(|i| i.clash().is_some()).unwrap();
+            let Some((_, Fix::Backup(path))) = &i.fix else { panic!("{:?}", i.fix) };
+            (new.items[0].previous.is_some(), i.off, path.to_string_lossy().replace('\\', "/"))
+        };
+        let (known, none) = (look("1", "2", Some(""), true), look("1", "2", Some(""), false));
+        assert_eq!(kept(look("1", "2", None, false), &known), (true, true, "mods/hills-2.jar".into()), "the same files");
+        assert_eq!(kept(look("1", "3", None, false), &known), (true, true, "mods/hills-3.jar".into()), "the other one was updated");
+        assert_eq!(kept(look("4", "2", None, false), &known), (false, true, "mods/hills-2.jar".into()), "another file: not known");
+        assert_eq!(kept(look("1", "2", None, false), &none), (false, false, "mods/hills-2.jar".into()), "Modrinth had no earlier one");
+        assert_eq!(kept(look("1", "2", None, false), &look("1", "2", None, false)), (false, true, "mods/hills-2.jar".into()), "not asked yet");
+    }
+
+    /// A problem's own button stays through a first look, which knows no mod to download, no update and no newer
+    /// loader and would switch the mod off instead: for the same files only.
+    #[test]
+    fn first_look_keeps_the_button_that_mends() {
+        use crate::testkit::{fabric_game, fabric_mod};
+        let look = |sha: &str, asked: bool| {
+            let needs = [("lithostitched", "*"), ("fabricloader", ">=99"), ("lib", ">=2")];
+            let mut items = vec![fabric_mod("mods/land.jar", "land", "1", &needs, &[]), fabric_mod("mods/lib.jar", "lib", "1", &[], &[])];
+            for it in &mut items {
+                it.local.sha1 = sha.repeat(40);
+            }
+            let mut r = Report { profile: fabric_game(), items, ..Default::default() };
+            let mut found = HashMap::new();
+            if asked {
+                r.online = Some(String::new());
+                r.loader_latest = Some("99.0".into());
+                r.items[1].update = Some(Remote { version: "2".into(), ..Default::default() });
+                r.items[1].current = Some(Remote { project: "lib".into(), ..Default::default() });
+                r.items[1].project = Some(Project::default());
+                found.insert("lithostitched".to_string(), ("litho".to_string(), "Lithostitched".to_string()));
+            }
+            r.issues = crate::game::checks::check(&r, &found).0;
+            r
+        };
+        let mends = |r: &Report| r.issues.iter().filter(|i| i.level == Level::Error).cloned().collect::<Vec<_>>();
+        let said = |r: &Report| {
+            let mut all: Vec<_> = mends(r).iter().map(|i| (i.text.clone(), format!("{:?}", i.fix), i.off)).collect();
+            all.sort();
+            all
+        };
+        let full = look("a", true);
+        assert_eq!(mends(&full).len(), 3);
+        assert!(mends(&full).iter().all(|i| !i.off), "{:?}", said(&full));
+        let mut same = look("a", false);
+        assert!(mends(&same).iter().all(|i| i.off), "{:?}", said(&same));
+        same.keep_from(&full);
+        assert_eq!(said(&same), said(&full));
+        let mut changed = look("b", false);
+        changed.keep_from(&full);
+        assert!(mends(&changed).iter().all(|i| i.off || matches!(i.fix, Some((_, Fix::Loader { .. })))), "the loader is no file of theirs: {:?}", said(&changed));
     }
 }

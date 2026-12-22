@@ -47,8 +47,8 @@ recreate a removed installation entry in the Modrinth App database.
   whole.
 - **Changes to game files wait until the game closes.** A change asked for meanwhile waits in the queue and goes in once the game is
   closed. While playing you can clear Modivi backups, the icon cache, incomplete downloads, older crash reports and archived logs. On Windows the game is a Java program holding its jar or a mod open (a jar
-  held for a moment by Modivi's own scan or by an antivirus does not count); on Linux and macOS, a Java program whose
-  command line names the game folder.
+  held for a moment by Modivi's own scan or by an antivirus does not count); on Linux and macOS, a Java program working
+  in the game folder or naming it.
 - **Copies, not moves.** A mod file added from disk is copied; a world you receive never replaces an existing world.
 - **Downloads:** only from `cdn.modrinth.com`, each checked against its SHA-1. A broken download is tried up to three
   times and carries on from where it broke (HTTP `Range`); without a connection Modivi waits and carries on by itself.

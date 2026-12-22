@@ -115,6 +115,8 @@ main-back-files = { $n ->
 main-remove-files = { $n }個のファイルをはずしますか？
     .ok = はずす
 
+main-remove-some = 選んだものをはずしますか？（{ $n }）
+
 main-off-files = { $n }個のファイルをオフにしますか？
     .ok = それでもオフにする
 

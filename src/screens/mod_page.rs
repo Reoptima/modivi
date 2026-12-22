@@ -327,151 +327,118 @@ impl App {
                 let (label, tip) = if it.enabled { (t!("pages-switch-off"), t!("pages-switch-off.tip")) } else { (t!("pages-switch-on"), t!("pages-switch-on.tip")) };
                 head.push((Head::Toggle(!it.enabled), label, tip));
             }
-            if it.current.is_some() && !r.problems(i).any(|issue| super::replacement::minecraft(issue).is_some()) {
+            if it.current.is_some() && !r.problems(i).any(|issue| super::replacement::subject(issue, &r.items) == Some(i)) {
                 head.push((Head::Versions, t!("pages-other-versions"), t!("page-versions-tip")));
             }
             head.push((Head::Remove, t!("pages-remove"), t!("page-remove-tip")));
         }
-        let title = |ui: &mut egui::Ui| {
-            icon(ui, &icon_url, &name, 84.0);
-            ui.add_space(8.0);
-            ui.vertical(|ui| {
-                ui.add(egui::Label::new(RichText::new(&name).size(28.0).strong()).wrap());
-                let mut line = Vec::new();
-                if !author.is_empty() {
-                    line.push(t!("page-author", name = &author));
-                }
-                if downloads > 0 {
-                    line.push(t!("page-downloads", count = count_ru(downloads), n = plural_of(downloads)));
-                }
-                ui.add(egui::Label::new(RichText::new(line.join(" · ")).weak()).wrap());
-                ui.horizontal_wrapped(|ui| {
-                    let pale = ui.visuals().widgets.inactive.weak_bg_fill;
-                    let text = ui.visuals().text_color();
-                    for c in categories.iter().filter(|c| *c != "library") {
-                        pill(ui, category_ru(c), pale, text);
+        // What the mod is and what is done with it stays at the top while the page scrolls: one reads what changed and
+        // presses «Обновить». In a low window (big text) it scrolls too, or nothing would be left for the rest.
+        let low = ui.available_height() < 400.0;
+        let top = |ui: &mut egui::Ui, act: &mut Option<Act>, fixes: &mut Vec<Fix>| {
+            let title = |ui: &mut egui::Ui| {
+                icon(ui, &icon_url, &name, 84.0);
+                ui.add_space(8.0);
+                ui.vertical(|ui| {
+                    ui.add(egui::Label::new(RichText::new(&name).size(28.0).strong()).wrap());
+                    let mut line = Vec::new();
+                    if !author.is_empty() {
+                        line.push(t!("page-author", name = &author));
                     }
-                });
-            });
-        };
-        let mut clicked = None;
-        if ui.available_width() - 92.0 - head_width(ui, &head) >= 300.0 {
-            egui::Sides::new().shrink_left().show(ui, title, |ui| clicked = in_order(ui, |ui| head_buttons(ui, queued, head.iter())));
-        } else {
-            ui.horizontal_top(title);
-            ui.add_space(6.0);
-            ui.horizontal_wrapped(|ui| clicked = head_buttons(ui, queued, head.iter()));
-        }
-        ui.add_space(4.0);
-        match it {
-            Some(it) => {
-                if let Some(h) = clicked {
-                    match h {
-                        Head::Tune => act = Some(Act::Tune(it.path.clone())),
-                        Head::Toggle(on) => fixes.push(Fix::Toggle { kind: it.kind, path: it.path.clone(), on }),
-                        Head::Versions => act = Some(Act::Versions(it.path.clone())),
-                        Head::Remove => fixes.push(Fix::Backup(it.path.clone())),
+                    if downloads > 0 {
+                        line.push(t!("page-downloads", count = count_ru(downloads), n = plural_of(downloads)));
                     }
-                }
-                ui.horizontal_wrapped(|ui| {
-                    let v = version_of(it);
-                    let state = match (it.enabled, v.is_empty()) {
-                        (true, false) => t!("page-on", version = v),
-                        (false, false) => t!("page-off", version = v),
-                        (true, true) => t!("page-on-bare"),
-                        (false, true) => t!("page-off-bare"),
-                    };
-                    ui.label(RichText::new(state).weak());
-                    // An update waits: said by the state, with its button, not lost among the grey ones above.
-                    if let Some(u) = &it.update {
-                        ui.add_space(6.0);
-                        ui.label(RichText::new(t!("page-newer", version = format!("{}{}", u.version, tag(&u.channel)))).color(GREEN));
-                        let text = t!("pages-update", tag = "");
-                        // Green asks to press it: only for a normal version, not a test one.
-                        let b = if u.channel == "release" { primary(ui, !queued, &text, ACCENT) } else { ui.add_enabled(!queued, Button::new(text)) };
-                        if b.tip(t!("pages-new-version-tip", version = &u.version)).clicked() {
-                            fixes.extend(update_fix(it));
-                        }
-                    } else if let (Some(o), Some(c)) = (&it.other_variant, &it.current) {
-                        // A newer version without this variant: not switched by itself, picked by hand.
-                        ui.add_space(6.0);
-                        let title = it.project.as_ref().map_or(name.as_str(), |p| p.title.as_str());
-                        let variant = crate::game::variants::label(c, title);
-                        ui.label(RichText::new(t!("page-variant-gone", version = &o.version, variant = variant)).color(ORANGE));
-                        if ui.add_enabled(!queued, Button::new(t!("page-variant-gone.pick"))).clicked() {
-                            act = Some(Act::Versions(it.path.clone()));
-                        }
-                    }
-                });
-                let spare = r.items.iter().position(|x| x.path == it.path).and_then(|i| r.copy_of.get(i).copied().flatten());
-                if let Some(n) = spare {
-                    let newer = version_of(&r.items[n]);
-                    banner(ui, ORANGE, &t!("page-spare"), &t!("page-spare-text", version = newer));
-                }
-                // A file Modrinth does not know (it answered, so it is not the connection): no pictures, no
-                // description from there; maybe the same mod is there under its own name.
-                if it.local.busy {
-                    hint(ui, &t!("scan-unread", file = &it.file));
-                } else if it.current.is_none() && r.online.as_deref() == Some("") {
-                    ui.add_space(4.0);
+                    ui.add(egui::Label::new(RichText::new(line.join(" · ")).weak()).wrap());
                     ui.horizontal_wrapped(|ui| {
-                        ui.label(t!("page-not-on-modrinth"));
-                        let b = ui.button((crate::ui::icons::atom(Icon::Search, 15.0), t!("page-find-like"))).tip(t!("page-find-like.tip"));
-                        if b.clicked() {
-                            let words: String = it.name().chars().map(|c| if c == '-' || c == '_' { ' ' } else { c }).collect();
-                            act = Some(Act::FindLike(words, it.kind));
+                        let pale = ui.visuals().widgets.inactive.weak_bg_fill;
+                        let text = ui.visuals().text_color();
+                        for c in categories.iter().filter(|c| *c != "library") {
+                            pill(ui, category_ru(c), pale, text);
                         }
                     });
-                }
-                if let Some(i) = item {
-                    for issue in r.problems(i) {
-                        ui.add_space(6.0);
-                        if super::replacement::minecraft(issue).is_some() {
-                            tinted(ui, level_color(issue.level), |ui| {
-                                if super::replacement::problem(ui, issue, it, r, false, queued, fixes) == super::replacement::Action::Versions {
-                                    act = Some(Act::Versions(it.path.clone()));
-                                }
-                            });
-                        } else {
-                            let pending = queued || issue.fix.as_ref().is_some_and(|(_, f)| self.queue.has(&self.root, f));
-                            super::home::problem_card(ui, issue, None, pending, fixes);
-                        }
-                    }
-                }
-                // Pinned, abandoned, similar mods.
-                // A click above wins; looking for similar mods is asked for again in the next frame.
-                if let Some(a) = crate::game::care::page_part(ui, &self.care, r, it, fixes) {
-                    act.get_or_insert(Act::Care(a));
-                }
-            }
-            None if project.is_empty() => {}
-            None => {
-                // Not installed: putting it in is the one thing to do here, bigger than a grey button, by the name;
-                // beside it, whether it is made for this game at all (a page opened by a link may well not be).
-                ui.horizontal_wrapped(|ui| {
-                    ui.scope(|ui| {
-                        ui.spacing_mut().button_padding = vec2(22.0, 9.0);
-                        if self.catalog.install_button(ui, self.queue.row(&self.root, &crate::queue::Key::Project(project.clone())), &project) {
-                            act = Some(Act::Install(project.clone(), kind, name.clone()));
-                        }
-                    });
-                    // The same button as an installed file has: a version picked before it goes in.
-                    if ui.button(t!("pages-other-versions")).tip(t!("page-versions-new-tip")).clicked() {
-                        act = Some(Act::VersionsOf(project.clone(), kind, name.clone()));
-                    }
-                    if let Some(i) = info {
-                        ui.add_space(6.0);
-                        // A resource pack or a shader fits a game version, whatever the loader: it is not named.
-                        let game = if kind == Kind::Mod { r.profile.label() } else { r.profile.mc.clone() };
-                        match i.fits(&r.profile, kind) {
-                            true => ui.label(RichText::new(t!("page-fits", game = game)).color(GREEN)),
-                            false => ui.label(RichText::new(t!("page-fits-not", game = game)).color(ORANGE)),
-                        };
-                    }
                 });
+            };
+            let mut clicked = None;
+            if ui.available_width() - 92.0 - head_width(ui, &head) >= 300.0 {
+                egui::Sides::new().shrink_left().show(ui, title, |ui| clicked = in_order(ui, |ui| head_buttons(ui, queued, head.iter())));
+            } else {
+                ui.horizontal_top(title);
+                ui.add_space(6.0);
+                ui.horizontal_wrapped(|ui| clicked = head_buttons(ui, queued, head.iter()));
             }
+            ui.add_space(4.0);
+            match it {
+                Some(it) => {
+                    if let Some(h) = clicked {
+                        match h {
+                            Head::Tune => *act = Some(Act::Tune(it.path.clone())),
+                            Head::Toggle(on) => fixes.push(Fix::Toggle { kind: it.kind, path: it.path.clone(), on }),
+                            Head::Versions => *act = Some(Act::Versions(it.path.clone())),
+                            Head::Remove => fixes.push(Fix::Backup(it.path.clone())),
+                        }
+                    }
+                    ui.horizontal_wrapped(|ui| {
+                        let v = version_of(it);
+                        let state = match (it.enabled, v.is_empty()) {
+                            (true, false) => t!("page-on", version = v),
+                            (false, false) => t!("page-off", version = v),
+                            (true, true) => t!("page-on-bare"),
+                            (false, true) => t!("page-off-bare"),
+                        };
+                        ui.label(RichText::new(state).weak());
+                        // An update waits: said by the state, with its button, not lost among the grey ones above.
+                        if let Some(u) = &it.update {
+                            ui.add_space(6.0);
+                            ui.label(RichText::new(t!("page-newer", version = format!("{}{}", u.version, tag(&u.channel)))).color(GREEN));
+                            let text = t!("pages-update", tag = "");
+                            // Green asks to press it: only for a normal version, not a test one.
+                            let b = if u.channel == "release" { primary(ui, !queued, &text, ACCENT) } else { ui.add_enabled(!queued, Button::new(text)) };
+                            if b.tip(t!("pages-new-version-tip", version = &u.version)).clicked() {
+                                fixes.extend(update_fix(it));
+                            }
+                        } else if let (Some(o), Some(c)) = (&it.other_variant, &it.current) {
+                            // A newer version without this variant: not switched by itself, picked by hand.
+                            ui.add_space(6.0);
+                            let title = it.project.as_ref().map_or(name.as_str(), |p| p.title.as_str());
+                            let variant = crate::game::variants::label(c, title);
+                            ui.label(RichText::new(t!("page-variant-gone", version = &o.version, variant = variant)).color(ORANGE));
+                            if ui.add_enabled(!queued, Button::new(t!("page-variant-gone.pick"))).clicked() {
+                                *act = Some(Act::Versions(it.path.clone()));
+                            }
+                        }
+                    });
+                }
+                None if project.is_empty() => {}
+                None => {
+                    // Not installed: putting it in is the one thing to do here, bigger than a grey button, by the name;
+                    // beside it, whether it is made for this game at all (a page opened by a link may well not be).
+                    ui.horizontal_wrapped(|ui| {
+                        ui.scope(|ui| {
+                            ui.spacing_mut().button_padding = vec2(22.0, 9.0);
+                            if self.catalog.install_button(ui, self.queue.row(&self.root, &crate::queue::Key::Project(project.clone())), &project) {
+                                *act = Some(Act::Install(project.clone(), kind, name.clone()));
+                            }
+                        });
+                        // The same button as an installed file has: a version picked before it goes in.
+                        if ui.button(t!("pages-other-versions")).tip(t!("page-versions-new-tip")).clicked() {
+                            *act = Some(Act::VersionsOf(project.clone(), kind, name.clone()));
+                        }
+                        if let Some(i) = info {
+                            ui.add_space(6.0);
+                            // A resource pack or a shader fits a game version, whatever the loader: it is not named.
+                            let game = if kind == Kind::Mod { r.profile.label() } else { r.profile.mc.clone() };
+                            match i.fits(&r.profile, kind) {
+                                true => ui.label(RichText::new(t!("page-fits", game = game)).color(GREEN)),
+                                false => ui.label(RichText::new(t!("page-fits-not", game = game)).color(ORANGE)),
+                            };
+                        }
+                    });
+                }
+            }
+        };
+        if !low {
+            top(ui, &mut act, fixes);
         }
-        ui.add_space(10.0);
 
         // The column on the right: first what tells the file's place in the pack, each mod a link to its page;
         // the details (file, id, licence, where it is shown) in a fold.
@@ -645,6 +612,56 @@ impl App {
         let file = page.item.as_deref().and_then(std::path::Path::file_name).map(|f| f.to_string_lossy()).unwrap_or_default();
         let place = if page.project.is_empty() { file.trim_end_matches(".disabled") } else { page.project.as_str() };
         page_scroll(ui, ("mod", place), |ui| {
+            if low {
+                top(ui, &mut act, fixes);
+            }
+            if let Some(it) = it {
+                let spare = r.items.iter().position(|x| x.path == it.path).and_then(|i| r.copy_of.get(i).copied().flatten());
+                if let Some(n) = spare {
+                    let newer = version_of(&r.items[n]);
+                    banner(ui, ORANGE, &t!("page-spare"), &t!("page-spare-text", version = newer));
+                }
+                // A file Modrinth does not know (it answered, so it is not the connection): no pictures, no
+                // description from there; maybe the same mod is there under its own name.
+                if it.local.busy {
+                    hint(ui, &t!("scan-unread", file = &it.file));
+                } else if it.current.is_none() && r.asked(it) {
+                    ui.add_space(4.0);
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(t!("page-not-on-modrinth"));
+                        let b = ui.button((crate::ui::icons::atom(Icon::Search, 15.0), t!("page-find-like"))).tip(t!("page-find-like.tip"));
+                        if b.clicked() {
+                            let words: String = it.name().chars().map(|c| if c == '-' || c == '_' { ' ' } else { c }).collect();
+                            act = Some(Act::FindLike(words, it.kind));
+                        }
+                    });
+                }
+                if let Some(i) = item {
+                    for issue in r.problems(i) {
+                        ui.add_space(6.0);
+                        let pending = queued || issue.fix.as_ref().is_some_and(|(_, f)| self.queue.has(&self.root, f));
+                        // Of two mods that clash the card is about the one an earlier version of which mends it: on the
+                        // page of the other one too, by its picture and name.
+                        if let Some(n) = super::replacement::subject(issue, &r.items) {
+                            let about = &r.items[n];
+                            let pending = pending || n != i && self.queue.row(&self.root, &crate::queue::Key::Path(about.path.clone())).is_some();
+                            tinted(ui, level_color(issue.level), |ui| match super::replacement::problem(ui, issue, about, r, n != i, pending, fixes) {
+                                super::replacement::Action::Versions => act = Some(Act::Versions(about.path.clone())),
+                                super::replacement::Action::Page => act = Some(Act::Open(about.path.clone())),
+                                _ => {}
+                            });
+                        } else {
+                            super::home::problem_card(ui, issue, None, pending, fixes);
+                        }
+                    }
+                }
+                // Pinned, abandoned, similar mods.
+                // A click above wins; looking for similar mods is asked for again in the next frame.
+                if let Some(a) = crate::game::care::page_part(ui, &self.care, r, it, fixes) {
+                    act.get_or_insert(Act::Care(a));
+                }
+            }
+            ui.add_space(10.0);
             if ui.available_width() > 860.0 {
                 ui.horizontal_top(|ui| {
                     // The side column ends where the header's buttons do: clear of the scroll bar's room on the right.
@@ -666,6 +683,7 @@ impl App {
                 ui.add_space(10.0);
                 left(ui, &mut show_shot);
             }
+            show_focus(ui);
         });
         if let (Some(n), Some(Ok(l))) = (show_shot, loaded) {
             self.viewer = Some((l.info.gallery.clone(), n));
@@ -986,6 +1004,69 @@ mod tests {
         draw(&mut app, vec![egui::Event::AccessKitActionRequest(ActionRequest { action: Action::Click, target_tree: TreeId::ROOT, target_node: button, data: None })]);
         assert_eq!(app.page.versions_of.as_ref().map(|w| w.path.clone()), Some(Some(PathBuf::from("mods/iris.jar"))), "the versions of the installed file");
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// An abandoned mod's page in the smallest window, and in it with text twice as big: everything can be scrolled to,
+    /// and what Tab reaches is in sight. The similar mods stood above what scrolls, and past them nothing could be seen.
+    #[test]
+    fn the_whole_page_can_be_reached() {
+        use egui::{Event, Key, Modifiers, MouseWheelUnit, TouchPhase};
+        crate::i18n::set("ru");
+        for (width, height, low) in [(900.0, 560.0, false), (450.0, 280.0, true)] {
+            let root = crate::testkit::game_folder(&format!("page-reach-{low}"));
+            let ctx = egui::Context::default();
+            let mut app = App::before_check(&ctx, root.clone());
+            let mut it = crate::testkit::item("mods/bees.jar", crate::testkit::fabric("bees", "1"));
+            it.current = Some(model::Remote { project: "pb".into(), version: "1".into(), ..Default::default() });
+            it.project = Some(model::Project { title: "Bees".into(), archived: true, ..Default::default() });
+            app.report = Some(Report { profile: crate::testkit::fabric_game(), items: vec![it], copy_of: vec![None], online: Some(String::new()), ..Default::default() });
+            app.care_sync();
+            let body = "A line.\n\n".repeat(40) + "The end.";
+            app.page_msg(Msg::Info("pb".into(), Ok(Box::new(net::modrinth::PageInfo { id: "pb".into(), title: "Bees".into(), body, ..Default::default() }))));
+            let hits = (0..5).map(|k| net::modrinth::Hit { id: format!("h{k}"), title: format!("Hit {k}"), ..Default::default() }).collect();
+            app.care_msg(crate::game::care::Msg::Similar(app.care.era, "pb".into(), Ok(hits)));
+            let page = page_for(app.report.as_ref().unwrap(), 0, Tab::Mods);
+            app.tab = Tab::Mods;
+            app.open_page(page);
+            let mut w = crate::testkit::Window::new(&ctx, width, height);
+            let mut t = w.settle(&mut app);
+            let seen = |t: &egui::accesskit::TreeUpdate, name: &str| {
+                let b = crate::testkit::node(t, name).and_then(|n| n.bounds()).unwrap_or_else(|| panic!("no «{name}»"));
+                b.y0 >= 0.0 && b.y1 <= f64::from(height)
+            };
+            let (back, remove) = (t!("common-back"), t!("pages-remove"));
+            // By Tab, to the last of the similar mods and back up.
+            for (to, modifiers) in [("Hit 4", Modifiers::NONE), (remove.as_str(), Modifiers::SHIFT)] {
+                let mut on = String::new();
+                for _ in 0..60 {
+                    w.draw_with(&mut app, vec![Event::Key { key: Key::Tab, physical_key: None, pressed: true, repeat: false, modifiers }]);
+                    t = w.settle(&mut app);
+                    let Some((_, n)) = t.nodes.iter().find(|(id, _)| *id == t.focus) else { continue };
+                    let Some(b) = n.bounds() else { continue };
+                    on = n.label().unwrap_or_default().to_string();
+                    if ["Hit", "Выкл", "Убрать", "Закреп"].iter().any(|s| on.starts_with(s)) {
+                        assert!(b.y0 >= 0.0 && b.y1 <= f64::from(height), "«{on}» is out of sight in {width}×{height}: {b:?}");
+                    }
+                    if on == to {
+                        break;
+                    }
+                }
+                assert_eq!(on, to, "Tab comes to it");
+            }
+            // By the wheel, to the end of the description.
+            for _ in 0..40 {
+                let delta = vec2(0.0, -200.0);
+                w.draw_with(&mut app, vec![
+                    Event::PointerMoved(egui::pos2(width * 0.6, height * 0.8)),
+                    Event::MouseWheel { unit: MouseWheelUnit::Point, delta, phase: TouchPhase::Move, source: egui::MouseWheelSource::Wheel, modifiers: Modifiers::NONE },
+                ]);
+                t = w.settle(&mut app);
+            }
+            assert!(seen(&t, "The end."), "the description's end in {width}×{height}");
+            assert!(seen(&t, &back) && !seen(&t, "Hit 0"));
+            assert_eq!(seen(&t, &remove), !low, "the mod's buttons stay, unless the window is too low for that");
+            let _ = std::fs::remove_dir_all(root);
+        }
     }
 
     /// What changed in an update did not come: «Повторить» under the failure, and pressed, the failure goes and it is

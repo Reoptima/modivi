@@ -3,6 +3,7 @@ replacement-minimum = { $rule } veya üstü
 replacement-copy = { $version } kopyası değişiklik geçmişinde kalacak.
 replacement-undo = Sabitleme ayarı değişmeyecek. { $version } yerine { $from } geri yüklenecek.
 replacement-needs = Minecraft { $rule } gerekli. Sende { $game } var.
+replacement-clash = “{ $name }” modunun bu sürümü “{ $other }” ile birlikte çalışmaz.
 replacement-found = { $game } için { $version } sürümü var. Önce dosyayı ve diğer modları kontrol edeceğiz.
 replacement-about = Mod hakkında
 replacement-selected = Seçilen

@@ -37,7 +37,10 @@ the same way.
 - **Finding the affected mod.** Launch problems come before optional updates on the main page, and **My mods** has
   a **Problems** filter (libraries included) that works together with search and grouping.
 - **Going back to an older version.** When a mod needs another game version and has no fitting update, Modivi offers
-  the project's earlier release for this game, loader and update channel, as a choice of its own. Before replacing
+  the project's earlier release for this game, loader and update channel, as a choice of its own. The same when two
+  mods clash: Modivi looks back through the versions that were here before and offers the latest one whose file from
+  the backup gets on with the rest; the other mod can be removed there too, and **Fix everything** leaves it alone.
+  Before replacing
   the file (also for an older version picked in the versions window, and with the pre-update check switched off), it
   checks the downloaded jar against the enabled mods and Modrinth's declarations; a new conflict, a broken
   requirement or a check that could not finish stops the replacement. The mod is then pinned (by default), and the
@@ -82,10 +85,10 @@ the same way.
   - its dependencies and the mods that depend on it;
   - links, and any other version to switch to.
 - **Abandoned mods.** A mod is noted when its Modrinth project is archived, or when it has not changed for a year and
-  has no version for the game version in use. This is only a note under "Just so you know"; the mod's page lists
-  similar mods for this game from Modrinth's search (by the words of its name, then of its description, within its
-  categories, leaving out its own add-ons and its author's other mods). The search runs only when such a page is
-  opened, at most three requests, once per session.
+  has no version for the game version in use. This is only a note under "Just so you know" on the main page;
+  its **Similar mods** button opens the mod's page, which lists similar mods for this game from Modrinth's search (by
+  the words of its name, then of its description, within its categories, leaving out its own add-ons and its author's
+  other mods). The search runs only when such a page is opened, at most three requests, once per session.
 - **Removed from Modrinth.** Modivi notices when Modrinth stops serving a file it once recognised. It tells a
   pulled version (offers a replacement) apart from a project that is gone entirely.
 - **When Modrinth does not answer.**

@@ -130,6 +130,7 @@ pub struct WorldWin {
     worker: Option<std::thread::JoinHandle<()>>,
     ask_exit: bool,
     after_stop: bool,
+    sure: bool, // closing without the marks was said yes to: not asked again as the window closes
 }
 
 impl Drop for WorldWin {
@@ -145,12 +146,17 @@ impl Drop for WorldWin {
 }
 
 impl WorldWin {
+    /// A trim runs, or chunks are marked for one.
+    pub(crate) fn unfinished(&self) -> bool {
+        self.win.as_ref().is_some_and(|w| w.trim.trimming.is_some() || w.trim.marked_anywhere())
+    }
+
     /// Pass an approved exit on to the queue only after the worker has sent its result.
     pub(crate) fn exit_requested(&mut self, ctx: &egui::Context) -> bool {
         let request = ctx.input(|i| i.viewport().close_requested());
         let Some(w) = self.win.as_mut() else { return request };
         let running = w.trim.trimming.is_some();
-        if request && (running || w.trim.marked_anywhere()) {
+        if request && !self.sure && (running || w.trim.marked_anywhere()) {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             self.ask_exit = true;
             w.trim.discard = false;
@@ -177,12 +183,18 @@ impl WorldWin {
             }
             Some(true) => {
                 self.ask_exit = false;
+                self.sure = true;
                 return true;
             }
             Some(false) => self.ask_exit = false,
             None => {}
         }
         false
+    }
+
+    /// The window stays open after all (the queue was asked about next): the marks are asked about again.
+    pub(crate) fn stays(&mut self) {
+        self.sure = false;
     }
 
     /// Whether a world's window is open: the page under it keeps its keys to itself then.
@@ -1228,6 +1240,45 @@ mod tests {
         assert!(!frame(&mut app, false).iter().any(|c| matches!(c, egui::ViewportCommand::Close)));
         app.world_trimmed(&world, super::cut::Done { cancelled: true, ..Default::default() }, &[], 1.0);
         assert!(frame(&mut app, false).iter().any(|c| matches!(c, egui::ViewportCommand::Close)));
+        drop(app);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// Closing with chunks marked is asked about once: after «Закрыть» the window closes, though the marks are still there.
+    #[test]
+    fn a_close_with_marks_is_asked_once() {
+        use egui::accesskit::{Action, ActionRequest, TreeId};
+        crate::i18n::set("ru");
+        let root = crate::testkit::game_folder("marks-close");
+        let world = root.join("saves/W");
+        std::fs::create_dir_all(world.join("region")).unwrap();
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let mut app = crate::App::before_check(&ctx, root.clone());
+        app.open_world(&world);
+        app.world.win.as_mut().unwrap().trim.rules.keep.insert((0, 0));
+        assert!(app.world.unfinished());
+        // As the window library does: a close asked for by the program comes back as a request in the next frame.
+        let frame = |app: &mut crate::App, close: bool, events| {
+            let mut input = egui::RawInput { events, ..Default::default() };
+            if close {
+                input.viewports.get_mut(&egui::ViewportId::ROOT).unwrap().events.push(egui::ViewportEvent::Close);
+            }
+            let mut out = ctx.run_ui(input, |_| app.queue_close(&ctx));
+            out.textures_delta.clear();
+            let cmds = &out.viewport_output[&egui::ViewportId::ROOT].commands;
+            let has = |c: &egui::ViewportCommand| cmds.contains(c);
+            (has(&egui::ViewportCommand::Close), has(&egui::ViewportCommand::CancelClose), out.platform_output.accesskit_update.take().unwrap())
+        };
+        assert!(frame(&mut app, true, Vec::new()).1, "asked");
+        let (_, _, tree) = frame(&mut app, false, Vec::new());
+        let id = tree.nodes.iter().find(|(_, n)| n.label() == Some(t!("common-close").as_str())).unwrap().0;
+        let yes = egui::Event::AccessKitActionRequest(ActionRequest { action: Action::Click, target_tree: TreeId::ROOT, target_node: id, data: None });
+        assert!(frame(&mut app, false, vec![yes]).0, "«Закрыть» closes");
+        let (_, cancelled, _) = frame(&mut app, true, Vec::new());
+        assert!(!cancelled && !app.world.ask_exit, "not asked again");
+        app.world.stays();
+        assert!(frame(&mut app, true, Vec::new()).1, "asked anew when the window stayed");
         drop(app);
         let _ = std::fs::remove_dir_all(root);
     }

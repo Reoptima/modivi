@@ -352,11 +352,11 @@ pub fn game_running(root: &Path, _jar: &Path) -> bool {
     })
 }
 
-/// Linux: is a program, by its command line (`/proc/<pid>/cmdline`), the game in a folder (its `folder_names`)? It
+/// Is a program, by its command line (its words, a 0 after each), the game in a folder (its `folder_names`)? It
 /// is Java, as every launcher starts the game, and either works in the folder (`works_here`, asked only of Java: Prism
 /// Launcher names the folder only so, and writes the rest to the game's input), or names a path in it: the official
 /// launcher and ATLauncher pass `--gameDir <folder>` and the libraries in it.
-#[cfg(any(test, target_os = "linux"))]
+#[cfg(any(test, target_os = "linux", target_os = "macos"))]
 fn is_game(cmdline: &[u8], names: &[PathBuf], works_here: impl FnOnce() -> bool) -> bool {
     let mut args = cmdline.split(|&b| b == 0).map(String::from_utf8_lossy);
     let java = args.next().is_some_and(|a| a.rsplit('/').next().is_some_and(|n| n.starts_with("java")));
@@ -364,7 +364,7 @@ fn is_game(cmdline: &[u8], names: &[PathBuf], works_here: impl FnOnce() -> bool)
 }
 
 /// A game folder as a command line may name it: as Modivi has it, and with its links followed.
-#[cfg(any(test, target_os = "linux"))]
+#[cfg(any(test, target_os = "linux", target_os = "macos"))]
 fn folder_names(root: &Path) -> Vec<PathBuf> {
     let mut names = vec![plain(root)];
     if let Ok(real) = std::fs::canonicalize(root)
@@ -378,7 +378,7 @@ fn folder_names(root: &Path) -> Vec<PathBuf> {
 /// An argument names a path in one of these folders: itself, its value after `=` (`-Djava.library.path=…`), or one
 /// of a list split by `:` (`-cp`). Whole folder names count (`.minecraft2` is another folder), and `..` is walked
 /// (Minecraft from Flatpak is given `--workDir …/data/../.minecraft`).
-#[cfg(any(test, target_os = "linux"))]
+#[cfg(any(test, target_os = "linux", target_os = "macos"))]
 fn names_path_in(arg: &str, names: &[PathBuf]) -> bool {
     let path = |s: &str| {
         let s = if s.starts_with('/') { s } else { s.split_once('=')?.1 };
@@ -388,7 +388,7 @@ fn names_path_in(arg: &str, names: &[PathBuf]) -> bool {
 }
 
 /// A path without `.` and `..`, walked as the system would if no folder on the way were a link.
-#[cfg(any(test, target_os = "linux"))]
+#[cfg(any(test, target_os = "linux", target_os = "macos"))]
 fn plain(path: &Path) -> PathBuf {
     let mut out = PathBuf::new();
     for part in path.components() {
@@ -403,12 +403,18 @@ fn plain(path: &Path) -> PathBuf {
     out
 }
 
-/// macOS: a Java program whose command line names this game folder, from the list of running programs (`ps`).
+/// macOS: a Java program working in this game folder or naming it (`is_game`), as on Linux.
 #[cfg(target_os = "macos")]
 pub fn game_running(root: &Path, _jar: &Path) -> bool {
-    let Ok(out) = std::process::Command::new("ps").args(["-axww", "-o", "command="]).output() else { return false };
-    let root = root.to_string_lossy();
-    String::from_utf8_lossy(&out.stdout).lines().any(|l| l.contains("java") && l.contains(root.as_ref()))
+    use std::os::unix::fs::MetadataExt;
+    let names = folder_names(root);
+    let id = |dir: &Path| std::fs::metadata(dir).ok().map(|m| (m.dev(), m.ino()));
+    let here = id(root);
+    let mut buffer = Vec::new();
+    mac::programs().into_iter().any(|pid| {
+        mac::command_line(pid, &mut buffer)
+            .is_some_and(|cmd| is_game(cmd, &names, || here.is_some() && mac::working_folder(pid).is_some_and(|dir| id(&dir) == here)))
+    })
 }
 
 #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
@@ -479,7 +485,7 @@ pub fn launcher_running() -> Option<bool> {
     Some(dirs.flatten().filter(pid).any(|e| std::fs::read(e.path().join("cmdline")).is_ok_and(|c| c.split(|&b| b == 0).next().is_some_and(|a| a.ends_with(b"minecraft-launcher")))))
 }
 
-/// macOS: a program from Minecraft.app is running (not checked with a real launcher).
+/// macOS: a program from Minecraft.app is running.
 #[cfg(target_os = "macos")]
 #[cfg_attr(test, allow(dead_code))] // the tests say it themselves (`starter::launcher_open`)
 pub fn launcher_running() -> Option<bool> {
@@ -780,10 +786,57 @@ pub fn pc_memory() -> u32 {
     0
 }
 
+/// macOS's version on a Mac ((0, 0) when the system does not say), else None: some mods are offered only there, some
+/// only from a version on. Read once.
+pub fn mac() -> Option<(u32, u32)> {
+    #[cfg(target_os = "macos")]
+    {
+        static VERSION: std::sync::OnceLock<(u32, u32)> = std::sync::OnceLock::new();
+        let read = || {
+            let out = std::process::Command::new("sysctl").args(["-n", "kern.osproductversion"]).output();
+            out.ok().map_or((0, 0), |o| mac_version(&String::from_utf8_lossy(&o.stdout)))
+        };
+        Some(*VERSION.get_or_init(read))
+    }
+    #[cfg(not(target_os = "macos"))]
+    None
+}
+
+/// "15.4.1" → (15, 4); (0, 0) for what is not a version.
+#[cfg(any(target_os = "macos", test))]
+fn mac_version(text: &str) -> (u32, u32) {
+    let mut parts = text.trim().split('.').map(|p| p.parse::<u32>().ok());
+    match (parts.next().flatten(), parts.next().unwrap_or(Some(0))) {
+        (Some(major), Some(minor)) => (major, minor),
+        _ => (0, 0),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn macs_version() {
+    for (text, version) in [("15.4.1\n", (15, 4)), ("26.0", (26, 0)), ("27", (27, 0)), ("", (0, 0)), ("x.1", (0, 0)), ("15.x", (0, 0))] {
+        assert_eq!(mac_version(text), version, "{text:?}");
+    }
+}
+
 mod areas;
 mod fancy;
 mod ghost;
+#[cfg(target_os = "macos")]
+mod mac;
 mod scene;
+
+#[cfg(target_os = "macos")]
+pub use mac::{ask_before_quit, catch_quit, name_program};
+
+/// Only macOS quits past the window and its close button, and names the program in a menu bar (`mac.rs`).
+#[cfg(not(target_os = "macos"))]
+pub fn name_program() {}
+#[cfg(not(target_os = "macos"))]
+pub fn catch_quit() {}
+#[cfg(not(target_os = "macos"))]
+pub fn ask_before_quit(_work: bool) {}
 
 pub use fancy::Beauty;
 pub use ghost::Ghost;
@@ -1628,15 +1681,15 @@ mod any_system {
     }
 }
 
-/// Linux: the game seen among the programs really running (`/proc`).
-#[cfg(all(test, target_os = "linux"))]
-mod linux {
+/// Linux and macOS: the game seen among the programs really running.
+#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
+mod running {
     use super::*;
     use std::process::{Child, Command};
 
     /// A Java program working in the game folder is the game, as Prism Launcher starts it, whether it or Modivi went
     /// there through a link; so is one naming the folder through `..`. Java elsewhere, or another program in the folder,
-    /// is not. No JDK is needed: Linux lists a program by the name it was started with, so the shell started as `java`
+    /// is not. No JDK is needed: a program is listed by the name it was started with, so the shell started as `java`
     /// stands in for it.
     #[test]
     fn a_java_in_the_game_folder_is_the_game() {

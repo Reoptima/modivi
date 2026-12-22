@@ -9,6 +9,7 @@ quiz-next = Далі
 
 quiz-loader-question = Який завантажувач модів поставити?
 quiz-loader-about = Завантажувач запускає моди. Кожен мод зроблений під свій завантажувач, тож від вибору залежить, які моди можна поставити.
+quiz-mod-first = Щоб поставити «{ $name }», грі потрібен завантажувач модів, а його поки немає. Постав завантажувач тут, а потім повернися по мод у «{ main-nav-catalog }».
 quiz-recommended = Радимо
 quiz-count = Модів для Minecraft { $mc } на Modrinth: { $count }.
 quiz-count-most = Найбільше модів для Minecraft { $mc } на Modrinth: { $count }.
@@ -50,6 +51,7 @@ quiz-group-open = { $wish }: { $n } з { $all }
 quiz-group-none = { $wish }: нічого не поставлю
 quiz-looking = Дивлюся, що вийшло для Minecraft { $mc }…
 quiz-looking-new = Дивлюся, яка версія гри підійде і що для неї вийшло…
+quiz-other-game = { $loader } з Fabric API для Minecraft { $shown } немає, тому поставлю його для Minecraft { $mc }.
 quiz-failed = Не вдалося запитати Modrinth: { $error }
 quiz-is-off = Уже є, але вимкнений — увімкну
 quiz-taken = Уже є: { $name }

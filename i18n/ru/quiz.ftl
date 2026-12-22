@@ -15,6 +15,8 @@ quiz-next = Дальше
 ## The first step: the mod loader. Facts, not advice; the links are the loaders' own sites.
 quiz-loader-question = Какой загрузчик модов поставить?
 quiz-loader-about = Загрузчик запускает моды. Каждый мод сделан под свой загрузчик, поэтому от выбора зависит, какие моды можно поставить.
+# Over the question, when «Поставить» on a mod led here from a game with no loader. $name: the mod.
+quiz-mod-first = Чтобы поставить «{ $name }», игре нужен загрузчик модов, а его пока нет. Поставь загрузчик здесь, а потом вернись за модом в «{ main-nav-catalog }».
 # A pill beside Fabric.
 quiz-recommended = Рекомендуем
 # How many mods Modrinth has for a loader. $mc: the game version; $count: the number, its thousands set apart.
@@ -74,6 +76,8 @@ quiz-group-none = { $wish }: ничего не поставлю
 # While Modrinth is asked. $mc: the game version.
 quiz-looking = Смотрю, что вышло для Minecraft { $mc }…
 quiz-looking-new = Смотрю, какая версия игры подойдёт и что для неё вышло…
+# Over the list, when the loader is not out for the game version shown ($shown): the one it goes to is $mc.
+quiz-other-game = { $loader } с Fabric API для Minecraft { $shown } нет, поэтому поставлю его для Minecraft { $mc }.
 # $error: why.
 quiz-failed = Не получилось спросить Modrinth: { $error }
 # Why a mod of the list does not go in, or what is done instead.

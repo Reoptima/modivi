@@ -16,6 +16,7 @@
 
 use crate::apply::Fix;
 use crate::game::model::{Item, Kind, Profile, Remote, Report, runs_on};
+use crate::game::speed::{GLA, SLIPSTREAM};
 use crate::net::{self, modrinth::FABRIC_API};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -68,8 +69,8 @@ const SHADER_MODS: &str = "shaders"; // the place of Iris and Oculus: a shader p
 
 /// The sets, in the order they are shown. «Быстрее» is the starting set Modivi has given since its first start with
 /// mods; Embeddium stands in for Sodium on Forge, and it and the others for Forge are out for its older game versions
-/// only.
-pub const PICKS: [Pick; 21] = [
+/// only. Slipstream and GLA are only for a Mac (`game::speed::for_system`).
+pub const PICKS: [Pick; 23] = [
     pick("AANobbMI", "Sodium", &["sodium"], Wish::Faster, BOTH, "render"),
     pick("gvQqBUqZ", "Lithium", &["lithium"], Wish::Faster, BOTH, "logic"),
     pick("sk9rgfiA", "Embeddium", &["embeddium"], Wish::Faster, FORGE, "render"),
@@ -77,6 +78,9 @@ pub const PICKS: [Pick; 21] = [
     pick("nmDcB62a", "ModernFix", &["modernfix"], Wish::Faster, NEO_FORGE, ""),
     pick("NNAgCjsB", "Entity Culling", &["entityculling"], Wish::Faster, NEO_FORGE, ""),
     pick("5ZwdcRci", "ImmediatelyFast", &["immediatelyfast"], Wish::Faster, FORGE, ""),
+    pick(SLIPSTREAM, "Slipstream", &["slipstream"], Wish::Faster, ALL, ""),
+    // Part of it is closed code: never ticked by itself.
+    Pick { on: false, ..pick(GLA, "GLA", &["gla"], Wish::Faster, ALL, "") },
     pick("mOgUt4GM", "Mod Menu", &["modmenu"], Wish::Faster, FABRIC_ONLY, "menu"),
     pick(IRIS, "Iris", &["iris"], Wish::Prettier, BOTH, SHADER_MODS),
     pick("GchcoXML", "Oculus", &["oculus"], Wish::Prettier, FORGE, SHADER_MODS),
@@ -113,9 +117,10 @@ const OTHERS: [(&str, &str, &[&str], &[&str]); 14] = [
 ];
 
 impl Pick {
-    /// Whether it is in the set of a game with `loader` (Quilt takes Fabric's).
-    pub fn fits(&self, loader: &str) -> bool {
-        self.loaders.iter().any(|l| runs_on(l, loader))
+    /// Whether it is in the set of a game with `loader` (Quilt takes Fabric's) on this computer (`mac`: macOS's
+    /// version on a Mac, `os::mac`).
+    pub fn fits(&self, loader: &str, mac: Option<(u32, u32)>) -> bool {
+        self.loaders.iter().any(|l| runs_on(l, loader)) && crate::game::speed::for_system(self.project, mac)
     }
 
     fn is(&self, it: &Item) -> bool {
@@ -215,6 +220,7 @@ pub struct Here {
     off: Vec<(&'static str, PathBuf)>,   // a mod of the sets that is here but switched off, and its file
     mods: Vec<(String, String)>,         // Modrinth's projects switched on in the game, with their names
     refused: Vec<(String, String)>,      // projects a mod here does not go with, and that mod
+    metal: Option<String>,               // a mod that draws through Metal itself: no Slipstream or GLA next to it
     pub api: bool,                       // Fabric API is in
 }
 
@@ -251,6 +257,7 @@ pub fn here(r: &Report) -> Here {
         }
         h.api |= it.local.id == "fabric-api" || it.current.as_ref().is_some_and(|c| c.project == FABRIC_API);
     }
+    h.metal = crate::game::speed::metal_here(r);
     h
 }
 
@@ -271,9 +278,9 @@ impl Here {
     }
 
     /// The names of what does the jobs of a wish here already: «Уже есть: JourneyMap».
-    pub fn already(&self, w: Wish, loader: &str) -> Vec<String> {
+    pub fn already(&self, w: Wish, loader: &str, mac: Option<(u32, u32)>) -> Vec<String> {
         let mut names: Vec<String> = Vec::new();
-        for p in PICKS.iter().filter(|p| p.wish == w && p.fits(loader)) {
+        for p in PICKS.iter().filter(|p| p.wish == w && p.fits(loader, mac)) {
             if let Some(n) = self.taken(if p.place.is_empty() { p.project } else { p.place }).filter(|n| !names.iter().any(|x| x == n)) {
                 names.push(n.to_string());
             }
@@ -293,6 +300,7 @@ pub struct Found {
     pub out: Vec<(&'static str, Option<Remote>)>, // each mod of the sets for this loader: its newest version for the game
     pub error: Option<String>,                // why some could not be asked
     pub icons: HashMap<String, String>,       // project -> its picture; none when Modrinth did not say (a letter then)
+    pub mac: Option<(u32, u32)>,              // the computer the sets are for (`Pick::fits`)
 }
 
 impl Found {
@@ -307,22 +315,18 @@ impl Found {
     }
 }
 
-/// Finds out what fits, off the window's thread. `game`: the game shown, with its loader; None: a first start with
-/// `loader` — for Fabric and Quilt the installation it will be (`starter::first_game`), for NeoForge and Forge (put
-/// in by their own installers) the newest release, only to tell what is out for it. `channel`: an alpha is offered
-/// only to those who asked for alphas in the settings; a beta is, marked as one.
-pub fn look(loader: &str, game: Option<Profile>, channel: &str) -> Result<Found, String> {
-    let new = game.is_none();
-    let game = match game {
-        Some(g) => g,
-        None if matches!(loader, "fabric" | "quilt") => crate::launcher::starter::first_game(loader)?,
-        None => {
-            let mc = crate::launcher::starter::releases("fabric")?.into_iter().next().ok_or_else(|| t!("starter-not-ready", loader = crate::game::model::loader_name(loader)))?;
-            Profile { mc, loader: loader.into(), ..Default::default() }
-        }
+/// Finds out what fits the game shown, off the window's thread. `new`: it has no loader, a first start with `loader`
+/// — for Fabric and Quilt the installation it will be (`starter::first_game`), for NeoForge and Forge (put in by
+/// their own installers) its version (`release`), only to tell what is out for it. `channel`: an alpha is offered
+/// only to those who asked for alphas in the settings; a beta is, marked as one. `mac`: as `Pick::fits` takes it.
+pub fn look(loader: &str, shown: Profile, new: bool, channel: &str, mac: Option<(u32, u32)>) -> Result<Found, String> {
+    let game = match loader {
+        _ if !new => shown,
+        "fabric" | "quilt" => crate::launcher::starter::first_game(loader, &shown.mc)?,
+        _ => Profile { mc: release(&shown.mc)?, loader: loader.into(), ..Default::default() },
     };
     let base = matches!(game.loader.as_str(), "fabric" | "quilt");
-    let wanted: Vec<&Pick> = PICKS.iter().filter(|p| p.fits(&game.loader)).collect();
+    let wanted: Vec<&Pick> = PICKS.iter().filter(|p| p.fits(&game.loader, mac)).collect();
     let mut asks: Vec<(&str, Kind)> = wanted.iter().map(|p| (p.project, p.kind)).collect();
     if base {
         asks.push((FABRIC_API, Kind::Mod));
@@ -350,7 +354,7 @@ pub fn look(loader: &str, game: Option<Profile>, channel: &str) -> Result<Found,
             None => api = newest(r),
         }
     }
-    Ok(Found { game, new, api, out, error, icons })
+    Ok(Found { game, new, api, out, error, icons, mac })
 }
 
 /// How many mods Modrinth has for `loader` and game version `mc`: the loader's cards say it.
@@ -359,7 +363,15 @@ pub fn count(loader: &str, mc: &str) -> Result<usize, String> {
     Ok(net::modrinth::search_by("", &facets, "relevance", 0, 0)?.1)
 }
 
-/// The numbers the loaders' cards show: mods for the newest release (`mc`) for each loader, and for the game
+/// The game version shown if it is a full release (numbers and dots only), else the newest one.
+fn release(shown: &str) -> Result<String, String> {
+    if !shown.is_empty() && shown.chars().all(|c| c.is_ascii_digit() || c == '.') {
+        return Ok(shown.into());
+    }
+    crate::launcher::starter::releases("fabric")?.into_iter().next().ok_or_else(|| t!("starter-not-ready", loader = "Fabric"))
+}
+
+/// The numbers the loaders' cards show: mods for the game version shown (`mc`) for each loader, and for the game
 /// versions where NeoForge and Forge have the most.
 #[derive(Clone, Debug)]
 pub struct Facts {
@@ -368,8 +380,8 @@ pub struct Facts {
 }
 
 /// Off the window's thread: seven small questions.
-pub fn facts() -> Result<Facts, String> {
-    let mc = crate::launcher::starter::releases("fabric")?.into_iter().next().unwrap_or_default();
+pub fn facts(shown: &str) -> Result<Facts, String> {
+    let mc = release(shown)?;
     let asks = [("fabric", ""), ("neoforge", ""), ("quilt", ""), ("forge", ""), ("neoforge", "1.21.1"), ("forge", "1.20.1")];
     let got = net::each(&asks, 6, |&(l, v)| count(l, if v.is_empty() { &mc } else { v }).map(|n| (l, v, n)));
     let counts: Vec<_> = got.into_iter().collect::<Result<_, _>>()?;
@@ -402,11 +414,12 @@ impl State {
     }
 }
 
-/// Each mod of the sets for this game's loader, and what it is here.
+/// Each mod of the sets for this game's loader, and what it is here. Slipstream and GLA are not offered next to a mod
+/// that draws through Metal itself.
 pub fn offers(found: &Found, here: &Here) -> Vec<(&'static Pick, State)> {
     PICKS
         .iter()
-        .filter(|p| p.fits(&found.game.loader))
+        .filter(|p| p.fits(&found.game.loader, found.mac) && !(here.metal.is_some() && matches!(p.project, SLIPSTREAM | GLA)))
         .map(|p| {
             let place = if p.place.is_empty() { p.project } else { p.place };
             let state = if let Some(by) = here.taken(place) {
@@ -487,11 +500,15 @@ mod tests {
         PICKS.iter().find(|p| p.project == project).unwrap()
     }
 
-    /// Everything of the sets for this loader out for the game.
+    /// Everything of the sets for this loader out for the game, on a computer that is not a Mac.
     fn all_out(game: Profile, new: bool) -> Found {
-        let out = PICKS.iter().filter(|p| p.fits(&game.loader)).map(|p| (p.project, Some(remote(p.project, &format!("{}.jar", p.title))))).collect();
+        out_on(game, new, None)
+    }
+
+    fn out_on(game: Profile, new: bool, mac: Option<(u32, u32)>) -> Found {
+        let out = PICKS.iter().filter(|p| p.fits(&game.loader, mac)).map(|p| (p.project, Some(remote(p.project, &format!("{}.jar", p.title))))).collect();
         let api = matches!(game.loader.as_str(), "fabric" | "quilt").then(|| remote(FABRIC_API, "fabric-api.jar"));
-        Found { game, new, api, out, error: None, icons: HashMap::new() }
+        Found { game, new, api, out, error: None, icons: HashMap::new(), mac }
     }
 
     fn titles(list: &[(&Pick, State)], w: Wish) -> Vec<&'static str> {
@@ -515,8 +532,31 @@ mod tests {
         assert_eq!(titles(&forge, Wish::Faster), ["Embeddium", "FerriteCore", "ModernFix", "Entity Culling", "ImmediatelyFast"]);
         assert_eq!(titles(&forge, Wish::Prettier), ["Oculus", "Complementary Reimagined"]);
         assert_eq!(titles(&forge, Wish::Host), ["Simple Voice Chat"], "e4mc has no Forge build");
-        assert!(PICKS.iter().all(|p| p.on || p.title == "Simple Voice Chat" ), "only the voice chat waits for a tick");
+        assert!(PICKS.iter().all(|p| p.on || matches!(p.title, "Simple Voice Chat" | "GLA")), "only the voice chat and GLA wait for a tick");
         assert_eq!((at("qANg5Jrr").who, at("9eGKb6K1").who, at("AANobbMI").who), (Who::Host, Who::Everyone, Who::Mine));
+    }
+
+    /// On a Mac «Быстрее» has Slipstream, ticked, and GLA beside it, not ticked; GLA from macOS 15.4. Neither on
+    /// Windows and Linux, nor next to a mod that draws through Metal itself. Here already, Slipstream is told as such
+    /// only on a Mac.
+    #[test]
+    fn mods_for_a_mac() {
+        let fabric = crate::testkit::fabric_game();
+        let faster = |mac, here: &Here| titles(&offers(&out_on(fabric.clone(), false, mac), here), Wish::Faster);
+        let none = Here::default();
+        assert_eq!(faster(Some((26, 0)), &none), ["Sodium", "Lithium", "FerriteCore", "Slipstream", "GLA", "Mod Menu"]);
+        assert_eq!(faster(Some((15, 3)), &none), ["Sodium", "Lithium", "FerriteCore", "Slipstream", "Mod Menu"]);
+        assert_eq!(faster(None, &none), ["Sodium", "Lithium", "FerriteCore", "Mod Menu"]);
+        let neo = Profile { loader: "neoforge".into(), ..fabric.clone() };
+        assert!(titles(&offers(&out_on(neo, false, Some((26, 0))), &none), Wish::Faster).ends_with(&["Slipstream", "GLA"]));
+        assert!(at(SLIPSTREAM).on && !at(GLA).on);
+        for id in ["metallum", "metalrender", "puremetal"] {
+            let h = here(&Report { items: vec![item(&format!("{id}.jar"), id, "", true)], ..Default::default() });
+            assert_eq!(faster(Some((26, 0)), &h), ["Sodium", "Lithium", "FerriteCore", "Mod Menu"], "{id}");
+        }
+        let h = here(&Report { items: vec![item("slipstream.jar", "slipstream", "", true)], ..Default::default() });
+        assert_eq!(h.already(Wish::Faster, "fabric", Some((26, 0))), ["slipstream"], "by its file's name");
+        assert!(h.already(Wish::Faster, "fabric", None).is_empty(), "a pack made on a Mac, on Windows");
     }
 
     /// What is here: a job done by another mod (JourneyMap draws both maps), OptiFine (no Sodium, no Iris next to it),
@@ -547,8 +587,8 @@ mod tests {
         assert_eq!(state("AppleSkin"), State::Off(PathBuf::from("mods/appleskin.jar.disabled")));
         assert_eq!(state("Jade"), State::Refused("hates".into()));
         assert!(matches!(state("Lithium"), State::Out(_)));
-        assert_eq!(h.already(Wish::Handier, "fabric"), ["JourneyMap"]);
-        assert_eq!(h.already(Wish::Prettier, "fabric"), ["OptiFine", "BSL"]);
+        assert_eq!(h.already(Wish::Handier, "fabric", None), ["JourneyMap"]);
+        assert_eq!(h.already(Wish::Prettier, "fabric", None), ["OptiFine", "BSL"]);
         // A mod Modrinth has nothing for: not out; one that could not be asked: said so.
         let mut found = found;
         found.out.retain(|(id, _)| *id != "gvQqBUqZ");
@@ -626,12 +666,13 @@ mod tests {
             let page = net::modrinth::project_page(project).unwrap_or_else(|e| panic!("{title}: {e}"));
             assert!(plain(&page.title).contains(&plain(title)), "{title} is called {} now", page.title);
         }
-        let f = facts().unwrap();
+        let f = facts("26.3").unwrap();
+        assert_eq!(f.mc, "26.3");
         assert!(f.of("fabric", "").unwrap() > f.of("forge", "").unwrap(), "{f:?}");
     }
 
-    /// Real network, temp folder: a first start with Fabric for the newest game, as one batch (Iris and its shader
-    /// pack switched on), then all of it undone at once: no installation, no version, no mods, Iris's settings gone.
+    /// Real network, temp folder: a first start with Fabric for the version shown, not the newest, as one batch (Iris
+    /// and its shader pack switched on), then all of it undone at once: no installation, no version, no mods, Iris's settings gone.
     #[test]
     #[ignore]
     fn first_start_and_undo() {
@@ -641,8 +682,9 @@ mod tests {
         let profiles = serde_json::json!({"profiles": {"a1": {"name": "", "type": "latest-release", "lastVersionId": "latest-release", "lastUsed": "2026-11-13T15:29:27.964Z"}}, "version": 3});
         fs::write(root.join("launcher_profiles.json"), profiles.to_string()).unwrap();
         let before = fs::read(root.join("launcher_profiles.json")).unwrap();
-        let found = look("fabric", None, "release").unwrap();
-        assert!(found.new && found.api.is_some(), "{found:?}");
+        let shown = Profile { id: "26.3".into(), mc: "26.3".into(), ..Default::default() };
+        let found = look("fabric", shown, true, "release", None).unwrap();
+        assert!(found.new && found.api.is_some() && found.game.mc == "26.3", "{found:?}");
         let pictured = found.out.iter().filter(|(id, _)| found.icons.get(*id).is_some_and(|u| net::modrinth::on_cdn(u))).count();
         assert_eq!(pictured, found.out.len(), "every mod of the sets has its picture: {:?}", found.icons);
         let here = Here::default();

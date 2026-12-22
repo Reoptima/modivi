@@ -3,6 +3,7 @@ replacement-minimum = { $rule } 이상
 replacement-copy = { $version } 사본은 변경 기록에 남아요.
 replacement-undo = 고정 설정은 유지돼요. { $version } 대신 { $from } 버전이 복원돼요.
 replacement-needs = Minecraft { $rule } 버전이 필요해요. 현재 버전은 { $game }예요.
+replacement-clash = ‘{ $name }’ 모드의 이 버전은 ‘{ $other }’ 모드와 함께 쓸 수 없어요.
 replacement-found = { $game }용 { $version } 버전이 있어요. 교체하기 전에 파일과 다른 모드를 검사해요.
 replacement-about = 모드 정보
 replacement-selected = 선택한 버전

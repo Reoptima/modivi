@@ -15,8 +15,8 @@ use std::sync::{Arc, OnceLock};
 /// (Arabic, Georgian and others; Thai and those of India are in fonts of their own on Windows).
 const KINDS: [&str; 5] = ["emoji", "signs", "letters", "thai", "india"];
 
-/// Where each system keeps a font, the first one there is taken. The Linux and macOS places are what those systems
-/// usually have; they are not checked on a real one.
+/// Where each system keeps a font, the first one there is taken. The Linux places are what those systems usually have;
+/// they are not checked on a real one.
 fn files(kind: &str) -> Vec<PathBuf> {
     if cfg!(windows) {
         let dir = std::env::var_os("WINDIR").map_or_else(|| PathBuf::from("C:\\Windows"), PathBuf::from).join("Fonts");

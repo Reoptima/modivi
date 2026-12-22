@@ -196,7 +196,7 @@ impl App {
                             note(ui, if error { Icon::Alert } else { Icon::Check }, if error { *ORANGE } else { *GREEN }, message);
                         }
                         if !f.files.is_empty() {
-                            egui::CollapsingHeader::new(t!("trimflow-skipped", n = f.files.len())).show(ui, |ui| {
+                            egui::CollapsingHeader::new(t!("trimflow-skipped", n = f.files.len())).id_salt("trim-skipped").show(ui, |ui| {
                                 for file in &f.files { ui.add(egui::Label::new(file).wrap()); }
                             });
                         }

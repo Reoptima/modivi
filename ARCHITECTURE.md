@@ -24,8 +24,9 @@ with Windows.
 **GitHub Actions** ([workflow](.github/workflows/build.yml)):
 - builds and tests on Windows, Linux and macOS; started by hand, on one of them if asked;
 - a `v*` tag creates a draft release with all three builds and their SHA-256 checksums;
-- puts `Modivi.app` together from `macos/` (`Info.plist`, and what macOS says when it asks about the network and
-  folders, in every language) and the icon painted by `app_icon.rs`, and signs it whole, ad hoc.
+- on macOS runs `macos/build.sh`, the same script as on a Mac at hand: it builds for Apple silicon, puts `Modivi.app`
+  together from `macos/` (`Info.plist`, and what macOS says when it asks about the network and folders, in every
+  language) and the icon painted by `app_icon.rs`, signs it whole, ad hoc, and packs `dist/Modivi-macos.zip`.
 
 **Publishing a release that Modivi offers:** Modivi sees only a published release that is not marked as a
 pre-release, in a public repository. The draft is an ordinary release; it is published by hand.
@@ -36,7 +37,8 @@ pre-release, in a public repository. The draft is an ordinary release; it is pub
   - Linux: a Java process whose working directory (`/proc/*/cwd`, compared by inode) is the game folder — Prism
     Launcher passes the folder only this way — or whose `/proc/*/cmdline` names a path in it (`--gameDir`, the
     libraries; `..` is resolved);
-  - macOS: a Java process whose command line contains the game folder, via `ps`.
+  - macOS: the same as on Linux; the system tells the command line (`sysctl`) and the working folder (`libproc`).
+- **Quitting on macOS:** Cmd+Q and "Quit" ask about unfinished work, as the window's close button does (`os/mac.rs`).
 - **Total RAM:** `/proc/meminfo` on Linux, `sysctl hw.memsize` on macOS.
 - **Reduced motion:** animations follow the system setting (Windows "Animation effects", macOS "Reduce motion",
   GNOME `enable-animations`), the spinners and the message at the bottom too.
@@ -118,7 +120,7 @@ Every module and what it does.
 | `src/world/loot/`, `view3d/chest_loot.rs` | Loot of containers nobody opened: the game's, mods' and data packs' tables, read as strictly as the game reads them; `java.util.Random` and enchantments — the same code as the offers to come; biomes from the world's seed; what mods change by code; the things laid in slots and what the window and the search say of them |
 | `src/share/` | Sharing: `.mrpack` export and import (`pack.rs`), the pack picture (`picture.rs`; Reed–Solomon, frame detection), Wi-Fi (`lan.rs`; UDP discovery, TCP transfer with resume), a world with its mods (`world_pack.rs`), the sharing windows (`view.rs`) and the one choice of files for every way (`packflow.rs`); `pack::program` — what counts as a program a world never brings |
 | `src/own_server/` | My server: what a folder is and what runs the server (`mod.rs`), its mods against the game's and the plans (`pair.rs`), plugins and their checks (`plugins.rs`), the page (`view.rs`); its batches run through `App::run_at` in the server's folder |
-| `src/screens/home.rs`, `lists.rs`, `crashes.rs`, `crashflow.rs` | The first page; the lists of mods, resource packs, shaders and datapacks; the crashes and their timeline |
+| `src/screens/home.rs`, `notes.rs`, `lists.rs`, `crashes.rs`, `crashflow.rs` | The first page and its notes ("Just so you know"); the lists of mods, resource packs, shaders and datapacks; the crashes and their timeline |
 | `src/screens/dialogs.rs`, `history.rs`, `historyflow.rs`, `versions.rs` | Questions before changes; the history and undo; the window with every version of a file |
 | `src/screens/incoming.rs` | What comes in from outside: files dropped onto the window or picked in the system's file window (`os::Picker`, rfd), a pack picture pasted; a `.zip` told by what is in it (`scan::zip_kind`); resource packs and shaders copied in |
 | `src/screens/mod_page.rs` | A mod's page: its description and screenshots from Modrinth, what changed in each version |
@@ -147,6 +149,6 @@ Every module and what it does.
 | `src/i18n.rs`, `i18n/` | Fluent translations, language choice, system fonts for CJK |
 | `src/time.rs` | Dates and times in UTC without a date library: now, file times, calendar arithmetic |
 | `src/fault.rs` | A failure of the disk or of a file on this computer in words (no space, held by another program, no access, missing, a broken pack), from the system's error kind or code |
-| `src/os/` | Everything asked of the operating system (`mod.rs`) and of the graphics card in 3D (`scene.rs`, `fancy.rs`); the only place with `unsafe`, each block with a `// SAFETY:` comment. `os::scan` and `os::antivirus`: a file checked by the system's antivirus (Attachment Manager), and whether one is active |
+| `src/os/` | Everything asked of the operating system (`mod.rs`, `mac.rs`) and of the graphics card in 3D (`scene.rs`, `fancy.rs`); the only place with `unsafe`, each block with a `// SAFETY:` comment. `os::scan` and `os::antivirus`: a file checked by the system's antivirus (Attachment Manager), and whether one is active |
 | `src/testkit.rs` | What the tests of several modules share: temporary folders, zips, mods as the scan makes them (tests only) |
 | `tools/shot.ps1` | Window screenshot and memory measurement, for UI checks |

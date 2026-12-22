@@ -133,11 +133,55 @@ pages-libraries-fold = 라이브러리 · { $n }
     .show = 보기
     .hide = 숨기기
 
-pages-info-header = 알아 두면 되는 것 ({ $n }) — 그냥 둬도 돼요
+pages-notes = 알아 두면 되는 것: 그냥 둬도 돼요
+
+pages-notes-hint = 빼고 싶은 것에 체크하세요. 여러 개를 한꺼번에 골라도 돼요
+
+pages-notes-unused = 필요 없는 라이브러리
+    .count = 필요 없는 라이브러리 { $n }개
+    .why = 다른 모드를 위한 것인데, 지금은 쓰는 모드가 없어요. 빼도 돼요.
+
+pages-notes-unknown = Modrinth에 없는 모드
+    .count = Modrinth에 없는 모드 { $n }개
+    .why = CurseForge나 GitHub나 만든 사람의 사이트에서 직접 받았나요? 그렇다면 괜찮아요. 기억이 안 나면 빼는 게 좋아요.
+
+pages-notes-old = 오랫동안 업데이트되지 않은 모드
+    .count = 오랫동안 업데이트 없음 { $n }개
+    .why = 잘 돌아가는 동안은 괜찮아요. 작동하지 않으면 ‘{ care-similar }’ 버튼으로 대신할 모드를 찾을 수 있어요.
+
+pages-notes-rest = 나머지
+    .count = { $alone ->
+        [yes] 알림 { $n }개
+       *[no] 그 밖에 { $n }개
+    }
+
+pages-notes-years = { $years }년도 더 전
+
+pages-notes-archived = 더 이상 개발되지 않아요
+
+pages-notes-folder = ‘{ $mods }’ 폴더 안의 ‘{ $folder }’ 폴더
+    .why = 모드가 { $n }개 있어요. 게임은 안쪽 폴더에서는 모드를 불러오지 않아요
+
+pages-notes-loader = { $loader } { $version } 버전이 나왔어요
+    .why = 지금은 { $have } 버전이에요.{ $how ->
+        [launcher] {" "}설치는 { $launcher }에서 해요. 업데이트는 인스턴스 설정에서 할 수 있어요.
+       *[here] {""}
+    } 꼭 업데이트할 필요는 없지만, 새 모드 중에는 이 새 버전이 필요한 것도 있어요
+
+pages-notes-format = { $kind ->
+        [data] ‘{ $world }’ 세계의 데이터 팩이에요. 다른 게임 버전용이라 작동하지 않을 수 있어요. 지금은 꺼져 있어요
+       *[pack] 다른 게임 버전용이라 일부 그림이 이상하게 보일 수 있어요. 지금은 꺼져 있어요
+    }
+
+pages-notes-over = ‘{ $other }’ 리소스 팩의 그림 { $n }개를 덮어써요. 괜찮아요. 팩은 원래 그렇게 작동해요
+
+pages-notes-server = 서버 전용이에요. 보통 게임에서는 아무 일도 하지 않아요
+
+pages-notes-similar-tip = 모드 페이지에서 비슷한 모드가 있는 곳을 열어요
 
 pages-remove-tip = 파일은 지워지지 않아요. ‘{ history-title }’에서 되돌릴 수 있어요
 
-pages-issue-mod-page = 모드 페이지
+pages-issue-mod-page = 모드 사이트
 
 pages-issue-mod-page-tip = 모드 파일에 적힌 사이트를 브라우저에서 열어요:
     { $url }
@@ -165,6 +209,7 @@ pages-show-off = 꺼진 것
 pages-show-unknown = Modrinth 아님
 
 pages-mismatch = 모드 하나에 다른 Minecraft 버전이 필요해요.
+pages-clash = 모드 두 개를 함께 쓸 수 없어요.
 pages-separate = 일반 업데이트예요. { $name } 문제는 그대로 남아요.
 pages-problems = 문제
 pages-no-problems = 문제가 없어요

@@ -147,14 +147,86 @@ pages-libraries-fold = Biblioteki · { $n }
     .show = Pokaż
     .hide = Ukryj
 
-pages-info-header = Tylko do wiadomości ({ $n }) — możesz nie ruszać
+pages-notes = Tylko do wiadomości: możesz nie ruszać
+
+pages-notes-hint = Zaznacz to, co chcesz schować: można kilka naraz
+
+pages-notes-unused = Zbędne biblioteki
+    .count = { $n } { $n ->
+        [one] zbędna biblioteka
+        [few] zbędne biblioteki
+       *[many] zbędnych bibliotek
+    }
+    .why = Są dla innych modów, ale teraz nikt z nich nie korzysta. Można je schować.
+
+pages-notes-unknown = Mody spoza Modrinth
+    .count = { $n } { $n ->
+        [one] mod
+        [few] mody
+       *[many] modów
+    } spoza Modrinth
+    .why = Pochodzą z CurseForge, GitHub lub ze strony autora? Wtedy wszystko w porządku. Jeśli nie wiesz, skąd są — lepiej je schowaj.
+
+pages-notes-old = Dawno nieaktualizowane
+    .count = { $n } { $n ->
+        [one] dawno nieaktualizowany
+        [few] dawno nieaktualizowane
+       *[many] dawno nieaktualizowanych
+    }
+    .why = Dopóki działają, wszystko w porządku. Jeśli przestaną, zamiennik pomoże znaleźć przycisk „{ care-similar }”.
+
+pages-notes-rest = Pozostałe
+    .count = { $alone ->
+        [yes] { $n } { $n ->
+            [one] uwaga
+            [few] uwagi
+           *[many] uwag
+        }
+       *[no] i jeszcze { $n }
+    }
+
+pages-notes-years = Ponad { $years ->
+        [1] rok
+        [few] { $years } lata
+       *[other] { $years } lat
+    } temu
+
+pages-notes-archived = Autorzy już go nie rozwijają
+
+pages-notes-folder = Folder „{ $folder }” w folderze „{ $mods }”
+    .why = { $n ->
+        [one] Leży w nim { $n } mod
+        [few] Leżą w nim { $n } mody
+       *[many] Leży w nim { $n } modów
+    }: gra nie wczytuje modów z podfolderów
+
+pages-notes-loader = Wyszedł { $loader } { $version }
+    .why = Masz { $have }.{ $how ->
+        [launcher] {" "}Instaluje go program { $launcher }: aktualizować można w ustawieniach instancji.
+       *[here] {""}
+    } Nie trzeba aktualizować, ale niektóre nowe mody go wymagają
+
+pages-notes-format = { $kind ->
+        [data] Paczka danych świata „{ $world }” dla innej wersji gry: może nie działać. Teraz wyłączona
+       *[pack] Dla innej wersji gry: część obrazków może wyglądać źle. Teraz wyłączone
+    }
+
+pages-notes-over = Zastępuje { $n } { $n ->
+        [one] obrazek
+        [few] obrazki
+       *[many] obrazków
+    } z „{ $other }”. To normalne — tak działają paczki
+
+pages-notes-server = Potrzebny tylko na serwerach: w zwykłej grze nic nie robi
+
+pages-notes-similar-tip = Otworzę stronę moda w miejscu, gdzie są podobne mody
 
 pages-remove-tip = { $n ->
     [1] Plik nie zostanie usunięty — można go przywrócić w oknie „{ history-title }”
    *[other] Pliki nie zostaną usunięte — można je przywrócić w oknie „{ history-title }”
 }
 
-pages-issue-mod-page = Strona moda
+pages-issue-mod-page = Witryna moda
 
 pages-issue-mod-page-tip = Otworzę w przeglądarce stronę podaną w samym pliku moda:
     { $url }
@@ -182,6 +254,7 @@ pages-show-off = Wyłączone
 pages-show-unknown = Nie z Modrinth
 
 pages-mismatch = Jeden mod wymaga innej wersji Minecrafta.
+pages-clash = Dwa mody nie działają razem.
 pages-separate = Zwykła aktualizacja. Problem z { $name } pozostanie.
 pages-problems = Problemy
 pages-no-problems = Nie znaleziono problemów

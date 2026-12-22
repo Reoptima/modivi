@@ -148,15 +148,81 @@ pages-libraries-fold = Библиотеки · { $n }
     .hide = Спрятать
 
 ## The first page: the problems
-# A folded block of notes that need nothing done. $n: how many.
-pages-info-header = Просто к сведению ({ $n }) — можно не трогать
+# The card of notes that need nothing done; its button is pages-libraries-fold.show and .hide.
+pages-notes = Просто к сведению: можно не трогать
+# Beside «Выбрать все», while nothing is ticked.
+pages-notes-hint = Отметь то, что хочешь убрать: можно сразу несколько
+# The groups in the card. .count: how many, in the card's grey line, the kinds joined by dots («3 лишние библиотеки · 2 мода не с Modrinth · и ещё 5»); .why: under the group's name.
+pages-notes-unused = Лишние библиотеки
+    .count = { $n } { $n ->
+        [one] лишняя библиотека
+        [few] лишние библиотеки
+       *[many] лишних библиотек
+    }
+    .why = Они нужны другим модам, но сейчас ими никто не пользуется. Их можно убрать.
+pages-notes-unknown = Моды не с Modrinth
+    .count = { $n } { $n ->
+        [one] мод
+        [few] мода
+       *[many] модов
+    } не с Modrinth
+    .why = Скачал их сам — с CurseForge, GitHub или сайта автора? Тогда всё в порядке. Не помнишь откуда — лучше убери.
+pages-notes-old = Давно не обновлялись
+    .count = { $n } давно не { $n ->
+        [one] обновлялся
+       *[other] обновлялись
+    }
+    .why = Пока они работают — всё хорошо. Если перестанут, замену поможет найти кнопка «{ care-similar }».
+# $alone: "yes" when there are no notes of the other kinds.
+pages-notes-rest = Остальное
+    .count = { $alone ->
+        [yes] { $n } { $n ->
+            [one] заметка
+            [few] заметки
+           *[many] заметок
+        }
+       *[no] и ещё { $n }
+    }
+# The small line under a mod's name in the card: when it last changed ($years: whole years), or what the note is.
+pages-notes-years = Больше { $years ->
+        [1] года
+       *[other] { $years } лет
+    } назад
+pages-notes-archived = Авторы его больше не развивают
+# A folder with mods in the mods folder. $folder: its name; $mods: the mods folder's name (scan-folder-mods); .why: under it, $n: how many mods.
+pages-notes-folder = Папка «{ $folder }» внутри папки «{ $mods }»
+    .why = В ней { $n } { $n ->
+        [one] мод
+        [few] мода
+       *[many] модов
+    }: игра не берёт моды из вложенных папок
+# $loader: Fabric Loader, NeoForge…; .why: $have: the version now; $how: "launcher" when another launcher ($launcher) puts it in itself.
+pages-notes-loader = Вышел { $loader } { $version }
+    .why = У тебя { $have }.{ $how ->
+        [launcher] {" "}Его ставит { $launcher }: обновить можно в настройках установки.
+       *[here] {""}
+    } Обновлять не обязательно, но некоторые новые моды его требуют
+# A pack that is switched off. $kind: "data" for a datapack of the world $world, else "pack".
+pages-notes-format = { $kind ->
+        [data] Датапак мира «{ $world }» для другой версии игры: может не работать. Сейчас выключен
+       *[pack] Для другой версии игры: часть картинок может выглядеть неправильно. Сейчас выключен
+    }
+# A resource pack above another in the game's list. $n: pictures; $other: the pack under it.
+pages-notes-over = Заменяет { $n } { $n ->
+        [one] картинку
+        [few] картинки
+       *[many] картинок
+    } из «{ $other }». Это нормально — так паки и работают
+pages-notes-server = Нужен только для серверов: в обычной игре ничего не делает
+# Hover text of «Похожие моды» there: the mod's page opens at its similar mods.
+pages-notes-similar-tip = Открою страницу мода там, где похожие на него моды
 # Hover text of «Убрать»: nothing is deleted. $n: how many files (one: [1]).
 pages-remove-tip = { $n ->
     [1] Файл не удалится — его можно вернуть в окне «{ history-title }»
    *[other] Файлы не удалятся — их можно вернуть в окне «{ history-title }»
 }
 # A button that opens the mod's site in the browser.
-pages-issue-mod-page = Страница мода
+pages-issue-mod-page = Сайт мода
 # Hover text on it. $url: the address, on its own line.
 pages-issue-mod-page-tip = Открою в браузере сайт, который указан в самом файле мода:
     { $url }
@@ -183,6 +249,8 @@ pages-show-updates = С обновлениями
 pages-show-off = Выключенные
 pages-show-unknown = Не с Modrinth
 pages-mismatch = Один мод требует другую версию Minecraft.
+# As pages-mismatch: the only problem is two mods that clash, and its card with its buttons is below.
+pages-clash = Два мода не работают вместе.
 pages-separate = Обычное обновление, ошибка { $name } останется.
 pages-problems = Проблемы
 pages-no-problems = Проблем не найдено

@@ -9,6 +9,7 @@ quiz-next = 次へ
 
 quiz-loader-question = どのModローダーを入れますか？
 quiz-loader-about = ローダーはModを動かすものです。Modはそれぞれ自分のローダー用に作られているので、えらんだローダーで入れられるModが決まります。
+quiz-mod-first = 「{ $name }」にはModローダーが必要ですが、このゲームにはまだありません。ここでローダーを入れてから、「{ main-nav-catalog }」にもどってModを入れてください。
 quiz-recommended = おすすめ
 quiz-count = ModrinthにあるMinecraft { $mc }用のMod：{ $count }。
 quiz-count-most = ModrinthにあるMinecraft { $mc }用のModがいちばん多い：{ $count }。
@@ -50,6 +51,7 @@ quiz-group-open = { $wish }：{ $all }こ中{ $n }こ
 quiz-group-none = { $wish }：入れるものはありません
 quiz-looking = Minecraft { $mc }用に何が出ているか見ています…
 quiz-looking-new = 合うゲームのバージョンと、そのために何が出ているか見ています…
+quiz-other-game = Minecraft { $shown } には { $loader } と Fabric API がそろっていないので、Minecraft { $mc } 用に入れます。
 quiz-failed = Modrinthに聞けませんでした：{ $error }
 quiz-is-off = もう入っていますが止まっています。動くようにします
 quiz-taken = もう入っています：{ $name }

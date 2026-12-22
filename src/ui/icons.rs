@@ -29,6 +29,7 @@ pub enum Icon {
     Redo, // does it again: the same arrow, mirrored
     Check,
     Help,
+    Info, // a note, nothing to mend: the letter i in a ring
     Power, // switched off
     Pin,   // a mod pinned to its version: "Update all" leaves it alone
     Home,
@@ -279,6 +280,11 @@ pub fn turned(p: &egui::Painter, rect: Rect, icon: Icon, color: impl Into<Color3
             pts.extend([at(0.5, 0.56), at(0.5, 0.62)]);
             p.add(Shape::line(pts, stroke));
             p.circle_filled(at(0.5, 0.75), s * 0.055, color);
+        }
+        Icon::Info => {
+            circle(0.5, 0.5, 0.42);
+            p.circle_filled(at(0.5, 0.31), s * 0.062, color);
+            line(&[(0.5, 0.46), (0.5, 0.72)]);
         }
         Icon::Power => {
             p.add(Shape::line(arc(0.5, 0.55, 0.36, -TAU / 6.0, TAU * 2.0 / 3.0), stroke));

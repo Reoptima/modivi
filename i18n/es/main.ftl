@@ -105,6 +105,7 @@ main-remove-files = ¿Quitar { $n } { $n ->
        *[other] archivos
     }?
     .ok = Quitar
+main-remove-some = ¿Quitar lo elegido ({ $n })?
 main-off-files = ¿Desactivar { $n } { $n ->
         [one] archivo
        *[other] archivos

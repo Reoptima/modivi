@@ -43,6 +43,13 @@ unsafe fn clip_control(on: bool) {
     }
 }
 
+/// Whether an OpenGL (its version) has all that the scene calls: 3.3, or OpenGL ES 3.0. The newest it needs is
+/// glVertexAttribDivisor: a face is one instance of its corners. Asked before the first of its calls: glow stops the
+/// whole program at a function the card's OpenGL does not have.
+fn enough(v: &glow::Version) -> bool {
+    (v.major, v.minor) >= if v.is_embedded { (3, 0) } else { (3, 3) }
+}
+
 /// How many pictures of blocks one scene has at most (`world/textures.rs` stops there). They lie on pages, 16 × 16 of them
 /// each: a picture on a layer of its own takes some drivers 64 KB, whatever its size.
 pub const PICTURES: usize = 4096;
@@ -842,27 +849,24 @@ pub struct Scene3d {
     cells: Option<(Vec<u8>, [u32; 3])>, // what the beautiful look is made of, till it is first drawn
     no_fancy: bool,                     // the card cannot
     far: Option<(glow::Buffer, Vec<FarPart>)>, // the far land's cubes (`world/far.rs`), each ring's part of them
-    clock: Option<(glow::Query, bool)>, // a timer of the graphics card (desktop OpenGL), and whether it runs
-    pub drawn_ns: Option<u64>,          // how long the card took for the last frame timed
 }
 
 impl Scene3d {
-    /// The mesh on the card; None where the window's OpenGL is too old for it (2.1, ES 2) or something failed.
+    /// The mesh on the card; None where the window's OpenGL is too old for it (`enough`) or something failed.
     /// `counts`: how many faces of each sort there are (`world::solid::Mesh::counts`). `quads`: the shapes of models'
     /// faces, 20 numbers each (`world::model::Quad`), at most 65536. `pictures`: their levels (16 × 16 pixels down to
     /// 1 × 1, RGBA, the pictures one after another) and how many. `old`: the scene of the square before, whose programs,
     /// pictures drawn in and the beautiful look's maps this one takes over: made anew, they cost the frame of the swap tens
     /// of milliseconds on a laptop's own card, and more memory each time.
     pub fn new(gl: &std::sync::Arc<glow::Context>, faces: &[u8], counts: [usize; 6], quads: &[[i16; 20]], (levels, layers): (&[Vec<u8>], usize), old: Option<Scene3d>) -> Option<Scene3d> {
-        let version = eframe::egui_glow::ShaderVersion::get(gl);
         let sizes = levels.len() == LEVELS && levels.iter().enumerate().all(|(k, l)| l.len() == layers * (16 >> k) * (16 >> k) * 4);
         let count = faces.len() / 16;
-        if !version.is_new_shader_interface() || count > i32::MAX as usize || counts.iter().sum::<usize>() != count || layers == 0 || !sizes {
+        if !enough(gl.version()) || count > i32::MAX as usize || counts.iter().sum::<usize>() != count || layers == 0 || !sizes {
             return None;
         }
         let mut scene = match old {
             Some(s) => s,
-            None => Scene3d::made(gl, &version)?,
+            None => Scene3d::made(gl)?,
         };
         // SAFETY: the window's context is current on this thread (egui paints here); the mesh is as checked above.
         unsafe { scene.fill(faces, counts, quads, (levels, layers)) };
@@ -871,8 +875,9 @@ impl Scene3d {
 
     /// What a scene keeps from square to square, with no square in it yet: the programs, the vertex array and buffer, the
     /// textures the pictures and the models' shapes go to.
-    fn made(gl: &std::sync::Arc<glow::Context>, version: &eframe::egui_glow::ShaderVersion) -> Option<Scene3d> {
+    fn made(gl: &std::sync::Arc<glow::Context>) -> Option<Scene3d> {
         // GLSL 1.40 on desktop (also the 4.1 core of macOS), 3.00 on ES: the versions egui's own shaders use there.
+        let version = eframe::egui_glow::ShaderVersion::get(gl);
         let head = format!("{}{}", version.version_declaration(), if version.is_embedded() { "precision highp float;\nprecision mediump sampler2DArray;\nprecision highp isampler2D;\n" } else { "" });
         let (vs, fs) = (format!("{head}{SHADE_LIGHT}{SHADE_FACES}"), format!("{head}{SHADE_PICTURES}"));
         // SAFETY: the window's context is current on this thread (egui paints here); every object made is either kept
@@ -902,9 +907,8 @@ impl Scene3d {
                     None
                 }
             });
-            let clock = if version.is_embedded() { None } else { gl.create_query().ok().map(|q| (q, false)) };
             let prog = Prog::new(gl, program, &["u_matrix", "u_cut", "u_scale", "u_shift", "u_target", "u_reach", "u_back", "u_top", "u_hole", "u_day", "u_least", "u_wind", "u_eye", "u_sides", "u_lo", "u_hi"]);
-            Some(Scene3d { gl: gl.clone(), prog, pictures, quads: shapes, sky, vao, buffer, corners, counts: [0; 6], target: None, caps: None, inside: None, clip: None, things: None, areas: None, ghosts: None, no_ghosts: false, fancy: None, cells: None, no_fancy: false, far: None, clock, drawn_ns: None })
+            Some(Scene3d { gl: gl.clone(), prog, pictures, quads: shapes, sky, vao, buffer, corners, counts: [0; 6], target: None, caps: None, inside: None, clip: None, things: None, areas: None, ghosts: None, no_ghosts: false, fancy: None, cells: None, no_fancy: false, far: None })
         }
     }
 
@@ -1031,20 +1035,6 @@ impl Scene3d {
         // here is put back before returning, but for what egui sets again itself after a callback (its program,
         // vertex array, viewport, blending, scissor test).
         unsafe {
-            if let Some((q, running)) = self.clock.as_mut()
-                && *running
-                && gl.get_query_parameter_u32(*q, glow::QUERY_RESULT_AVAILABLE) != 0
-            {
-                self.drawn_ns = Some(gl.get_query_parameter_u64(*q, glow::QUERY_RESULT));
-                *running = false;
-            }
-            let timing = self.clock.as_mut().filter(|(_, running)| !*running).map(|(q, running)| {
-                *running = true;
-                *q
-            });
-            if let Some(q) = timing {
-                gl.begin_query(glow::TIME_ELAPSED, q);
-            }
             // The beautiful look, where it is asked for and the card can.
             if beauty.is_none() {
                 (self.fancy, self.cells) = (None, None); // switched on again, the square is made anew
@@ -1071,9 +1061,6 @@ impl Scene3d {
                 }
             }
             let Some(fbo) = fancy_target.or(self.target.map(|t| t.0)) else {
-                if timing.is_some() {
-                    gl.end_query(glow::TIME_ELAPSED);
-                }
                 gl.bind_framebuffer(glow::FRAMEBUFFER, screen);
                 return;
             };
@@ -1087,7 +1074,7 @@ impl Scene3d {
             gl.depth_mask(true);
             let reversed = depth_reversed();
             clip_control(reversed);
-            gl.clear_depth_f32(if reversed { 0.0 } else { 1.0 });
+            gl.clear_depth(if reversed { 0.0 } else { 1.0 });
             gl.clear(glow::COLOR_BUFFER_BIT | glow::DEPTH_BUFFER_BIT);
             if let Some((program, vao)) = self.sky {
                 gl.disable(glow::DEPTH_TEST);
@@ -1291,7 +1278,7 @@ impl Scene3d {
             gl.disable(glow::DEPTH_TEST);
             gl.disable(glow::CULL_FACE);
             clip_control(false);
-            gl.clear_depth_f32(1.0);
+            gl.clear_depth(1.0);
             // Onto the window, inside the clip egui set (the scissor box is still its).
             if let (Some(f), Some(b)) = (beautiful, &beauty) {
                 f.whole(screen, [left, bottom, w, h], (matrix, *eye), b, day, back, *time, top.is_some());
@@ -1302,9 +1289,6 @@ impl Scene3d {
                 gl.blit_framebuffer(0, 0, w, h, left, bottom, left + w, bottom + h, glow::COLOR_BUFFER_BIT, glow::NEAREST);
             }
             gl.bind_framebuffer(glow::FRAMEBUFFER, screen);
-            if timing.is_some() {
-                gl.end_query(glow::TIME_ELAPSED);
-            }
         }
     }
 
@@ -1672,9 +1656,6 @@ impl Drop for Scene3d {
             self.gl.delete_vertex_array(self.vao);
             self.gl.delete_buffer(self.buffer);
             self.gl.delete_buffer(self.corners);
-            if let Some((q, _)) = self.clock {
-                self.gl.delete_query(q);
-            }
         }
     }
 }
@@ -1708,6 +1689,15 @@ unsafe fn clipped<'p>(gl: &glow::Context, u: &dyn Fn(&str) -> Option<&'p glow::U
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The 3D view is not started on a card whose OpenGL lacks a call of its: the program would stop there.
+    #[test]
+    fn an_old_opengl_has_no_scene() {
+        let has = |major, minor, is_embedded| enough(&glow::Version { major, minor, is_embedded, revision: None, vendor_info: String::new() });
+        assert!([(2, 1), (3, 0), (3, 1), (3, 2)].iter().all(|&(a, b)| !has(a, b, false)));
+        assert!([(3, 3), (4, 1), (4, 6)].iter().all(|&(a, b)| has(a, b, false)), "4.1: macOS");
+        assert!(!has(2, 0, true) && has(3, 0, true) && has(3, 2, true));
+    }
 
     /// Pictures in blocks land where they would one by one: from the middle of a row, over whole rows, onto the next page.
     #[test]

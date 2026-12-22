@@ -31,7 +31,7 @@ struct Known {
 }
 
 /// Offered in this order. Of mods for one job the first that fits is offered: Sodium, else Embeddium.
-const KNOWN: [Known; 19] = [
+const KNOWN: [Known; 21] = [
     Known { project: "AANobbMI", title: "Sodium", ids: &["sodium"], loaders: &["fabric", "neoforge"], slot: "render", offer: true },
     Known { project: "sk9rgfiA", title: "Embeddium", ids: &["embeddium"], loaders: &["forge", "neoforge"], slot: "render", offer: true },
     Known { project: "gvQqBUqZ", title: "Lithium", ids: &["lithium"], loaders: &["fabric", "neoforge"], slot: "logic", offer: true },
@@ -45,6 +45,9 @@ const KNOWN: [Known; 19] = [
     Known { project: "g96Z4WVZ", title: "BadOptimizations", ids: &["badoptimizations"], loaders: &["fabric", "forge", "neoforge"], slot: "", offer: true },
     Known { project: "VSNURh3q", title: "C2ME", ids: &["c2me"], loaders: &["fabric"], slot: "", offer: true },
     Known { project: "Ps1zyz6x", title: "ScalableLux", ids: &["scalablelux"], loaders: &["fabric", "neoforge"], slot: "light", offer: true },
+    // Only on a Mac (`for_system`).
+    Known { project: SLIPSTREAM, title: "Slipstream", ids: &["slipstream"], loaders: &["fabric", "forge", "neoforge"], slot: "", offer: true },
+    Known { project: GLA, title: "GLA", ids: &["gla"], loaders: &["fabric", "forge", "neoforge"], slot: "", offer: true },
     // Known only to tell what gets in the way.
     Known { project: "4ZqxOvjD", title: "Rubidium", ids: &["rubidium"], loaders: &[], slot: "render", offer: false },
     Known { project: "JYQhtZtO", title: "VulkanMod", ids: &["vulkanmod"], loaders: &[], slot: "render", offer: false },
@@ -53,6 +56,38 @@ const KNOWN: [Known; 19] = [
     Known { project: "YL57xq9U", title: "Iris", ids: &["iris"], loaders: &[], slot: "", offer: false },
     Known { project: "GchcoXML", title: "Oculus", ids: &["oculus"], loaders: &[], slot: "", offer: false },
 ];
+
+/// Two mods for macOS only, by one author, who advises them together: Slipstream gets the frames onto the screen by
+/// the Mac's own way; GLA gives the game OpenGL 4.6 in place of Apple's 4.1 (Apple silicon and macOS 15.4 or newer;
+/// the library inside it is closed code).
+pub(crate) const SLIPSTREAM: &str = "XDGYMuZ6";
+pub(crate) const GLA: &str = "I8Eiesvj";
+
+/// The mods that draw the game through Metal themselves (Metallum, MetalRender, Pure Metal), by their projects and the
+/// ids their own files say: with one of them here, neither Slipstream nor GLA is offered.
+const METAL: [(&str, &str); 3] = [("w79ASAJD", "metallum"), ("V2fEL3PE", "metalrender"), ("5d8UrL6D", "puremetal")];
+
+/// Whether a mod is for this computer. `mac`: macOS's version on a Mac (`os::mac`), None elsewhere. Slipstream is for
+/// any macOS, GLA from 15.4 on (not where the version is not known); the rest are for every system.
+pub(crate) fn for_system(project: &str, mac: Option<(u32, u32)>) -> bool {
+    let oldest = match project {
+        SLIPSTREAM => (0, 0),
+        GLA => (15, 4),
+        _ => return true,
+    };
+    mac.is_some_and(|v| v >= oldest)
+}
+
+/// A mod here that draws the game through Metal: its name.
+pub(crate) fn metal_here(r: &Report) -> Option<String> {
+    let metal = |it: &&Item| METAL.iter().any(|(project, id)| it.current.as_ref().is_some_and(|c| c.project == *project) || it.local.id == *id);
+    r.items.iter().filter(|it| it.kind == Kind::Mod && it.enabled).find(metal).map(|it| it.name().to_string())
+}
+
+/// Whether «Поставить все» takes it: GLA, part of which is closed code, is put in only by its own button.
+fn with_all(project: &str) -> bool {
+    project != GLA
+}
 
 /// A known mod's name and what it does, by its Modrinth id (the starting sets of `starter.rs` show them too).
 pub(crate) fn known(project: &str) -> Option<(&'static str, String)> {
@@ -75,6 +110,8 @@ fn job(project: &str) -> String {
         "g96Z4WVZ" => t!("speed-mod-badoptimizations"),
         "VSNURh3q" => t!("speed-mod-c2me"),
         "Ps1zyz6x" => t!("speed-mod-scalablelux"),
+        SLIPSTREAM => t!("speed-mod-slipstream"),
+        GLA => t!("speed-mod-gla"),
         _ => String::new(),
     }
 }
@@ -94,11 +131,16 @@ fn key_of(p: &Profile, channel: &str) -> String {
     format!("{}|{}|{channel}", p.mc, p.loader)
 }
 
+/// The known mods to offer for a game with `loader` on this computer (`mac`, as `for_system` takes it).
+fn wanted(loader: &str, mac: Option<(u32, u32)>) -> Vec<usize> {
+    KNOWN.iter().enumerate().filter(|(_, k)| k.offer && fits(k, loader) && for_system(k.project, mac)).map(|(i, _)| i).collect()
+}
+
 /// Asks Modrinth, six at a time. `Fix::Install` puts in the newest version, so that one is what is looked at:
 /// a mod whose newest build is an alpha is offered only to those who asked for alphas in the settings (a beta,
 /// like Sodium's builds for a new game version usually are, is offered and marked as one).
-fn ask(p: &Profile, channel: &str) -> Offers {
-    let wanted: Vec<usize> = KNOWN.iter().enumerate().filter(|(_, k)| k.offer && fits(k, &p.loader)).map(|(i, _)| i).collect();
+fn ask(p: &Profile, channel: &str, mac: Option<(u32, u32)>) -> Offers {
+    let wanted = wanted(&p.loader, mac);
     let got = crate::net::each(&wanted, 6, |&i| (i, crate::net::modrinth::versions_only(KNOWN[i].project, Kind::Mod, p)));
     let error = got.iter().find_map(|(_, r)| r.as_ref().err().cloned());
     let list: Vec<(usize, Remote)> = got
@@ -196,10 +238,11 @@ fn offers<'a>(r: &Report, h: &Here, list: &'a [(usize, Remote)]) -> Vec<(usize, 
     let installed: HashSet<&str> = r.items.iter().filter(|it| it.kind == Kind::Mod && it.enabled).filter_map(|it| it.current.as_ref()).map(|c| c.project.as_str()).collect();
     let refused: HashSet<&str> = r.items.iter().filter(|it| it.kind == Kind::Mod && it.enabled).filter_map(|it| it.current.as_ref()).flat_map(|c| c.incompatible.iter().map(String::as_str)).collect();
     let mut taken: HashSet<&str> = h.on.iter().map(|&i| KNOWN[i].slot).filter(|s| !s.is_empty()).collect();
+    let metal = metal_here(r).is_some();
     let mut out = Vec::new();
     for (i, v) in list {
         let k = &KNOWN[*i];
-        if h.on.contains(i) || (!k.slot.is_empty() && taken.contains(k.slot)) {
+        if h.on.contains(i) || (!k.slot.is_empty() && taken.contains(k.slot)) || (metal && matches!(k.project, SLIPSTREAM | GLA)) {
             continue;
         }
         if (h.optifine.is_some() && k.slot == "render") || refused.contains(k.project) || v.incompatible.iter().any(|p| installed.contains(p.as_str())) {
@@ -278,7 +321,7 @@ impl App {
         if r.profile.loader.is_empty() {
             return;
         }
-        let (p, channel) = (r.profile.clone(), r.channel.clone());
+        let (p, channel, mac) = (r.profile.clone(), r.channel.clone(), crate::os::mac());
         let key = key_of(&p, &channel);
         let s = &mut self.opts.speed;
         let known = s.offers.as_ref().is_some_and(|o| o.key == key && (o.list.is_ok() || !again));
@@ -286,7 +329,7 @@ impl App {
             return;
         }
         s.asking = Some(key);
-        self.spawn(move || Msg::Options(OptionsMsg::Offers(ask(&p, &channel))));
+        self.spawn(move || Msg::Options(OptionsMsg::Offers(ask(&p, &channel, mac))));
     }
 
     pub(crate) fn speed_offers(&mut self, o: Offers) {
@@ -357,14 +400,15 @@ impl App {
                 }
             };
             // The caption, and "install all" next to it: seen before the list, however long it is.
+            let all: Vec<_> = offered.iter().filter(|o| with_all(KNOWN[o.0].project)).collect();
             egui::Sides::new().shrink_left().show(
                 ui,
                 |ui| caption(ui, &t!("speed-mods")),
                 |ui| {
-                    if offered.len() > 1 {
-                        let b = green_button(Icon::Down, 15.0, t!("speed-install-all", n = offered.len())).min_size(vec2(0.0, 32.0));
-                        if ui.add_enabled(offered.iter().any(|o| !queued.contains(&fix_of(o))), b).tip(t!("speed-install-all.tip")).clicked() {
-                            fixes.extend(offered.iter().map(fix_of).filter(|f| !queued.contains(f)));
+                    if all.len() > 1 {
+                        let b = green_button(Icon::Down, 15.0, t!("speed-install-all", n = all.len())).min_size(vec2(0.0, 32.0));
+                        if ui.add_enabled(all.iter().any(|o| !queued.contains(&fix_of(o))), b).tip(t!("speed-install-all.tip")).clicked() {
+                            fixes.extend(all.iter().map(|o| fix_of(o)).filter(|f| !queued.contains(f)));
                         }
                     }
                 },
@@ -376,12 +420,14 @@ impl App {
                 if offered.is_empty() {
                     ui.label(RichText::new(t!("speed-all-set")).color(GREEN));
                 } else {
-                    hint(ui, &t!("speed-mods-about", game = game.as_str()));
+                    // Not «millions of players»: the Mac's own mods have far fewer.
+                    let mac = if offered.iter().any(|o| matches!(KNOWN[o.0].project, SLIPSTREAM | GLA)) { "yes" } else { "no" };
+                    hint(ui, &t!("speed-mods-about", game = game.as_str(), mac = mac));
                     ui.add_space(4.0);
                     // One green button on the screen: «Поставить все» when there are several, else this one.
-                    let lead = offered.len() == 1;
+                    let lead = all.len() == 1;
                     for o in &offered {
-                        if offer_row(ui, &KNOWN[o.0], o.1, o.2.is_some(), queued.contains(&fix_of(o)), lead, &mut page) {
+                        if offer_row(ui, &KNOWN[o.0], o.1, o.2.is_some(), queued.contains(&fix_of(o)), lead && with_all(KNOWN[o.0].project), &mut page) {
                             fixes.push(fix_of(o));
                         }
                     }
@@ -529,6 +575,31 @@ mod tests {
         assert!(h.optifine.is_some());
     }
 
+    /// Slipstream and GLA only on a Mac, GLA from macOS 15.4; neither next to a mod that draws through Metal itself.
+    #[test]
+    fn mods_for_a_mac() {
+        let titles = |mac| wanted("fabric", mac).into_iter().map(|i| KNOWN[i].title).filter(|t| matches!(*t, "Slipstream" | "GLA")).collect::<Vec<_>>();
+        assert_eq!(titles(Some((26, 0))), ["Slipstream", "GLA"]);
+        assert_eq!(titles(Some((15, 4))), ["Slipstream", "GLA"]);
+        assert_eq!(titles(Some((15, 3))), ["Slipstream"], "GLA wants macOS 15.4");
+        assert_eq!(titles(Some((0, 0))), ["Slipstream"], "the version not known");
+        assert!(titles(None).is_empty(), "Windows and Linux");
+        assert_eq!(wanted("forge", Some((26, 0))).len(), wanted("forge", None).len() + 2);
+        let list: Vec<(usize, Remote)> = [SLIPSTREAM, GLA, "uXXizFIs"].iter().map(|p| (at(p), remote(p, &[]))).collect();
+        let offered = |r: &Report| offers(r, &here(r), &list).iter().map(|(i, _, _)| KNOWN[*i].title).collect::<Vec<_>>();
+        assert_eq!(offered(&Report::default()), ["Slipstream", "GLA", "FerriteCore"]);
+        for (file, id, project) in [("metallum.jar", "metallum", ""), ("metalrender.jar", "", "V2fEL3PE"), ("pure-metal.jar", "puremetal", "")] {
+            let r = Report { items: vec![item(file, id, project, true)], ..Default::default() };
+            assert_eq!(offered(&r), ["FerriteCore"], "{file}");
+            let off = Report { items: vec![item(file, id, project, false)], ..Default::default() };
+            assert_eq!(offered(&off).len(), 3, "{file} switched off");
+        }
+        // GLA is not in «Поставить все»; nor are «millions of players» said of these two.
+        assert!(with_all(SLIPSTREAM) && !with_all(GLA) && with_all("AANobbMI"));
+        crate::i18n::set("ru");
+        assert!(t!("speed-mods-about", game = "26.3", mac = "no").contains("миллион") && !t!("speed-mods-about", game = "26.3", mac = "yes").contains("миллион"));
+    }
+
     #[test]
     fn what_gets_in_the_way() {
         crate::i18n::set("ru");
@@ -573,7 +644,7 @@ mod tests {
         }
         // What NeoForge 1.21.1 gets: Sodium and Lithium; not ScalableLux, out for it only as an alpha.
         let p = Profile { mc: "1.21.1".into(), loader: "neoforge".into(), ..Default::default() };
-        let o = ask(&p, "release");
+        let o = ask(&p, "release", None);
         let got: Vec<&str> = o.list.as_ref().unwrap().iter().map(|(i, _)| KNOWN[*i].title).collect();
         assert!(got.contains(&"Sodium") && got.contains(&"Lithium") && !got.contains(&"ScalableLux") && !got.contains(&"Canary"), "{got:?}");
     }

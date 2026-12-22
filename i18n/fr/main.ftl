@@ -130,6 +130,8 @@ main-remove-files = Retirer { $n } { $n ->
     } ?
     .ok = Retirer
 
+main-remove-some = Retirer la sélection ({ $n }) ?
+
 main-off-files = Désactiver { $n } { $n ->
         [one] fichier
        *[other] fichiers

@@ -265,7 +265,7 @@ pub fn full_scan(root: &Path, p: &Profile, mut send: impl FnMut(Report, bool)) {
         r.remembered = crate::net::modrinth::recall(root, &mut r.items);
     }
     if r.online.as_deref() == Some("") {
-        super::rollback::suggest(&mut r);
+        super::rollback::suggest(&mut r, &batches);
         r.loader_latest = crate::net::loaders::loader_latest(&p.loader, &p.mc);
     }
     // Online incompatibilities can rule out a local choice.
