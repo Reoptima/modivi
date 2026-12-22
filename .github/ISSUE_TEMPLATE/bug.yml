@@ -1,0 +1,42 @@
+name: Bug report · Сообщить об ошибке
+description: Something in Modivi does not work. · Что-то в Modivi не работает.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You can write in English or Russian. Before attaching a log or a picture, check it for names you would not like to show.
+        Можно писать по-русски или по-английски. Перед тем как приложить журнал или снимок, проверьте, нет ли в нём имён, которые вы не хотите показывать.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect? · Что произошло и чего вы ждали?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to repeat it · Как это повторить
+      placeholder: |
+        1.
+        2.
+  - type: input
+    id: version
+    attributes:
+      label: Modivi version · Версия Modivi
+      description: "Settings → Game and Modivi → Modivi updates · Настройки → Игра и Modivi → Обновления Modivi"
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System · Система
+      options: [Windows 11, Windows 10, macOS, Linux]
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Minecraft, mod loader, launcher · Minecraft, загрузчик модов, лаунчер
+      placeholder: 26.3, Fabric 0.20.1, Minecraft Launcher

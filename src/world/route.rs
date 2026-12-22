@@ -217,7 +217,7 @@ mod tests {
         Opening { axis: Axis::Z, lo, hi }
     }
 
-    /// The portals of NetherTest (orchestra/portals/report.md): A and B in the Overworld, their pairs A' and B'.
+    /// The portals of NetherTest, a world made to try them in: A and B in the Overworld, their pairs A' and B'.
     fn nether_test() -> [Opening; 4] {
         [z([-1835, 146, -331], [-1835, 153, -326]), z([470, 82, 2462], [470, 84, 2463]), z([-227, 92, -45], [-227, 94, -44]), z([59, 81, 306], [59, 84, 309])]
     }
@@ -248,8 +248,7 @@ mod tests {
         std::array::from_fn(|i| judge(known, p[i], &[p[1 - i]], true).0)
     }
 
-    /// NetherTest's road: the numbers of orchestra/portal-route/spec.md, 3.6, each worked out by hand in
-    /// orchestra/portal-route/sketch/rules.py.
+    /// NetherTest's road, each number worked out by hand.
     #[test]
     fn the_road_of_nether_test() {
         let [a, b, a1, b1] = nether_test();

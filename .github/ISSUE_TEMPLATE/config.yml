@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security · Безопасность
+    url: https://github.com/Reoptima/modivi/security/advisories/new
+    about: Report a vulnerability privately. · Об уязвимости напишите закрыто.

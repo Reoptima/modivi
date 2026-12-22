@@ -5,8 +5,5 @@
 # This computer's own build settings (the paths of its SDK): each machine has its own, or none.
 /.cargo/config.toml
 
-# Development notes for the AI sessions that work on this copy (they name this computer's folders).
-CLAUDE.md
-
 # The website, built for GitHub Pages by site/publish.cjs
 /_site

@@ -1339,7 +1339,7 @@ mod tests {
         m.into_iter().collect()
     }
 
-    /// The story of the sketches (`orchestra/portals/sketch/make.py`): a new house's portal would lead to an old
+    /// A new house's portal would lead to an old
     /// Nether portal whose way back goes to the old base: one way. Built where Modivi says, the pair meets; with the old
     /// Nether portal broken too, the old base's portal leads to the new one. Each number worked out by hand in the
     /// comments.
