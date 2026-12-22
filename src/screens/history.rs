@@ -293,6 +293,10 @@ pub(crate) fn why(b: &Batch) -> Option<String> {
             whys.push(&s.why);
         }
     }
+    // «…можно убрать и ещё 2»: a sentence's own full stop is not left in the middle.
+    if let [first, _, ..] = whys.as_mut_slice() {
+        *first = first.trim_end_matches(['.', '。']);
+    }
     (!whys.is_empty()).then(|| t!("history-why", why = short_list(&whys, 1)))
 }
 
@@ -981,6 +985,8 @@ mod tests {
         let copy = Batch { steps: vec![step(Some("fabric-api-0.92.jar"), None)], said: vec![said("Fabric API", "0.92", "", "Лишняя копия «Fabric API»")], ..Default::default() };
         assert_eq!(headline(&copy, &[]), "Убрано: Fabric API 0.92");
         assert_eq!(why(&copy).as_deref(), Some("Почему: Лишняя копия «Fabric API»"));
+        let three = Batch { said: ["GEODE", "JamLib", "Prickle"].map(|n| said(n, "1", "", &format!("«{n}» никому не нужна. Её можно убрать."))).to_vec(), ..Default::default() };
+        assert_eq!(why(&three).as_deref(), Some("Почему: «GEODE» никому не нужна. Её можно убрать и ещё 2"));
         let put = Batch { steps: vec![step(None, Some("sodium-0.6.jar")), step(None, Some("fabric-api.jar"))], said: vec![said("Sodium", "", "", "")], ..Default::default() };
         assert_eq!(headline(&put, &[]), "Поставлено: Sodium");
         let launcher = Undo { dir: String::new(), old: Some("launcher_profiles.json".into()), new: Some("launcher_profiles.json".into()), ..Default::default() };

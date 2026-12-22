@@ -174,6 +174,7 @@ pub struct Queue {
     pub play_after: bool, // «Играть после установки» pressed: the launcher opens when the shown game's tasks are done
     pub left: Option<Left>, // the shown game's work left from before: the card on the first page
     pub close: Close,
+    pub close_unseen: bool, // closing was asked for while the window was not seen: asked again once it is (`App::close_unseen`)
     pub paused: bool, // «Пауза»: no task starts until «Продолжить»; the running one stops before its next change
     pub forget: Vec<PathBuf>, // backup folders whose rest a task holds now: their journal's «осталось» goes (`App`, off the window's thread)
 }

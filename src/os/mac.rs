@@ -56,6 +56,18 @@ unsafe fn send_with(to: Id, name: &CStr, value: Id) -> Id {
     }
 }
 
+/// The program comes to the front of the others.
+///
+/// # Safety
+/// `app` is the program object; the main thread.
+unsafe fn come_forward(app: Id) {
+    // SAFETY: as the function's own; the message takes one BOOL and answers with nothing.
+    unsafe {
+        let call = std::mem::transmute::<unsafe extern "C" fn(), unsafe extern "C" fn(Id, Id, bool)>(objc_msgSend);
+        call(app, sel_registerName(c"activateIgnoringOtherApps:".as_ptr()), true);
+    }
+}
+
 /// The menu bar says «Quit Modivi», not the file's name («Quit modivi»). Before the window, which makes the menu.
 pub fn name_program() {
     // SAFETY: called from main() on the main thread. The classes are Foundation's, always there; the text is a C string
@@ -104,15 +116,18 @@ extern "C" fn should_quit(_delegate: Id, _name: Id, app: Id) -> usize {
         return NOW;
     }
     // SAFETY: AppKit calls this on the main thread with the program object. The windows are its own list, alive for the
-    // call; NSWindow knows all three messages, and they may be given nil as the sender.
+    // call; they know these messages, and those with a sender may be given nil.
     unsafe {
         let window = send(send(app, c"windows"), c"firstObject");
         if window.is_null() {
             return NOW;
         }
-        // From the Dock the window may be under others or folded away.
+        // From the Dock the window may be under others or folded away, or the whole program hidden (Cmd+H).
+        send_with(app, c"unhide:", std::ptr::null_mut());
+        come_forward(app);
         send_with(window, c"deminiaturize:", std::ptr::null_mut());
         send_with(window, c"makeKeyAndOrderFront:", std::ptr::null_mut());
+        send(window, c"orderFrontRegardless"); // the system may not let the program come forward by itself
         send_with(window, c"performClose:", std::ptr::null_mut());
     }
     CANCEL

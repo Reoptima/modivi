@@ -1484,6 +1484,10 @@ impl eframe::App for App {
         self.reopened();
     }
 
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.close_unseen(ctx);
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         if ui::look_frame(ui.ctx(), &mut self.look, self.access.system.text_step()) {
             self.look.save(&self.root);

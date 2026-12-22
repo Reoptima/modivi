@@ -417,11 +417,32 @@ impl App {
         self.queue.cut_short() || self.tune_unsaved() || self.world.unfinished()
     }
 
+    /// A window not seen (hidden, folded away, wholly under others) is drawn no frames, so no question comes up in it:
+    /// asked to close, it closed at once, and what was not saved was gone. The close is called off, the window comes
+    /// up, and `queue_close` asks there. Called each frame before the page, and alone while the window is not seen.
+    pub(crate) fn close_unseen(&mut self, ctx: &egui::Context) {
+        let (seen, requested) = ctx.input(|i| (i.viewport().visible() != Some(false), i.viewport().close_requested()));
+        // Only what `queue_close` stops for: a close said yes to goes on.
+        if !requested || !(self.tune_unsaved() || self.world.asks() || self.queue.cut_short() && self.queue.close != Close::Now) {
+            return;
+        }
+        ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+        self.queue.close_unseen = true;
+        if !seen {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+            ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+            ctx.request_repaint();
+        }
+    }
+
     /// Closing the window before the work is done: asked first; «Закрыть сейчас» stops the running task as «Пауза» does,
     /// and closes once it has stopped. What is not done is kept for next time as the window closes (`App::on_exit`).
     pub(crate) fn queue_close(&mut self, ctx: &egui::Context) {
         crate::os::ask_before_quit(self.unfinished()); // Cmd+Q on macOS does not go through the window
         let requested = ctx.input(|i| i.viewport().close_requested());
+        if std::mem::take(&mut self.queue.close_unseen) && !requested {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close); // asked for while the window was not seen
+        }
         if requested && self.tune_block_exit() {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             if self.queue.close != Close::Asking { self.pause_learning_for_editor(); }

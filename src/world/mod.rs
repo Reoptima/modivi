@@ -151,6 +151,11 @@ impl WorldWin {
         self.win.as_ref().is_some_and(|w| w.trim.trimming.is_some() || w.trim.marked_anywhere())
     }
 
+    /// Whether closing now is asked about here first: not once it was said yes to.
+    pub(crate) fn asks(&self) -> bool {
+        !self.sure && self.unfinished()
+    }
+
     /// Pass an approved exit on to the queue only after the worker has sent its result.
     pub(crate) fn exit_requested(&mut self, ctx: &egui::Context) -> bool {
         let request = ctx.input(|i| i.viewport().close_requested());
@@ -1279,6 +1284,48 @@ mod tests {
         assert!(!cancelled && !app.world.ask_exit, "not asked again");
         app.world.stays();
         assert!(frame(&mut app, true, Vec::new()).1, "asked anew when the window stayed");
+        drop(app);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// Asked to close while its window is not seen, Modivi draws no frame to ask in: it stays, comes up and asks there.
+    /// With nothing to lose, or once closing was said yes to, it closes as it is.
+    #[test]
+    fn a_close_unseen_is_asked_when_seen() {
+        use egui::ViewportCommand::{CancelClose, Close, Focus, Minimized};
+        let root = crate::testkit::game_folder("close-unseen");
+        let world = root.join("saves/W");
+        std::fs::create_dir_all(world.join("region")).unwrap();
+        let ctx = egui::Context::default();
+        let mut app = crate::App::before_check(&ctx, root.clone());
+        let input = |close: bool, unseen: bool| {
+            let mut input = egui::RawInput::default();
+            let window = input.viewports.get_mut(&egui::ViewportId::ROOT).unwrap();
+            (window.minimized, window.occluded) = (Some(false), Some(unseen));
+            window.events.extend(close.then_some(egui::ViewportEvent::Close));
+            input
+        };
+        // As the window library does it: the logic alone, no page.
+        let unseen = |app: &mut crate::App| ctx.run_logic(&input(true, true), |ctx| app.close_unseen(ctx)).viewport_commands.remove(&egui::ViewportId::ROOT).unwrap_or_default();
+        let seen = |app: &mut crate::App, close| {
+            let mut out = ctx.run_ui(input(close, false), |ui| {
+                app.close_unseen(ui.ctx());
+                app.queue_close(&ctx);
+            });
+            out.textures_delta.clear();
+            out.viewport_output[&egui::ViewportId::ROOT].commands.clone()
+        };
+        assert_eq!(unseen(&mut app), [], "nothing to lose");
+        app.open_world(&world);
+        app.world.win.as_mut().unwrap().trim.rules.keep.insert((0, 0));
+        assert_eq!(unseen(&mut app), [CancelClose, Minimized(false), Focus]);
+        assert!(!app.world.ask_exit, "no frame to ask in yet");
+        assert!(seen(&mut app, false).contains(&Close), "seen again: asked to close anew");
+        assert!(seen(&mut app, true).contains(&CancelClose) && app.world.ask_exit);
+        assert!(!seen(&mut app, false).contains(&Close), "once");
+        app.world.sure = true;
+        assert_eq!(unseen(&mut app), [], "said yes to");
+        assert!(!seen(&mut app, true).contains(&CancelClose));
         drop(app);
         let _ = std::fs::remove_dir_all(root);
     }
