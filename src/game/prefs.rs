@@ -25,8 +25,10 @@ pub const LEARNING: &str = "learning_v2";
 pub const PRECHECK: &str = "precheck";
 /// «Загрузка по частям» (`net::auto`): false once the player turned it off; on, nothing is kept.
 pub const PARTS: &str = "parts";
-/// Whether Modivi looks for its own new version once a day; and when it last did (unix seconds).
+/// Whether Modivi looks for its own new version once a day; whether its betas count too (no key: they do not); and
+/// when it last looked (unix seconds).
 pub const UPDATE_AUTO: &str = "update_auto";
+pub const UPDATE_BETAS: &str = "update_betas";
 pub const UPDATE_CHECKED: &str = "update_checked";
 /// The Modivi version whose article «Что нового» was shown.
 pub const NEWS_SEEN: &str = "news_seen";

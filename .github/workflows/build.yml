@@ -1,9 +1,10 @@
 # Builds Modivi for Windows, Linux and macOS, and runs the tests on each.
 # Started by hand (Actions → Build → Run workflow) or by a version tag (v0.1.0): a tag also makes a draft release
-# with the three builds and their checksums, to be published by hand. An ordinary release, not a pre-release:
-# "releases/latest", which the README links to and Modivi asks for new versions, leaves pre-releases out. Not on
-# every push: in a private repository macOS minutes count tenfold against the free monthly minutes. Started by hand,
-# it can build for one system only.
+# with the three builds and their checksums, to be published by hand. The tag must name the version in Cargo.toml: that
+# is the version Modivi compares with the release's. A tag with a hyphen (v0.1.1-beta.1) makes a pre-release:
+# "releases/latest", which Modivi asks for new versions, leaves those out, and only players who chose betas are offered
+# one. Any other tag makes an ordinary release. Not on every push: in a private repository macOS minutes count tenfold
+# against the free monthly minutes. Started by hand, it can build for one system only.
 name: Build
 
 on:
@@ -34,6 +35,16 @@ jobs:
       RUSTFLAGS: ${{ matrix.name == 'windows' && '-C target-feature=+crt-static' || '' }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: The tag names this version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          version=$(grep -m1 '^version' Cargo.toml | cut -d '"' -f 2)
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but Cargo.toml says $version"
+            exit 1
+          fi
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -90,5 +101,5 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           draft: true
-          prerelease: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
           files: dist/*

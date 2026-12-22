@@ -1,4 +1,7 @@
-update-note = Modivi 出新版本了：{ $version }
+update-note = { $beta ->
+        [0] Modivi 出新版本了：{ $version }
+       *[other] Modivi 出测试版了：{ $version }
+    }
 
 update-note-open = 新内容
 update-note-compact =
@@ -9,11 +12,17 @@ update-note-getting = 正在下载新的 Modivi…… { $percent }%
 
 update-note-ready = 新的 Modivi 已下载并检查过
 
-update-window = Modivi 新版本：{ $version }
+update-window = { $beta ->
+        [0] Modivi 新版本：{ $version }
+       *[other] Modivi 新测试版：{ $version }
+    }
 
 update-window-have = 你现在用的是 { $version }。
 
-update-kicker = 版本 { $version }
+update-kicker = { $beta ->
+        [0] 版本 { $version }
+       *[other] 测试版 { $version }
+    }
 
 update-news-none = 这里没有写改了什么。
 
@@ -24,6 +33,8 @@ update-later = 以后再说
 
 update-page = GitHub 上的页面
     .tip = 在 GitHub 网站上打开这个版本
+
+update-beta = 这是测试版：差不多做好了，但可能有错误。如果出了问题，可以从 GitHub 下载之前的版本。
 
 update-no-file = 这里没有适合你系统的现成文件。可以去 GitHub 上的页面下载。
 
@@ -74,14 +85,26 @@ update-auto = 有新版本 Modivi 时告诉我
 
 update-auto-hint = 我每天问一次 GitHub 有没有出新版本。只有你自己点“更新”时我才会下载。
 
-update-version = 你现在的版本是 { $version }。
+update-betas = 也提示 Modivi 的测试版
+update-betas-hint = 测试版差不多做好了，但可能有错误。不勾选时，我只提示稳定版。
+update-betas-stays = 在更新的稳定版出来之前，Modivi 会一直停在这个测试版。
+
+update-version = { $beta ->
+        [0] 你现在的版本是 { $version }。
+       *[other] 你现在用的是测试版 { $version }。
+    }
 
 update-check = 现在检查
     .tip = 问问 GitHub 有没有新版本
 
-update-found = 出了 { $version } 版本：看看新内容
+update-found = { $beta ->
+        [0] 出了 { $version } 版本：看看新内容
+       *[other] 出了测试版 { $version }：看看新内容
+    }
 
 update-latest = 你用的是最新版本。
+
+update-latest-stable = 还没有更新的稳定版。
 
 update-news-open = { $version } 版的新内容
 

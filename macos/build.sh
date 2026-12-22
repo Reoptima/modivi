@@ -24,7 +24,9 @@ if LC_ALL=C grep -qF "$HOME/" "$program"; then
 fi
 cp "$program" "$app/Contents/MacOS/"
 
+# macOS takes only numbers and periods for a version: a beta's (0.2.0-beta.1) goes without its end.
 version=$(grep -m1 '^version' Cargo.toml | cut -d '"' -f 2)
+version=${version%%-*}
 cp macos/Info.plist "$app/Contents/"
 plutil -replace CFBundleVersion -string "$version" "$app/Contents/Info.plist"
 plutil -replace CFBundleShortVersionString -string "$version" "$app/Contents/Info.plist"

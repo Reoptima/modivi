@@ -1,7 +1,11 @@
 # Texts of src/update.rs: Modivi updating itself from its page on GitHub.
 
-## The quiet note at the bottom of the side menu while there is a newer Modivi. $version: "0.2.0".
-update-note = Вышла новая версия Modivi — { $version }
+## The quiet note at the bottom of the side menu while there is a newer Modivi. $version: "0.2.0". $beta: 0 a finished
+## version, 1 a beta ("0.2.0-beta.1").
+update-note = { $beta ->
+        [0] Вышла новая версия Modivi — { $version }
+       *[other] Вышла бета-версия Modivi — { $version }
+    }
 # Its button: opens the window with what is new.
 update-note-open = Что нового
 # The compact side menu's button for the note: its tip, the note and then what pressing it does.
@@ -13,12 +17,18 @@ update-note-getting = Скачиваю новую версию Modivi… { $perc
 # When the new version is already in place.
 update-note-ready = Новая версия Modivi скачана и проверена
 
-## The window with what is new. $version: the new version.
-update-window = Новая версия Modivi — { $version }
+## The window with what is new. $version: the new version; $beta: 0 a finished one, 1 a beta.
+update-window = { $beta ->
+        [0] Новая версия Modivi — { $version }
+       *[other] Новая бета-версия Modivi — { $version }
+    }
 # $version: the one running now.
 update-window-have = Сейчас у тебя { $version }.
-# The small line in a pill above the title. $version: the new version.
-update-kicker = Версия { $version }
+# The small line in a pill above the title. $version: the new version; $beta: 1 when it is a beta.
+update-kicker = { $beta ->
+        [0] Версия { $version }
+       *[other] Бета-версия { $version }
+    }
 update-news-none = Тут не написано, что поменялось.
 # The main button. .tip: on hover.
 update-go = Обновить
@@ -27,6 +37,8 @@ update-later = Позже
 # Opens this version's page in the browser.
 update-page = Страница на GitHub
     .tip = Открыть эту версию на сайте GitHub
+# Above the buttons when the new version is a beta.
+update-beta = Это бета-версия: она почти готова, но в ней бывают ошибки. Если что-то сломается, прежнюю версию можно скачать с GitHub.
 # The version has no ready file for this computer's system.
 update-no-file = Для твоей системы тут нет готового файла. Его можно взять на странице на GitHub.
 # While it downloads. $done, $total: sizes with their units ("3 МБ", "12 МБ").
@@ -69,13 +81,26 @@ update-news-ok = Понятно
 update-section = Обновления Modivi
 update-auto = Узнавать о новых версиях Modivi
 update-auto-hint = Раз в день спрошу у GitHub, не вышла ли новая версия. Скачаю её, только если ты сам нажмёшь «Обновить».
-# $version: the one running now.
-update-version = У тебя версия { $version }.
+# A switch: betas of Modivi are offered as well. The words for betas are those of setup-channel-beta.
+update-betas = Предлагать и бета-версии Modivi
+update-betas-hint = Беты почти готовы, но в них бывают ошибки. Без галочки предлагаю только стабильные версии.
+# Under it, when this Modivi is a beta and the switch is off.
+update-betas-stays = Modivi останется на этой бета-версии, пока не выйдет стабильная версия новее.
+# $version: the one running now; $beta: 1 when it is a beta.
+update-version = { $beta ->
+        [0] У тебя версия { $version }.
+       *[other] У тебя бета-версия { $version }.
+    }
 update-check = Проверить сейчас
     .tip = Спросить у GitHub, нет ли новой версии
-# A link that opens the window. $version: the new version.
-update-found = Есть версия { $version } — посмотреть, что нового
+# A link that opens the window. $version: the new version; $beta: 1 when it is a beta.
+update-found = { $beta ->
+        [0] Есть версия { $version } — посмотреть, что нового
+       *[other] Есть бета-версия { $version } — посмотреть, что нового
+    }
 update-latest = У тебя самая новая версия.
+# The same for a beta with betas switched off: only the finished versions were asked for.
+update-latest-stable = Стабильной версии новее пока нет.
 # A link that opens the article about this version. $version: this version.
 update-news-open = Что нового в версии { $version }
 # $error: what went wrong.

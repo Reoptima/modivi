@@ -98,6 +98,11 @@ fn split_ver(v: &str) -> (Vec<u64>, &str) {
     (core.split('.').map_while(|p| p.parse().ok()).collect(), pre)
 }
 
+/// Whether it is a version before the finished one: "0.2.0-beta.1".
+pub fn pre_release(v: &str) -> bool {
+    !split_ver(v).1.is_empty()
+}
+
 pub fn cmp_ver(a: &str, b: &str) -> Ordering {
     let ((ca, pa), (cb, pb)) = (split_ver(a), split_ver(b));
     for i in 0..ca.len().max(cb.len()) {
@@ -201,6 +206,7 @@ mod tests {
         assert_eq!(cmp_ver("0.165.2+26.3", "0.165.0+26.3"), Ordering::Greater);
         assert_eq!(cmp_ver("1.0.0-beta.2", "1.0.0"), Ordering::Less);
         assert_eq!(cmp_ver("1.0.0-beta.10", "1.0.0-beta.2"), Ordering::Greater);
+        assert!(pre_release("v1.0.0-beta.2") && !pre_release("1.0.0") && !pre_release("1.0.0+26.3-2"));
     }
 
     /// Modrinth's dates decide only for one project; Modrinth's free names are not held against jar numbers.

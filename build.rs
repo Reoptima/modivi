@@ -70,16 +70,21 @@ fn texts() {
 fn news() {
     println!("cargo:rerun-if-changed=news");
     let here = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR"));
-    let number = |v: &str| v.split(['.', '-', '+']).map(|p| p.parse::<u64>().unwrap_or(0)).collect::<Vec<_>>();
-    let me = number(&env::var("CARGO_PKG_VERSION").unwrap_or_default());
+    // In the order of `game::version::cmp_ver`: 0.2.0-beta.1 comes before 0.2.0, so a beta does not tell that article yet.
+    let order = |v: &str| {
+        let parts = |s: &str| s.split(['.', '-']).map(|p| p.parse::<u64>().map_err(|_| p.to_string())).collect::<Vec<_>>();
+        let (core, pre) = v.split_once('-').unwrap_or((v, ""));
+        (parts(core), pre.is_empty(), parts(pre))
+    };
+    let me = order(&env::var("CARGO_PKG_VERSION").unwrap_or_default());
     let version = fs::read_dir(here.join("news"))
         .into_iter()
         .flatten()
         .flatten()
         .filter(|e| e.path().is_dir())
         .filter_map(|e| e.file_name().into_string().ok())
-        .filter(|v| v.starts_with(|c: char| c.is_ascii_digit()) && number(v) <= me)
-        .max_by_key(|v| number(v))
+        .filter(|v| v.starts_with(|c: char| c.is_ascii_digit()) && order(v) <= me)
+        .max_by_key(|v| order(v))
         .unwrap_or_default();
     let (mut texts, mut pictures) = (String::new(), String::new());
     if !version.is_empty() {

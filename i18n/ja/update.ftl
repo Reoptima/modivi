@@ -1,4 +1,7 @@
-update-note = Modiviの新しいバージョンが出ました：{ $version }
+update-note = { $beta ->
+        [0] Modiviの新しいバージョンが出ました：{ $version }
+       *[other] Modiviのベータ版が出ました：{ $version }
+    }
 
 update-note-open = 新しいところ
 update-note-compact =
@@ -9,11 +12,17 @@ update-note-getting = 新しいModiviをダウンロード中… { $percent }%
 
 update-note-ready = 新しいModiviをダウンロードして確認しました
 
-update-window = Modiviの新しいバージョン：{ $version }
+update-window = { $beta ->
+        [0] Modiviの新しいバージョン：{ $version }
+       *[other] Modiviの新しいベータ版：{ $version }
+    }
 
 update-window-have = 今は{ $version }です。
 
-update-kicker = バージョン{ $version }
+update-kicker = { $beta ->
+        [0] バージョン{ $version }
+       *[other] ベータ版{ $version }
+    }
 
 update-news-none = 何が変わったかは書かれていません。
 
@@ -24,6 +33,8 @@ update-later = あとで
 
 update-page = GitHubのページ
     .tip = このバージョンをGitHubのサイトで開く
+
+update-beta = これはベータ版です。ほぼ完成ですが、エラーがあることもあります。何かが動かなくなったら、前のバージョンをGitHubからダウンロードできます。
 
 update-no-file = あなたのシステム用の完成したファイルはここにありません。GitHubのページから入手できます。
 
@@ -74,14 +85,26 @@ update-auto = Modiviの新しいバージョンを知らせる
 
 update-auto-hint = 1日に1回、新しいバージョンが出ていないかGitHubに聞きます。ダウンロードするのは、あなたが自分で「アップデート」を押したときだけです。
 
-update-version = 今のバージョンは{ $version }です。
+update-betas = Modiviのベータ版も知らせる
+update-betas-hint = ベータ版はほぼ完成ですが、エラーがあることもあります。チェックがないときは、安定版だけを知らせます。
+update-betas-stays = もっと新しい安定版が出るまで、Modiviはこのベータ版のままです。
+
+update-version = { $beta ->
+        [0] 今のバージョンは{ $version }です。
+       *[other] 今のバージョンはベータ版{ $version }です。
+    }
 
 update-check = 今すぐ確認
     .tip = 新しいバージョンがないかGitHubに聞く
 
-update-found = バージョン{ $version }が出ました：新しいところを見る
+update-found = { $beta ->
+        [0] バージョン{ $version }が出ました：新しいところを見る
+       *[other] ベータ版{ $version }が出ました：新しいところを見る
+    }
 
 update-latest = いちばん新しいバージョンです。
+
+update-latest-stable = もっと新しい安定版はまだありません。
 
 update-news-open = バージョン{ $version }の新しいところ
 

@@ -76,7 +76,7 @@ space, the world trim; the question itself is always asked, and <strong>Don&#39;
 the same wait off), and the wait before a hint the game doesn&#39;t give (finding a block all over the world, what lies
 in containers nobody opened);</li>
 <li><strong>Game and Modivi</strong>: the game&#39;s memory, written to <code>-Xmx</code> in the launcher profile (official launcher only), the
-tour, and whether to look for a new Modivi, with a check by hand.</li>
+tour, and whether to look for a new Modivi, with a check by hand, and whether to offer its betas too.</li>
 </ul>
 </li>
 </ul>
@@ -104,6 +104,16 @@ More or Settings → Modivi updates.</li>
 <ul>
 <li>Once a day at most, in the background, Modivi asks GitHub for the latest release of its repository and compares it
 with its own version. The check can be turned off in the settings, and run by hand there.</li>
+<li><strong>Stable versions and betas.</strong> Only stable versions are offered unless <strong>Offer beta versions of Modivi too</strong> is ticked
+in Settings → Game and Modivi. With it, Modivi asks for the list of recent releases instead of the latest one and
+offers the highest version in it: 0.2.0-beta.10 comes after 0.2.0-beta.2, and the stable 0.2.0 after both, so a
+player on a beta gets the stable version too. The note, the window and the settings say when a version is a beta.<ul>
+<li>Changing the choice drops the version found and, if the daily check is on, looks again at once. A download under way
+and a version already in place are not affected.</li>
+<li>With the choice turned off on a beta, Modivi stays on it until a newer stable version is out. It does not go back to
+an older version by itself; the older version can be downloaded from the releases page.</li>
+</ul>
+</li>
 <li>A newer version shows a quiet note at the bottom of the side menu. Its window shows the release notes and an
 <strong>Update</strong> button. Nothing is downloaded until it is pressed.</li>
 <li>The file for the system (<code>Modivi.exe</code>, <code>modivi-linux-x86_64.tar.gz</code> or <code>Modivi-macos.zip</code>) is downloaded next to
@@ -115,8 +125,8 @@ with the same game folder. The new version deletes the old file only after it ha
 closes before that, the old exe is put back. Not restarting is fine too: the new version opens on the next start.</li>
 <li>On macOS the whole <code>Modivi.app</code> is replaced this way, not the program inside it, so the app&#39;s signature stays whole.
 This has not been tried on a real Mac yet.</li>
-<li>Drafts and pre-releases are never offered. SHA-256 is computed by Modivi&#39;s own ~50-line implementation of
-FIPS 180-4, tested against the standard&#39;s examples, rather than an extra crate.</li>
+<li>Drafts are never offered, and a beta&#39;s files are checked the same way as any others. SHA-256 is computed by Modivi&#39;s
+own ~50-line implementation of FIPS 180-4, tested against the standard&#39;s examples, rather than an extra crate.</li>
 <li>Where the exe&#39;s folder cannot be written to (for example under <code>Program Files</code>), or the release has no file for
 this system, Modivi links to the release page instead.</li>
 </ul>

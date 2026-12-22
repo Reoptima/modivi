@@ -60,7 +60,7 @@
     the same wait off), and the wait before a hint the game doesn't give (finding a block all over the world, what lies
     in containers nobody opened);
   - **Game and Modivi**: the game's memory, written to `-Xmx` in the launcher profile (official launcher only), the
-    tour, and whether to look for a new Modivi, with a check by hand.
+    tour, and whether to look for a new Modivi, with a check by hand, and whether to offer its betas too.
 
 ## The tour and What's new
 
@@ -84,6 +84,14 @@
 
 - Once a day at most, in the background, Modivi asks GitHub for the latest release of its repository and compares it
   with its own version. The check can be turned off in the settings, and run by hand there.
+- **Stable versions and betas.** Only stable versions are offered unless **Offer beta versions of Modivi too** is ticked
+  in Settings → Game and Modivi. With it, Modivi asks for the list of recent releases instead of the latest one and
+  offers the highest version in it: 0.2.0-beta.10 comes after 0.2.0-beta.2, and the stable 0.2.0 after both, so a
+  player on a beta gets the stable version too. The note, the window and the settings say when a version is a beta.
+  - Changing the choice drops the version found and, if the daily check is on, looks again at once. A download under way
+    and a version already in place are not affected.
+  - With the choice turned off on a beta, Modivi stays on it until a newer stable version is out. It does not go back to
+    an older version by itself; the older version can be downloaded from the releases page.
 - A newer version shows a quiet note at the bottom of the side menu. Its window shows the release notes and an
   **Update** button. Nothing is downloaded until it is pressed.
 - The file for the system (`Modivi.exe`, `modivi-linux-x86_64.tar.gz` or `Modivi-macos.zip`) is downloaded next to
@@ -95,8 +103,8 @@
   closes before that, the old exe is put back. Not restarting is fine too: the new version opens on the next start.
 - On macOS the whole `Modivi.app` is replaced this way, not the program inside it, so the app's signature stays whole.
   This has not been tried on a real Mac yet.
-- Drafts and pre-releases are never offered. SHA-256 is computed by Modivi's own ~50-line implementation of
-  FIPS 180-4, tested against the standard's examples, rather than an extra crate.
+- Drafts are never offered, and a beta's files are checked the same way as any others. SHA-256 is computed by Modivi's
+  own ~50-line implementation of FIPS 180-4, tested against the standard's examples, rather than an extra crate.
 - Where the exe's folder cannot be written to (for example under `Program Files`), or the release has no file for
   this system, Modivi links to the release page instead.
 

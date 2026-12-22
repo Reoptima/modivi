@@ -1,4 +1,7 @@
-update-note = Вийшла нова версія Modivi — { $version }
+update-note = { $beta ->
+        [0] Вийшла нова версія Modivi — { $version }
+       *[other] Вийшла бета-версія Modivi — { $version }
+    }
 
 update-note-open = Що нового
 update-note-compact =
@@ -9,11 +12,17 @@ update-note-getting = Завантажую нову версію Modivi… { $pe
 
 update-note-ready = Нову версію Modivi завантажено й перевірено
 
-update-window = Нова версія Modivi — { $version }
+update-window = { $beta ->
+        [0] Нова версія Modivi — { $version }
+       *[other] Нова бета-версія Modivi — { $version }
+    }
 
 update-window-have = Зараз у тебе { $version }.
 
-update-kicker = Версія { $version }
+update-kicker = { $beta ->
+        [0] Версія { $version }
+       *[other] Бета-версія { $version }
+    }
 
 update-news-none = Тут не написано, що змінилося.
 
@@ -24,6 +33,8 @@ update-later = Пізніше
 
 update-page = Сторінка на GitHub
     .tip = Відкрити цю версію на сайті GitHub
+
+update-beta = Це бета-версія: вона майже готова, але в ній бувають помилки. Якщо щось зламається, попередню версію можна завантажити з GitHub.
 
 update-no-file = Для твоєї системи тут немає готового файлу. Його можна взяти на сторінці на GitHub.
 
@@ -74,14 +85,26 @@ update-auto = Дізнаватися про нові версії Modivi
 
 update-auto-hint = Раз на день спитаю в GitHub, чи не вийшла нова версія. Завантажу її, тільки якщо ти сам натиснеш «Оновити».
 
-update-version = У тебе версія { $version }.
+update-betas = Пропонувати й бета-версії Modivi
+update-betas-hint = Бети майже готові, але в них бувають помилки. Без галочки пропоную тільки стабільні версії.
+update-betas-stays = Modivi залишиться на цій бета-версії, доки не вийде новіша стабільна версія.
+
+update-version = { $beta ->
+        [0] У тебе версія { $version }.
+       *[other] У тебе бета-версія { $version }.
+    }
 
 update-check = Перевірити зараз
     .tip = Спитати в GitHub, чи немає нової версії
 
-update-found = Є версія { $version } — подивитися, що нового
+update-found = { $beta ->
+        [0] Є версія { $version } — подивитися, що нового
+       *[other] Є бета-версія { $version } — подивитися, що нового
+    }
 
 update-latest = У тебе найновіша версія.
+
+update-latest-stable = Новішої стабільної версії поки немає.
 
 update-news-open = Що нового у версії { $version }
 

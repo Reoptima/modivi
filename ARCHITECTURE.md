@@ -23,14 +23,17 @@ with Windows.
 
 **GitHub Actions** ([workflow](.github/workflows/build.yml)):
 - builds and tests on Windows, Linux and macOS; started by hand, on one of them if asked;
-- a `v*` tag creates a draft release with all three builds and their SHA-256 checksums;
+- a `v*` tag creates a draft release with all three builds and their SHA-256 checksums; the tag must name the version in
+  `Cargo.toml` (`v0.1.0` for 0.1.0), and one with a hyphen (`v0.1.1-beta.1`) makes a pre-release;
 - on macOS runs `macos/build.sh`, the same script as on a Mac at hand: it builds for Apple silicon, puts `Modivi.app`
   together from `macos/` (`Info.plist`, and what macOS says when it asks about the network and folders, in every
   language) and the icon painted by `app_icon.rs`, signs it whole, ad hoc, and packs
   `dist/Modivi-macos.zip` (Modivi updates itself from it) and `dist/Modivi-macos.dmg` (for people).
 
-**Publishing a release that Modivi offers:** Modivi sees only a published release that is not marked as a
-pre-release, in a public repository. The draft is an ordinary release; it is published by hand.
+**Publishing a release that Modivi offers:** Modivi sees only published releases, in a public repository; the draft is
+published by hand. A release marked as a pre-release is offered only to players who chose betas in the settings, so that
+mark must stay on a beta when it is published. An article in `news/<version>/` goes into that version and the ones after
+it: a beta (0.2.0-beta.1) does not have the article for 0.2.0 yet.
 
 **Platform differences:**
 - **Detecting the running game:**

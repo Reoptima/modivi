@@ -4,6 +4,7 @@
 
 use super::update::{CURRENT, DAY, NEWS, Release, built, check, clear, fetch, news_text, repo, restart, side, swap, tidy};
 use crate::game::prefs;
+use crate::game::version::pre_release;
 use crate::time::now;
 use crate::ui::icons::{self, Icon};
 use crate::ui::*;
@@ -39,8 +40,10 @@ pub struct Update {
     said: Option<Result<(), String>>, // for the settings: what «Проверить сейчас» found (Ok: this is the newest)
     next: Option<Instant>,            // when to ask GitHub again; None before the first frame
     auto: bool,                       // the setting: ask once a day by itself
+    betas: bool,                      // the setting: betas are offered too
+    looked: bool,                     // `betas` as it was at the last look: `found` and `said` are its answer
     asked: bool,                      // «Проверить сейчас» was pressed
-    switched: bool,                   // the setting was changed, to be saved
+    switched: bool,                   // a setting was changed, to be saved
     let_go: bool,                     // the old program (after an update) was let go: once the first frame was drawn
 }
 
@@ -69,6 +72,8 @@ impl App {
     pub(crate) fn update_frame(&mut self) {
         if self.update.next.is_none() {
             self.update.auto = prefs::setting(&self.root, prefs::UPDATE_AUTO).as_bool().unwrap_or(true);
+            self.update.betas = prefs::setting(&self.root, prefs::UPDATE_BETAS).as_bool().unwrap_or(false);
+            self.update.looked = self.update.betas;
             let last = prefs::setting(&self.root, prefs::UPDATE_CHECKED).as_u64().unwrap_or(0);
             self.update.next = Some(Instant::now() + Duration::from_secs((last + DAY).saturating_sub(now()).min(DAY)));
             self.update.news_due = self.news_new();
@@ -96,13 +101,22 @@ impl App {
         if u.switched {
             u.switched = false;
             prefs::save_setting(&self.root, prefs::UPDATE_AUTO, u.auto.into());
+            prefs::save_setting(&self.root, prefs::UPDATE_BETAS, u.betas.into());
+        }
+        // Betas were switched on or off: what was found is forgotten and looked for anew (by itself only where Modivi may
+        // ask by itself). Not from under a download, nor a version already in place: those go on. Nor from under the open
+        // window, which may be telling why the update failed.
+        if u.looked != u.betas && matches!(u.stage, Stage::Idle | Stage::Failed(_)) && u.open != Some(Showing::Release) {
+            (u.looked, u.stage, u.found, u.said) = (u.betas, Stage::Idle, None, None);
+            u.asked |= u.auto;
         }
         let due = u.auto && u.next.is_some_and(|n| Instant::now() >= n);
         if (due || u.asked) && matches!(u.stage, Stage::Idle | Stage::Failed(_)) && repo().is_some() {
             let asked = std::mem::take(&mut u.asked);
             (u.stage, u.said, u.next) = (Stage::Checking, None, Some(Instant::now() + Duration::from_secs(DAY)));
             prefs::save_setting(&self.root, prefs::UPDATE_CHECKED, now().into());
-            self.spawn(move || Msg::Update(Event::Checked(check(), asked)));
+            let betas = u.betas;
+            self.spawn(move || Msg::Update(Event::Checked(check(betas), asked)));
         }
         if matches!(self.update.stage, Stage::Getting { .. }) {
             self.ctx.request_repaint_after(Duration::from_millis(150)); // how far the download is
@@ -153,6 +167,12 @@ impl App {
                 // Only the look ends: a download begun meanwhile («Обновить» was there) goes on, and is shown.
                 if matches!(self.update.stage, Stage::Checking) {
                     self.update.stage = Stage::Idle;
+                }
+                // Betas were switched on or off meanwhile: this answers the question before that. «Проверить сейчас» still
+                // waits for its answer, so GitHub is asked again.
+                if self.update.looked != self.update.betas {
+                    self.update.asked |= asked;
+                    return;
                 }
                 match found {
                     Ok(Some(r)) => {
@@ -239,7 +259,7 @@ impl App {
             Stage::Getting { done, total, .. } => (t!("update-note-getting", percent = (done.load(Relaxed) * 100 / (*total).max(1)).min(100)), Some(t!("update-note-open"))),
             Stage::Ready => (t!("update-note-ready"), Some(t!("update-restart"))),
             Stage::Restarting => (t!("update-restarting"), None),
-            _ => (t!("update-note", version = &r.version), Some(t!("update-note-open"))),
+            _ => (t!("update-note", version = &r.version, beta = r.beta as u8), Some(t!("update-note-open"))),
         };
         // Only a restart waits for the changes to end; reading about the new version does not.
         let free = !self.busy() || !matches!(self.update.stage, Stage::Ready);
@@ -290,7 +310,10 @@ impl App {
         let busy = self.busy();
         let Update { found, stage, reading: Some(reading), .. } = &mut self.update else { return };
         let (kicker, title, sub) = match (showing, found.as_ref()) {
-            (Showing::Release, Some(r)) => (t!("update-kicker", version = &r.version), t!("update-window", version = &r.version), Some(t!("update-window-have", version = CURRENT))),
+            (Showing::Release, Some(r)) => {
+                let beta = r.beta as u8;
+                (t!("update-kicker", version = &r.version, beta = beta), t!("update-window", version = &r.version, beta = beta), Some(t!("update-window-have", version = CURRENT)))
+            }
             _ => (t!("update-news-kicker", version = built::VERSION), t!("update-news-title"), None),
         };
         let head = crate::ui::markdown::Head { kicker: &kicker, title: &title, sub: sub.as_deref() };
@@ -407,6 +430,10 @@ fn buttons(ui: &mut egui::Ui, showing: Showing, stage: &Stage, found: Option<&Re
                 again = crate::ui::failure(ui, &t!("update-failed", error = crate::net::say(e, "GitHub")), e, file);
                 ui.add_space(6.0);
             }
+            if found.is_some_and(|r| r.beta) {
+                hint(ui, &t!("update-beta"));
+                ui.add_space(6.0);
+            }
             if !file {
                 hint(ui, &t!("update-no-file"));
                 ui.add_space(6.0);
@@ -481,8 +508,15 @@ pub(crate) fn settings_part(ui: &mut egui::Ui, u: &mut Update) {
         u.switched |= tick(ui, &mut u.auto, t!("update-auto")).changed();
         hint(ui, &t!("update-auto-hint"));
         ui.add_space(4.0);
+        u.switched |= tick(ui, &mut u.betas, t!("update-betas")).changed();
+        hint(ui, &t!("update-betas-hint"));
+        let beta = pre_release(CURRENT);
+        if beta && !u.betas {
+            hint(ui, &t!("update-betas-stays"));
+        }
+        ui.add_space(4.0);
         ui.horizontal_wrapped(|ui| {
-            ui.label(t!("update-version", version = CURRENT));
+            ui.label(t!("update-version", version = CURRENT, beta = beta as u8));
             let free = matches!(u.stage, Stage::Idle | Stage::Failed(_));
             u.asked |= ui.add_enabled(free, Button::new((icons::atom(Icon::Refresh, 15.0), t!("update-check")))).tip(t!("update-check.tip")).clicked();
             if matches!(u.stage, Stage::Checking) {
@@ -491,12 +525,14 @@ pub(crate) fn settings_part(ui: &mut egui::Ui, u: &mut Update) {
         });
         match (&u.found, &u.said) {
             (Some(r), _) => {
-                if ui.link(t!("update-found", version = &r.version)).clicked() {
+                if ui.link(t!("update-found", version = &r.version, beta = r.beta as u8)).clicked() {
                     u.open = Some(Showing::Release);
                 }
             }
             (None, Some(Ok(()))) => {
-                ui.label(RichText::new(t!("update-latest")).color(GREEN));
+                // A beta may have a newer one: only the finished versions were asked for.
+                let words = if beta && !u.betas { t!("update-latest-stable") } else { t!("update-latest") };
+                ui.label(RichText::new(words).color(GREEN));
             }
             (None, Some(Err(e))) => {
                 let free = matches!(u.stage, Stage::Idle | Stage::Failed(_));
@@ -537,5 +573,56 @@ mod tests {
         app.update.stage = Stage::Checking;
         app.update_event(Event::Checked(Ok(None), true));
         assert!(matches!(app.update.stage, Stage::Idle), "the look alone ends");
+    }
+
+    /// Betas switched on or off: what was found is forgotten and looked for anew, and an answer to the look before that
+    /// is not taken. A download under way and a version already in place stay.
+    #[test]
+    fn betas_switched() {
+        use super::*;
+        let root = crate::testkit::game_folder("update-betas");
+        let release = |v: &str| Release { version: v.into(), beta: pre_release(v), notes: String::new(), page: String::new(), file: None };
+        let mut app = crate::App::before_check(&eframe::egui::Context::default(), root.clone());
+        app.update_frame(); // the settings are read
+        assert!(!app.update.betas, "off until chosen");
+        let switch = |app: &mut crate::App, on: bool| (app.update.betas, app.update.switched) = (on, true);
+
+        app.update.found = Some(release("0.2.0"));
+        switch(&mut app, true);
+        app.update_frame();
+        assert!(app.update.found.is_none() && app.update.looked);
+        assert!(matches!(app.update.stage, Stage::Idle), "with the daily look off, only «Проверить сейчас» asks");
+        assert_eq!(prefs::setting(&root, prefs::UPDATE_BETAS), true);
+        assert_eq!(prefs::setting(&root, prefs::UPDATE_AUTO), false, "the other setting stays");
+
+        // Switched off while GitHub was asked about betas: its answer is not taken. If «Проверить сейчас» asked, it is
+        // to be asked again (the wish is taken here, so the test asks nobody).
+        for pressed in [false, true] {
+            (app.update.stage, app.update.looked) = (Stage::Checking, true);
+            switch(&mut app, false);
+            app.update_frame();
+            app.update_event(Event::Checked(Ok(Some(release("0.2.0-beta.1"))), pressed));
+            assert!(app.update.found.is_none() && matches!(app.update.stage, Stage::Idle));
+            assert_eq!(std::mem::take(&mut app.update.asked), pressed);
+            app.update_frame();
+            assert!(!app.update.looked);
+        }
+
+        // Not from under a download, nor a version in place. Once the download failed, it is forgotten, but not before the
+        // window that tells of it is closed.
+        app.update.found = Some(release("0.2.0"));
+        for stage in [Stage::Ready, Stage::Getting { done: Arc::default(), total: 10, stop: Arc::default() }] {
+            app.update.stage = stage;
+            switch(&mut app, true);
+            app.update_frame();
+            assert!(app.update.found.is_some() && !matches!(app.update.stage, Stage::Idle));
+        }
+        app.update.open = Some(Showing::Release);
+        app.update_event(Event::Got(Err("timeout: global".into())));
+        app.update_frame();
+        assert!(app.update.found.is_some() && matches!(app.update.stage, Stage::Failed(_)));
+        app.update.open = None;
+        app.update_frame();
+        assert!(app.update.found.is_none() && matches!(app.update.stage, Stage::Idle));
     }
 }

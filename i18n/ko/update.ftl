@@ -1,4 +1,7 @@
-update-note = Modivi 새 버전이 나왔어요: { $version }
+update-note = { $beta ->
+        [0] Modivi 새 버전이 나왔어요: { $version }
+       *[other] Modivi 베타 버전이 나왔어요: { $version }
+    }
 
 update-note-open = 새로운 점
 update-note-compact =
@@ -9,11 +12,17 @@ update-note-getting = 새 Modivi를 내려받는 중… { $percent }%
 
 update-note-ready = 새 Modivi를 내려받고 확인했어요
 
-update-window = Modivi 새 버전: { $version }
+update-window = { $beta ->
+        [0] Modivi 새 버전: { $version }
+       *[other] Modivi 새 베타 버전: { $version }
+    }
 
 update-window-have = 지금 쓰는 버전: { $version }
 
-update-kicker = 버전 { $version }
+update-kicker = { $beta ->
+        [0] 버전 { $version }
+       *[other] 베타 버전 { $version }
+    }
 
 update-news-none = 무엇이 바뀌었는지 적혀 있지 않아요.
 
@@ -24,6 +33,8 @@ update-later = 나중에
 
 update-page = GitHub 페이지
     .tip = 이 버전을 GitHub 사이트에서 열기
+
+update-beta = 베타 버전이에요. 거의 완성됐지만 오류가 있을 수 있어요. 문제가 생기면 이전 버전을 GitHub에서 내려받을 수 있어요.
 
 update-no-file = 여기에는 내 시스템에 맞는 완성된 파일이 없어요. GitHub 페이지에서 받을 수 있어요.
 
@@ -74,14 +85,26 @@ update-auto = Modivi 새 버전 알려 주기
 
 update-auto-hint = 하루에 한 번 GitHub에 새 버전이 나왔는지 물어봐요. 내려받는 건 직접 ‘업데이트’를 눌렀을 때만이에요.
 
-update-version = 지금 버전: { $version }
+update-betas = Modivi 베타 버전도 알려 주기
+update-betas-hint = 베타는 거의 완성됐지만 오류가 있을 수 있어요. 체크하지 않으면 안정 버전만 알려 줄게요.
+update-betas-stays = 더 새로운 안정 버전이 나올 때까지 Modivi는 이 베타 버전으로 남아 있어요.
+
+update-version = { $beta ->
+        [0] 지금 버전: { $version }
+       *[other] 지금 쓰는 베타 버전: { $version }
+    }
 
 update-check = 지금 확인
     .tip = 새 버전이 있는지 GitHub에 물어보기
 
-update-found = { $version } 버전이 나왔어요: 새로운 점 보기
+update-found = { $beta ->
+        [0] { $version } 버전이 나왔어요: 새로운 점 보기
+       *[other] { $version } 베타 버전이 나왔어요: 새로운 점 보기
+    }
 
 update-latest = 가장 새 버전을 쓰고 있어요.
+
+update-latest-stable = 더 새로운 안정 버전은 아직 없어요.
 
 update-news-open = { $version } 버전의 새로운 점
 

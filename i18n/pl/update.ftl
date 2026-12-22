@@ -1,4 +1,7 @@
-update-note = Wyszła nowa wersja Modivi: { $version }
+update-note = { $beta ->
+        [0] Wyszła nowa wersja Modivi: { $version }
+       *[other] Wyszła wersja beta Modivi: { $version }
+    }
 
 update-note-open = Co nowego
 update-note-compact =
@@ -9,11 +12,17 @@ update-note-getting = Pobieram nowe Modivi… { $percent }%
 
 update-note-ready = Nowe Modivi jest pobrane i sprawdzone
 
-update-window = Nowa wersja Modivi: { $version }
+update-window = { $beta ->
+        [0] Nowa wersja Modivi: { $version }
+       *[other] Nowa wersja beta Modivi: { $version }
+    }
 
 update-window-have = Teraz masz { $version }.
 
-update-kicker = Wersja { $version }
+update-kicker = { $beta ->
+        [0] Wersja { $version }
+       *[other] Wersja beta { $version }
+    }
 
 update-news-none = Tu nie napisano, co się zmieniło.
 
@@ -24,6 +33,8 @@ update-later = Później
 
 update-page = Strona na GitHubie
     .tip = Otwórz tę wersję na stronie GitHuba
+
+update-beta = To wersja beta: jest prawie gotowa, ale bywają w niej błędy. Jeśli coś się zepsuje, poprzednią wersję można pobrać z GitHuba.
 
 update-no-file = Nie ma tu gotowego pliku dla twojego systemu. Możesz go wziąć ze strony na GitHubie.
 
@@ -74,14 +85,26 @@ update-auto = Dawaj znać o nowych wersjach Modivi
 
 update-auto-hint = Raz dziennie pytam GitHuba, czy wyszła nowa wersja. Pobieram ją tylko wtedy, gdy sam klikniesz „Zaktualizuj”.
 
-update-version = Masz wersję { $version }.
+update-betas = Proponuj też wersje beta Modivi
+update-betas-hint = Bety są prawie gotowe, ale bywają w nich błędy. Bez zaznaczenia proponuję tylko wersje stabilne.
+update-betas-stays = Modivi zostanie przy tej wersji beta, dopóki nie wyjdzie nowsza wersja stabilna.
+
+update-version = { $beta ->
+        [0] Masz wersję { $version }.
+       *[other] Masz wersję beta { $version }.
+    }
 
 update-check = Sprawdź teraz
     .tip = Zapytaj GitHuba, czy jest nowa wersja
 
-update-found = Wyszła wersja { $version } – zobacz, co nowego
+update-found = { $beta ->
+        [0] Wyszła wersja { $version } – zobacz, co nowego
+       *[other] Wyszła wersja beta { $version } – zobacz, co nowego
+    }
 
 update-latest = Masz najnowszą wersję.
+
+update-latest-stable = Nowszej wersji stabilnej jeszcze nie ma.
 
 update-news-open = Co nowego w wersji { $version }
 
