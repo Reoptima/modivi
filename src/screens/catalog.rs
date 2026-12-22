@@ -1,8 +1,9 @@
 //! «Найти новое»: Modrinth's catalog, only what fits this game. Filters as on Modrinth's site (categories with
 //! their pictures, where a mod runs, the order), what is installed left out if one wants, and before a mod goes in,
 //! the check that runs before updates: the files' own descriptions are read and the checks run as if they were in.
+//! A resource pack and a shader are checked for the mods they bring.
 
-use crate::net::{self, modrinth::{Ask, Hit, Side}};
+use crate::net::{self, modrinth::{Ask, Hit, Lost, Side}};
 use crate::ui::outline::{self, Outline};
 use crate::game::scan;
 use crate::apply::Fix;
@@ -77,7 +78,7 @@ struct Check {
 /// What putting a project in would do, worked out without downloading it.
 pub(crate) struct Look {
     files: Vec<Remote>,
-    issues: Vec<Issue>,  // problems there would be that there are not now
+    issues: Vec<Issue>,  // problems there would be that there are not now; `Level::Info`: only to know
     unread: Vec<String>, // files whose description could not be read, mods that could not be found
 }
 
@@ -828,26 +829,42 @@ impl App {
         if self.catalog.check.is_some() || self.catalog.question.is_some() { return; }
         self.catalog.names.insert(project.clone(), name.clone());
         let title = name;
-        if !self.ask.precheck || kind != Kind::Mod || r.profile.loader.is_empty() {
-            // The versions window already confirmed an exact variant.
-            if version.is_some() { fixes.push(fix); return; }
+        // Nothing is known of what runs in a game whose loader is not known. A game without one takes a resource pack
+        // and a shader, but none of the mods they ask for.
+        let known = !r.profile.loader.is_empty() || kind != Kind::Mod && r.profile.plain();
+        let check = self.ask.precheck && known && kind != Kind::Plugin;
+        let here: Vec<String> = if r.profile.loader.is_empty() {
+            r.items.iter().filter(|it| it.kind != Kind::Mod).filter_map(|it| Some(it.current.as_ref()?.project.clone())).collect()
+        } else {
+            have
+        };
+        // The versions window already confirmed an exact variant: only what a mod breaks or a pack brings is asked.
+        if let Some(v) = &version
+            && (!check || kind != Kind::Mod && self.page.required(v).is_some_and(|list| list.iter().all(|p| here.contains(p)))) {
+            fixes.push(fix);
+            return;
+        }
+        if !check {
             self.catalog.check_id += 1;
             self.catalog.question = Some(Question {
                 title, quiz: false, fixes: vec![fix], issues: vec![], unread: vec![], files: vec![], skipped: true,
             });
             return;
         }
-        self.check_first(project.clone(), title, vec![(project, version)], have, vec![fix]);
+        self.check_first(project.clone(), title, vec![(project, version)], here, vec![fix]);
     }
 
-    /// The mods `projects` checked as if they were in (`look`), off the window's thread, with what is here already
-    /// (`have`: Modrinth's projects, none of them brought again); then the question titled `title`, or straight in.
+    /// The mods `projects` (or a pack, a shader) checked as if they were in (`look`), off the window's thread, with
+    /// what is here already (`have`: Modrinth's projects, none of them brought again); then the question titled
+    /// `title`, or straight in.
     /// `waiting`: the project whose «Поставить» shows a spinner meanwhile.
     pub(crate) fn check_first(&mut self, waiting: String, title: String, projects: Vec<(String, Option<String>)>, have: Vec<String>, fixes: Vec<Fix>) {
         let Some(r) = self.report.as_ref() else { return };
-        let (report, root) = (r.clone(), self.root.clone());
+        let (report, root, name) = (r.clone(), self.root.clone(), title.clone());
+        // Of one kind: a pack or a shader goes in alone, a set is of mods.
+        let kind = fixes.iter().find_map(|f| match f { Fix::Install { kind, .. } => Some(*kind), _ => None }).unwrap_or(Kind::Mod);
         let id = self.catalog.start_check(waiting, title, fixes);
-        self.spawn(move || crate::Msg::Search(Msg::Checked(id, look(&root, &report, &projects, &have))));
+        self.spawn(move || crate::Msg::Search(Msg::Checked(id, look(&root, &report, (kind, &name), &projects, &have))));
     }
 
     /// Whether mods are being checked before they go in: one «Поставить» at a time.
@@ -938,13 +955,14 @@ pub(crate) fn after_install(r: &Report, adds: &[Item], found: &HashMap<String, (
 /// What putting `projects` in would do: the files `Fix::Install` would take for each (each leaves the others to
 /// their own lines, as the batch does), read without downloading (about 100 KB each), then the checks for all of
 /// them at once. Off the UI thread: it asks Modrinth.
-fn look(root: &Path, r: &Report, projects: &[(String, Option<String>)], have: &[String]) -> Result<Look, String> {
+fn look(root: &Path, r: &Report, (kind, title): (Kind, &str), projects: &[(String, Option<String>)], have: &[String]) -> Result<Look, String> {
     let (mut files, mut unread): (Vec<Remote>, Vec<String>) = (Vec::new(), Vec::new());
     let mut plan = Vec::<Remote>::new();
+    let mut lost = Vec::new();
     for (project, version) in projects {
         let mut have = have.to_vec();
         have.extend(projects.iter().filter(|(p, _)| p != project).map(|(p, _)| p.clone()));
-        let (got, failed) = net::modrinth::install_plan(project, Kind::Mod, &r.profile, &have, &r.channel, version.as_deref())?;
+        let (got, failed) = net::modrinth::install_plan(project, kind, &r.profile, &have, &r.channel, version.as_deref())?;
         for (kind, f) in got {
             // A mod two of them need comes once. A resource pack one of them asks for cannot stop the game: not read.
             if !plan.iter().any(|x| x.project == f.project) { plan.push(f.clone()); }
@@ -952,7 +970,14 @@ fn look(root: &Path, r: &Report, projects: &[(String, Option<String>)], have: &[
                 files.push(f);
             }
         }
-        unread.extend(failed);
+        lost.extend(failed);
+    }
+    let names = net::modrinth::titles(&lost.iter().map(|l| l.project.as_str()).collect::<Vec<_>>());
+    let (without, untold) = lacks(title, &lost, &names, &r.profile);
+    unread.extend(untold);
+    // Nothing but a pack or a shader: it has no description to read, and breaks no mod.
+    if files.is_empty() {
+        return Ok(Look { issues: without.into_iter().collect(), unread, files: plan });
     }
     let mut adds = Vec::new();
     for (f, read) in files.iter().zip(net::each(&files, 6, net::modrinth::peek)) {
@@ -976,7 +1001,30 @@ fn look(root: &Path, r: &Report, projects: &[(String, Option<String>)], have: &[
             i.fix = None;
         }
     }
+    issues.extend(without);
     Ok(Look { issues, unread, files: plan })
+}
+
+/// The required projects that would not come (`names`: `modrinth::titles`), in words: what the resource pack or the
+/// shader `title` goes in without, which the game starts with all the same; and the rest, which are a risk.
+fn lacks(title: &str, lost: &[Lost], names: &HashMap<String, (String, bool)>, p: &model::Profile) -> (Option<Issue>, Vec<String>) {
+    let (mut lines, mut mods, mut untold) = (Vec::new(), Vec::new(), Vec::new());
+    for l in lost {
+        match names.get(&l.project) {
+            Some((name, true)) if l.none && l.by != Kind::Mod => {
+                lines.push(t!("scan-dep-missing", name = title, id = name, count = 0, rule = "", search = "none"));
+                mods.push(name.as_str());
+            }
+            Some((name, _)) if l.none && l.by != Kind::Mod => lines.push(format!("{name} — {}", l.why)),
+            Some((name, _)) => untold.push(format!("{name} — {}", l.why)),
+            None => untold.push(l.why.clone()),
+        }
+    }
+    if !mods.is_empty() {
+        lines.push(if p.loader.is_empty() { t!("speed-no-loader") } else { format!("{} — {}", mods.join(&t!("common-list-sep")), net::modrinth::no_version(Some(Kind::Mod), p)) });
+    }
+    let issue = |text| Issue { cause: None, level: Level::Info, text, fix: None, link: None, site: None, off: false };
+    ((!lines.is_empty()).then(|| issue(lines.join("\n"))), untold)
 }
 
 #[cfg(test)]
@@ -1070,6 +1118,61 @@ mod tests {
         assert!(fixes.is_empty() && app.catalog.question.as_ref().unwrap().skipped);
         app.catalog.game_changed();
         assert!(!app.catalog_asks() && app.queue.tasks.is_empty());
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// A resource pack or a shader asks its question without a card where nothing was read; with a mod coming along the
+    /// card tells of the check; what it goes in without is told, and stops nothing. Not checked: a warning, as for a mod.
+    #[test]
+    fn a_pack_says_what_comes_with_it() {
+        crate::i18n::set("ru");
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let root = crate::testkit::game_folder("install-pack");
+        let mut app = App::before_check(&ctx, root.clone());
+        let r = game();
+        (app.profiles, app.sel) = (vec![r.profile.clone()], 0);
+        app.report = Some(r);
+        app.queue.pause();
+        let mut w = crate::testkit::Window::new(&ctx, 1000.0, 800.0);
+        let fix = Fix::Install { project: "patrix".into(), kind: Kind::Pack, have: vec![], version: None };
+        let file = |project: &str, file: &str| Remote { project: project.into(), file: file.into(), version: "1".into(), ..Default::default() };
+        let pack = file("patrix", "Patrix.zip");
+        let lost = |by, none| Lost { project: "etf".into(), by, none, why: "нет".into() };
+        let names = HashMap::from([("etf".to_string(), ("ETF".to_string(), true))]);
+        let plain = model::Profile { mc: "26.3".into(), no_loader: true, ..Default::default() };
+        let (without, untold) = lacks("Patrix", &[lost(Kind::Pack, true)], &names, &plain);
+        assert!(untold.is_empty());
+        let without = without.unwrap();
+        assert_eq!(without.text, format!("Для «Patrix» нужен ещё один мод — «ETF», а его нет.\n{}", t!("speed-no-loader")));
+        // With a loader it is Modrinth that has none. A mod's own need, and what Modrinth did not tell, stay a risk.
+        let fabric = crate::testkit::fabric_game();
+        assert!(lacks("Patrix", &[lost(Kind::Pack, true)], &names, &fabric).0.unwrap().text.ends_with("\nETF — на Modrinth нет версии под Fabric 26.3"));
+        for l in [lost(Kind::Mod, true), lost(Kind::Pack, false)] {
+            let (without, untold) = lacks("Patrix", &[l], &names, &fabric);
+            assert!(without.is_none() && untold == ["ETF — нет"], "{untold:?}");
+        }
+
+        let (checked, not_checked) = (t!("installflow-checked"), t!("installflow-skipped"));
+        let alone = Look { files: vec![pack.clone()], issues: vec![], unread: vec![] };
+        let with = Look { files: vec![pack.clone(), file("etf", "etf.jar")], issues: vec![], unread: vec![] };
+        let bare = Look { files: vec![pack], issues: vec![without.clone()], unread: vec![] };
+        for (look, card, note) in [(alone, false, false), (with, true, false), (bare, false, true)] {
+            let id = app.catalog.start_check("patrix".into(), "Patrix".into(), vec![fix.clone()]);
+            app.catalog_msg(Msg::Checked(id, Ok(look)));
+            let t = w.settle(&mut app);
+            let q = app.catalog.question.as_ref().unwrap();
+            assert!(!q.risk() && !q.skipped);
+            assert!(crate::testkit::node(&t, &t!("catalog-install")).is_some());
+            assert_eq!(crate::testkit::node(&t, &checked).is_some(), card);
+            assert_eq!(crate::testkit::node(&t, &without.text).is_some(), note);
+            assert!(crate::testkit::node(&t, &not_checked).is_none());
+            app.catalog.question = None;
+        }
+        app.ask.precheck = false;
+        app.install_checked("patrix".into(), Kind::Pack, "Patrix".into(), None, &mut vec![]);
+        let t = w.settle(&mut app);
+        assert!(app.catalog.question.as_ref().unwrap().risk() && crate::testkit::node(&t, &not_checked).is_some());
         let _ = std::fs::remove_dir_all(root);
     }
 
@@ -1286,7 +1389,7 @@ mod tests {
         let empty = Report { profile: p.clone(), ..Default::default() };
         let (files, failed) = net::modrinth::install_plan("iris", Kind::Mod, &p, &[], "release", None).unwrap();
         assert!(files.len() >= 2 && failed.is_empty(), "{files:?} {failed:?}");
-        let fine = look(Path::new("/game"), &empty, &[("iris".into(), None)], &[]).unwrap();
+        let fine = look(Path::new("/game"), &empty, (Kind::Mod, "Iris"), &[("iris".into(), None)], &[]).unwrap();
         assert!(fine.issues.is_empty() && fine.unread.is_empty(), "{:?} {:?}", fine.issues, fine.unread);
 
         let old = Local { id: "sodium".into(), name: "Sodium".into(), version: "0.1.0".into(), loaders: vec!["fabric".into()], provides: vec![("sodium".into(), "0.1.0".into())], ..Default::default() };
@@ -1294,8 +1397,21 @@ mod tests {
         let mut r = Report { profile: p, items: vec![sodium], ..Default::default() };
         scan::relations(&mut r);
         r.issues = checks::check(&r, &HashMap::new()).0;
-        let bad = look(Path::new("/game"), &r, &[("iris".into(), None)], &["AANobbMI".into()]).unwrap();
+        let bad = look(Path::new("/game"), &r, (Kind::Mod, "Iris"), &[("iris".into(), None)], &["AANobbMI".into()]).unwrap();
         assert!(bad.issues.iter().any(|i| i.text.contains("Sodium")), "{:?}", bad.issues);
+    }
+
+    /// Real network: Patrix 32x brings its three mods to a Fabric game, and none to a game without a loader, which is told.
+    #[test]
+    #[ignore]
+    fn a_pack_with_mods_on_modrinth() {
+        let fabric = Profile { id: "t".into(), mc: "26.3".into(), loader: "fabric".into(), loader_ver: "0.99.0".into(), ..Default::default() };
+        let plain = Profile { mc: "26.3".into(), no_loader: true, ..Default::default() };
+        let ask = |p: &Profile| look(Path::new("/game"), &Report { profile: p.clone(), ..Default::default() }, (Kind::Pack, "Patrix"), &[("patrix-32x".into(), None)], &[]).unwrap();
+        let (with, without) = (ask(&fabric), ask(&plain));
+        assert!(with.files.iter().filter(|f| f.file.ends_with(".jar")).count() >= 3 && with.unread.is_empty(), "{:?} {:?}", with.files, with.unread);
+        assert!(without.files.len() == 1 && without.unread.is_empty(), "{:?} {:?}", without.files, without.unread);
+        assert!(without.issues[0].text.lines().count() == 4 && without.issues[0].text.contains("Entity Texture Features"), "{:?}", without.issues);
     }
 
     #[test]

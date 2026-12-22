@@ -3,13 +3,24 @@ use super::*;
 
 impl Question {
     pub(super) fn risk(&self) -> bool {
-        self.skipped || !self.unread.is_empty() || self.issues.iter().any(|(issue, on)| !on || issue.fix.is_none())
+        self.skipped || !self.unread.is_empty() || self.troubles().any(|(issue, on)| !on || issue.fix.is_none())
+    }
+
+    /// The problems; what the player only has to know (`Level::Info`) is no reason to stop.
+    fn troubles(&self) -> impl Iterator<Item = &(Issue, bool)> {
+        self.issues.iter().filter(|(issue, _)| issue.level != Level::Info)
+    }
+
+    /// Whether a mod is among what goes in: only a mod says what it needs, so without one nothing was checked.
+    fn mods(&self) -> bool {
+        self.fixes.iter().any(|f| matches!(f, Fix::Install { kind: Kind::Mod, .. })) || self.files.iter().any(|f| f.file.ends_with(".jar"))
     }
 
     fn action(&self) -> String {
-        let any = self.issues.iter().any(|(_, on)| *on);
-        if self.skipped || self.issues.is_empty() && self.unread.is_empty() { return t!("catalog-install"); }
-        if let [(issue, on)] = self.issues.as_slice()
+        let troubles: Vec<_> = self.troubles().collect();
+        let any = troubles.iter().any(|(_, on)| *on);
+        if self.skipped || troubles.is_empty() && self.unread.is_empty() { return t!("catalog-install"); }
+        if let [(issue, on)] = troubles.as_slice()
             && matches!(issue.fix, Some((_, Fix::Update { .. }))) && self.unread.is_empty() {
             return if *on { t!("installflow-update") } else { t!("installflow-without") };
         }
@@ -87,7 +98,7 @@ fn reason(ui: &mut egui::Ui, q: &Question, id: egui::Id) {
         else if !q.unread.is_empty() { t!("installflow-ask-unread", errors = q.unread.join("\n")) }
         else if risk && !q.quiz { t!("installflow-ask-title", name = &q.title) }
         else if risk { t!("installflow-risk") }
-        else if q.issues.is_empty() { t!("installflow-checked") }
+        else if q.troubles().next().is_none() { t!("installflow-checked") }
         else { t!("installflow-selected") };
     card(ui, color, 1.0).show(ui, |ui| {
         ui.set_width(ui.available_width());
@@ -151,9 +162,16 @@ pub(super) fn show(ctx: &egui::Context, q: &mut Question, r: &Report, hits: &[Hi
                     project(ui, name, hit.map_or("", |h| h.icon.as_str()), &info, !main);
                 }
                 for (i, (issue, on)) in q.issues.iter_mut().enumerate() {
-                    ui.push_id(id.with(i), |ui| repair(ui, issue, on, r, id.with(i)));
+                    if issue.level == Level::Info {
+                        card(ui, *ORANGE, 1.0).show(ui, |ui| {
+                            ui.set_width(ui.available_width());
+                            point(ui, ORANGE, RichText::new(&issue.text));
+                        });
+                    } else {
+                        ui.push_id(id.with(i), |ui| repair(ui, issue, on, r, id.with(i)));
+                    }
                 }
-                reason(ui, q, id);
+                if q.skipped || !q.unread.is_empty() || q.mods() { reason(ui, q, id); }
                 hint(ui, &if running { t!("windows-close-game") } else { t!("windows-back-anytime") });
             });
             ui.add_space(9.0);

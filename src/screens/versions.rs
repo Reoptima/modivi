@@ -739,6 +739,17 @@ mod tests {
         assert!(matches!(fixes.as_slice(), [Fix::Install { project, version: Some(v), .. }] if project == "sildur" && v == "l"), "{fixes:?}");
         assert_eq!(app.page.going.clone(), Some(("sildur".into(), "sha-l".into(), false)), "what «Поставить» takes is not pinned");
 
+        // One that asks for a mod goes straight in as well when that mod is here.
+        let Some(Ok(list)) = &mut app.page.versions_of.as_mut().unwrap().list else { unreachable!() };
+        list[2].required = vec!["iris".into()];
+        assert_eq!(app.page.required("l"), Some(&["iris".to_string()][..]));
+        let iris = crate::game::model::Item { current: Some(Remote { project: "iris".into(), ..Default::default() }), ..crate::testkit::item("mods/iris.jar", crate::testkit::fabric("iris", "1")) };
+        app.report.as_mut().unwrap().items.push(iris);
+        let mut straight = Vec::new();
+        app.install_checked("sildur".into(), Kind::Shader, "Sildur".into(), Some("l".into()), &mut straight);
+        assert!(straight.len() == 1 && !app.checking());
+        app.report.as_mut().unwrap().items.clear();
+
         // The older one: one file, «Не обновлять сам» ticked.
         fixes.clear();
         draw(&mut app, &mut fixes, Vec::new()); // nothing went in: the window is free again

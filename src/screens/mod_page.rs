@@ -28,6 +28,14 @@ pub(crate) struct Pages {
     offers: HashMap<String, Option<Versions>>,
 }
 
+impl Pages {
+    /// The projects a version in the open versions window requires.
+    pub(crate) fn required(&self, version: &str) -> Option<&[String]> {
+        let list = self.versions_of.as_ref()?.list.as_ref()?.as_ref().ok()?;
+        list.iter().find(|v| v.version_id == version).map(|v| &v.required[..])
+    }
+}
+
 /// A mod's versions from Modrinth, or why they could not be had.
 pub(crate) type Versions = Result<Vec<model::Remote>, String>;
 

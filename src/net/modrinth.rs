@@ -183,6 +183,10 @@ pub(crate) fn remote(v: &Value, sha1: Option<&str>) -> Option<Remote> {
         .and_then(|h| files.iter().find(|f| f["hashes"]["sha1"] == h))
         .or_else(|| files.iter().find(|f| f["primary"] == true))
         .or(files.first())?;
+    let named = |how: &str| {
+        let list = v["dependencies"].as_array().into_iter().flatten().filter(|d| d["dependency_type"] == how);
+        list.filter_map(|d| d["project_id"].as_str().map(String::from)).collect()
+    };
     Some(Remote {
         project: s(&v["project_id"]),
         version_id: s(&v["id"]),
@@ -196,13 +200,8 @@ pub(crate) fn remote(v: &Value, sha1: Option<&str>) -> Option<Remote> {
         sha512: s(&f["hashes"]["sha512"]),
         size: f["size"].as_u64().unwrap_or(0),
         changelog: s(&v["changelog"]),
-        incompatible: v["dependencies"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter(|d| d["dependency_type"] == "incompatible")
-            .filter_map(|d| d["project_id"].as_str().map(String::from))
-            .collect(),
+        incompatible: named("incompatible"),
+        required: named("required"),
     })
 }
 
@@ -437,39 +436,69 @@ pub(crate) fn chosen(project: &str, kind: Option<Kind>, p: &Profile, pinned: Opt
 /// Why `chosen` found nothing for the game. The loader is named only where it was the loader asked for: a resource
 /// pack and a shader are made for a game version alone, and a required project (`kind`: `None`) was looked for as a
 /// resource pack too.
-fn no_version(kind: Option<Kind>, p: &Profile) -> String {
+pub(crate) fn no_version(kind: Option<Kind>, p: &Profile) -> String {
     match (kind, p.loader.as_str()) {
-        (Some(Kind::Mod | Kind::Plugin), "") => t!("net-no-version-plain", mc = &p.mc),
+        (Some(Kind::Mod | Kind::Plugin) | None, "") => t!("net-no-version-plain", mc = &p.mc),
         (Some(Kind::Mod | Kind::Plugin), l) => t!("net-no-version", loader = crate::game::model::loader_name(l), mc = &p.mc),
         _ => t!("net-no-version-any", mc = &p.mc),
     }
 }
 
-/// What `install_plan` tells: the files that would come, each with its kind, and why a required project was not found.
-pub type Plan = (Vec<(Kind, Remote)>, Vec<String>);
+/// A required project that would not come.
+#[derive(Debug)]
+pub struct Lost {
+    pub project: String,
+    pub by: Kind,   // what asks for it: without it a mod may stop the game, a resource pack or a shader does not
+    pub none: bool, // it has no version for this game; else Modrinth did not tell
+    pub why: String,
+}
+
+/// What `install_plan` tells: the files that would come, each with its kind, and the required projects not found.
+pub type Plan = (Vec<(Kind, Remote)>, Vec<Lost>);
+
+/// Names of projects, and whether each is a mod: one request for all of them. Empty when Modrinth does not answer.
+pub fn titles(ids: &[&str]) -> HashMap<String, (String, bool)> {
+    if ids.is_empty() {
+        return HashMap::new();
+    }
+    let Ok(Value::Array(list)) = get(&format!("/projects?ids={}", q(json!(ids)))) else { return HashMap::new() };
+    list.iter().filter(|x| x["title"].is_string()).map(|x| (s(&x["id"]), (s(&x["title"]), x["project_type"] == "mod"))).collect()
+}
 
 /// What `Fix::Install` would put in, without downloading anything: the files in the order `install` takes them
 /// (the project, in `version` if one is named, then what it requires, as deep), each with its kind, and the
 /// required projects that could not be found.
 pub fn install_plan(project: &str, kind: Kind, p: &Profile, have: &[String], channel: &str, version: Option<&str>) -> Result<Plan, String> {
+    walk(project, kind, have, version, &no_version(None, p), |id, kind, pinned| chosen(id, kind, p, pinned, channel))
+}
+
+/// `install_plan`, with what each project gives told by `choose`; `none`: its words for one with no version here.
+fn walk(
+    project: &str,
+    kind: Kind,
+    have: &[String],
+    version: Option<&str>,
+    none: &str,
+    choose: impl Fn(&str, Option<Kind>, Option<&str>) -> Result<(Kind, Remote, Vec<Need>), String>,
+) -> Result<Plan, String> {
     let mut seen: HashSet<String> = have.iter().cloned().collect();
     let (mut files, mut failed) = (Vec::new(), Vec::new());
-    // (project, the version it is asked in, kind, depth), as `install` walks them: depth first, in the order the
-    // version lists them.
-    let mut todo = vec![(project.to_string(), version.map(String::from), Some(kind), 0u8)];
-    while let Some((id, pinned, kind, depth)) = todo.pop() {
+    // (project, the version it is asked in, kind, who asks, depth), as `install` walks them: depth first, in the
+    // order the version lists them.
+    let mut todo = vec![(project.to_string(), version.map(String::from), Some(kind), kind, 0u8)];
+    while let Some((id, pinned, kind, by, depth)) = todo.pop() {
         if !seen.insert(id.clone()) {
             continue;
         }
-        match chosen(&id, kind, p, pinned.as_deref(), channel) {
+        match choose(&id, kind, pinned.as_deref()) {
             Ok((kind, r, needs)) => {
                 files.push((kind, r));
                 if depth < 3 {
-                    todo.extend(needs.into_iter().rev().map(|(d, v)| (d, v, None, depth + 1)));
+                    todo.extend(needs.into_iter().rev().map(|(d, v)| (d, v, None, kind, depth + 1)));
                 }
             }
             Err(e) if id == project => return Err(e),
-            Err(e) => failed.push(e),
+            Err(why) => failed.push(Lost { project: id, by, none: why == none, why }),
         }
     }
     Ok((files, failed))
@@ -1061,7 +1090,35 @@ mod tests {
         assert_eq!(no_version(Some(Kind::Mod), &p), "на Modrinth нет версии под Fabric 26.3");
         assert_eq!(no_version(Some(Kind::Pack), &p), "на Modrinth нет версии для игры 26.3");
         assert_eq!(no_version(None, &p), "на Modrinth нет версии для игры 26.3");
-        assert_eq!(no_version(Some(Kind::Mod), &Profile { loader: String::new(), ..p }), "на Modrinth нет версии для игры 26.3 без модов");
+        let plain = Profile { loader: String::new(), ..p };
+        assert_eq!(no_version(Some(Kind::Mod), &plain), "на Modrinth нет версии для игры 26.3 без модов");
+        assert_eq!(no_version(None, &plain), "на Modrinth нет версии для игры 26.3 без модов");
+    }
+
+    /// What comes with a resource pack or a shader, without the network: nothing with a pack that asks for nothing, the
+    /// mods it asks for with another, no second Iris with a shader; a mod with no version here is told, with who asks.
+    #[test]
+    fn what_comes_with_a_pack() {
+        let choose = |id: &str, kind: Option<Kind>, _: Option<&str>| {
+            let needs: &[&str] = match id { "patrix" => &["etf", "emf"], "shader" => &["iris"], "etf" => &["lib"], _ => &[] };
+            match id {
+                "emf" => Err("none".to_string()),
+                "lib" => Err("offline".to_string()),
+                _ => Ok((kind.unwrap_or(Kind::Mod), Remote { project: id.into(), ..Default::default() }, needs.iter().map(|n| (n.to_string(), None)).collect())),
+            }
+        };
+        let plan = |id: &str, kind, have: &[&str]| {
+            let have: Vec<String> = have.iter().map(|h| h.to_string()).collect();
+            let (files, lost) = walk(id, kind, &have, None, "none", choose).unwrap();
+            let files: Vec<(Kind, String)> = files.into_iter().map(|(k, r)| (k, r.project)).collect();
+            (files, lost.into_iter().map(|l| (l.project, l.by, l.none)).collect::<Vec<_>>())
+        };
+        assert_eq!(plan("plain", Kind::Pack, &[]), (vec![(Kind::Pack, "plain".into())], vec![]));
+        assert_eq!(plan("shader", Kind::Shader, &["iris"]), (vec![(Kind::Shader, "shader".into())], vec![]));
+        assert_eq!(plan("shader", Kind::Shader, &[]).0, [(Kind::Shader, "shader".into()), (Kind::Mod, "iris".into())]);
+        let (files, lost) = plan("patrix", Kind::Pack, &[]);
+        assert_eq!(files, [(Kind::Pack, "patrix".into()), (Kind::Mod, "etf".into())]);
+        assert_eq!(lost, [("lib".into(), Kind::Mod, false), ("emf".into(), Kind::Pack, true)]);
     }
 
     /// Real network: a resource pack that asks for another one gets it as a resource pack; it was looked for as a

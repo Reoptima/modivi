@@ -113,6 +113,7 @@ pub struct Remote {
     pub size: u64,
     pub changelog: String,
     pub incompatible: Vec<String>, // project ids
+    pub required: Vec<String>,     // the same
 }
 
 #[derive(Clone, Debug, Default)]
