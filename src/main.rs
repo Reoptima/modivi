@@ -304,6 +304,15 @@ fn launcher_of(p: Option<&Profile>) -> Option<(PathBuf, Vec<String>)> {
     }
 }
 
+/// Which of the launcher's versions `list` is shown after a task for `p`. `came`: the game and version of a loader that
+/// went in: into `p`'s own file, or as a new version made for it. One that did not go in changes nothing, even where
+/// another version has the same loader. `last`: the one the launcher used last, when `p` is gone.
+fn shown_after(list: &[Profile], last: usize, p: &Profile, came: Option<&(String, String)>) -> usize {
+    let own = list.iter().position(|x| x.id == p.id);
+    let fits = |x: &Profile| came.is_some_and(|(mc, ver)| &x.mc == mc && x.loader == p.loader && &x.loader_ver == ver);
+    own.filter(|&i| fits(&list[i])).or_else(|| list.iter().position(fits)).or(own).unwrap_or(last)
+}
+
 /// The official launcher's version picked once its versions are read again after a task (`before`: the versions so far,
 /// `was`: the task's version before, `sel`: its version now): the task's new one if the one picked was the task's or
 /// the task brought it (a first start with mods), else the one picked as it was (another game may be shown meanwhile,
@@ -882,17 +891,10 @@ impl App {
                 launcher::starter::own_folders(&home).into_iter().map(|g| g.profile).find(|x| x.install == job.p.install).unwrap_or(job.p.clone())
             } else if job.p.official() && (loader.is_some() || undo) {
                 let (mut list, last) = scan::profiles(&root);
-                // The same version where the loader was put into its own file; else the new one made for it.
-                let sel = loader.as_ref()
-                    .and_then(|(mc, ver)| {
-                        let fits = |x: &&Profile| &x.mc == mc && x.loader == job.p.loader && &x.loader_ver == ver;
-                        let id = &list.iter().find(|x| x.id == job.p.id && fits(x)).or_else(|| list.iter().find(fits))?.id;
-                        list.iter().position(|x| &x.id == id)
-                    })
-                    .or_else(|| list.iter().position(|x| x.id == job.p.id))
-                    .unwrap_or(last);
+                let came = loader.filter(|_| went.lock().is_ok_and(|w| w.iter().any(|f| matches!(f, Fix::Loader { .. }))));
+                let sel = shown_after(&list, last, &job.p, came.as_ref());
                 if let Some(p) = list.get_mut(sel)
-                    && (loader.is_some() || (p.id == job.p.id && !job.p.unconfirmed))
+                    && (came.is_some() || (p.id == job.p.id && !job.p.unconfirmed))
                 {
                     p.unconfirmed = false;
                 }
@@ -2689,6 +2691,18 @@ mod tests {
         assert_eq!(follow(&list, &before, None, "b-old", 1), 1);
         assert_eq!(follow(&list, &before[..1], Some("a"), "b-new", 1), 1, "a first start with mods: the version it brought");
         assert_eq!(follow(&list[..1], &before[..1], Some("a"), "b-new", 0), 0, "it did not come");
+    }
+
+    #[test]
+    fn a_loader_that_did_not_come_leaves_the_version_shown() {
+        let p = |id: &str, ver: &str| Profile { id: id.into(), mc: "26.3".into(), loader: "fabric".into(), loader_ver: ver.into(), ..Default::default() };
+        let (own, other) = (p("mine", "0.19"), p("fabric-loader-0.20-26.3", "0.20"));
+        let came = ("26.3".to_string(), "0.20".to_string());
+        let list = [other.clone(), own.clone()];
+        assert_eq!(shown_after(&list, 0, &own, None), 1, "the launcher was open: still the player's own");
+        assert_eq!(shown_after(&list, 1, &own, Some(&came)), 0, "it came as a version of its own");
+        assert_eq!(shown_after(&[other.clone(), p("mine", "0.20")], 0, &own, Some(&came)), 1, "it went into the player's");
+        assert_eq!(shown_after(&[other], 0, &own, None), 0, "gone: the launcher's last");
     }
 
     /// «Доставить остальные» goes through the usual question (several files at once here), not straight into the
