@@ -117,7 +117,7 @@ fn words(r: &Report, t: &Told) -> (String, String) {
         }
         (Some(Note::Loader), _) => {
             let launcher = crate::launcher::others::title(&r.profile.launcher);
-            let how = if launcher.is_empty() || r.profile.official() { "here" } else { "launcher" };
+            let how = if t.issue.fix.is_none() && crate::net::loaders::made_by_hand(&r.profile) { "own" } else if launcher.is_empty() || r.profile.official() { "here" } else { "launcher" };
             let version = r.loader_latest.as_deref().unwrap_or_default();
             (t!("pages-notes-loader", loader = model::loader_title(&r.profile.loader), version = version), t!("pages-notes-loader.why", have = &r.profile.loader_ver, how = how, launcher = launcher))
         }
@@ -575,6 +575,28 @@ mod tests {
 
     fn button(t: String, name: &str) -> String {
         t!("pages-row-button", button = t, name = name)
+    }
+
+    /// Why the new loader has no button there, only its site: said on the first page too, in its own short words.
+    #[test]
+    fn the_loader_of_a_version_made_by_hand() {
+        let ctx = egui::Context::default();
+        let root = testkit::game_folder("notes-by-hand");
+        let mut app = App::before_check(&ctx, root.clone());
+        app.home.notes.open = true;
+        for (id, own) in [("fabric-loader-0.20.1-26.3", false), ("With friends", true)] {
+            let p = crate::game::model::Profile { id: id.into(), ..testkit::fabric_game() };
+            let mut r = Report { profile: p.clone(), online: Some(String::new()), loader_latest: Some("0.21.0".into()), ..Default::default() };
+            r.issues = crate::game::checks::check(&r, &Default::default()).0;
+            (app.profiles, app.sel, app.report) = (vec![p], 0, Some(r));
+            let tree = testkit::Window::new(&ctx, 1000.0, 900.0).settle(&mut app);
+            let why = |how: &str| t!("pages-notes-loader.why", have = "0.20.1", how = how, launcher = "");
+            let name = t!("pages-notes-loader", loader = "Fabric Loader", version = "0.21.0");
+            for (text, there) in [(why("own"), own), (why("here"), !own), (button(t!("pages-issue-loader-site", loader = "Fabric Loader"), &name), own)] {
+                assert_eq!(testkit::node(&tree, &text).is_some(), there, "{id}: {text}");
+            }
+        }
+        let _ = std::fs::remove_dir_all(root);
     }
 
     /// The card says how many of each kind there are; opened, it has them in groups, with ticks only where there is

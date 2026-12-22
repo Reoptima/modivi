@@ -73,6 +73,10 @@ pages-state-missing-text = 런처에서 Minecraft 버전을 선택하고 한 번
 pages-state-ok = 게임할 준비가 됐어요
 
 pages-state-ok-text = 게임이 문제없이 실행될 거예요.
+# The same, for a game without a mod loader while there are mods in the folder.
+pages-state-ok-plain = 일반 Minecraft가 실행돼요. 모드는 폴더에 그대로 있지만 작동하지 않아요.
+# The same, for Forge on Minecraft 1.12 and older, whose mods Modivi cannot read.
+pages-state-ok-old = 망가진 파일은 없어요. Modivi는 Minecraft 1.12 이하의 모드를 읽지 못해서 무엇이 빠졌는지는 알 수 없어요.
 
 pages-home-play = 플레이
 
@@ -102,6 +106,9 @@ pages-home-played = 마지막 플레이: { $when }
 pages-home-world-open = 편집 / 확인
 pages-home-world-ok = 모드가 모두 있어요
     .tip = 이 세계에서 플레이할 때 쓴 모드가 모두 설치되어 있고 켜져 있어요.
+# A world played with mods, while the game shown has no mod loader. Short, as the two around it.
+pages-home-world-plain = 모드가 필요해요
+    .tip = 모드 없이 이 세계에 들어가지 마세요. 모드의 것이 모두 사라져요. 먼저 위에서 모드가 있는 게임 버전을 고르세요.
 
 pages-home-world-lacking = 모드가 { $n }개 없어요
     .tip = 지금은 이 세계에 들어가지 마세요. 이 모드들의 것이 모두 사라져요. 필요한 모드: { $names }. 고치는 버튼은 위쪽 ‘할 일’에 있어요.
@@ -165,6 +172,7 @@ pages-notes-folder = ‘{ $mods }’ 폴더 안의 ‘{ $folder }’ 폴더
 pages-notes-loader = { $loader } { $version } 버전이 나왔어요
     .why = 지금은 { $have } 버전이에요.{ $how ->
         [launcher] {" "}설치는 { $launcher }에서 해요. 업데이트는 인스턴스 설정에서 할 수 있어요.
+        [own] {" "}이 게임 버전은 직접 설정한 것 같아서 Modivi가 바꾸지 않아요. 설치 프로그램을 쓰면 추가한 것이 없는 새 버전이 옆에 생겨요.
        *[here] {""}
     } 꼭 업데이트할 필요는 없지만, 새 모드 중에는 이 새 버전이 필요한 것도 있어요
 
@@ -189,6 +197,9 @@ pages-issue-mod-page-tip = 모드 파일에 적힌 사이트를 브라우저에�
 pages-issue-loader-site = { $loader } 사이트
 
 pages-issue-loader-site-tip = 브라우저에서 { $loader } 사이트를 열어요. 거기서 설치 프로그램을 내려받아 실행하고 ‘Install client’를 골라 주세요. 모드는 있던 자리에 그대로 남아요.
+    { $url }
+# The same, for Fabric and Quilt: their installers have no such button.
+pages-issue-loader-site-tip-own = 브라우저에서 { $loader } 사이트를 열어요. 거기서 설치 프로그램을 내려받아 실행하면 런처에서 이 버전 옆에 새 버전이 생겨요. 모드는 있던 자리에 그대로 남아요.
     { $url }
 
 pages-search-hint = { $tab ->

@@ -41,6 +41,8 @@ own_server-runs = { $engine } { $version } · Minecraft { $mc }
 own_server-runs-plain = { $engine } · Minecraft { $mc }
 own_server-runs-vanilla = Minecraft { $mc } без модів
 own_server-runs-unknown = { $engine } · версію гри дізнатися не вдалося
+# The game's own server, without a mod loader, while there are mods in its folder.
+own_server-mods-idle = На сервері немає [завантажувача модів](term-loader): моди залишаться в папці й не працюватимуть.
 # $address: where it answers ("127.0.0.1:25565"); $online, $max: how many play, and how many may.
 own_server-answers = Сервер відповідає на [{ $address }](term-address): гравців { $online } з { $max }
     .note = Поки сервер запущений, Modivi його файли не змінює. Дивитися й порівнювати можна.

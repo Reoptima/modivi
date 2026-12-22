@@ -334,6 +334,9 @@ impl App {
             waiting(ui, &t!("own_server-checking"));
             return go;
         };
+        if idle_mods(sr) {
+            term::point(ui, ORANGE, &t!("own_server-mods-idle"), |r| r);
+        }
         ui.add_space(8.0);
         go = problems(ui, sr, held).or(go);
         if s.engine.plugins() {
@@ -431,6 +434,11 @@ impl App {
         let notes = vec![t!("own_server-to-game.note", name = s.name())];
         self.ask.open = Some(Confirm { title: t!("own_server-to-game"), ok: t!("own_server-to-game.ok"), notes, choices, ..Default::default() });
     }
+}
+
+/// Mods lie in the folder of a server that surely loads none.
+fn idle_mods(r: &Report) -> bool {
+    r.profile.plain() && r.items.iter().any(|it| it.kind == Kind::Mod && it.enabled)
 }
 
 /// What to say of a folder that is not just a server, with its buttons.
@@ -813,4 +821,37 @@ fn a_missing_server_finishes_reading() {
     assert!(matches!(app.own.answer, Some(Answer::Asking)));
     app.own_msg(Msg::Read(2, None));
     assert!(app.own.answer.is_none() && app.own.server.is_none() && app.own.shown.is_some());
+}
+
+/// The game's own server with mods in its folder says that it will not load them; one with Fabric does not, nor one
+/// started by a jar Modivi does not know.
+#[test]
+fn a_server_without_a_loader_says_the_mods_stay_out() {
+    use crate::testkit;
+    let ctx = egui::Context::default();
+    let game = testkit::game_folder("idle-mods-game");
+    let root = testkit::temp("idle-mods-server");
+    std::fs::write(root.join("server.properties"), "server-port=25565\n").unwrap();
+    testkit::zip(&root.join("mods/a.jar"), &[("fabric.mod.json", r#"{"schemaVersion":1,"id":"a","version":"1"}"#)]);
+    let jar = |class: &str| testkit::zip(&root.join("server.jar"), &[("META-INF/MANIFEST.MF", &format!("Manifest-Version: 1.0\r\nMain-Class: {class}\r\n")), ("version.json", r#"{"id":"26.3"}"#)]);
+    let mut app = App::before_check(&ctx, game.clone());
+    let mut window = testkit::Window::new(&ctx, 900.0, 700.0);
+    for (class, plain) in [("net.minecraft.bundler.Main", true), ("net.minecraft.server.MinecraftServer", true), ("org.example.Launcher", false)] {
+        jar(class);
+        let super::Look::Server(s) = look(&root) else { panic!("{class}") };
+        assert_eq!((s.profile.mc.as_str(), s.profile.plain()), ("26.3", plain), "{class}");
+        let r = crate::game::scan::scan_local(&root, &s.profile);
+        (app.own.list, app.own.shown) = (vec![root.clone()], Some(root.clone()));
+        (app.own.server, app.own.report, app.own.answer) = (Some(*s), Some((r, true)), Some(Answer::Got(None, false)));
+        app.tab = Tab::OwnServer;
+        let tree = window.settle(&mut app);
+        let said = t!("own_server-mods-idle").replace("](term-loader)", "").replace('[', "");
+        assert_eq!(testkit::node(&tree, &said).is_some(), plain, "{class}: {said}");
+    }
+    std::fs::create_dir_all(root.join("libraries/net/fabricmc/fabric-loader/0.20.1")).unwrap();
+    let super::Look::Server(s) = look(&root) else { panic!() };
+    assert!(!s.profile.plain());
+    for d in [game, root] {
+        let _ = std::fs::remove_dir_all(d);
+    }
 }

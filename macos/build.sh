@@ -1,13 +1,14 @@
 #!/bin/bash
 # Builds Modivi.app for Apple silicon, signs it and packs it: here and on GitHub (.github/workflows/build.yml) alike.
-# Needs the Xcode command line tools and Rust. Leaves target/macos/Modivi.app and dist/Modivi-macos.zip.
+# Needs the Xcode command line tools and Rust. Leaves target/macos/Modivi.app, dist/Modivi-macos.zip and
+# dist/Modivi-macos.dmg.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 target=aarch64-apple-darwin
 out=target/macos
 app=$out/Modivi.app
-rm -rf "$out" dist/Modivi-macos.zip
+rm -rf "$out" dist/Modivi-macos.zip dist/Modivi-macos.dmg
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" dist
 
 # The program keeps the paths of the sources it was built from (for panic messages): not this Mac's user name. The
@@ -46,3 +47,17 @@ codesign --verify --deep --strict --verbose=2 "$app"
 ditto -c -k --norsrc --noextattr --keepParent "$app" dist/Modivi-macos.zip
 unzip -q dist/Modivi-macos.zip -d "$out/unpacked"
 codesign --verify --deep --strict --verbose=2 "$out/unpacked/Modivi.app"
+
+# The same app as a disk image, for people: a window with Modivi and a link to Applications to drag it to. Modivi's own
+# update takes the .zip.
+image=$out/image
+mkdir "$image"
+ditto --norsrc --noextattr "$app" "$image/Modivi.app"
+codesign --verify --deep --strict --verbose=2 "$image/Modivi.app"
+ln -s /Applications "$image/Applications"
+# On GitHub's Macs hdiutil sometimes finds its own new disk busy: then it is tried again.
+for wait in 5 15 0; do
+  hdiutil create -volname Modivi -srcfolder "$image" -fs HFS+ -format UDZO -ov dist/Modivi-macos.dmg && break
+  sleep $wait
+done
+hdiutil verify -quiet dist/Modivi-macos.dmg

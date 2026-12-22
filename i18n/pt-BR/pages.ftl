@@ -50,6 +50,10 @@ pages-state-missing = Jogo não encontrado
 pages-state-missing-text = Escolha uma versão do Minecraft no launcher e inicie o jogo pelo menos uma vez.
 pages-state-ok = Tudo pronto para jogar
 pages-state-ok-text = O jogo deve abrir sem surpresas.
+# The same, for a game without a mod loader while there are mods in the folder.
+pages-state-ok-plain = O Minecraft normal vai abrir: os mods ficam na pasta e não vão funcionar.
+# The same, for Forge on Minecraft 1.12 and older, whose mods Modivi cannot read.
+pages-state-ok-old = Nenhum arquivo danificado. O Modivi não sabe ler mods do Minecraft 1.12 e anteriores, então não sabe o que falta para eles.
 
 pages-home-play = Jogar
 pages-home-play-anyway = Jogar mesmo assim
@@ -73,6 +77,9 @@ pages-home-played = Você jogou { $when }
 pages-home-world-open = Editar / verificar
 pages-home-world-ok = Todos os mods estão aqui
     .tip = Todos os mods com que se jogou neste mundo estão instalados e ativados.
+# A world played with mods, while the game shown has no mod loader. Short, as the two around it.
+pages-home-world-plain = Precisa de mods
+    .tip = Não entre neste mundo sem mods: tudo o que vem deles vai sumir. Primeiro escolha lá em cima uma versão do jogo com mods.
 pages-home-world-lacking = { $n ->
         [1] Falta { $n } mod
        *[other] Faltam { $n } mods
@@ -136,6 +143,7 @@ pages-notes-folder = Pasta “{ $folder }” dentro da pasta “{ $mods }”
 pages-notes-loader = Saiu { $loader } { $version }
     .why = Você tem { $have }.{ $how ->
         [launcher] {" "}Quem instala é { $launcher }: dá para atualizar nas configurações da instância.
+        [own] {" "}Parece que esta versão do jogo foi configurada à mão, por isso o Modivi não mexe nela: o instalador coloca uma nova ao lado, sem o que foi adicionado aqui.
        *[here] {""}
     } Não é obrigatório atualizar, mas alguns mods novos precisam dessa versão
 pages-notes-format = { $kind ->
@@ -158,6 +166,9 @@ pages-issue-mod-page-tip = Vou abrir no navegador o site que está indicado no p
 
 pages-issue-loader-site = Site do { $loader }
 pages-issue-loader-site-tip = Vou abrir no navegador o site do { $loader }. Baixe lá o instalador, execute-o e escolha “Install client”. Seus mods continuam onde estão.
+    { $url }
+# The same, for Fabric and Quilt: their installers have no such button.
+pages-issue-loader-site-tip-own = Vou abrir no navegador o site do { $loader }. Baixe lá o instalador e execute-o: a versão nova aparece no launcher ao lado desta. Seus mods continuam onde estão.
     { $url }
 
 pages-search-hint = { $tab ->

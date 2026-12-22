@@ -285,6 +285,13 @@ pub struct Profile {
     /// The official launcher's folder (its versions and list of installations) when it is not the game folder: an
     /// installation with a game folder of its own.
     pub launcher_dir: Option<PathBuf>,
+    /// Known to have no mod loader. Not told by an empty `loader` alone: that is a loader Modivi does not know, too.
+    #[serde(default)]
+    pub no_loader: bool,
+    /// Fabric or Quilt is written in this version's own file, or stands right under it as the installer left it: a
+    /// newer one can be put in there, with the rest of the file as it is.
+    #[serde(default)]
+    pub loader_here: bool,
 }
 
 /// `Profile::launcher` of a server's folder: no launcher starts it, and its loader comes from the loader's own
@@ -296,6 +303,23 @@ impl Profile {
     /// no declared loader available for independent diagnoses (broken archives, OptiFine).
     pub fn accepts(&self, it: &Item) -> bool {
         self.loader.is_empty() || it.local.loaders.is_empty() || it.local.loaders.iter().any(|l| runs_on(l, &self.loader))
+    }
+
+    /// A game known to have no mod loader: it starts without the mods, whatever lies in their folder.
+    pub fn plain(&self) -> bool {
+        self.no_loader && self.loader.is_empty() && !self.unconfirmed && !self.mc.is_empty()
+    }
+
+    /// Forge for the games up to 1.12. A mod there need not describe itself: Forge finds it by its classes, and the
+    /// `mcmod.info` most have is only for show (`JarDiscoverer` in Forge). Modivi does not read it, so of such a jar it
+    /// knows neither the id nor what it needs, and does not call it no mod.
+    pub fn old_forge(&self) -> bool {
+        self.loader == "forge" && crate::game::version::cmp_ver(&self.mc, "1.13").is_lt()
+    }
+
+    /// A whole jar without a description, which this game may load all the same (`old_forge`).
+    pub fn untold(&self, m: &Local) -> bool {
+        self.old_forge() && m.loaders.is_empty() && m.problem.is_empty()
     }
 
     /// The official launcher's game: Modivi may put in loaders and set the memory in its files.
@@ -528,6 +552,11 @@ pub fn loader_title(l: &str) -> String {
         "fabric" | "quilt" => format!("{} Loader", loader_name(l)),
         _ => loader_name(l).to_string(),
     }
+}
+
+/// The name Fabric's and Quilt's installers give a version of the game with their loader: "fabric-loader-0.20.1-26.3".
+pub fn installer_id(loader: &str, version: &str, mc: &str) -> String {
+    format!("{loader}-loader-{version}-{mc}")
 }
 
 /// Does a mod made for `mod_loader` run on a game with `game_loader`? Quilt runs Fabric's mods too.

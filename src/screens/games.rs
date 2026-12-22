@@ -180,7 +180,7 @@ impl App {
     /// The games as the window lists them: the official launcher's versions, then each launcher's games, the ones played
     /// last first.
     fn game_rows(&self) -> Vec<Row> {
-        let mods = self.report.as_ref().map(|r| r.items.iter().filter(|it| it.kind == Kind::Mod).count());
+        let mods = self.report.as_ref().filter(|r| !r.profile.plain()).map(|r| r.items.iter().filter(|it| it.kind == Kind::Mod).count());
         let main = crate::game::prefs::main_root();
         let work = |root: &Path, id: &str| {
             self.queue.work_of(root, id).map(|(part, n)| match part {
@@ -188,7 +188,8 @@ impl App {
                 None => (t!("games-waiting", n = n), None),
             })
         };
-        // What it is, how many mods (the one shown), when played: put together by the text, in its language's order.
+        // What it is, how many mods (the one shown, if it has a loader for them), when played: put together by the
+        // text, in its language's order.
         let about = |what: String, shown: bool, played: u64| {
             let played = if played > 0 { t!("games-played", ago = ago(crate::time::now().saturating_sub(played))) } else { t!("games-never") };
             match (what.is_empty(), mods.filter(|_| shown).map(|n| t!("games-mods", n = n))) {

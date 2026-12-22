@@ -35,6 +35,8 @@ upgrade-go-about = Çıkanları güncellerim, orada açılmayanları kapatırım
 upgrade-go-no-loader = { $version } için { $loader } henüz çıkmadı — şimdilik geçilemez.
 
 upgrade-go-only-fabric-quilt = Tek düğmeyle sadece Fabric ve Quilt'ten geçebilirim.
+# A version with a name of its own, made by hand. $loader: Fabric or Quilt.
+upgrade-go-own = Bu oyun sürümü elle ayarlanmış gibi görünüyor. Onu kendim değiştirmem: içine eklenenler kaybolurdu. { $loader } yükleyicisi başlatıcıda yanına yeni bir sürüm kurar, bu da yerinde kalır.
 
 upgrade-go = { $version } sürümüne geç…
 

@@ -43,6 +43,8 @@ net-failed = збій
 net-loader-no-profile = від { $loader } не надійшов опис версії
 
 net-loader-by-hand = { $loader } встановлюється лише власним встановлювачем із сайту { $loader }
+# The new loader does not go into a version made by hand ("With friends"). $loader: Fabric Loader or Quilt Loader.
+net-loader-unlike = Не вдалося поставити { $loader } у цю версію: її файл влаштований не так, як у встановлювача, і незрозуміло, що в ньому можна змінювати. У ньому нічого не змінено. Звичайну версію поруч поставить встановлювач із сайту { $loader }.
 
 net-no-launcher-profile = у лаунчері немає профілю з версією { $version }
 

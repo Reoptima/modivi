@@ -49,6 +49,8 @@ net-failed = сбой
 net-loader-no-profile = { $loader } не прислал описание версии
 # NeoForge or Forge: Modivi does not put them in itself. $loader: its name.
 net-loader-by-hand = { $loader } ставится только своим установщиком с сайта { $loader }
+# The new loader does not go into a version made by hand ("With friends"). $loader: Fabric Loader or Quilt Loader.
+net-loader-unlike = Не вышло поставить { $loader } в эту версию: её файл устроен не так, как у установщика, и непонятно, что в нём можно менять. В нём ничего не изменено. Обычную версию рядом поставит установщик с сайта { $loader }.
 net-no-launcher-profile = в лаунчере нет профиля с версией { $version }
 # $loader: Fabric, Quilt, Forge or NeoForge; $mc: the game version.
 net-no-version = на Modrinth нет версии под { $loader } { $mc }

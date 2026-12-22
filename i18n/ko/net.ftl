@@ -39,6 +39,8 @@ net-failed = 오류가 났어요
 net-loader-no-profile = { $loader } 쪽에서 버전 설명을 보내주지 않았어요
 
 net-loader-by-hand = { $loader } 설치는 { $loader } 사이트에 있는 전용 설치 프로그램으로만 할 수 있어요
+# The new loader does not go into a version made by hand ("With friends"). $loader: Fabric Loader or Quilt Loader.
+net-loader-unlike = 이 버전에 { $loader } 설치를 하지 못했어요. 파일 구성이 설치 프로그램이 만든 것과 달라서 무엇을 바꿔도 되는지 알 수 없어요. 파일은 아무것도 바꾸지 않았어요. { $loader } 사이트의 설치 프로그램을 쓰면 일반 버전을 옆에 추가할 수 있어요.
 
 net-no-launcher-profile = 런처에 { $version } 버전 프로필이 없어요
 

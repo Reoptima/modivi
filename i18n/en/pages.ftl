@@ -79,6 +79,10 @@ pages-state-missing-text = Choose a Minecraft version in your launcher and run i
 pages-state-ok = Everything is ready to play
 
 pages-state-ok-text = The game should start without surprises.
+# The same, for a game without a mod loader while there are mods in the folder.
+pages-state-ok-plain = Plain Minecraft will start: the mods stay in their folder and won't work.
+# The same, for Forge on Minecraft 1.12 and older, whose mods Modivi cannot read.
+pages-state-ok-old = No damaged files. Modivi can't read mods for Minecraft 1.12 and older, so it doesn't know what they are missing.
 
 pages-home-play = Play
 
@@ -111,6 +115,9 @@ pages-home-played = Played { $when }
 pages-home-world-open = Edit / check
 pages-home-world-ok = All mods are here
     .tip = All the mods this world was played with are installed and turned on.
+# A world played with mods, while the game shown has no mod loader. Short, as the two around it.
+pages-home-world-plain = Needs mods
+    .tip = Don't go into this world without mods: everything from them will be lost there. First pick a game version with mods at the top.
 
 pages-home-world-lacking = { $n } { $n ->
         [one] mod
@@ -192,6 +199,7 @@ pages-notes-folder = The folder “{ $folder }” inside the folder “{ $mods }
 pages-notes-loader = { $loader } { $version } is out
     .why = You have { $have }.{ $how ->
         [launcher] {" "}{ $launcher } installs it: you can update it in the instance's settings.
+        [own] {" "}This version of the game seems to have been set up by hand, so Modivi doesn't change it: the installer puts a new one beside it, without what was added here.
        *[here] {""}
     } You don't have to update, but some new mods need it
 
@@ -222,6 +230,9 @@ pages-issue-mod-page-tip = I'll open the website listed in the mod's own file in
 pages-issue-loader-site = { $loader } site
 
 pages-issue-loader-site-tip = I'll open the { $loader } site in your browser. Download the installer there, run it and choose “Install client”. Your mods stay where they are.
+    { $url }
+# The same, for Fabric and Quilt: their installers have no such button.
+pages-issue-loader-site-tip-own = I'll open the { $loader } site in your browser. Download the installer there and run it: the new version appears in the launcher beside this one. Your mods stay where they are.
     { $url }
 
 pages-search-hint = { $tab ->

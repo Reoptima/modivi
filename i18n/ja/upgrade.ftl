@@ -35,6 +35,8 @@ upgrade-go-about = もう出ているものをアップデートして、動か�
 upgrade-go-no-loader = { $version } 用の{ $loader }は、まだ出ていません。まだ切りかえられません。
 
 upgrade-go-only-fabric-quilt = ボタンひとつで切りかえられるのは、FabricとQuiltのときだけです。
+# A version with a name of its own, made by hand. $loader: Fabric or Quilt.
+upgrade-go-own = このゲームのバージョンは、手作業で設定されたもののようです。追加されたものが消えてしまうので、自動では切りかえません。{ $loader }のインストーラーを使うと、ランチャーに新しいバージョンが追加され、このバージョンもそのまま残ります。
 
 upgrade-go = { $version } に切りかえる…
 

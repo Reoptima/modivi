@@ -98,6 +98,7 @@ main-loading = Ich schaue nach, was du installiert hast …
 main-loader = { $loader } auf { $version } aktualisieren?
     .ok = Aktualisieren
     .note = Ich mache dasselbe wie das { $name }-Installationsprogramm: Ich füge die neue Version hinzu und stelle deine Installation im Launcher darauf um. Deine Mods bleiben, wo sie sind.
+    .note-own = Ich ersetze in der Datei dieser Version nur die Teile von { $name }, alles andere darin bleibt, wie es war. Den neuen Loader bekommen alle Installationen, die diese Version starten. Deine Mods bleiben, wo sie sind.
 
 main-memory = Dem Spiel { $gb } GB Speicher geben?
     .ok = Geben

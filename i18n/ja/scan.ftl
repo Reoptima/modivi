@@ -55,6 +55,8 @@ scan-fix-config-back = 元に戻す
 scan-fix-config-reset = 設定をリセット
 
 scan-loader-new = { $loader }の新しいバージョン { $version } が出ました（今は { $have }）。アップデートしなくてもだいじょうぶですが、新しいModの中には、これが必要なものがあります。
+# The same, for a version whose name is not its installer's: made by hand, it may have arguments and libraries of its own.
+scan-loader-new-own = { $loader }の新しいバージョン { $version } が出ました（今は { $have }）。このゲームのバージョンは、手作業で設定されたもののようです。追加されたものが消えないように、Modiviは変更しません。サイトのインストーラーを使うと、追加されたもののない新しいバージョンがとなりに入ります。アップデートしなくてもだいじょうぶですが、新しいModの中には、これが必要なものがあります。
 
 scan-loader-new-other = { $loader }の新しいバージョン { $version } が出ました（今は { $have }）。これは{ $launcher }が入れるので、アップデートはインスタンスの設定からできます。アップデートしなくてもだいじょうぶですが、新しいModの中には、これが必要なものがあります。
 scan-loader-new-server = { $loader }の新しいバージョン { $version } が出ました（サーバーは { $have }）。サーバーを作ったときと同じインストーラーでアップデートできます。アップデートしなくてもだいじょうぶですが、新しいModの中には、これが必要なものがあります。

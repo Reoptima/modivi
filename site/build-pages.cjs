@@ -48,6 +48,8 @@ for(const lang of ['ru','en']){
   const file=base+lang+'/'+page+'.md',text=fs.readFileSync(file,'utf8').replace(/\r/g,'')
   const h=text.match(/^# (.+)$/m)[1]
   const body=marked.parse(text.slice(text.indexOf('# '+h)))
+   // The headings are named as GitHub names them, so a link to a part of the page works here too.
+   .replace(/<(h[23])>(.*?)<\/\1>/g,(all,tag,text)=>`<${tag} id="${text.replace(/<[^>]+>|&[^;]+;/g,'').toLowerCase().replace(/[^\p{L}\p{N} _-]/gu,'').replaceAll(' ','-')}">${text}</${tag}>`)
    .replaceAll('src="../screenshots/','loading="lazy" src="../../docs/screenshots/')
    .replaceAll('srcset="../screenshots/','srcset="../../docs/screenshots/')
    .replaceAll('.gif"','.webp"')
@@ -55,7 +57,7 @@ for(const lang of ['ru','en']){
    .replaceAll('href="../../../../issues"','href="https://github.com/Reoptima/modivi/issues"')
   if(/<(?:script|iframe|video)|src="http| on\w+=/i.test(body))throw Error('Unexpected markup '+file)
   for(const [,ref] of body.matchAll(/(?:href|src|srcset)="([^"]+)"/g)){
-   if(ref.startsWith('https:')||ref.startsWith('http:')||ref.endsWith('.html'))continue
+   if(ref.startsWith('#')||ref.startsWith('https:')||ref.startsWith('http:')||ref.endsWith('.html'))continue
    if(!fs.existsSync(path.resolve('guides',ref))) throw Error(ref)
   }
   fs.writeFileSync('guides/'+lang+'-'+page+'.html',html(lang,h,body,summary(body),'-'+page,'../'+file))

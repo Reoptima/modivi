@@ -46,6 +46,8 @@ upgrade-go-about = Vou atualizar o que já saiu, desativar o que lá não vai ab
 upgrade-go-no-loader = Ainda não saiu { $loader } para a { $version } — por enquanto não dá para passar.
 
 upgrade-go-only-fabric-quilt = Com um botão só sei passar a partir de Fabric e Quilt.
+# A version with a name of its own, made by hand. $loader: Fabric or Quilt.
+upgrade-go-own = Parece que esta versão do jogo foi configurada à mão. Não troco por conta própria: o que foi adicionado se perderia. O instalador do { $loader } coloca uma versão nova ao lado no launcher, e esta continua.
 
 upgrade-go = Passar para a { $version }…
 

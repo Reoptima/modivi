@@ -28,7 +28,10 @@ world.</p>
   <img loading="lazy" src="../../docs/screenshots/en-fix-all.webp" alt="The main page: one problem, the settings file of the Zoomify mod is broken; Fix everything puts back its last good copy, and Everything is ready to play" width="960">
 </picture>
 
-<h2>The checks and their fixes in detail</h2>
+<p>Below the problems is <strong>Just so you know</strong>: unneeded libraries, mods that are not from Modrinth, abandoned mods and other
+small things that do not stop the game from starting. <strong>Fix everything</strong> leaves them alone; what is not needed can be
+ticked and removed in one go.</p>
+<h2 id="the-checks-and-their-fixes-in-detail">The checks and their fixes in detail</h2>
 <ul>
 <li><p>One verdict on the main page, whether the game will start, plus the number of problems and a <strong>Fix everything</strong>
 button.</p>
@@ -55,6 +58,19 @@ button.</p>
 <li>put back the last good copy of a broken settings file;</li>
 <li>select the right installation in the launcher.</li>
 </ul>
+</li>
+<li><p><strong>Just so you know.</strong> What does not stop the game from starting is kept in a block of its own and is not counted as
+a problem. Closed, the block says what there is and how many; open, it has the notes in groups:</p>
+<ul>
+<li>libraries no mod needs any more;</li>
+<li>files that are not on Modrinth;</li>
+<li>mods abandoned by their authors;</li>
+<li>the rest: a folder inside <code>mods</code>, a new loader version, a pack made for another game version, a pack on top of
+another pack, a server-only mod.</li>
+</ul>
+<p>Rows with something to remove have a tick box. The ticked files go to the backup as one change, and one <strong>Undo</strong> brings
+them all back; for several files Modivi asks first. Where there is something else to do, the row has a button for
+it: update, find similar mods or open the mod&#39;s site. The row itself opens the mod&#39;s page.</p>
 </li>
 <li><p><strong>Incompatibilities the mods do not declare.</strong> A small list built into the executable (<code>data/known.txt</code>, no
 network) covers documented pairs that the mods&#39; own metadata does not mention: OptiFine with Embeddium, Rubidium

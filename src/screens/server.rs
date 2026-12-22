@@ -152,7 +152,8 @@ impl App {
             && s.checks.as_ref().is_none_or(|c| c.0 != self.scans)
         {
             let mods = |a: &Option<Result<Status, Trouble>>| {
-                if r.profile.unconfirmed || r.busy_mod().is_some() {
+                // Of old Forge's mods the ids are not known: nothing to hold against the server's.
+                if r.profile.unconfirmed || r.profile.old_forge() || r.busy_mod().is_some() {
                     return None;
                 }
                 a.as_ref()?.as_ref().ok()?.mods.as_ref().map(|m| compare(m, r))

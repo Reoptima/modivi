@@ -34,6 +34,8 @@ own_server-runs = { $engine } { $version } · Minecraft { $mc }
 own_server-runs-plain = { $engine } · Minecraft { $mc }
 own_server-runs-vanilla = 没有模组的 Minecraft { $mc }
 own_server-runs-unknown = { $engine } · 没能查到游戏版本
+# The game's own server, without a mod loader, while there are mods in its folder.
+own_server-mods-idle = 服务器没有[模组加载器](term-loader)：模组会留在文件夹里，但不会生效。
 own_server-answers = 服务器在 [{ $address }](term-address) 回应了：{ $max } 名玩家中有 { $online } 名在线
     .note = 服务器运行时，Modivi 不会改它的文件。查看和对比还是可以的。
 own_server-held = 服务器正在运行：它的文件被占用了

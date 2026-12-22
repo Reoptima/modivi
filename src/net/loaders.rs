@@ -3,7 +3,7 @@
 
 use super::{enc, fetch_bytes, get_url, s};
 use super::modrinth::{FABRIC_API, get};
-use crate::game::model::{Profile, Remote};
+use crate::game::model::{Profile, Remote, installer_id};
 use serde_json::Value;
 
 /// Fabric API on Fabric's own server. The one other place files come from, only while Modrinth does not
@@ -29,9 +29,27 @@ pub(crate) fn meta(loader: &str) -> Option<&'static str> {
 }
 
 /// Can Modivi put a new version of this game's loader in itself (else it shows the loader's site). Never in another
-/// launcher's game: that launcher does it.
+/// launcher's game: that launcher does it. In a version made by hand, only where the loader is in its own file.
 pub fn installs(p: &Profile) -> bool {
-    p.official() && meta(&p.loader).is_some()
+    p.official() && meta(&p.loader).is_some() && (!made_by_hand(p) || renews(p))
+}
+
+/// Does a new loader go into the version's own file: one made by hand that has the old one there. Else it comes as a
+/// version of its own.
+pub fn renews(p: &Profile) -> bool {
+    made_by_hand(p) && p.loader_here
+}
+
+/// Can Modivi move this game to another game version: with the loader's usual version for it. Not one made by hand:
+/// what was added to it was for the old game, and would be gone.
+pub fn moves(p: &Profile) -> bool {
+    installs(p) && !made_by_hand(p)
+}
+
+/// A version of the game with Fabric or Quilt under a name that is not its installer's ("With friends"). It may start
+/// the game with arguments and libraries of its own, which the loader's usual version does not have.
+pub fn made_by_hand(p: &Profile) -> bool {
+    p.official() && meta(&p.loader).is_some() && p.id != installer_id(&p.loader, &p.loader_ver, &p.mc)
 }
 
 /// A failed request must not look like a successful check that found no installer.
@@ -80,9 +98,14 @@ fn neoforge_prefix(mc: &str) -> Option<String> {
     Some(format!("{}.", parts.join(".")))
 }
 
+/// Where Fabric and Quilt keep their installers for the official launcher.
+pub const INSTALLER_SITES: [&str; 2] = ["https://fabricmc.net/use/installer/", "https://quiltmc.org/en/install/client/"];
+
 /// The site where a loader Modivi does not put in itself is downloaded (its installer is run by hand).
 pub fn loader_site(loader: &str, mc: &str) -> Option<String> {
     match loader {
+        "fabric" => Some(INSTALLER_SITES[0].into()),
+        "quilt" => Some(INSTALLER_SITES[1].into()),
         "neoforge" => Some("https://neoforged.net/".into()),
         "forge" if !mc.is_empty() && mc.bytes().all(|c| c.is_ascii_digit() || c == b'.') => Some(format!("https://files.minecraftforge.net/net/minecraftforge/forge/index_{mc}.html")),
         "forge" => Some("https://files.minecraftforge.net/".into()),
@@ -170,9 +193,17 @@ mod tests {
         assert_eq!(neoforge_prefix("26.1.2").as_deref(), Some("26.1.2."));
         assert_eq!(neoforge_prefix("26.1-snapshot-1"), None);
         assert_eq!(stable_newest(["0.20.0-beta.9", "0.29.2", "0.30.0-beta.1", "0.9.1"].into_iter()).as_deref(), Some("0.29.2"));
-        let game = |loader: &str, launcher: &str| Profile { loader: loader.into(), launcher: launcher.into(), ..Default::default() };
+        let game = |loader: &str, launcher: &str| Profile { id: installer_id(loader, "1.0", "26.3"), mc: "26.3".into(), loader: loader.into(), loader_ver: "1.0".into(), launcher: launcher.into(), ..Default::default() };
         assert!(installs(&game("quilt", "")) && !installs(&game("neoforge", "")));
         assert!(!installs(&game("fabric", crate::launcher::others::PRISM)), "Prism puts in its loaders itself");
+        let own = |loader: &str, launcher: &str| Profile { id: "With friends".into(), ..game(loader, launcher) };
+        assert!(made_by_hand(&own("fabric", "")) && !installs(&own("fabric", "")) && !made_by_hand(&game("quilt", "")));
+        let here = |loader: &str, launcher: &str| Profile { loader_here: true, ..own(loader, launcher) };
+        assert!(installs(&here("fabric", "")) && !installs(&here("fabric", crate::launcher::others::PRISM)), "in its own file");
+        assert!(moves(&game("fabric", "")) && !moves(&here("fabric", "")), "what was added was for the old game");
+        assert!(renews(&here("quilt", "")) && !renews(&own("quilt", "")) && !renews(&Profile { loader_here: true, ..game("quilt", "") }));
+        assert!(!made_by_hand(&own("neoforge", "")) && !made_by_hand(&own("fabric", crate::launcher::others::PRISM)));
+        assert!(loader_site("fabric", "26.3").is_some_and(|s| s == INSTALLER_SITES[0]) && loader_site("quilt", "26.3").is_some_and(|s| s == INSTALLER_SITES[1]));
         assert_eq!(loader_site("forge", "1.20.1").as_deref(), Some("https://files.minecraftforge.net/net/minecraftforge/forge/index_1.20.1.html"));
         assert_eq!(loader_site("forge", "1.20.1/../x").as_deref(), Some("https://files.minecraftforge.net/"));
     }

@@ -581,7 +581,7 @@ pub fn refusal_for<'a>(list: &'a [crate::game::crash::Refusal], address: &str) -
 
 /// The mods of a refusal the game still lacks: the server's version of them is not known (the log does not say it).
 pub fn lacking(r: &crate::game::crash::Refusal, report: &Report) -> Vec<Missing> {
-    if report.profile.unconfirmed || report.busy_mod().is_some() {
+    if report.profile.unconfirmed || report.profile.old_forge() || report.busy_mod().is_some() {
         return Vec::new();
     }
     let ids: Vec<(String, String)> = r.ids.iter().map(|id| (id.clone(), String::new())).collect();

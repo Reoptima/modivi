@@ -55,6 +55,8 @@ scan-fix-config-back = Eski haline döndür
 scan-fix-config-reset = Ayarları sıfırla
 
 scan-loader-new = { $loader } için yeni sürüm çıktı: { $version } (sende { $have } var). Güncellemek şart değil ama bazı yeni modlar onu ister.
+# The same, for a version whose name is not its installer's: made by hand, it may have arguments and libraries of its own.
+scan-loader-new-own = { $loader } için yeni sürüm çıktı: { $version } (sende { $have } var). Bu oyun sürümü elle ayarlanmış gibi görünüyor. İçine eklenenler kaybolmasın diye Modivi onu değiştirmez: sitedeki yükleyici, yanına bu eklemeler olmadan yeni bir sürüm kurar. Güncellemek şart değil ama bazı yeni modlar onu ister.
 
 scan-loader-new-other = { $loader } için yeni sürüm çıktı: { $version } (sende { $have } var). Onu { $launcher } kuruyor: oyun örneğinin ayarlarından güncelleyebilirsin. Güncellemek şart değil ama bazı yeni modlar onu ister.
 scan-loader-new-server = { $loader } için yeni sürüm çıktı: { $version } (sunucuda { $have } var). Sunucuyu kurarken kullanılan kurucuyla güncelleyebilirsin. Güncellemek şart değil ama bazı yeni modlar onu ister.

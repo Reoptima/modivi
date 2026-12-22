@@ -84,6 +84,7 @@ main-loading = Mirando qué tienes instalado…
 main-loader = ¿Actualizar { $loader } a { $version }?
     .ok = Actualizar
     .note = Haré lo mismo que el instalador de { $name }: añadiré la versión nueva y cambiaré tu instalación del launcher a ella. Los mods se quedan donde están.
+    .note-own = Cambiaré en el archivo de esta versión solo las partes de { $name }; lo demás se quedará como estaba. Todas las instalaciones que inician esta versión tendrán el cargador nuevo. Tus mods se quedarán donde están.
 main-memory = ¿Darle { $gb } GB de memoria al juego?
     .ok = Dar
     .note = Cambiaré en tu instalación del launcher de Minecraft solo la memoria (en “[Argumentos de JVM](term-jvm-args)”, el número después de -Xmx). Todo lo demás se queda igual.

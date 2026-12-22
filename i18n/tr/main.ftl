@@ -95,6 +95,7 @@ main-loading = Nelerin kurulu olduğuna bakıyorum…
 main-loader = { $loader } { $version } sürümüne güncellensin mi?
     .ok = Güncelle
     .note = { $name } yükleyicisiyle aynısını yaparım: yeni sürümü eklerim ve başlatıcıdaki yüklemeni ona geçiririm. Modların yerinde kalır.
+    .note-own = Bu sürümün dosyasında sadece { $name } parçalarını değiştiririm, gerisi olduğu gibi kalır. Bu sürümü başlatan bütün kurulumlar yeni yükleyiciyi alır. Modların yerinde kalır.
 
 main-memory = Oyuna { $gb } GB bellek verilsin mi?
     .ok = Ver

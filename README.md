@@ -141,7 +141,7 @@ In the catalog, you can choose an individual mod and check its dependencies befo
 
 The first release is in preparation. When it is published, download Modivi.exe from [GitHub Releases](https://github.com/Reoptima/modivi/releases) and run it on **64-bit Windows 10 or 11**. There is no installer. The executable is currently unsigned. Check which installation is selected before changing mods.
 
-On Windows, Modivi works with Minecraft Launcher, Prism Launcher, the Modrinth App, CurseForge App and ATLauncher. Builds for **Linux and macOS** are experimental. [Other platforms and command line](docs/en/install.md)
+On Windows, Modivi works with Minecraft Launcher, Prism Launcher, the Modrinth App, CurseForge App and ATLauncher. Builds for **Linux and macOS** are experimental. [First start, other platforms and command line](docs/en/install.md)
 
 ## Support Modivi
 
@@ -164,7 +164,7 @@ Modivi is free and open source. You can support development on Ko-fi or Patreon.
 | Game | [Settings, shaders and keys](docs/en/game-and-mods.md) · [Ctrl+K search](docs/en/search.md) |
 | Worlds and servers | [Map, 3D and trim](docs/en/worlds.md) · [Modpacks, Wi-Fi and servers](docs/en/together.md) |
 | Files | [Backups and restore](docs/en/history.md) · [Memory measurements](docs/en/performance.md) |
-| Modivi | [History, tour and app updates](docs/en/modivi.md) · [Accessibility](docs/en/accessibility.md) · [Linux, macOS and CLI](docs/en/install.md) |
+| Modivi | [History, tour and app updates](docs/en/modivi.md) · [Accessibility](docs/en/accessibility.md) · [Installation and CLI](docs/en/install.md) |
 
 ## Technical details
 

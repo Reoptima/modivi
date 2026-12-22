@@ -27,7 +27,7 @@ the same way.</p>
   <img loading="lazy" src="../../docs/screenshots/en-mod-page.webp" alt="The versions of a mod: what is new in each newer version, and the button to update" width="49%">
 </p>
 
-<h2>Managing mods, resource packs, shaders and data packs</h2>
+<h2 id="managing-mods-resource-packs-shaders-and-data-packs">Managing mods, resource packs, shaders and data packs</h2>
 <ul>
 <li><p>Files are recognised on Modrinth by SHA-1 and shown with their icons, authors and categories.</p>
 </li>
@@ -122,10 +122,10 @@ collapsible sections);</li>
 </ul>
 </li>
 <li><p><strong>Abandoned mods.</strong> A mod is noted when its Modrinth project is archived, or when it has not changed for a year and
-has no version for the game version in use. This is only a note under &quot;Just so you know&quot;; the mod&#39;s page lists
-similar mods for this game from Modrinth&#39;s search (by the words of its name, then of its description, within its
-categories, leaving out its own add-ons and its author&#39;s other mods). The search runs only when such a page is
-opened, at most three requests, once per session.</p>
+has no version for the game version in use. This is only a note under &quot;Just so you know&quot; on the main page;
+its <strong>Similar mods</strong> button opens the mod&#39;s page, which lists similar mods for this game from Modrinth&#39;s search (by
+the words of its name, then of its description, within its categories, leaving out its own add-ons and its author&#39;s
+other mods). The search runs only when such a page is opened, at most three requests, once per session.</p>
 </li>
 <li><p><strong>Removed from Modrinth.</strong> Modivi notices when Modrinth stops serving a file it once recognised. It tells a
 pulled version (offers a replacement) apart from a project that is gone entirely.</p>
@@ -171,7 +171,7 @@ asked once more when they stall, but on such a network they may not come.</li>
 It opens <code>https://</code> links only.</p>
 </li>
 </ul>
-<h2>Mod loaders</h2>
+<h2 id="mod-loaders">Mod loaders</h2>
 <table>
 <thead>
 <tr>
@@ -205,9 +205,16 @@ It opens <code>https://</code> links only.</p>
 <li>Version ranges are read the way each loader reads them: Fabric&#39;s SemVer predicates, and Maven ranges for Forge and
 NeoForge.</li>
 <li>Jar-in-jar dependencies are included.</li>
+<li>In the official launcher the loader is recognised by the version&#39;s JSON, so a renamed version is recognised too.</li>
+<li>A Fabric or Quilt version whose name is not the one its installer gives may have its own JVM arguments and libraries.
+There Modivi replaces only the loader&#39;s own libraries in the version&#39;s JSON and leaves the rest, as one change you can
+undo. If the loader&#39;s libraries in that file are not the ones its installer puts there, Modivi changes nothing and says
+so. If the loader comes from another version made by hand, it links to the installer&#39;s site instead.</li>
+<li>Forge for Minecraft 1.12 and older is recognised, but the descriptions of its mods (<code>mcmod.info</code>) are not read. Modivi
+does not know what those mods depend on; it still finds damaged files and mods for another loader.</li>
 <li>Fabric is the most tested loader.</li>
 </ul>
-<h2>Other launchers</h2>
+<h2 id="other-launchers">Other launchers</h2>
 <p>Modivi also finds the instances of four other launchers. <strong>Which installation to show</strong> (the game&#39;s name on the main page, or
 above <strong>Play</strong> on every page) lists them under the official launcher&#39;s game versions, each launcher under its own
 heading, the ones played last first, each with its version, when it was played and its work in the queue; with more

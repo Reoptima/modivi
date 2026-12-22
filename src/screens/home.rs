@@ -54,6 +54,7 @@ pub(crate) fn fix_all(r: &crate::game::model::Report, queued: &[Fix]) -> Option<
 struct WorldCard {
     world: crate::world::mods::World,
     lacking: Vec<String>, // mods it needs that the game would not load now
+    plain: bool,          // played with mods, and the game shown has no loader
 }
 
 impl App {
@@ -81,7 +82,7 @@ impl App {
         if self.home.lacking.0 != self.scans {
             self.home.lacking = (self.scans, crate::world::mods::lacking_by_world(r));
         }
-        let worlds: Vec<WorldCard> = r.worlds.iter().take(4).map(|w| WorldCard { world: w.clone(), lacking: self.home.lacking.1.get(&w.name).cloned().unwrap_or_default() }).collect();
+        let worlds: Vec<WorldCard> = r.worlds.iter().take(4).map(|w| WorldCard { world: w.clone(), lacking: self.home.lacking.1.get(&w.name).cloned().unwrap_or_default(), plain: r.profile.plain() && !w.mods.is_empty() }).collect();
         // What is in the queue already: its button is not pressed twice.
         let queued = self.queue.queued(&self.root);
         let is_queued = |f: &Fix| queued.contains(f);
@@ -124,6 +125,10 @@ impl App {
             (ORANGE, t!("games-title"), t!("scan-choose-game"))
         } else if !problems.is_empty() {
             (ORANGE, t!("pages-state-warns"), t!("pages-state-warns-text", how = how))
+        } else if r.profile.plain() && r.items.iter().any(|it| it.kind == crate::game::model::Kind::Mod && it.enabled) {
+            (GREEN, t!("pages-state-ok"), t!("pages-state-ok-plain"))
+        } else if r.items.iter().any(|it| it.kind == crate::game::model::Kind::Mod && it.enabled && r.profile.untold(&it.local)) {
+            (GREEN, t!("pages-state-ok"), t!("pages-state-ok-old"))
         } else {
             (GREEN, t!("pages-state-ok"), t!("pages-state-ok-text"))
         };
@@ -691,7 +696,11 @@ pub(crate) fn fix_button(ui: &mut egui::Ui, button: Button, enabled: bool, tip: 
 pub(crate) fn site(i: &Issue) -> Option<(String, String, &str)> {
     let url = i.link.as_deref().filter(|u| u.starts_with("https://"))?;
     Some(match &i.site {
-        Some(loader) => (t!("pages-issue-loader-site", loader = loader), t!("pages-issue-loader-site-tip", loader = loader, url = url), url),
+        Some(loader) => {
+            let own = crate::net::loaders::INSTALLER_SITES.contains(&url);
+            let tip = if own { t!("pages-issue-loader-site-tip-own", loader = loader, url = url) } else { t!("pages-issue-loader-site-tip", loader = loader, url = url) };
+            (t!("pages-issue-loader-site", loader = loader), tip, url)
+        }
         None => (t!("pages-issue-mod-page"), t!("pages-issue-mod-page-tip", url = url), url),
     })
 }
@@ -785,7 +794,7 @@ fn world_card(ui: &mut egui::Ui, card: &WorldCard, unix: u64) -> egui::Response 
     let hot = ui.ctx().animate_bool_with_time(egui::Id::unique(("world-hot", &w.name)), was_over, anim(0.15));
     let lift = lifted(ui.ctx(), egui::Id::unique(("world-hot", &w.name)), was_over);
     let v = ui.visuals();
-    let state = if card.lacking.is_empty() { GREEN } else { ORANGE };
+    let state = if card.lacking.is_empty() && !card.plain { GREEN } else { ORANGE };
     let line = mix(v.widgets.inactive.weak_bg_fill, state.gamma_multiply(if w.known { 0.7 } else { 0.0 }), hot);
     let resp = egui::Frame::new()
         .fill(mix(v.faint_bg_color, v.widgets.hovered.weak_bg_fill, hot * 0.7))
@@ -807,7 +816,13 @@ fn world_card(ui: &mut egui::Ui, card: &WorldCard, unix: u64) -> egui::Response 
                     ui.add(egui::Label::new(RichText::new(w.shown()).strong()).truncate().selectable(false));
                     ui.add(egui::Label::new(RichText::new(t!("pages-home-played", when = ago(unix.saturating_sub(w.played)))).small().weak()).truncate().selectable(false));
                     if w.known {
-                        let (color, text) = if card.lacking.is_empty() { (GREEN, t!("pages-home-world-ok")) } else { (ORANGE, t!("pages-home-world-lacking", n = card.lacking.len())) };
+                        let (color, text) = if card.plain {
+                            (ORANGE, t!("pages-home-world-plain"))
+                        } else if card.lacking.is_empty() {
+                            (GREEN, t!("pages-home-world-ok"))
+                        } else {
+                            (ORANGE, t!("pages-home-world-lacking", n = card.lacking.len()))
+                        };
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 4.0;
                             bullet(ui, color);
@@ -838,7 +853,7 @@ fn world_card(ui: &mut egui::Ui, card: &WorldCard, unix: u64) -> egui::Response 
     let folder = (w.shown() != w.name).then(|| t!("pages-home-worlds.folder", folder = &w.name));
     let mods = w.known.then(|| {
         let names: Vec<&str> = card.lacking.iter().map(String::as_str).collect();
-        if names.is_empty() { t!("pages-home-world-ok.tip") } else { t!("pages-home-world-lacking.tip", names = short_list(&names, 6)) }
+        if card.plain { t!("pages-home-world-plain.tip") } else if names.is_empty() { t!("pages-home-world-ok.tip") } else { t!("pages-home-world-lacking.tip", names = short_list(&names, 6)) }
     });
     let tip: Vec<String> = folder.into_iter().chain(mods).collect();
     if tip.is_empty() { click } else { click.tip(tip.join("\n")) }
@@ -1002,6 +1017,67 @@ mod tests {
         again.keep_from(&game(Some("")));
         assert!(!again.issues[0].off);
         assert_eq!(fix_all(&again, &[]), None);
+    }
+
+    /// Forge for 1.12 with the mods of its time: nothing is said to be wrong with them, nor that all of it is checked.
+    #[test]
+    fn old_forge_does_not_promise_what_it_cannot_check() {
+        use crate::game::scan;
+        let root = testkit::game_folder("home-old-forge");
+        let id = "1.12.2-forge1.12.2-14.23.5.2847";
+        testkit::version(&root, id, r#"{"inheritsFrom":"1.12.2","libraries":[{"name":"net.minecraftforge:forge:1.12.2-14.23.5.2847"}]}"#);
+        let ctx = egui::Context::default();
+        let mut app = App::before_check(&ctx, root.clone());
+        app.play.probed = 0.0;
+        let p = app.profile().cloned().unwrap_or_default();
+        for mods in [false, true] {
+            if mods {
+                testkit::zip(&root.join("mods/jei.jar"), &[("mcmod.info", "[]"), ("mezz/jei/Main.class", "x")]);
+            }
+            let mut r = scan::scan_local(&root, &p);
+            scan::relations(&mut r);
+            r.issues = crate::game::checks::check(&r, &HashMap::new()).0;
+            app.report = Some(r);
+            let tree = testkit::Window::new(&ctx, 900.0, 900.0).settle(&mut app);
+            for (text, there) in [(t!("pages-state-ok"), true), (t!("pages-state-ok-old"), mods), (t!("pages-state-ok-text"), !mods)] {
+                assert_eq!(testkit::node(&tree, &text).is_some(), there, "{mods}: {text}");
+            }
+        }
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// The game without a loader beside one with Fabric, one folder of mods for both: it is ready, says that the mods
+    /// will not work, and marks the world played with them, not the other one.
+    #[test]
+    fn a_game_without_a_loader_is_ready_and_says_the_mods_stay_out() {
+        use crate::game::{checks, scan};
+        let root = testkit::game_folder("home-plain");
+        testkit::version(&root, "26.3", testkit::MOJANG);
+        let ctx = egui::Context::default();
+        let mut app = App::before_check(&ctx, root.clone());
+        app.play.probed = 0.0;
+        let p = app.profile().cloned().unwrap_or_default();
+        assert!(p.plain(), "{p:?}");
+        let mut r = scan::scan_local(&root, &p);
+        r.items = vec![testkit::fabric_mod("a.jar", "a", "1.0", &[("fabricloader", ">=0.19.5")], &[])];
+        let world = |name: &str, mods: Vec<String>| crate::world::mods::World { name: name.into(), known: true, played: 1, mods, ..Default::default() };
+        r.worlds = vec![world("Modded", vec!["a".into()]), world("Clean", vec![])];
+        scan::relations(&mut r);
+        r.issues = checks::check(&r, &HashMap::new()).0;
+        (app.reading, app.fresh) = (true, 5);
+        app.report_arrived(root.clone(), 5, Box::new(r), true);
+        let tree = testkit::Window::new(&ctx, 900.0, 900.0).settle(&mut app);
+        for (text, there) in [
+            (t!("pages-state-ok"), true),
+            (t!("pages-state-ok-plain"), true),
+            (t!("pages-state-ok-text"), false),
+            (t!("pages-state-errors"), false),
+            (t!("pages-home-world-plain"), true),
+            (t!("pages-home-world-ok"), true),
+        ] {
+            assert_eq!(testkit::node(&tree, &text).is_some(), there, "{text}");
+        }
+        let _ = std::fs::remove_dir_all(root);
     }
 
     #[test]

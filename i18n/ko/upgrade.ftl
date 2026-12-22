@@ -35,6 +35,8 @@ upgrade-go-about = 나온 것은 업데이트하고, 새 버전에서 실행되�
 upgrade-go-no-loader = { $loader }의 { $version } 버전이 아직 나오지 않아서 아직 넘어갈 수 없어요.
 
 upgrade-go-only-fabric-quilt = 버튼 하나로 넘어가는 건 Fabric과 Quilt에서만 할 수 있어요.
+# A version with a name of its own, made by hand. $loader: Fabric or Quilt.
+upgrade-go-own = 이 게임 버전은 직접 설정한 것 같아요. 추가한 것이 사라질 수 있어서 제가 바꾸지 않아요. { $loader } 설치 프로그램을 쓰면 런처에 새 버전이 따로 생기고, 이 버전은 그대로 남아요.
 
 upgrade-go = { $version } 버전으로 넘어가기…
 

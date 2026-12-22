@@ -138,6 +138,13 @@ the same way.
 - Version ranges are read the way each loader reads them: Fabric's SemVer predicates, and Maven ranges for Forge and
   NeoForge.
 - Jar-in-jar dependencies are included.
+- In the official launcher the loader is recognised by the version's JSON, so a renamed version is recognised too.
+- A Fabric or Quilt version whose name is not the one its installer gives may have its own JVM arguments and libraries.
+  There Modivi replaces only the loader's own libraries in the version's JSON and leaves the rest, as one change you can
+  undo. If the loader's libraries in that file are not the ones its installer puts there, Modivi changes nothing and says
+  so. If the loader comes from another version made by hand, it links to the installer's site instead.
+- Forge for Minecraft 1.12 and older is recognised, but the descriptions of its mods (`mcmod.info`) are not read. Modivi
+  does not know what those mods depend on; it still finds damaged files and mods for another loader.
 - Fabric is the most tested loader.
 
 ## Other launchers

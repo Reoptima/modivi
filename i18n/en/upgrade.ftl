@@ -51,6 +51,8 @@ upgrade-go-about = I'll update what's already out, turn off what won't start the
 upgrade-go-no-loader = { $loader } for { $version } isn't out yet, so you can't switch yet.
 
 upgrade-go-only-fabric-quilt = I can only switch with one button from Fabric and Quilt.
+# A version with a name of its own, made by hand. $loader: Fabric or Quilt.
+upgrade-go-own = This version of the game seems to have been set up by hand. I won't switch it myself: what was added to it would be lost. The { $loader } installer adds a new version beside it in the launcher, and this one stays.
 
 upgrade-go = Switch to { $version }…
 

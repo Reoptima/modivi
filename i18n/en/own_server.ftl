@@ -36,6 +36,8 @@ own_server-runs = { $engine } { $version } · Minecraft { $mc }
 own_server-runs-plain = { $engine } · Minecraft { $mc }
 own_server-runs-vanilla = Minecraft { $mc } without mods
 own_server-runs-unknown = { $engine } · couldn't find out the game version
+# The game's own server, without a mod loader, while there are mods in its folder.
+own_server-mods-idle = The server has no [mod loader](term-loader): the mods stay in their folder and won't work.
 own_server-answers = The server answers at [{ $address }](term-address): { $online } of { $max } players
     .note = While the server is running, Modivi doesn't change its files. You can still look and compare.
 own_server-held = The server is running: its files are in use

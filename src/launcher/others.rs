@@ -190,12 +190,17 @@ pub fn prism_entry(root: &Path, p: &Profile, name: &str, stamp: &str) -> Result<
     Ok(vec![write("instance.cfg", &cfg)?, write("mmc-pack.json", &pack)?])
 }
 
+/// What Prism puts a game together from besides the game itself and a loader: its library for windows, sound and input,
+/// Java, the names Fabric and Quilt ask for, and OptiFine added by hand.
+const PRISM_PARTS: [&str; 8] =
+    ["org.lwjgl", "org.lwjgl3", "net.minecraft.java", "net.adoptium.java", "com.azul.java", "com.ibm.java", "net.fabricmc.intermediary", "optifine.Optifine"];
+
 /// One Prism instance: `instance.cfg` (its name, when it was played) and `mmc-pack.json` (what it is made of).
 fn prism_instance(inst: &Path, home: &Path) -> Option<Instance> {
     let cfg = fs::read_to_string(inst.join("instance.cfg")).ok()?;
     let pack: Value = read_json(&inst.join("mmc-pack.json"))?;
     let id = inst.file_name()?.to_string_lossy().into_owned();
-    let mut p = Profile { id: id.clone(), launcher: PRISM.into(), ..Default::default() };
+    let mut p = Profile { id: id.clone(), launcher: PRISM.into(), no_loader: true, ..Default::default() };
     for c in pack["components"].as_array()? {
         let v = c["version"].as_str().or(c["cachedVersion"].as_str()).unwrap_or_default().to_string();
         let loader = match c["uid"].as_str().unwrap_or_default() {
@@ -207,9 +212,13 @@ fn prism_instance(inst: &Path, home: &Path) -> Option<Instance> {
             "org.quiltmc.quilt-loader" => "quilt",
             "net.neoforged" => "neoforge",
             "net.minecraftforge" => "forge",
-            _ => continue,
+            // Another part may be a loader Modivi does not know (LiteLoader, a jar put into the game).
+            other => {
+                p.no_loader &= PRISM_PARTS.contains(&other);
+                continue;
+            }
         };
-        (p.loader, p.loader_ver) = (loader.into(), v);
+        (p.loader, p.loader_ver, p.no_loader) = (loader.into(), v, false);
     }
     if p.mc.is_empty() {
         return None;
@@ -379,14 +388,15 @@ fn modrinth() -> Vec<Instance> {
         .filter_map(|r| {
             let [custom, id, path, name, mc, loader, loader_ver, played] = <[String; 8]>::try_from(r).ok()?;
             let data = if custom.is_empty() { app.clone() } else { PathBuf::from(custom) };
-            let loader = if loader == "vanilla" { String::new() } else { loader };
+            let no_loader = loader == "vanilla";
+            let loader = if no_loader { String::new() } else { loader };
             // The game's jar is under the loader's version ("26.3-0.20.1"), or the game's own for the plain game.
             let versions = data.join("meta").join("versions");
             let jar = [format!("{mc}-{loader_ver}"), mc.clone()]
                 .into_iter()
                 .map(|v| versions.join(&v).join(format!("{v}.jar")))
                 .find(|j| fs::metadata(j).is_ok_and(|m| m.len() > 0));
-            let profile = Profile { id, mc, loader, loader_ver, launcher: MODRINTH.into(), jar, ..Default::default() };
+            let profile = Profile { id, mc, loader, loader_ver, launcher: MODRINTH.into(), jar, no_loader, ..Default::default() };
             Some(Instance { name, dir: data.join("profiles").join(path), profile, played: played.parse().unwrap_or(0) })
         })
         .filter(|i| !i.profile.mc.is_empty())
@@ -434,7 +444,7 @@ fn curseforge_instance(dir: &Path) -> Option<Instance> {
     let id = dir.file_name()?.to_string_lossy().into_owned();
     let name = text(&j["name"]).unwrap_or_else(|| id.clone());
     let played = j["lastPlayed"].as_str().map_or(0, iso_secs);
-    let profile = Profile { id, mc, loader: loader.into(), loader_ver, launcher: CURSEFORGE.into(), ..Default::default() };
+    let profile = Profile { id, mc, loader: loader.into(), loader_ver, launcher: CURSEFORGE.into(), no_loader: j.get("baseModLoader").is_some_and(Value::is_null), ..Default::default() };
     Some(Instance { name, dir: dir.to_path_buf(), profile, played })
 }
 
@@ -486,6 +496,8 @@ fn atlauncher_instance(dir: &Path) -> Option<Instance> {
         loader_ver,
         launcher: ATLAUNCHER.into(),
         jar: jar.filter(|j| j.is_file()),
+        // Its file has the class the game starts with, too: an old pack brings a loader without naming it.
+        no_loader: lv.is_null() && crate::game::version_file::starts_the_game(&j),
         ..Default::default()
     };
     let played = l["lastPlayed"].as_u64().map_or(0, |ms| ms / 1000);
@@ -629,6 +641,17 @@ mod tests {
         fs::write(old.join("instance.cfg"), "name=Old\n").unwrap();
         fs::write(old.join("mmc-pack.json"), r#"{"components":[{"uid":"net.minecraft","cachedVersion":"1.21.1"},{"uid":"net.neoforged","version":"21.1.200"}]}"#).unwrap();
         fs::create_dir_all(home.join("instances").join("_LAUNCHER_TEMP")).unwrap();
+        assert!(prism(&home).iter().all(|i| !i.profile.plain()));
+        // Without a loader: as Prism makes it, with OptiFine too; not with a part that may be a loader.
+        for (part, plain) in [("org.lwjgl3", true), ("optifine.Optifine", true), ("com.mumfrey.liteloader", false), ("org.multimc.jarmod.1", false)] {
+            let dir = home.join("instances").join("bare");
+            fs::create_dir_all(&dir).unwrap();
+            fs::write(dir.join("instance.cfg"), "name=Bare\n").unwrap();
+            fs::write(dir.join("mmc-pack.json"), format!(r#"{{"components":[{{"uid":"{part}","version":"1"}},{{"uid":"net.minecraft","version":"1.12.2"}}]}}"#)).unwrap();
+            let p = prism_instance(&dir, &home).unwrap().profile;
+            assert_eq!((p.loader.as_str(), p.plain()), ("", plain), "{part}");
+            fs::remove_dir_all(&dir).unwrap();
+        }
 
         let mut list = prism(&home);
         list.sort_by_key(|i| i.played);
@@ -675,6 +698,11 @@ mod tests {
         assert_eq!(seen, vec![("Fab", "1.21.8", "fabric", "0.18.4", 0), ("Just the game", "1.21.10", "", "", 0), ("KubeJS Tweaks", "1.21.1", "neoforge", "21.1.206", 1794594000)]);
         assert!(list.iter().all(|i| i.profile.launcher == CURSEFORGE && !i.profile.official() && i.profile.jar.is_none()));
         assert_eq!(list[2].dir, neo);
+        assert_eq!(list.iter().map(|i| i.profile.plain()).collect::<Vec<_>>(), [false, true, false]);
+        // A loader Modivi does not know is not taken for none.
+        let other = game("Lite", br#"{"baseModLoader":{"name":"liteloader-1.12.2","type":3},"name":"Lite","gameVersion":"1.12.2"}"#);
+        let p = curseforge_instance(&other).unwrap().profile;
+        assert!(p.loader.is_empty() && !p.plain());
         // Found from its own folder, as when Modivi is started with it: wherever CurseForge was told to keep it.
         assert_eq!(at(&fabric).map(|i| i.profile.loader), Some("fabric".into()));
         assert_eq!(at(&plain).map(|i| i.name), Some("Just the game".into()));
@@ -712,6 +740,15 @@ mod tests {
         assert_eq!((list[0].dir.clone(), list[0].profile.jar.clone(), list[0].profile.id.as_str()), (fabric.clone(), Some(jar), "BigPack"));
         assert!(list[2].profile.jar.is_none(), "no copy of 26.3 here");
         assert!(list.iter().all(|i| i.profile.launcher == ATLAUNCHER));
+        assert_eq!(list.iter().map(|i| i.profile.plain()).collect::<Vec<_>>(), [false, false, true]);
+        // A loader Modivi does not know, named or only started, is not taken for none.
+        for (name, json) in [
+            ("Named", r#"{"id":"1.12.2","launcher":{"name":"x","loaderVersion":{"version":"1","type":"LiteLoader"}}}"#),
+            ("Started", r#"{"id":"1.6.4","mainClass":"net.minecraft.launchwrapper.Launch","minecraftArguments":"--tweakClass cpw.mods.fml.common.launcher.FMLTweaker","launcher":{"name":"x"}}"#),
+        ] {
+            let p = atlauncher_instance(&game(name, json)).unwrap().profile;
+            assert!(p.loader.is_empty() && !p.plain(), "{name}");
+        }
         assert_eq!(at(&fabric).map(|i| i.name), Some("Big Pack".into()));
         assert!(at(&home.join("instances").join("NotOne")).is_none());
         let _ = fs::remove_dir_all(&home);

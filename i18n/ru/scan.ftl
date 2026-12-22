@@ -56,6 +56,8 @@ scan-fix-config-reset = Сбросить настройки
 ## Problems and notes in the list of problems
 # $loader: Fabric Loader, Quilt Loader, NeoForge or Forge; $version: its new version; $have: the one installed.
 scan-loader-new = Вышел новый { $loader } { $version } (у тебя { $have }). Обновлять не обязательно, но некоторые новые моды его требуют.
+# The same, for a version whose name is not its installer's: made by hand, it may have arguments and libraries of its own.
+scan-loader-new-own = Вышел новый { $loader } { $version } (у тебя { $have }). Похоже, эту версию игры настраивали вручную. Modivi её не меняет, чтобы не пропали её добавки: установщик с сайта поставит новую рядом, уже без них. Обновлять не обязательно, но некоторые новые моды его требуют.
 # The same, for a game of another launcher, which puts the loader in itself. $launcher: Prism Launcher or Modrinth
 # App (names: they stay as they are). "Сборка" is what such a launcher plays (an instance).
 scan-loader-new-other = Вышел новый { $loader } { $version } (у тебя { $have }). Его ставит { $launcher }: обновить можно в настройках установки. Обновлять не обязательно, но некоторые новые моды его требуют.

@@ -73,6 +73,10 @@ pages-state-missing-text = 请在启动器中选择一个 Minecraft 版本，至
 pages-state-ok = 游戏已经准备好了
 
 pages-state-ok-text = 游戏应该可以顺利打开。
+# The same, for a game without a mod loader while there are mods in the folder.
+pages-state-ok-plain = 将启动普通的 Minecraft：模组会留在文件夹里，但不会生效。
+# The same, for Forge on Minecraft 1.12 and older, whose mods Modivi cannot read.
+pages-state-ok-old = 没有损坏的文件。Modivi 读不了 Minecraft 1.12 及更早版本的模组，所以不知道它们缺少什么。
 
 pages-home-play = 开始游戏
 
@@ -102,6 +106,9 @@ pages-home-played = 玩过：{ $when }
 pages-home-world-open = 编辑 / 检查
 pages-home-world-ok = 模组都在
     .tip = 在这个世界里玩过的所有模组，都已装好并且是开着的。
+# A world played with mods, while the game shown has no mod loader. Short, as the two around it.
+pages-home-world-plain = 需要模组
+    .tip = 不要在没有模组时进入这个世界：属于模组的东西都会消失。请先在上方选择带模组的游戏版本。
 
 pages-home-world-lacking = 缺少 { $n } 个模组
     .tip = 先别进这个世界：属于这些模组的东西都会消失。需要的模组：{ $names }。能修好它的按钮在上面的“要做的事”里。
@@ -165,6 +172,7 @@ pages-notes-folder = “{ $mods }”文件夹里的“{ $folder }”文件夹
 pages-notes-loader = { $loader } { $version } 出了
     .why = 你现在是 { $have }。{ $how ->
         [launcher] 它由 { $launcher } 安装：可以在实例设置里更新。
+        [own] 这个游戏版本看起来是手动设置过的，所以 Modivi 不会改动它：安装程序会在旁边装一个新版本，里面没有这里加进去的内容。
        *[here] {""}
     }不一定要更新，但有些新模组需要它
 
@@ -189,6 +197,9 @@ pages-issue-mod-page-tip = 会在浏览器里打开模组文件里写的那个�
 pages-issue-loader-site = { $loader } 官网
 
 pages-issue-loader-site-tip = 会在浏览器里打开 { $loader } 官网。请在那里下载安装程序，运行它，然后选择“Install client”。你的模组会留在原来的位置。
+    { $url }
+# The same, for Fabric and Quilt: their installers have no such button.
+pages-issue-loader-site-tip-own = 会在浏览器里打开 { $loader } 官网。请在那里下载安装程序并运行：新版本会出现在启动器里，和这个版本并列。你的模组会留在原来的位置。
     { $url }
 
 pages-search-hint = { $tab ->

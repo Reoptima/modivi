@@ -228,7 +228,10 @@ fn read(dir: &Path) -> Option<Server> {
         ];
         places.into_iter().find(|p| p.is_file())
     });
-    let profile = Profile { id: SERVER.into(), mc, loader: engine.platform().into(), loader_ver, launcher: SERVER.into(), jar: game_jar, ..Default::default() };
+    // Nothing of a loader or a plugin server was found, and all there is to start is Mojang's own: it runs no mods. Any
+    // other jar may be what puts them in (Forge for 1.6.4 lies beside the game's).
+    let no_loader = engine == Engine::Vanilla && !jars.is_empty() && jars.iter().all(|(_, p)| mojangs(p));
+    let profile = Profile { id: SERVER.into(), mc, loader: engine.platform().into(), loader_ver, launcher: SERVER.into(), jar: game_jar, no_loader, ..Default::default() };
     let eula = dir.join("eula.txt").is_file().then(|| text_of(&properties(&dir.join("eula.txt")), "eula").is_some_and(|v| v.eq_ignore_ascii_case("true")));
     let port = text_of(&settings, "server-port").and_then(|p| p.parse().ok()).unwrap_or(25565);
     let ip = text_of(&settings, "server-ip").unwrap_or_default();
@@ -237,6 +240,14 @@ fn read(dir: &Path) -> Option<Server> {
     let own = ["server.properties", "bukkit.yml", "spigot.yml", "config/paper-global.yml", "config/paper-world-defaults.yml", "purpur.yml"];
     let settings = own.iter().map(|f| dir.join(f)).filter(|p| p.is_file()).collect();
     Some(Server { root: dir.to_path_buf(), engine, profile, jar: launch, started, eula, port, ip, settings })
+}
+
+/// Is it the game's own server, by the class it starts: "net.minecraft.bundler.Main" since 1.18, "net.minecraft.server.…"
+/// before. Those made from it (Paper, Spigot, the ones that run mods and plugins) start a class of theirs first.
+fn mojangs(jar: &Path) -> bool {
+    let manifest = crate::game::jar::open_jar(jar).and_then(|mut z| crate::game::jar::entry(&mut z, "META-INF/MANIFEST.MF"));
+    let text = manifest.map(|m| String::from_utf8_lossy(&m).into_owned()).unwrap_or_default();
+    text.lines().find_map(|l| l.strip_prefix("Main-Class:")).is_some_and(|c| c.trim().starts_with("net.minecraft."))
 }
 
 /// The game version and the loader's version of a server, from what its installer put in `libraries/`, else from

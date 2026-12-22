@@ -42,6 +42,8 @@ net-failed = erreur
 net-loader-no-profile = { $loader } n'a pas envoyé la description de la version
 
 net-loader-by-hand = { $loader } s'installe uniquement avec son propre installateur, depuis le site de { $loader }
+# The new loader does not go into a version made by hand ("With friends"). $loader: Fabric Loader or Quilt Loader.
+net-loader-unlike = Impossible de mettre { $loader } dans cette version : son fichier n'est pas fait comme celui de l'installateur, et on ne sait pas ce qu'on peut y changer. Rien n'y a été changé. L'installateur du site de { $loader } peut ajouter une version ordinaire à côté.
 
 net-no-launcher-profile = le launcher n'a pas de profil avec la version { $version }
 

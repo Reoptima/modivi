@@ -64,8 +64,12 @@ fn key(it: &Item) -> String {
     }
 }
 
-/// The player's game (`mine`) against the server's folder (`server`).
+/// The player's game (`mine`) against the server's folder (`server`). With no loader on either side no mods meet: those
+/// in the folders are loaded by none.
 pub fn compare(mine: &Report, server: &Report) -> Pair {
+    if mine.profile.plain() && server.profile.plain() {
+        return Pair::default();
+    }
     let theirs: HashMap<String, usize> = mods(server).map(|(i, it)| (key(it), i)).collect();
     let mut p = Pair::default();
     let mut paired = vec![false; server.items.len()];
@@ -211,6 +215,9 @@ mod tests {
         assert_eq!((p.not_on_server.clone(), p.game_only.clone(), p.unsure_mine.clone()), (vec![3], vec![2], vec![4]));
         assert_eq!((p.server_only.clone(), p.not_mine.clone(), p.extra.clone()), (vec![2], vec![3], vec![4]));
         assert!(!p.joins());
+        // The same folders of a game and a server without a loader: nothing of theirs keeps a friend out.
+        let bare = |r: &Report| Report { profile: crate::game::model::Profile { mc: "26.3".into(), no_loader: true, ..Default::default() }, ..r.clone() };
+        assert!(compare(&bare(&mine), &bare(&server)) == Pair::default() && Pair::default().joins());
         let (to, kept) = to_server(&p, &mine, &server);
         let on: Vec<&Fix> = to.iter().filter(|c| c.on).map(|c| &c.fix).collect();
         // Voice chat goes in, Create becomes the game's version, the HUD mod leaves; Waystones and odd.jar wait for a tick.

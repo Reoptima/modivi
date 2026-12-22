@@ -55,6 +55,8 @@ scan-fix-config-back = 원래대로 되돌리기
 scan-fix-config-reset = 설정 초기화
 
 scan-loader-new = { $loader }의 새 버전이 나왔어요: { $version } (지금은 { $have } 버전이에요). 꼭 업데이트할 필요는 없지만, 새 모드 중에는 이 새 버전이 필요한 것도 있어요.
+# The same, for a version whose name is not its installer's: made by hand, it may have arguments and libraries of its own.
+scan-loader-new-own = { $loader }의 새 버전이 나왔어요: { $version } (지금은 { $have } 버전이에요). 이 게임 버전은 직접 설정한 것 같아요. 추가한 것이 사라지지 않도록 Modivi는 이 버전을 바꾸지 않아요. 사이트의 설치 프로그램을 쓰면 추가한 것이 없는 새 버전이 옆에 생겨요. 꼭 업데이트할 필요는 없지만, 새 모드 중에는 이 새 버전이 필요한 것도 있어요.
 
 scan-loader-new-other = { $loader }의 새 버전이 나왔어요: { $version } (지금은 { $have } 버전이에요). 설치는 { $launcher }에서 해요. 업데이트는 인스턴스 설정에서 할 수 있어요. 꼭 업데이트할 필요는 없지만, 새 모드 중에는 이 새 버전이 필요한 것도 있어요.
 scan-loader-new-server = { $loader }의 새 버전이 나왔어요: { $version } (서버는 { $have } 버전이에요). 서버를 만들 때 쓴 설치 프로그램으로 업데이트할 수 있어요. 꼭 업데이트할 필요는 없지만, 새 모드 중에는 이 새 버전이 필요한 것도 있어요.

@@ -121,7 +121,7 @@ impl App {
                     self.spawn(move || {
                         // The mods, and the Fabric or Quilt Loader to move with: both at once.
                         let (ready, loader) = std::thread::scope(|s| {
-                            let loader = s.spawn(|| if net::loaders::installs(&p) { net::loaders::installer_version(&p.loader, &t) } else { Ok(None) });
+                            let loader = s.spawn(|| if net::loaders::moves(&p) { net::loaders::installer_version(&p.loader, &t) } else { Ok(None) });
                             (net::modrinth::readiness(&items, &p, &t), loader.join().unwrap_or_else(|_| Err(t!("net-failed"))))
                         });
                         crate::Msg::Upgrade(match (ready, loader) {
@@ -171,17 +171,18 @@ impl App {
                 |ui| {
                     ui.vertical(|ui| {
                         ui.label(RichText::new(t!("upgrade-go-title", version = t)).strong());
-                        let own = net::loaders::installs(&r.profile);
+                        let own = net::loaders::moves(&r.profile);
                         let about = match (own, loader) {
                             (true, Some(_)) => t!("upgrade-go-about"),
                             (true, None) => t!("upgrade-go-no-loader", loader = model::loader_name(&r.profile.loader), version = t),
+                            _ if net::loaders::made_by_hand(&r.profile) => t!("upgrade-go-own", loader = model::loader_name(&r.profile.loader)),
                             _ => t!("upgrade-go-only-fabric-quilt"),
                         };
                         ui.add(egui::Label::new(RichText::new(about).weak()).wrap());
                     });
                 },
                 |ui| {
-                    if let (Some(l), true) = (loader, net::loaders::installs(&r.profile))
+                    if let (Some(l), true) = (loader, net::loaders::moves(&r.profile))
                         && primary(ui, !self.queue.busy_with(&self.root), &t!("upgrade-go", version = t), ACCENT).clicked()
                     {
                         go = Some((t.clone(), l.clone()));
@@ -371,6 +372,29 @@ fn old_installation_answers_are_ignored() {
     assert!(app.upgrade.checking);
     app.upgrade_msg(Msg::Failed(app.upgrade.generation, "Fabric".into(), "offline".into()));
     assert!(!app.upgrade.checking && app.upgrade.ready.is_none() && app.upgrade.error.is_some());
+}
+
+/// Moving to another game version puts the loader's usual version in: offered for one, not in place of a version made by
+/// hand, whose arguments and libraries would be gone from the game.
+#[test]
+fn a_version_made_by_hand_is_not_moved() {
+    use crate::testkit;
+    let ctx = egui::Context::default();
+    let root = testkit::game_folder("hand-upgrade");
+    let mut app = App::before_check(&ctx, root.clone());
+    let mut win = testkit::Window::new(&ctx, 1000.0, 900.0);
+    for (id, moves) in [("fabric-loader-0.20.1-26.3", true), ("With friends", false)] {
+        let p = crate::game::model::Profile { id: id.into(), loader_here: true, ..testkit::fabric_game() };
+        (app.profiles, app.sel, app.tab) = (vec![p.clone()], 0, Tab::Upgrade);
+        app.report = Some(crate::game::model::Report { profile: p, online: Some(String::new()), ..Default::default() });
+        app.upgrade.versions = Some(Ok(vec![("26.4".into(), true)]));
+        app.upgrade.ready = Some(("26.4".into(), HashMap::new(), Some("0.21.0".into())));
+        let tree = win.settle(&mut app);
+        for (text, there) in [(t!("upgrade-go", version = "26.4"), moves), (t!("upgrade-go-about"), moves), (t!("upgrade-go-own", loader = "Fabric"), !moves)] {
+            assert_eq!(testkit::node(&tree, &text).is_some(), there, "{id}: {text}");
+        }
+    }
+    let _ = std::fs::remove_dir_all(root);
 }
 
 /// How a readiness state looks everywhere: colour, icon, card words, and what it means.

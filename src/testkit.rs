@@ -49,7 +49,17 @@ pub fn fabric(id: &str, version: &str) -> Local {
 
 /// A game with Fabric Loader 0.20.1 on 26.3, as the official launcher lists it.
 pub fn fabric_game() -> Profile {
-    Profile { id: "x".into(), mc: "26.3".into(), loader: "fabric".into(), loader_ver: "0.20.1".into(), ..Default::default() }
+    Profile { id: "fabric-loader-0.20.1-26.3".into(), mc: "26.3".into(), loader: "fabric".into(), loader_ver: "0.20.1".into(), ..Default::default() }
+}
+
+/// The file of a version of Mojang's own, by what tells it from a loader's: the game's class, and where its jar is.
+pub const MOJANG: &str = r#"{"mainClass":"net.minecraft.client.main.Main","downloads":{"client":{}}}"#;
+
+/// Puts version `id` with file `json` into the launcher's folder `root`.
+pub fn version(root: &Path, id: &str, json: &str) {
+    let dir = root.join("versions").join(id);
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join(format!("{id}.json")), json).unwrap();
 }
 
 /// A switched-on mod of the list at `path`, as the scan makes it from what its file says.

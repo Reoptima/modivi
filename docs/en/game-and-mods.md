@@ -145,5 +145,7 @@ lets you give one of them another key.
   - installs the loader for the new version and switches the launcher profile, keeping its memory setting;
   - updates what has a new build;
   - disables what declares it will not run there.
+- A version whose name is not the one the Fabric or Quilt installer gives is not migrated: its own JVM arguments and
+  libraries would be lost.
 - The worlds that hold items from mods being disabled are named in advance.
 - For other launchers' instances this page is not shown: they change the game version themselves.

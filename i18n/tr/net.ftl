@@ -39,6 +39,8 @@ net-failed = hata
 net-loader-no-profile = { $loader } sürüm açıklamasını göndermedi
 
 net-loader-by-hand = { $loader } yalnızca kendi yükleyicisiyle, { $loader } sitesinden kurulur
+# The new loader does not go into a version made by hand ("With friends"). $loader: Fabric Loader or Quilt Loader.
+net-loader-unlike = { $loader } bu sürüme konulamadı: dosyası, kurucunun yaptığı gibi düzenlenmemiş ve içinde neyin değiştirilebileceği belli değil. Dosyada hiçbir şey değiştirilmedi. { $loader } sitesindeki kurucu, yanına olağan bir sürüm ekleyebilir.
 
 net-no-launcher-profile = başlatıcıda { $version } sürümlü bir profil yok
 

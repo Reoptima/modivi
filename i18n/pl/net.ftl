@@ -43,6 +43,8 @@ net-failed = awaria
 net-loader-no-profile = nie dostałem opisu wersji od { $loader }
 
 net-loader-by-hand = { $loader } instaluje się wyłącznie własnym instalatorem ze strony { $loader }
+# The new loader does not go into a version made by hand ("With friends"). $loader: Fabric Loader or Quilt Loader.
+net-loader-unlike = Nie udało się wstawić { $loader } do tej wersji: jej plik jest zbudowany inaczej niż plik instalatora i nie wiadomo, co można w nim zmienić. Nic w nim nie zmieniono. Zwykłą wersję obok doda instalator ze strony { $loader }.
 
 net-no-launcher-profile = w launcherze nie ma profilu z wersją { $version }
 

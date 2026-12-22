@@ -5,7 +5,7 @@ use crate::apply::Done;
 use crate::game::changes::{self, Undo};
 use crate::game::model::Profile;
 use crate::net::{enc, get_url};
-use crate::net::loaders::meta;
+use crate::net::loaders::{meta, renews};
 use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -258,24 +258,24 @@ fn whole_game(home: &Path, dir: &Path, others: &[PathBuf], keep: &[PathBuf]) -> 
 /// the launcher) a new one is added, as the installer adds it. An installation with a game folder of its own is the
 /// only one switched, and the others that start the same version are left alone (they play other mods). The old
 /// launcher_profiles.json is kept and the version's new files go with the undo, so all of it can be undone.
+/// In a version made by hand the new loader goes into its own file instead (`renew_loader`), and nothing is switched.
 pub(crate) fn install_loader(root: &Path, p: &Profile, mc: &str, version: &str, stamp: &str) -> Result<Done, String> {
     let name = crate::game::model::loader_title(&p.loader);
     let base = meta(&p.loader).ok_or_else(|| t!("net-loader-by-hand", loader = &name))?;
-    let profile = get_url(&format!("{base}/{}/{}/profile/json", enc(mc), enc(version)))?;
+    let usual = |version: &str| get_url(&format!("{base}/{}/{}/profile/json", enc(mc), enc(version)));
+    let profile = usual(version)?;
     let id = profile["id"].as_str().filter(|id| crate::game::scan::plain_name(id)).ok_or_else(|| t!("net-loader-no-profile", loader = &name))?.to_string();
     let home = p.launcher_home(root);
+    if renews(p) && mc == p.mc {
+        let steps = renew_loader(root, &home, p, (&id, &profile), || usual(&p.loader_ver), stamp)?;
+        return Ok(Done { log: t!("net-loader-updated", loader = &name, version = version), steps, freed: 0 });
+    }
     let (mut j, before) = snapshot(&home)?;
     let keys = crate::launcher::starter::keys_of(&j, &home, p);
     if keys.is_empty() && !p.install.is_empty() {
         return Err(t!("net-no-launcher-profile", version = &p.id)); // its own installation is gone from the launcher
     }
-    let dir = home.join("versions").join(&id);
-    let text = serde_json::to_string_pretty(&profile).map_err(|e| e.to_string())?;
-    let mut steps = vec![changes::write_in(root, &home, &dir.join(format!("{id}.json")), &text, stamp)?];
-    let jar = dir.join(format!("{id}.jar"));
-    if !jar.exists() {
-        steps.push(changes::write_in(root, &home, &jar, "", stamp)?); // the launcher wants a jar there; the installer leaves it empty too
-    }
+    let mut steps = put_version(root, &home, &id, &profile, stamp)?;
     if keys.is_empty() {
         let install = crate::launcher::starter::install_name(&p.loader, mc);
         crate::launcher::starter::add_install(&mut j, &install, &id);
@@ -293,6 +293,88 @@ pub(crate) fn install_loader(root: &Path, p: &Profile, mc: &str, version: &str, 
     steps.push(launcher_write(root, &home, &j, &before, stamp)?);
     let log = if mc == p.mc { t!("net-loader-updated", loader = &name, version = version) } else { t!("net-launcher-switched", mc = mc, loader = &name, version = version) };
     Ok(Done { log, steps, freed: 0 })
+}
+
+/// The files of version `id` in the launcher's folder `home`, as Fabric's and Quilt's installers leave them.
+fn put_version(root: &Path, home: &Path, id: &str, profile: &Value, stamp: &str) -> Result<Vec<Undo>, String> {
+    let dir = home.join("versions").join(id);
+    let text = serde_json::to_string_pretty(profile).map_err(|e| e.to_string())?;
+    let mut steps = vec![changes::write_in(root, home, &dir.join(format!("{id}.json")), &text, stamp)?];
+    let jar = dir.join(format!("{id}.jar"));
+    if !jar.exists() {
+        steps.push(changes::write_in(root, home, &jar, "", stamp)?); // the launcher wants a jar there; the installer leaves it empty too
+    }
+    Ok(steps)
+}
+
+/// A new loader in the file of a version made by hand: its arguments and libraries stay, and so do its name and the
+/// installations that start it. `new`: the loader's usual version (its id, its file); `old`: asks for the file of the
+/// one there now. A file where the old loader's parts are not as its installer leaves them is not touched.
+fn renew_loader(root: &Path, home: &Path, p: &Profile, new: (&str, &Value), old: impl Fn() -> Result<Value, String>, stamp: &str) -> Result<Vec<Undo>, String> {
+    let file = home.join("versions").join(&p.id).join(format!("{}.json", p.id));
+    let unlike = || t!("net-loader-unlike", loader = crate::game::model::loader_title(&p.loader));
+    let mut j: Value = crate::game::scan::read_json(&file).ok_or_else(unlike)?;
+    let under = crate::game::model::installer_id(&p.loader, &p.loader_ver, &p.mc);
+    let mut steps = Vec::new();
+    if j["inheritsFrom"] == under.as_str() {
+        // Parts of the old loader here too would be started in place of the new one's.
+        let own = |l: &Value| listed(new.1).iter().any(|x| same_library(x, l));
+        if listed(&j).iter().any(own) || !j["mainClass"].is_null() && j["mainClass"] != new.1["mainClass"] {
+            return Err(unlike());
+        }
+        steps = put_version(root, home, new.0, new.1, stamp)?;
+        for key in ["inheritsFrom", "jar"] {
+            if j[key] == under.as_str() {
+                j[key] = new.0.into();
+            }
+        }
+    } else if !swap_loader(&mut j, &old()?, new.1) {
+        return Err(unlike());
+    }
+    let text = serde_json::to_string_pretty(&j).map_err(|e| e.to_string())?;
+    steps.push(changes::write_in(root, home, &file, &text, stamp)?);
+    Ok(steps)
+}
+
+/// The libraries of a version's file.
+fn listed(j: &Value) -> &[Value] {
+    j["libraries"].as_array().map_or(&[], |l| &l[..])
+}
+
+/// Are these the same library, whatever the version: "org.ow2.asm:asm:9.6" and "org.ow2.asm:asm:9.7". With a fourth part
+/// in the name it is another file of it.
+fn same_library(a: &Value, b: &Value) -> bool {
+    let parts = |l: &Value| l["name"].as_str().unwrap_or_default().split(':').enumerate().filter(|(i, _)| *i != 2).map(|(_, s)| s.to_string()).collect::<Vec<_>>();
+    parts(a) == parts(b)
+}
+
+/// Puts the libraries of loader version `new` in place of those of `old` in a version's file `j`, and its main class.
+/// False, where it cannot be told which are the loader's: one of them is missing, or here in a version of its own.
+fn swap_loader(j: &mut Value, old: &Value, new: &Value) -> bool {
+    let has = |all: &[Value], l: &Value| all.iter().any(|x| same_library(x, l));
+    let (own, was, now) = (listed(j).to_vec(), listed(old), listed(new));
+    let same = |all: &[Value], l: &Value| all.iter().find(|x| x["name"] == l["name"]).cloned();
+    if was.is_empty() || now.is_empty() || was.iter().any(|l| same(&own, l).is_none()) || old["arguments"] != new["arguments"] {
+        return false;
+    }
+    // A version written whole has the game's libraries in the same list: one the new loader does without may be the game's.
+    if j["inheritsFrom"].is_null() && was.iter().any(|l| !has(now, l)) {
+        return false;
+    }
+    if old["mainClass"] != new["mainClass"] {
+        if j["mainClass"] != old["mainClass"] {
+            return false; // a class of its own that starts the old one
+        }
+        j["mainClass"] = new["mainClass"].clone();
+    }
+    let at = own.iter().position(|l| same(was, l).is_some()).unwrap_or(0);
+    let mut all: Vec<Value> = own.iter().filter(|l| same(was, l).is_none()).cloned().collect();
+    if all.iter().any(|l| has(now, l)) {
+        return false;
+    }
+    all.splice(at..at, now.iter().map(|l| same(&own, l).unwrap_or_else(|| l.clone())));
+    j["libraries"] = all.into();
+    true
 }
 
 /// The most memory the launcher lets game `p` (in game folder `root`) take, in MB.
@@ -505,6 +587,121 @@ mod tests {
         apply(&Fix::Restore(root.join("modivi").join("backup").join("m")), &root, &p, "n", &Default::default()).unwrap();
         assert_eq!(memory(&root, &p), Some(4096));
         let _ = fs::remove_dir_all(&root);
+    }
+
+    /// The file of a version, with these libraries over the game `mc` ("": written whole).
+    fn file(mc: &str, class: &str, libraries: &[&str]) -> Value {
+        let mut j = serde_json::json!({ "mainClass": class, "arguments": { "game": [] }, "libraries": libraries.iter().map(|l| serde_json::json!({ "name": l })).collect::<Vec<_>>() });
+        if !mc.is_empty() {
+            j["inheritsFrom"] = mc.into();
+        }
+        j
+    }
+
+    /// In a version made by hand only the loader's own libraries change, each where it was, and what the player added
+    /// stays. Where it is not clear which are the loader's, nothing changes.
+    #[test]
+    fn a_new_loader_in_a_file_made_by_hand() {
+        let old = file("26.3", "Knot", &["asm:asm:9.6", "f:mixin:0.15", "f:tiny:0.3", "f:loader:0.16"]);
+        let new = file("26.3", "Knot", &["asm:asm:9.10", "f:mixin:0.17", "f:loader:0.20"]);
+        let names = |j: &Value| j["libraries"].as_array().unwrap().iter().map(|l| l["name"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+        let mut own = file("26.3", "Knot", &["me:first:1", "asm:asm:9.6", "f:mixin:0.15", "f:tiny:0.3", "f:loader:0.16", "me:last:1"]);
+        own["arguments"] = serde_json::json!({ "jvm": ["-Dmine=1"] });
+        let was = own.clone();
+        assert!(swap_loader(&mut own, &old, &new));
+        assert_eq!(names(&own), ["me:first:1", "asm:asm:9.10", "f:mixin:0.17", "f:loader:0.20", "me:last:1"]);
+        assert_eq!((&own["arguments"], &own["mainClass"], &own["inheritsFrom"]), (&was["arguments"], &was["mainClass"], &was["inheritsFrom"]));
+        // One that is the same in both keeps what the player's file says of it.
+        let mut kept = file("26.3", "Knot", &["asm:asm:9.6", "f:mixin:0.15", "f:tiny:0.3", "f:loader:0.16"]);
+        kept["libraries"][0]["url"] = "https://example.org/".into();
+        assert!(swap_loader(&mut kept, &old, &file("26.3", "Knot", &["asm:asm:9.6", "f:loader:0.20"])));
+        assert_eq!((names(&kept), kept["libraries"][0]["url"].as_str()), (vec!["asm:asm:9.6".to_string(), "f:loader:0.20".into()], Some("https://example.org/")));
+        // The main class follows the loader's; one of the player's own that starts the old loader is not guessed about.
+        let newer = file("26.3", "impl.Knot", &["asm:asm:9.10", "f:loader:0.20"]);
+        let mut own = was.clone();
+        assert!(swap_loader(&mut own, &old, &newer) && own["mainClass"] == "impl.Knot");
+        let mut others = vec![(file("26.3", "Mine", &["asm:asm:9.6", "f:mixin:0.15", "f:tiny:0.3", "f:loader:0.16"]), &newer, "a class of its own")];
+        others.push((file("26.3", "Knot", &["asm:asm:9.6", "f:tiny:0.3", "f:loader:0.16"]), &new, "a part is missing"));
+        others.push((file("26.3", "Knot", &["asm:asm:9.7", "f:mixin:0.15", "f:tiny:0.3", "f:loader:0.16"]), &new, "a part of another version"));
+        others.push((file("26.3", "Knot", &["asm:asm:9.7", "asm:asm:9.6", "f:mixin:0.15", "f:tiny:0.3", "f:loader:0.16"]), &new, "a second one of the player's"));
+        others.push((file("", "Knot", &["asm:asm:9.6", "f:mixin:0.15", "f:tiny:0.3", "f:loader:0.16"]), &new, "written whole: tiny may be the game's"));
+        others.push((serde_json::json!({}), &new, "an empty file"));
+        for (mut j, new, why) in others {
+            let was = j.clone();
+            assert!(!swap_loader(&mut j, &old, new), "{why}");
+            assert_eq!(j["libraries"], was["libraries"], "{why}");
+        }
+        // Another file of the same library (a fourth part in its name) is not in the way.
+        let mut natives = file("26.3", "Knot", &["asm:asm:9.6", "f:mixin:0.15", "f:tiny:0.3", "f:loader:0.16", "asm:asm:9.6:natives"]);
+        assert!(swap_loader(&mut natives, &old, &new) && names(&natives).ends_with(&["asm:asm:9.6:natives".to_string()]));
+    }
+
+    /// The installer's version under one made by hand: the new one is put beside it, and only the name of what is under
+    /// changes. With a part of the loader in its own file too, nothing is written.
+    #[test]
+    fn a_new_loader_under_a_file_made_by_hand() {
+        let root = crate::testkit::temp("under-by-hand");
+        let p = Profile { id: "With friends".into(), mc: "26.3".into(), loader: "fabric".into(), loader_ver: "0.16".into(), ..Default::default() };
+        let new = file("26.3", "Knot", &["asm:asm:9.10", "f:loader:0.20"]);
+        let mut good = file("fabric-loader-0.16-26.3", "Knot", &["me:mine:1"]);
+        good["jar"] = "fabric-loader-0.16-26.3".into();
+        let own = root.join("versions/With friends/With friends.json");
+        let versions = || fs::read_dir(root.join("versions")).unwrap().count();
+        for bad in [file("fabric-loader-0.16-26.3", "Knot", &["asm:asm:9.6"]), file("fabric-loader-0.16-26.3", "Mine", &[])] {
+            crate::testkit::version(&root, &p.id, &bad.to_string());
+            renew_loader(&root, &root, &p, ("new", &new), || Err("not asked".into()), "bad").unwrap_err();
+            assert_eq!((fs::read_to_string(&own).unwrap(), versions()), (bad.to_string(), 1));
+        }
+        crate::testkit::version(&root, &p.id, &good.to_string());
+        let steps = renew_loader(&root, &root, &p, ("new", &new), || Err("not asked".into()), "s").unwrap();
+        (good["inheritsFrom"], good["jar"]) = ("new".into(), "new".into());
+        assert_eq!(launcher_json(&own), good);
+        assert_eq!((launcher_json(&root.join("versions/new/new.json")), steps.len(), versions()), (new, 3, 2));
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    fn launcher_json(path: &Path) -> Value {
+        crate::game::scan::read_json(path).unwrap()
+    }
+
+    /// Real network, temp folder: Fabric's and Quilt's own files in versions made by hand, with the loader inside and
+    /// with it under them. What was added stays, the launcher's list is as it was, and all of it can be undone.
+    #[test]
+    #[ignore]
+    fn loader_inside_a_version_made_by_hand() {
+        for (loader, was) in [("fabric", "0.14.25"), ("quilt", "0.26.0")] {
+            let root = crate::testkit::temp(&format!("by-hand-{loader}"));
+            let list = r#"{"profiles":{"a":{"lastVersionId":"With friends","name":"Mine"}}}"#;
+            fs::write(root.join("launcher_profiles.json"), list).unwrap();
+            crate::testkit::version(&root, "1.21.1", crate::testkit::MOJANG);
+            let under = crate::game::model::installer_id(loader, was, "1.21.1");
+            let usual = get_url(&format!("{}/1.21.1/{was}/profile/json", meta(loader).unwrap())).unwrap();
+            crate::testkit::version(&root, &under, &usual.to_string());
+            let mut own = usual.clone();
+            own["id"] = "With friends".into();
+            own["arguments"]["jvm"].as_array_mut().unwrap().push("-Dmine=1".into());
+            own["libraries"].as_array_mut().unwrap().push(serde_json::json!({ "name": "me:mine:1.0" }));
+            let over = serde_json::json!({ "id": "With friends", "inheritsFrom": under, "arguments": { "jvm": ["-Dmine=1"] }, "libraries": [{ "name": "me:mine:1.0" }] });
+            let v = loader_latest(loader, "1.21.1").unwrap();
+            for (n, j) in [own, over].iter().enumerate() {
+                let file = root.join("versions/With friends/With friends.json");
+                crate::testkit::version(&root, "With friends", &j.to_string());
+                let before = fs::read(&file).unwrap();
+                let p = crate::game::version_file::version_profile(&root, "With friends");
+                assert!(crate::net::loaders::installs(&p) && p.loader_ver == was, "{p:?}");
+                let stamp = format!("s{n}");
+                let done = install_loader(&root, &p, "1.21.1", &v, &stamp).unwrap();
+                let now = crate::game::version_file::version_profile(&root, "With friends");
+                assert_eq!((now.loader.as_str(), now.loader_ver.as_str(), now.mc.as_str(), now.loader_here), (loader, v.as_str(), "1.21.1", true));
+                let text = fs::read_to_string(&file).unwrap();
+                assert!(text.contains("-Dmine=1") && text.contains("me:mine:1.0") && !text.contains(&format!("loader:{was}")), "{text}");
+                assert_eq!(fs::read_to_string(root.join("launcher_profiles.json")).unwrap(), list);
+                changes::write_journal(&root, &stamp, &done.steps);
+                apply(&Fix::Restore(changes::backup_dir(&root).join(&stamp)), &root, &p, &format!("u{n}"), &Default::default()).unwrap();
+                assert_eq!(fs::read(&file).unwrap(), before);
+            }
+            let _ = fs::remove_dir_all(&root);
+        }
     }
 
     #[test]

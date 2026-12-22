@@ -33,6 +33,8 @@ own_server-runs = { $engine } { $version } · Minecraft { $mc }
 own_server-runs-plain = { $engine } · Minecraft { $mc }
 own_server-runs-vanilla = 모드 없는 Minecraft { $mc }
 own_server-runs-unknown = { $engine } · 게임 버전을 알아내지 못했어요
+# The game's own server, without a mod loader, while there are mods in its folder.
+own_server-mods-idle = 서버에 [모드 로더](term-loader)가 없어요. 모드는 폴더에 그대로 있지만 작동하지 않아요.
 own_server-answers = 서버가 [{ $address }](term-address)에서 대답해요: 플레이어 { $max }명 중 { $online }명
     .note = 서버가 실행 중인 동안에는 Modivi가 서버 파일을 바꾸지 않아요. 보고 비교하는 것은 할 수 있어요.
 own_server-held = 서버가 실행 중이에요. 파일을 쓰고 있어요

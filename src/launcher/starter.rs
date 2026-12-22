@@ -25,7 +25,7 @@ const QUILT_GAMES: &str = "https://meta.quiltmc.org/v3/versions/game";
 
 /// The launcher version of `loader` `version` for game `mc`, as its installer names it.
 pub(crate) fn target(loader: &str, mc: &str, version: &str) -> Profile {
-    Profile { id: format!("{loader}-loader-{version}-{mc}"), mc: mc.into(), loader: loader.into(), loader_ver: version.into(), ..Default::default() }
+    Profile { id: crate::game::model::installer_id(loader, version, mc), mc: mc.into(), loader: loader.into(), loader_ver: version.into(), ..Default::default() }
 }
 
 /// The newest full releases of the game, newest first, as the site of `loader` (Fabric's, or Quilt's) lists them.

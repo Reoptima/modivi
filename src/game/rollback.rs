@@ -32,6 +32,7 @@ fn stale() -> String {
 fn eligible(it: &Item, p: &Profile) -> bool {
     it.kind == Kind::Mod && !p.server() && !p.unconfirmed && !p.loader.is_empty() && !p.mc.is_empty()
         && p.accepts(it) && !super::model::server_only(it) && !it.local.busy
+        && !it.local.loaders.is_empty() // else what an earlier version needs cannot be read either
         && it.current.as_ref().is_some_and(|v| !v.project.is_empty() && !v.date.is_empty() && v.sha1 == it.local.sha1)
 }
 

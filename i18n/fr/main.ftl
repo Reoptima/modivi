@@ -104,6 +104,7 @@ main-loading = Je regarde ce que tu as d'installé…
 main-loader = Passer { $loader } à { $version } ?
     .ok = Mettre à jour
     .note = Je fais comme le programme d'installation de { $name } : j'ajoute la nouvelle version et j'y fais passer ta configuration du launcher. Tes mods restent où ils sont.
+    .note-own = Je remplace dans le fichier de cette version uniquement les parties de { $name } ; le reste ne change pas. Toutes les installations qui lancent cette version auront le nouveau chargeur. Tes mods restent où ils sont.
 
 main-memory = Donner { $gb } Go de mémoire au jeu ?
     .ok = Donner

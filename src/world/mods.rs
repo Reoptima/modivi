@@ -224,7 +224,8 @@ pub fn lacking(r: &Report) -> Vec<(String, Option<usize>, Vec<String>)> {
 
 /// `lacking`, with the worlds themselves.
 fn lacking_in(r: &Report) -> Vec<(String, Option<usize>, Vec<&World>)> {
-    if r.busy_mod().is_some() || r.ambiguous_loader() {
+    // A game without a loader lacks them all: the first page says it of the world, not of each mod.
+    if r.busy_mod().is_some() || r.ambiguous_loader() || r.profile.plain() {
         return Vec::new();
     }
     let owners = Owners::new(&r.items);

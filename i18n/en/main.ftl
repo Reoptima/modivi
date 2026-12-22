@@ -104,6 +104,7 @@ main-loading = Looking at what you have installed…
 main-loader = Update { $loader } to { $version }?
     .ok = Update
     .note = I'll do the same as the { $name } installer: add the new version and switch your installation in the launcher to it. Your mods stay where they are.
+    .note-own = I'll replace only the parts of { $name } in this version's file; the rest of it stays as it was. Every installation that starts this version gets the new loader. Your mods stay where they are.
 
 main-memory = Give the game { $gb } GB of memory?
     .ok = Set it

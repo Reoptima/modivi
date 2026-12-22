@@ -41,6 +41,8 @@ own_server-runs = { $engine } { $version } · Minecraft { $mc }
 own_server-runs-plain = { $engine } · Minecraft { $mc }
 own_server-runs-vanilla = Modsuz Minecraft { $mc }
 own_server-runs-unknown = { $engine } · oyun sürümü öğrenilemedi
+# The game's own server, without a mod loader, while there are mods in its folder.
+own_server-mods-idle = Sunucuda [mod yükleyici](term-loader) yok: modlar klasörde kalır ama çalışmaz.
 # $address: where it answers ("127.0.0.1:25565"); $online, $max: how many play, and how many may.
 own_server-answers = Sunucu [{ $address }](term-address) adresinde cevap veriyor: { $max } oyuncudan { $online } kişi var
     .note = Sunucu çalışırken Modivi onun dosyalarını değiştirmez. Bakıp karşılaştırabilirsin.

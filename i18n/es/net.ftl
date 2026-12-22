@@ -26,6 +26,8 @@ net-memory-set = Ahora el juego puede usar hasta { $gb } GB de memoria
 net-failed = fallo
 net-loader-no-profile = { $loader } no envió la descripción de la versión
 net-loader-by-hand = { $loader } solo se instala con su propio instalador, desde el sitio de { $loader }
+# The new loader does not go into a version made by hand ("With friends"). $loader: Fabric Loader or Quilt Loader.
+net-loader-unlike = No se pudo poner { $loader } en esta versión: su archivo no está hecho como el del instalador y no está claro qué se puede cambiar en él. No se ha cambiado nada en él. El instalador del sitio de { $loader } puede poner al lado una versión normal.
 net-no-launcher-profile = el launcher no tiene un perfil con la versión { $version }
 net-no-version = en Modrinth no hay versión para { $loader } { $mc }
 net-no-version-plain = en Modrinth no hay versión para el juego { $mc } sin mods

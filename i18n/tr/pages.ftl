@@ -76,6 +76,10 @@ pages-state-missing-text = Başlatıcıda bir Minecraft sürümü seç ve en az 
 pages-state-ok = Oyun için her şey hazır
 
 pages-state-ok-text = Oyun sürprizsiz açılmalı.
+# The same, for a game without a mod loader while there are mods in the folder.
+pages-state-ok-plain = Normal Minecraft açılacak: modlar klasörde kalır ama çalışmaz.
+# The same, for Forge on Minecraft 1.12 and older, whose mods Modivi cannot read.
+pages-state-ok-old = Bozuk dosya yok. Modivi, Minecraft 1.12 ve daha eski sürümlerin modlarını okuyamaz, bu yüzden neyin eksik olduğunu bilmez.
 
 pages-home-play = Oyna
 
@@ -105,6 +109,9 @@ pages-home-played = { $when } oynandı
 pages-home-world-open = Düzenle / kontrol et
 pages-home-world-ok = Tüm modlar yerinde
     .tip = Bu dünyada oynarken kullanılan tüm modlar kurulu ve açık.
+# A world played with mods, while the game shown has no mod loader. Short, as the two around it.
+pages-home-world-plain = Mod gerekiyor
+    .tip = Bu dünyaya modsuz girme: modlardan gelen her şey orada kaybolur. Önce yukarıdan modlu bir oyun sürümü seç.
 
 pages-home-world-lacking = { $n } mod eksik
     .tip = Şimdilik bu dünyaya girme: bu modlardan gelen her şey orada kaybolur. Gerekenler: { $names }. Bunu düzeltecek düğme yukarıda, “Yapılacaklar”da.
@@ -171,6 +178,7 @@ pages-notes-folder = “{ $mods }” klasörünün içindeki “{ $folder }” k
 pages-notes-loader = { $loader } { $version } çıktı
     .why = Sende { $have } var.{ $how ->
         [launcher] {" "}Onu { $launcher } kuruyor: oyun örneğinin ayarlarından güncelleyebilirsin.
+        [own] {" "}Bu oyun sürümü elle ayarlanmış gibi görünüyor, bu yüzden Modivi onu değiştirmez: yükleyici, yanına buradaki eklemeler olmadan yeni bir sürüm kurar.
        *[here] {""}
     } Güncellemek şart değil ama bazı yeni modlar onu ister
 
@@ -198,6 +206,9 @@ pages-issue-mod-page-tip = Modun dosyasında yazan siteyi tarayıcıda açarım:
 pages-issue-loader-site = { $loader } sitesi
 
 pages-issue-loader-site-tip = Tarayıcıda { $loader } sitesini açarım. Oradan yükleyiciyi indir, çalıştır ve “Install client” düğmesini seç. Modların yerinde kalır.
+    { $url }
+# The same, for Fabric and Quilt: their installers have no such button.
+pages-issue-loader-site-tip-own = Tarayıcıda { $loader } sitesini açarım. Oradan yükleyiciyi indir ve çalıştır: yeni sürüm başlatıcıda bunun yanında görünür. Modların yerinde kalır.
     { $url }
 
 pages-search-hint = { $tab ->

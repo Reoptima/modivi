@@ -378,8 +378,11 @@ impl App {
         let mods = self.report.as_ref().map_or_else(Vec::new, |r| {
             r.items.iter().filter(|it| it.kind == crate::game::model::Kind::Mod && it.enabled).map(|it| (it.path.clone(), it.local.content.clone())).collect()
         });
+        // In a game without a loader the mods do nothing: no slots of theirs, nothing of theirs in chests, no far sight.
+        // Their pictures and names are still read: the world may have been played with them.
+        let plain = self.profile().is_some_and(crate::game::model::Profile::plain);
         // The mods' data packs, by the ids that name them.
-        let packs: Vec<loot::packs::Mod> = self.report.as_ref().map_or_else(Vec::new, |r| {
+        let packs: Vec<loot::packs::Mod> = self.report.as_ref().filter(|_| !plain).map_or_else(Vec::new, |r| {
             let on = r.items.iter().filter(|it| it.kind == crate::game::model::Kind::Mod && it.enabled && !it.local.id.is_empty());
             on.map(|it| loot::packs::Mod { id: it.local.id.clone(), path: it.path.clone() }).collect()
         });
@@ -401,6 +404,10 @@ impl App {
         // The regions' summaries are kept for worlds of the game shown, for these files: their colours and blueprints.
         let jars: Vec<PathBuf> = game.iter().cloned().chain(mods.iter().map(|m| m.0.clone())).collect();
         let summary = own.then(|| (crate::game::prefs::home(&self.root), crate::world::cache::key(&jars)));
+        let colors = Colors::new(game.clone(), mods, dir);
+        if plain {
+            let _ = colors.extras.set(Vec::new());
+        }
         self.world.win = Some(Box::new(Win {
             dir: dir.to_path_buf(),
             name,
@@ -411,7 +418,7 @@ impl App {
             starts: HashMap::new(),
             dim: 0,
             map: None,
-            colors: Arc::new(Colors::new(game.clone(), mods, dir)),
+            colors: Arc::new(colors),
             own,
             summary,
             words: HashMap::new(),
@@ -456,7 +463,7 @@ impl App {
         self.spawn(move || {
             let dims = draw::dims(&dir);
             let old = dims.is_empty() && draw::old_format(&dir);
-            let fair = fair::start(&game_dir, &dir, &|id: &str| ids.contains(id));
+            let fair = fair::start(&game_dir, &dir, &|id: &str| !plain && ids.contains(id));
             // How far the game and the mods make finished land around a player: the usual trim keeps that much.
             let land = crate::game::space::far(&game_dir, &|id: &str| ids.contains(id)).land();
             let layer = marks::read(&dir, &game_dir);
@@ -1328,6 +1335,38 @@ mod tests {
         assert!(!seen(&mut app, true).contains(&CancelClose));
         drop(app);
         let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// The slots mods add to a player's are a game's with a loader: in one without, there are none, though the mods lie
+    /// in the same folder.
+    #[test]
+    fn no_slots_of_mods_without_a_loader() {
+        let root = crate::testkit::game_folder("world-plain");
+        for (id, json) in [("26.3", crate::testkit::MOJANG), ("fabric-loader-0.20.1-26.3", r#"{"inheritsFrom":"26.3"}"#)] {
+            crate::testkit::version(&root, id, json);
+        }
+        let world = root.join("saves/w");
+        std::fs::create_dir_all(world.join("region")).unwrap();
+        let jar = root.join("mods/trinkets.jar");
+        std::fs::create_dir_all(root.join("mods")).unwrap();
+        let mut z = zip::ZipWriter::new(std::fs::File::create(&jar).unwrap());
+        for (name, text) in [("slots/chest/cape", r#"{"order": 1}"#), ("entities/player", r#"{"entities": ["player"], "slots": ["chest/cape"]}"#)] {
+            z.start_file(format!("data/trinkets/{name}.json"), zip::write::SimpleFileOptions::default()).unwrap();
+            std::io::Write::write_all(&mut z, text.as_bytes()).unwrap();
+        }
+        z.finish().unwrap();
+        let mut trinkets = crate::testkit::fabric_mod("trinkets.jar", "trinkets", "4.2.1", &[], &[]);
+        (trinkets.path, trinkets.local.content) = (jar, vec!["trinkets".into()]);
+        let mut app = crate::App::before_check(&egui::Context::default(), root.clone());
+        for (id, slots) in [("26.3", 0), ("fabric-loader-0.20.1-26.3", 1)] {
+            app.sel = app.profiles.iter().position(|p| p.id == id).unwrap();
+            app.report = Some(crate::game::model::Report { profile: app.profiles[app.sel].clone(), items: vec![trinkets.clone()], ..Default::default() });
+            app.open_world(&world);
+            let colors = app.world.win.take().unwrap().colors.clone();
+            let found = colors.extras.get_or_init(|| super::extra::read(&colors, &world, "en_us"));
+            assert_eq!(found.len(), slots, "{id}: {found:?}");
+        }
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     /// A world with no land the map can read says so instead of "reading" for ever: none saved at all, or land only

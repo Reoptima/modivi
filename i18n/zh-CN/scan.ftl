@@ -55,6 +55,8 @@ scan-fix-config-back = 恢复原样
 scan-fix-config-reset = 重置设置
 
 scan-loader-new = { $loader } 出新版本 { $version } 了（你现在是 { $have }）。不一定要更新，但有些新模组需要它。
+# The same, for a version whose name is not its installer's: made by hand, it may have arguments and libraries of its own.
+scan-loader-new-own = { $loader } 出新版本 { $version } 了（你现在是 { $have }）。这个游戏版本看起来是手动设置过的。为了不丢掉加进去的内容，Modivi 不会改动它：官网的安装程序会在旁边装一个新版本，里面没有这些内容。不一定要更新，但有些新模组需要它。
 
 scan-loader-new-other = { $loader } 出新版本 { $version } 了（你现在是 { $have }）。它由 { $launcher } 安装：可以在实例设置里更新。不一定要更新，但有些新模组需要它。
 scan-loader-new-server = { $loader } 出新版本 { $version } 了（服务器现在是 { $have }）。可以用当初装服务器的同一个安装程序来更新。不一定要更新，但有些新模组需要它。

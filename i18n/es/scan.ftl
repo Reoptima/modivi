@@ -36,6 +36,8 @@ scan-fix-config-back = Dejar como estaba
 scan-fix-config-reset = Reiniciar ajustes
 
 scan-loader-new = Salió una versión nueva de { $loader }: { $version } (tienes { $have }). No es obligatorio actualizar, pero algunos mods nuevos la piden.
+# The same, for a version whose name is not its installer's: made by hand, it may have arguments and libraries of its own.
+scan-loader-new-own = Salió una versión nueva de { $loader }: { $version } (tienes { $have }). Parece que esta versión del juego se configuró a mano. Modivi no la cambia para que no se pierda lo que se le añadió: el instalador del sitio pone una nueva al lado, sin esos añadidos. No es obligatorio actualizar, pero algunos mods nuevos la piden.
 scan-loader-new-other = Salió una versión nueva de { $loader }: { $version } (tienes { $have }). La instala { $launcher }: puedes actualizarla en los ajustes de la instancia. No es obligatorio actualizar, pero algunos mods nuevos la piden.
 scan-loader-new-server = Salió una versión nueva de { $loader }: { $version } (el servidor tiene { $have }). Puedes actualizarla con el mismo instalador con el que se montó el servidor. No es obligatorio actualizar, pero algunos mods nuevos la piden.
 scan-stray = En la carpeta “{ $folder }” hay “{ $file }”, pero el juego no ve archivos así. Seguramente sobra.

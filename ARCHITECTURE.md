@@ -26,7 +26,8 @@ with Windows.
 - a `v*` tag creates a draft release with all three builds and their SHA-256 checksums;
 - on macOS runs `macos/build.sh`, the same script as on a Mac at hand: it builds for Apple silicon, puts `Modivi.app`
   together from `macos/` (`Info.plist`, and what macOS says when it asks about the network and folders, in every
-  language) and the icon painted by `app_icon.rs`, signs it whole, ad hoc, and packs `dist/Modivi-macos.zip`.
+  language) and the icon painted by `app_icon.rs`, signs it whole, ad hoc, and packs
+  `dist/Modivi-macos.zip` (Modivi updates itself from it) and `dist/Modivi-macos.dmg` (for people).
 
 **Publishing a release that Modivi offers:** Modivi sees only a published release that is not marked as a
 pre-release, in a public repository. The draft is an ordinary release; it is published by hand.
@@ -72,6 +73,7 @@ Every module and what it does.
 | `src/screens/queue.rs`, `queueflow.rs` | The line above the page and **Details**: what is being done and how far, each file, what waits, what is done; a row's state in the lists; the question on closing; the card for work left from last time |
 | `src/screens/games.rs` | **Which installation to show**: the official launcher's versions and other launchers' games, the ones played last first, with each one's work in the queue |
 | `src/game/scan.rs`, `model.rs` | Scanning the game folder; what is known of it once read: files, problems, the game itself (`Profile`), the whole `Report` |
+| `src/game/version_file.rs` | What a launcher version starts: the game version and the mod loader, read from the version's JSON and those it inherits from |
 | `src/game/checks.rs` | The checks (one function per kind of problem), dependency graph, readiness and migration plan |
 | `src/game/jar.rs` | Reading inside jars and zipped packs: mod and resource pack metadata, the language files of the game and of mods |
 | `src/game/version.rs` | Version numbers and the rules mods write about them (Fabric and Quilt, Forge and NeoForge Maven ranges), which of two copies is newer |
@@ -92,7 +94,7 @@ Every module and what it does.
 | `src/net/download.rs` | One file into a `.part`: tried again, carried on with `Range`, checked by SHA-1; why it did not come |
 | `src/net/loaders.rs` | The mod loaders' own servers: newest versions, the game's versions as Fabric lists them, Fabric API from Fabric's Maven |
 | `src/net/update.rs`, `update_view.rs` | Updating Modivi itself: the release check, the download with SHA-256, swapping the exe; the note, the window and the settings' part |
-| `src/launcher/official.rs` | The official launcher: its profiles, Fabric or Quilt versions installed the way their installers do it, the game's memory |
+| `src/launcher/official.rs` | The official launcher: its profiles, Fabric or Quilt versions installed the way their installers do it, a new loader put into a version made by hand, the game's memory |
 | `src/launcher/others.rs` | Prism Launcher, Modrinth App, CurseForge App and ATLauncher instances: finding them, their game version and loader, a read-only SQLite reader over `winsqlite3.dll` |
 | `src/launcher/starter.rs`, `starter_view.rs` | The first start's game version, which installation the launcher will start, and its installations with a game folder of their own |
 | `src/launcher/quiz.rs`, `quiz_view.rs` | Pick mods: the sets with who needs each mod, what is installed already, what to offer, the batch; the page and the offer on the main page |

@@ -73,6 +73,10 @@ pages-state-missing-text = ランチャーで Minecraft のバージョンを選
 pages-state-ok = ゲームの準備はOKです
 
 pages-state-ok-text = ゲームは問題なく始まるはずです。
+# The same, for a game without a mod loader while there are mods in the folder.
+pages-state-ok-plain = ふつうのMinecraftが始まります。Modはフォルダーに残りますが、動きません。
+# The same, for Forge on Minecraft 1.12 and older, whose mods Modivi cannot read.
+pages-state-ok-old = こわれたファイルはありません。Minecraft 1.12以前のModはModiviでは読めないので、足りないものがあるかはわかりません。
 
 pages-home-play = プレイ
 
@@ -102,6 +106,9 @@ pages-home-played = 最後のプレイ：{ $when }
 pages-home-world-open = 編集 / チェック
 pages-home-world-ok = Modはぜんぶそろっています
     .tip = このワールドであそんだときのModが、ぜんぶ入っていてオンになっています。
+# A world played with mods, while the game shown has no mod loader. Short, as the two around it.
+pages-home-world-plain = Modが必要です
+    .tip = Modなしでこのワールドに入らないでください。Modのものは、ぜんぶなくなってしまいます。先に、上でModありのゲームのバージョンをえらんでください。
 
 pages-home-world-lacking = Modが{ $n }個たりません
     .tip = このワールドには、まだ入らないでください。そのModのものは、ぜんぶなくなってしまいます。必要なMod：{ $names }。直すボタンは、上の「やること」にあります。
@@ -165,6 +172,7 @@ pages-notes-folder = 「{ $mods }」フォルダーの中の「{ $folder }」フ
 pages-notes-loader = { $loader } { $version } が出ました
     .why = 今は { $have } です。{ $how ->
         [launcher] これは{ $launcher }が入れるので、アップデートはインスタンスの設定からできます。
+        [own] このゲームのバージョンは手作業で設定されたもののようなので、Modiviは変更しません。インストーラーを使うと、追加されたもののない新しいバージョンがとなりに入ります。
        *[here] {""}
     }アップデートしなくてもだいじょうぶですが、新しいModの中には、これが必要なものがあります
 
@@ -189,6 +197,9 @@ pages-issue-mod-page-tip = Modのファイルに書いてあるサイトを、�
 pages-issue-loader-site = { $loader }のサイト
 
 pages-issue-loader-site-tip = ブラウザーで{ $loader }のサイトを開きます。そこでインストーラーをダウンロードして、実行して、「Install client」をえらんでください。Modはそのままの場所に残ります。
+    { $url }
+# The same, for Fabric and Quilt: their installers have no such button.
+pages-issue-loader-site-tip-own = ブラウザーで{ $loader }のサイトを開きます。そこでインストーラーをダウンロードして、実行してください。新しいバージョンが、ランチャーでこのバージョンのとなりに出ます。Modはそのままの場所に残ります。
     { $url }
 
 pages-search-hint = { $tab ->

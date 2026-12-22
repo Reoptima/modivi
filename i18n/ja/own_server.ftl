@@ -33,6 +33,8 @@ own_server-runs = { $engine } { $version } · Minecraft { $mc }
 own_server-runs-plain = { $engine } · Minecraft { $mc }
 own_server-runs-vanilla = ModなしのMinecraft { $mc }
 own_server-runs-unknown = { $engine } · ゲームのバージョンがわかりませんでした
+# The game's own server, without a mod loader, while there are mods in its folder.
+own_server-mods-idle = サーバーに[Modローダー](term-loader)がありません。Modはフォルダーに残りますが、動きません。
 own_server-answers = サーバーは[{ $address }](term-address)で答えています。プレイヤーは{ $max }人中{ $online }人です
     .note = サーバーが起動しているあいだ、Modiviはサーバーのファイルを変えません。見たり、くらべたりはできます。
 own_server-held = サーバーが起動しています。ファイルは使用中です

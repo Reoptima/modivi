@@ -54,6 +54,8 @@ scan-fix-config-back = Put back as it was
 scan-fix-config-reset = Reset the settings
 
 scan-loader-new = A new version of { $loader } is out: { $version } (you have { $have }). You don't have to update, but some new mods need it.
+# The same, for a version whose name is not its installer's: made by hand, it may have arguments and libraries of its own.
+scan-loader-new-own = A new version of { $loader } is out: { $version } (you have { $have }). This version of the game seems to have been set up by hand. Modivi doesn't change it, so that what was added to it isn't lost: the installer from the site puts a new version beside it, without those additions. You don't have to update, but some new mods need it.
 
 scan-loader-new-other = A new version of { $loader } is out: { $version } (you have { $have }). { $launcher } installs it: you can update it in the instance's settings. You don't have to update, but some new mods need it.
 scan-loader-new-server = A new version of { $loader } is out: { $version } (the server has { $have }). You can update it with the same installer the server was set up with. You don't have to update, but some new mods need it.

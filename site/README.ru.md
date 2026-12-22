@@ -51,7 +51,7 @@
 
 Кнопки скачивают файлы последнего выпуска с GitHub. Пока первого выпуска нет, на сайте написано, что он готовится.
 
-1. Опубликуйте выпуск на GitHub и проверьте, что в нём есть `Modivi.exe`, `modivi-linux-x86_64.tar.gz`, `Modivi-macos.zip` и `SHA256SUMS.txt`.
+1. Опубликуйте выпуск на GitHub и проверьте, что в нём есть `Modivi.exe`, `modivi-linux-x86_64.tar.gz`, `Modivi-macos.dmg`, `Modivi-macos.zip` и `SHA256SUMS.txt`.
 2. Впишите его версию в [release.js](release.js): `version:'0.1.0'`. От этой строки зависят кнопки и отметки в «Что нового».
 3. Выполните `node site/build-pages.cjs` и `node site/publish.cjs`, обновите сведения о выпуске в README проекта, сделайте коммит и запустите workflow **Website**.
 4. Проверьте скачивание на опубликованном сайте.

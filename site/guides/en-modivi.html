@@ -31,7 +31,7 @@ only when you press <strong>Update</strong>.</li>
   <img loading="lazy" src="../../docs/screenshots/en-undo.webp" alt="The last change on the main page (a setting of Zoomify, Enable Scroll Zoom: on → off), Full history with the entries, Put it back as it was on that entry, the question, and the setting is back" width="960">
 </picture>
 
-<h2>What Modivi changed</h2>
+<h2 id="what-modivi-changed">What Modivi changed</h2>
 <ul>
 <li><strong>What Modivi changed</strong> (the history of changes):<ul>
 <li>any change can be put back, and so can the undo itself;</li>
@@ -62,7 +62,7 @@ differences.</li>
 </ul>
 </li>
 </ul>
-<h2>Settings</h2>
+<h2 id="settings">Settings</h2>
 <p><img loading="lazy" src="../../docs/screenshots/en-settings.webp" alt="Settings on four tabs; on Mods: which updates to offer, the check before updating and installing, downloads"></p>
 <ul>
 <li><strong>Settings</strong> (a page, from <strong>More</strong> and the gear at the top of the side menu), on four tabs:<ul>
@@ -80,7 +80,7 @@ tour, and whether to look for a new Modivi, with a check by hand.</li>
 </ul>
 </li>
 </ul>
-<h2>The tour and What&#39;s new</h2>
+<h2 id="the-tour-and-whats-new">The tour and What&#39;s new</h2>
 <ul>
 <li><strong>Getting started.</strong> On the first start, after the Accessibility welcome if it shows, a card offers the language,
 the accessibility options and a tour of the window, which can be skipped. An update does not start a tour again.<ul>
@@ -100,7 +100,7 @@ done when there is one. Help, the tours and What&#39;s new are also on More and 
 <li><strong>What&#39;s new.</strong> After an update Modivi shows an illustrated article stored in the app. Open it again from Help,
 More or Settings → Modivi updates.</li>
 </ul>
-<h2>Updating Modivi</h2>
+<h2 id="updating-modivi">Updating Modivi</h2>
 <ul>
 <li>Once a day at most, in the background, Modivi asks GitHub for the latest release of its repository and compares it
 with its own version. The check can be turned off in the settings, and run by hand there.</li>
@@ -113,12 +113,14 @@ deleted and nothing changes. Only files under <code>https://github.com/&lt;repos
 <li>Nothing is lost: the running exe is renamed to <code>&lt;name&gt;.old</code>, the new one takes its name, and <strong>Restart</strong> opens it
 with the same game folder. The new version deletes the old file only after it has drawn its first frame; if it
 closes before that, the old exe is put back. Not restarting is fine too: the new version opens on the next start.</li>
+<li>On macOS the whole <code>Modivi.app</code> is replaced this way, not the program inside it, so the app&#39;s signature stays whole.
+This has not been tried on a real Mac yet.</li>
 <li>Drafts and pre-releases are never offered. SHA-256 is computed by Modivi&#39;s own ~50-line implementation of
 FIPS 180-4, tested against the standard&#39;s examples, rather than an extra crate.</li>
 <li>Where the exe&#39;s folder cannot be written to (for example under <code>Program Files</code>), or the release has no file for
 this system, Modivi links to the release page instead.</li>
 </ul>
-<h2>Also</h2>
+<h2 id="also">Also</h2>
 <ul>
 <li><strong>Running game:</strong> Modivi detects it and does not touch files until the game is closed.</li>
 <li><strong>Supporting Modivi.</strong> Open <strong>More → Support Modivi</strong>, or search for Ko-fi or Patreon with Ctrl+K. You can open the

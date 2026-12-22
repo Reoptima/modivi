@@ -226,7 +226,8 @@ fn troubles(r: &Report, h: &Here) -> Vec<Issue> {
             None => seen.push((slot, i)),
         }
     }
-    for it in r.items.iter().filter(|it| it.kind == Kind::Shader && it.enabled) {
+    // Without a loader there is no Iris either: the shader it was told to use is not drawn.
+    for it in r.items.iter().filter(|it| it.kind == Kind::Shader && it.enabled && !r.profile.plain()) {
         out.push(Issue { cause: None, level: Level::Warn, text: t!("speed-shaders", name = it.name()), fix: Some((t!("speed-shaders.button"), Fix::Toggle { kind: Kind::Shader, path: it.path.clone(), on: false })), link: None, site: None, off: false });
     }
     out

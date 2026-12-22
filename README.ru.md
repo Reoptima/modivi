@@ -141,7 +141,7 @@ Modivi показывает, какие моды выполняли код в м
 
 Первый выпуск готовится. Когда он выйдет, скачайте Modivi.exe со [страницы выпусков](https://github.com/Reoptima/modivi/releases) и запустите его на **64-разрядной Windows 10 или 11**. Установщик не нужен. Файл пока без цифровой подписи. Проверьте, что выбрана нужная игра, прежде чем менять моды.
 
-Modivi работает с установками Minecraft Launcher, Prism Launcher, Modrinth App, CurseForge App и ATLauncher на Windows. Для **Linux и macOS** доступны экспериментальные сборки. [Установка на других системах и командная строка](docs/ru/install.md)
+Modivi работает с установками Minecraft Launcher, Prism Launcher, Modrinth App, CurseForge App и ATLauncher на Windows. Для **Linux и macOS** доступны экспериментальные сборки. [Первый запуск, другие системы и командная строка](docs/ru/install.md)
 
 ## Поддержать Modivi
 
@@ -164,7 +164,7 @@ Modivi работает с установками Minecraft Launcher, Prism Laun
 | Игра | [Настройки, шейдеры и клавиши](docs/ru/game-and-mods.md) · [Поиск Ctrl+K](docs/ru/search.md) |
 | Миры и серверы | [Карта, 3D и обрезка](docs/ru/worlds.md) · [Сборки, Wi-Fi и серверы](docs/ru/together.md) |
 | Файлы | [Резервные копии и возврат](docs/ru/history.md) · [Замеры памяти](docs/ru/performance.md) |
-| Modivi | [История, обучение и обновления программы](docs/ru/modivi.md) · [Доступность](docs/ru/accessibility.md) · [Linux, macOS и CLI](docs/ru/install.md) |
+| Modivi | [История, обучение и обновления программы](docs/ru/modivi.md) · [Доступность](docs/ru/accessibility.md) · [Установка и CLI](docs/ru/install.md) |
 
 ## Технические подробности
 

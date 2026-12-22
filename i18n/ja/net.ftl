@@ -39,6 +39,8 @@ net-failed = エラー
 net-loader-no-profile = { $loader }からバージョンの説明が届きませんでした
 
 net-loader-by-hand = { $loader }は、{ $loader }のサイトにある専用のインストーラーでしか入れられません
+# The new loader does not go into a version made by hand ("With friends"). $loader: Fabric Loader or Quilt Loader.
+net-loader-unlike = このバージョンに{ $loader }を入れられませんでした。ファイルの作りがインストーラーのものとちがい、どこを変えてよいかわかりません。ファイルは何も変えていません。{ $loader }のサイトのインストーラーを使うと、ふつうのバージョンをとなりに追加できます。
 
 net-no-launcher-profile = ランチャーにバージョン { $version } のプロファイルがありません
 

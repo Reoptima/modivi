@@ -5,6 +5,7 @@
 use super::checks::check;
 use super::model::{Config, Item, Kind, Local, Profile, Report, mark_key};
 use super::prefs::{home, load_channel, load_marks};
+pub use super::version_file::version_profile;
 use crate::game::jar::{asset_names, entry, json, pack_meta, read_mod};
 use crate::game::version::cmp_ver;
 use serde_json::Value;
@@ -190,27 +191,6 @@ pub fn profiles(root: &Path) -> (Vec<Profile>, usize) {
         first.unconfirmed = true;
     }
     (list, 0)
-}
-
-/// The launcher's version `id` (in `root`'s "versions"): its game version and loader, told by its name as the
-/// loaders' installers name it.
-pub fn version_profile(root: &Path, id: &str) -> Profile {
-    let json = read_json(&root.join("versions").join(id).join(format!("{id}.json"))).unwrap_or(Value::Null);
-    let mc = json["inheritsFrom"].as_str().unwrap_or(id).to_string();
-    let low = id.to_lowercase();
-    let tail = |r: &str| r.strip_suffix(&format!("-{mc}")).unwrap_or(r).to_string();
-    let (loader, ver) = if let Some(r) = low.strip_prefix("fabric-loader-") {
-        ("fabric", tail(r))
-    } else if let Some(r) = low.strip_prefix("quilt-loader-") {
-        ("quilt", tail(r))
-    } else if let Some(r) = low.strip_prefix("neoforge-") {
-        ("neoforge", r.to_string())
-    } else if let Some((_, r)) = low.split_once("-forge-") {
-        ("forge", r.to_string())
-    } else {
-        ("", String::new())
-    };
-    Profile { id: id.into(), mc, loader: loader.into(), loader_ver: ver, ..Default::default() }
 }
 
 /// Resource pack format, data pack format and Java version the game itself declares.
@@ -792,6 +772,87 @@ mod tests {
         assert!(matches!(issue.fix, Some((_, Fix::Backup(p))) if p == root.join("mods/old")) && issue.level == crate::game::model::Level::Info);
         r.profile.loader = "quilt".into();
         assert!(!check(&r, &HashMap::new()).0.iter().any(|i| i.text.contains("«old»")));
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    /// One folder of mods for a game without a loader and one with Fabric, and there and back between them: plain
+    /// Minecraft has no word about the mods, Fabric does, and neither changes what the other says.
+    #[test]
+    fn one_folder_for_a_plain_game_and_fabric() {
+        use crate::testkit::{MOJANG, version, zip};
+        let root = crate::testkit::game_folder("scan-switch");
+        version(&root, "26.3", MOJANG);
+        version(&root, "fabric-loader-0.20.1-26.3", r#"{"inheritsFrom":"26.3","libraries":[{"name":"net.fabricmc:fabric-loader:0.20.1"}]}"#);
+        zip(&root.join("mods/app.jar"), &[("fabric.mod.json", r#"{"schemaVersion":1,"id":"app","version":"1","depends":{"lost":"*"}}"#)]);
+        fs::write(root.join("mods/notes.txt"), "x").unwrap();
+        let (list, _) = profiles(&root);
+        let [fabric, plain] = &list[..] else { panic!("{list:?}") };
+        assert!(plain.plain() && !fabric.plain() && !fabric.unconfirmed && fabric.loader == "fabric");
+        let told = |p: &Profile| {
+            let mut r = scan_local(&root, p);
+            relations(&mut r);
+            let mut texts: Vec<String> = check(&r, &HashMap::new()).0.into_iter().map(|i| i.text).collect();
+            texts.sort();
+            (r.items.len(), texts)
+        };
+        let first = told(fabric);
+        assert_eq!((first.0, first.1.len()), (1, 2), "the mod it needs and the stray file: {first:?}");
+        for _ in 0..2 {
+            assert_eq!(told(plain), (1, vec![]));
+            assert_eq!(told(fabric), first);
+        }
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    /// Forge for 1.12 and older, by the name it gave itself, with the mods of its time: they say nothing Modivi reads,
+    /// and none is called no mod for it; nor is what that Forge loads besides (a .zip, the folder of its game). A file
+    /// that is broken, or made for another loader, is told as ever.
+    #[test]
+    fn old_forge_with_its_mods() {
+        use crate::testkit::{MOJANG, version, zip};
+        let root = crate::testkit::game_folder("scan-old-forge");
+        let id = "1.12.2-forge1.12.2-14.23.5.2847";
+        version(&root, "1.12.2", MOJANG);
+        version(&root, id, r#"{"inheritsFrom":"1.12.2","mainClass":"net.minecraft.launchwrapper.Launch","libraries":[{"name":"net.minecraftforge:forge:1.12.2-14.23.5.2847"}]}"#);
+        zip(&root.join("mods/jei.jar"), &[("mcmod.info", r#"[{"modid":"jei","name":"JEI"}]"#), ("mezz/jei/JustEnoughItems.class", "x")]);
+        zip(&root.join("mods/silent.jar"), &[("a/B.class", "x")]);
+        zip(&root.join("mods/old.zip"), &[("a/B.class", "x")]);
+        zip(&root.join("mods/1.12.2/lib.jar"), &[("a/B.class", "x")]);
+        zip(&root.join("mods/away/c.jar"), &[("a/B.class", "x")]);
+        zip(&root.join("mods/fabric.jar"), &[("fabric.mod.json", r#"{"schemaVersion":1,"id":"f","version":"1"}"#)]);
+        fs::write(root.join("mods/broken.jar"), "x").unwrap();
+        let (list, _) = profiles(&root);
+        let [forge, plain] = &list[..] else { panic!("{list:?}") };
+        assert_eq!((forge.id.as_str(), forge.mc.as_str(), forge.loader.as_str(), forge.loader_ver.as_str()), (id, "1.12.2", "forge", "14.23.5.2847"));
+        assert!(plain.plain() && !forge.plain());
+        assert_eq!(forge.game_jar(&root), root.join("versions/1.12.2/1.12.2.jar"));
+        let told = |p: &Profile| {
+            let mut r = scan_local(&root, p);
+            relations(&mut r);
+            check(&r, &HashMap::new()).0.into_iter().map(|i| i.text).collect::<Vec<_>>()
+        };
+        let texts = told(forge);
+        assert_eq!(texts.len(), 3, "{texts:#?}");
+        for part in ["broken.jar", "«fabric»", "«away»"] {
+            assert!(texts.iter().any(|t| t.contains(part)), "{part}: {texts:#?}");
+        }
+        assert_eq!(told(plain), Vec::<String>::new());
+        // A newer Forge is only told of, with its page: its installer is run by hand.
+        let newer = Report { profile: forge.clone(), loader_latest: Some("14.23.5.2859".into()), ..Default::default() };
+        let (issues, _) = check(&newer, &HashMap::new());
+        let [one] = &issues[..] else { panic!("{issues:?}") };
+        assert!(one.fix.is_none() && one.text.contains("14.23.5.2859") && one.link.as_ref().is_some_and(|l| l.ends_with("/index_1.12.2.html")), "{one:?}");
+        // The launcher's list tells which of them was played last, by the same name.
+        for (n, played) in [(0, id), (1, "1.12.2")] {
+            let j = serde_json::json!({ "profiles": { "a": { "lastVersionId": played, "lastUsed": "2026-12-20T10:00:00.000Z", "type": "custom", "name": "" } } });
+            fs::write(root.join("launcher_profiles.json"), j.to_string()).unwrap();
+            assert_eq!(profiles(&root).1, n, "{played}");
+        }
+        // Their ids are not known, so none is said to be missing for a server that names its mods.
+        let refused = crate::game::crash::Refusal { host: "x".into(), port: 1, ids: vec!["jei".into()] };
+        assert!(crate::game::server::lacking(&refused, &scan_local(&root, forge)).is_empty());
+        // The same files under a newer Forge, which asks every mod for its description.
+        assert_eq!(told(&Profile { mc: "1.16.5".into(), ..forge.clone() }).len(), 7);
         let _ = fs::remove_dir_all(&root);
     }
 

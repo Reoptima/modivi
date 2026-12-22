@@ -544,7 +544,7 @@ fn row(ui: &mut egui::Ui, id: egui::Id, r: &Report, i: usize, addon: bool, libra
     let weak = ui.visuals().weak_text_color();
     let spare = r.copy_of.get(i).copied().flatten();
     // A file the game would not load says so under its name, as the first page does.
-    let broken = it.kind == Kind::Mod && it.local.loaders.is_empty();
+    let broken = it.kind == Kind::Mod && it.local.loaders.is_empty() && !r.profile.untold(&it.local);
     let issue = r.problems(i).next();
     let mut review = false;
     let sub = if let Some(problem) = issue {

@@ -1,12 +1,12 @@
-<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Install: Linux, macOS and the command line · Modivi</title>
-<meta name="description" content="These builds come from GitHub Actions and pass the same tests. The macOS build was checked on one Mac (Apple M5, macOS 27); nobody has used the Linux build for real yet. Please report how it goes.">
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Installation and the command line · Modivi</title>
+<meta name="description" content="Download Modivi.exe from the releases and run it. There is no installer. The first start.">
 <link rel="canonical" href="https://modivi.me/guides/en-install.html">
 <link rel="alternate" hreflang="en" href="https://modivi.me/guides/en-install.html">
 <link rel="alternate" hreflang="ru" href="https://modivi.me/guides/ru-install.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Modivi">
-<meta property="og:title" content="Install: Linux, macOS and the command line · Modivi">
-<meta property="og:description" content="These builds come from GitHub Actions and pass the same tests. The macOS build was checked on one Mac (Apple M5, macOS 27); nobody has used the Linux build for real yet. Please report how it goes.">
+<meta property="og:title" content="Installation and the command line · Modivi">
+<meta property="og:description" content="Download Modivi.exe from the releases and run it. There is no installer. The first start.">
 <meta property="og:url" content="https://modivi.me/guides/en-install.html">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="ru_RU">
@@ -15,8 +15,43 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Modivi, a mod manager for Minecraft: Java Edition">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="../assets/m.svg"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../guide.css"><body><header><a href="en.html"><img width="32" alt="" src="../assets/m.svg"> Modivi · Guides</a><a href="ru-install.html">Русский</a></header><main><h1>Install: Linux, macOS and the command line</h1>
-<h2>Linux and macOS (experimental)</h2>
+<link rel="icon" href="../assets/m.svg"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../guide.css"><body><header><a href="en.html"><img width="32" alt="" src="../assets/m.svg"> Modivi · Guides</a><a href="ru-install.html">Русский</a></header><main><h1>Installation and the command line</h1>
+<h2 id="windows-10-and-11-64-bit">Windows 10 and 11 (64-bit)</h2>
+<p>Download <code>Modivi.exe</code> from the <a href="https://github.com/Reoptima/modivi/releases">releases</a> and run it. There is no
+installer.</p>
+<ul>
+<li><strong>The first start.</strong> The file has no digital signature yet, so Windows may stop it with the message &quot;Windows protected
+your PC&quot;. If you downloaded it from this repository&#39;s releases, click <strong>More info</strong>, then <strong>Run anyway</strong>
+(<a href="https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation">Microsoft</a>).</li>
+<li><strong>Smart App Control in Windows 11</strong>, when it is on, may block a program without a signature, and it has no exception
+for a single program
+(<a href="https://support.microsoft.com/en-us/windows/smart-app-control-frequently-asked-questions-285ea03d-fa88-4d56-882e-6698afdb7003">Microsoft</a>).</li>
+</ul>
+<h2 id="check-the-downloaded-file">Check the downloaded file</h2>
+<p>Every release has a file <code>SHA256SUMS.txt</code> with the checksums of the others. If the checksum of your file is the same as
+the one in its line there, the file is the one that was published. Run the command in the folder with the download:</p>
+<table>
+<thead>
+<tr>
+<th>System</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Windows (PowerShell)</td>
+<td><code>Get-FileHash Modivi.exe</code></td>
+</tr>
+<tr>
+<td>macOS</td>
+<td><code>shasum -a 256 Modivi-macos.dmg</code></td>
+</tr>
+<tr>
+<td>Linux</td>
+<td><code>sha256sum modivi-linux-x86_64.tar.gz</code></td>
+</tr>
+</tbody></table>
+<p>Capital and small letters make no difference. If the checksums differ, delete the file and download it again.</p>
+<h2 id="linux-and-macos-experimental">Linux and macOS (experimental)</h2>
 <p>These builds come from GitHub Actions and pass the same tests. The macOS build was checked on one Mac (Apple M5,
 macOS 27); nobody has used the Linux build for real yet. Please <a href="https://github.com/Reoptima/modivi/issues">report</a> how it goes.</p>
 <ul>
@@ -30,7 +65,8 @@ launcher;</li>
 </ul>
 </li>
 <li><strong>macOS 11+ (Apple silicon: M1 and later):</strong><ul>
-<li>unpack <code>Modivi-macos.zip</code> and move Modivi to Applications;</li>
+<li>open <code>Modivi-macos.dmg</code> and drag Modivi to the Applications folder next to it. Or unpack <code>Modivi-macos.zip</code> and
+move Modivi to Applications. Open it from there;</li>
 <li>the app is not signed with an Apple Developer ID and not notarized by Apple, so macOS stops it the first time it
 is opened. How to open it depends on the version of macOS:<ul>
 <li><strong>macOS 15 Sequoia and later:</strong> Control-click → <strong>Open</strong> no longer gets past this check
@@ -43,10 +79,9 @@ and macOS asks for your login password. From then on Modivi opens like any other
 <li><strong>macOS 14 Sonoma and earlier:</strong> in the Finder, Control-click Modivi, choose <strong>Open</strong>, then <strong>Open</strong> again
 (<a href="https://support.apple.com/guide/mac-help/mh40616/14.0/mac/14.0">Apple, macOS 14</a>);</li>
 <li><strong>if macOS says that Modivi &quot;is damaged and can&#39;t be opened&quot;</strong>, there is no <strong>Open Anyway</strong> for it. Apple
-names a changed or damaged file as the cause, so first check the download: <code>shasum -a 256 Modivi-macos.zip</code>
-must print the same checksum as the <code>Modivi-macos.zip</code> line of the release&#39;s <code>SHA256SUMS.txt</code>. If it does,
-the file is the one that was published, and this command removes the mark macOS puts on downloaded files,
-which is what makes it check the app
+names a changed or damaged file as the cause, so first <a href="#check-the-downloaded-file">check the download</a>. If the
+checksum is the same, this command removes the mark macOS puts on downloaded files, which is what makes it
+check the app
 (<a href="https://developer.apple.com/forums/thread/713051">Apple Developer Technical Support</a>):
 <code>xattr -dr com.apple.quarantine /Applications/Modivi.app</code>. Do this only for a copy from this repository&#39;s
 releases;</li>
@@ -63,7 +98,7 @@ notarized take a paid Apple Developer Program membership, 99 USD a year (prices 
 certificate (<a href="https://developer.apple.com/developer-id/">Apple</a>). If the project gets support, I will pay for it, and
 the macOS build will open like any other downloaded app, after macOS&#39;s usual question and without a visit to the
 settings.</p>
-<h2>Command line</h2>
+<h2 id="command-line">Command line</h2>
 <pre><code>Modivi.exe --check                  # run all checks and print them as text, no window
 Modivi.exe &quot;D:\Games\.minecraft&quot;    # open another game folder (an instance&#39;s game folder works too)
 </code></pre>

@@ -121,10 +121,11 @@ main-running = Игра сейчас открыта
 main-loading = Смотрю, что у тебя установлено…
 
 ## Questions before changes: the value is the title, .ok its button, .note a line of text in it
-# $loader: Fabric Loader or Quilt Loader; $version: its new version. In .note, $name: Fabric or Quilt.
+# $loader: Fabric Loader or Quilt Loader; $version: its new version. In .note, $name: Fabric or Quilt; .note-own: for a version made by hand.
 main-loader = Обновить { $loader } до { $version }?
     .ok = Обновить
     .note = Сделаю то же, что установщик { $name }: добавлю новую версию и переключу на неё твою установку в лаунчере. Моды останутся на месте.
+    .note-own = Заменю в файле этой версии только части { $name }, остальное в нём останется как было. Новый загрузчик получат все установки, которые её запускают. Моды останутся на месте.
 # $gb: whole gigabytes.
 main-memory = Поставить игре { $gb } ГБ памяти?
     .ok = Поставить

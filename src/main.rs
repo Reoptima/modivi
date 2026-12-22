@@ -882,8 +882,13 @@ impl App {
                 launcher::starter::own_folders(&home).into_iter().map(|g| g.profile).find(|x| x.install == job.p.install).unwrap_or(job.p.clone())
             } else if job.p.official() && (loader.is_some() || undo) {
                 let (mut list, last) = scan::profiles(&root);
+                // The same version where the loader was put into its own file; else the new one made for it.
                 let sel = loader.as_ref()
-                    .and_then(|(mc, ver)| list.iter().position(|x| &x.mc == mc && x.loader == job.p.loader && &x.loader_ver == ver))
+                    .and_then(|(mc, ver)| {
+                        let fits = |x: &&Profile| &x.mc == mc && x.loader == job.p.loader && &x.loader_ver == ver;
+                        let id = &list.iter().find(|x| x.id == job.p.id && fits(x)).or_else(|| list.iter().find(fits))?.id;
+                        list.iter().position(|x| &x.id == id)
+                    })
                     .or_else(|| list.iter().position(|x| x.id == job.p.id))
                     .unwrap_or(last);
                 if let Some(p) = list.get_mut(sel)
@@ -986,7 +991,10 @@ impl App {
             self.ask.open = Some(Confirm {
                 title: t!("main-loader", loader = &loader, version = version),
                 ok: t!("main-loader.ok"),
-                notes: vec![t!("main-loader.note", name = model::loader_name(&r.profile.loader)), t!("main-close-launcher")],
+                notes: vec![
+                    if net::loaders::renews(&r.profile) { t!("main-loader.note-own", name = model::loader_name(&r.profile.loader)) } else { t!("main-loader.note", name = model::loader_name(&r.profile.loader)) },
+                    t!("main-close-launcher"),
+                ],
                 lines: rest(f),
                 fixes,
                 ..Default::default()
@@ -2747,6 +2755,23 @@ mod tests {
         assert_eq!(said_of(&r, &root, &folder, None), []);
         r.issues.push(model::Issue { level: Level::Info, text: "Игра туда не смотрит".into(), fix: Some(("Убрать".into(), folder.clone())), link: None, site: None, off: false, cause: None });
         assert_eq!(said_of(&r, &root, &folder, None), [Said { name: "old".into(), why: "Игра туда не смотрит".into(), ..Default::default() }]);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// The question before a new loader says what happens: a new version beside, or the loader changed in the version's own
+    /// file, for one made by hand.
+    #[test]
+    fn a_new_loader_says_where_it_goes() {
+        let root = crate::testkit::game_folder("loader-question");
+        let mut app = App::before_check(&egui::Context::default(), root.clone());
+        for (id, attr) in [("fabric-loader-0.20.1-26.3", false), ("With friends", true)] {
+            let p = Profile { id: id.into(), loader_here: true, ..crate::testkit::fabric_game() };
+            (app.profiles, app.sel) = (vec![p.clone()], 0);
+            app.report = Some(Report { profile: p, ..Default::default() });
+            app.request(vec![Fix::Loader { version: "0.21.0".into(), mc: "26.3".into() }]);
+            let notes = app.ask.open.take().unwrap().notes;
+            assert_eq!(notes[0], if attr { t!("main-loader.note-own", name = "Fabric") } else { t!("main-loader.note", name = "Fabric") }, "{id}");
+        }
         let _ = std::fs::remove_dir_all(&root);
     }
 

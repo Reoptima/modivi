@@ -1,12 +1,12 @@
-<!DOCTYPE html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Установка: Linux, macOS и командная строка · Modivi</title>
-<meta name="description" content="Эти сборки делает GitHub Actions, и они проходят те же тесты. Сборку для macOS проверили на одном Mac (Apple M5, macOS 27), а сборку для Linux в реальной игре ещё никто не проверял.">
+<!DOCTYPE html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Установка и командная строка · Modivi</title>
+<meta name="description" content="Скачайте Modivi.exe со страницы выпусков и запустите. Установщик не нужен. Первый запуск.">
 <link rel="canonical" href="https://modivi.me/guides/ru-install.html">
 <link rel="alternate" hreflang="en" href="https://modivi.me/guides/en-install.html">
 <link rel="alternate" hreflang="ru" href="https://modivi.me/guides/ru-install.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Modivi">
-<meta property="og:title" content="Установка: Linux, macOS и командная строка · Modivi">
-<meta property="og:description" content="Эти сборки делает GitHub Actions, и они проходят те же тесты. Сборку для macOS проверили на одном Mac (Apple M5, macOS 27), а сборку для Linux в реальной игре ещё никто не проверял.">
+<meta property="og:title" content="Установка и командная строка · Modivi">
+<meta property="og:description" content="Скачайте Modivi.exe со страницы выпусков и запустите. Установщик не нужен. Первый запуск.">
 <meta property="og:url" content="https://modivi.me/guides/ru-install.html">
 <meta property="og:locale" content="ru_RU">
 <meta property="og:locale:alternate" content="en_US">
@@ -15,8 +15,44 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Modivi — менеджер модов для Minecraft: Java Edition">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="../assets/m.svg"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../guide.css"><body><header><a href="ru.html"><img width="32" alt="" src="../assets/m.svg"> Modivi · Справка</a><a href="en-install.html">English</a></header><main><h1>Установка: Linux, macOS и командная строка</h1>
-<h2>Linux и macOS (экспериментально)</h2>
+<link rel="icon" href="../assets/m.svg"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../guide.css"><body><header><a href="ru.html"><img width="32" alt="" src="../assets/m.svg"> Modivi · Справка</a><a href="en-install.html">English</a></header><main><h1>Установка и командная строка</h1>
+<h2 id="windows-10-и-11-64-бита">Windows 10 и 11 (64 бита)</h2>
+<p>Скачайте <code>Modivi.exe</code> со <a href="https://github.com/Reoptima/modivi/releases">страницы выпусков</a> и запустите. Установщик не
+нужен.</p>
+<ul>
+<li><strong>Первый запуск.</strong> У файла пока нет цифровой подписи, поэтому Windows может остановить его сообщением «Система Windows
+защитила ваш компьютер». Если вы скачали файл из выпусков этого репозитория, нажмите <strong>Подробнее</strong>, затем
+<strong>Выполнить в любом случае</strong> (в английской Windows — <strong>More info</strong> и <strong>Run anyway</strong>;
+<a href="https://learn.microsoft.com/ru-ru/windows/apps/package-and-deploy/smartscreen-reputation">Microsoft</a>).</li>
+<li><strong>Интеллектуальное управление приложениями в Windows 11</strong> (Smart App Control), если оно включено, может заблокировать
+программу без подписи, а исключения для одной программы в нём нет
+(<a href="https://support.microsoft.com/ru-ru/windows/smart-app-control-frequently-asked-questions-285ea03d-fa88-4d56-882e-6698afdb7003">Microsoft</a>).</li>
+</ul>
+<h2 id="проверка-скачанного-файла">Проверка скачанного файла</h2>
+<p>В каждом выпуске есть файл <code>SHA256SUMS.txt</code> с контрольными суммами остальных. Если сумма вашего файла совпала с суммой в
+его строке, это тот самый файл, что был выложен. Выполните команду в папке со скачанным файлом:</p>
+<table>
+<thead>
+<tr>
+<th>Система</th>
+<th>Команда</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Windows (PowerShell)</td>
+<td><code>Get-FileHash Modivi.exe</code></td>
+</tr>
+<tr>
+<td>macOS</td>
+<td><code>shasum -a 256 Modivi-macos.dmg</code></td>
+</tr>
+<tr>
+<td>Linux</td>
+<td><code>sha256sum modivi-linux-x86_64.tar.gz</code></td>
+</tr>
+</tbody></table>
+<p>Заглавные и строчные буквы не различаются. Если суммы разные, удалите файл и скачайте его снова.</p>
+<h2 id="linux-и-macos-экспериментально">Linux и macOS (экспериментально)</h2>
 <p>Эти сборки делает GitHub Actions, и они проходят те же тесты. Сборку для macOS проверили на одном Mac (Apple M5,
 macOS 27), а сборку для Linux в реальной игре ещё никто не проверял. Пожалуйста, <a href="https://github.com/Reoptima/modivi/issues">сообщите</a>, как
 прошло.</p>
@@ -30,7 +66,8 @@ ATLauncher — в <code>~/.local/share/atlauncher</code>, CurseForge — в <cod
 </ul>
 </li>
 <li><strong>macOS 11+ (Apple silicon — M1 и новее):</strong><ul>
-<li>распакуйте <code>Modivi-macos.zip</code> и перенесите Modivi в «Программы»;</li>
+<li>откройте <code>Modivi-macos.dmg</code> и перетащите Modivi на папку «Программы» рядом с ним (она может называться
+Applications). Либо распакуйте <code>Modivi-macos.zip</code> и перенесите Modivi в «Программы». Запускайте уже оттуда;</li>
 <li>приложение не подписано сертификатом Apple Developer ID и не заверено в Apple (нотаризация), поэтому при первом
 запуске macOS его останавливает. Как открыть, зависит от версии macOS:<ul>
 <li><strong>macOS 15 Sequoia и новее:</strong> нажатие с Control → <strong>Открыть</strong> эту проверку больше не обходит
@@ -44,10 +81,9 @@ Apple эта кнопка названа «Подтвердить вход») и
 <li><strong>macOS 14 Sonoma и более ранние:</strong> в Finder нажмите на Modivi с Control, выберите <strong>Открыть</strong>, затем ещё раз
 <strong>Открыть</strong> (<a href="https://support.apple.com/ru-ru/guide/mac-help/mh40616/14.0/mac/14.0">Apple, macOS 14</a>);</li>
 <li><strong>если macOS пишет, что программа Modivi повреждена и её нельзя открыть</strong>, кнопки <strong>Все равно открыть</strong> для
-неё нет. Причиной Apple называет изменённый или повреждённый файл, поэтому сначала проверьте скачанное:
-<code>shasum -a 256 Modivi-macos.zip</code> должна вывести ту же сумму, что в строке <code>Modivi-macos.zip</code> файла
-<code>SHA256SUMS.txt</code> этого выпуска. Если совпало, файл тот самый, что был выложен, и эта команда снимает отметку,
-которую macOS ставит на скачанные файлы и из-за которой проверяет программу
+неё нет. Причиной Apple называет изменённый или повреждённый файл, поэтому сначала
+<a href="#%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0-%D1%81%D0%BA%D0%B0%D1%87%D0%B0%D0%BD%D0%BD%D0%BE%D0%B3%D0%BE-%D1%84%D0%B0%D0%B9%D0%BB%D0%B0">проверьте скачанное</a>. Если сумма совпала, эта команда снимает отметку, которую macOS
+ставит на скачанные файлы и из-за которой проверяет программу
 (<a href="https://developer.apple.com/forums/thread/713051">служба технической поддержки разработчиков Apple</a>):
 <code>xattr -dr com.apple.quarantine /Applications/Modivi.app</code>. Делайте так только с копией из выпусков этого
 репозитория;</li>
@@ -64,7 +100,7 @@ Apple эта кнопка названа «Подтвердить вход») и
 учётной записи участника (<a href="https://developer.apple.com/developer-id/">Apple</a>). Если проект получит поддержку, я оплачу
 участие, и сборка для macOS будет открываться как любая другая скачанная программа: после обычного вопроса macOS и без
 похода в настройки.</p>
-<h2>Командная строка</h2>
+<h2 id="командная-строка">Командная строка</h2>
 <pre><code>Modivi.exe --check                  # все проверки текстом, без окна
 Modivi.exe &quot;D:\Games\.minecraft&quot;    # открыть другую папку игры (подойдёт и игровая папка инстанса)
 </code></pre>

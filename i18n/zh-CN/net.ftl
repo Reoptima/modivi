@@ -39,6 +39,8 @@ net-failed = 出错了
 net-loader-no-profile = { $loader } 没有发来版本说明
 
 net-loader-by-hand = { $loader } 只能用它自己的安装程序安装，安装程序在 { $loader } 官网上
+# The new loader does not go into a version made by hand ("With friends"). $loader: Fabric Loader or Quilt Loader.
+net-loader-unlike = 没能把 { $loader } 装进这个版本：它的文件结构和安装程序生成的不一样，不清楚哪些内容可以改。文件没有任何改动。用 { $loader } 官网的安装程序可以在旁边加一个普通版本。
 
 net-no-launcher-profile = 启动器里没有 { $version } 版本的配置
 

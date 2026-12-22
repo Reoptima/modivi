@@ -110,12 +110,25 @@ fn moved(f: Face, by: [f32; 3]) -> Face {
     Face { quad: Quad::new(at, [0, 1, 2, 3].map(|i| f.quad.uv(i))), ..f }
 }
 
-/// The outline of an empty slot: the first of these textures there is, white by how solid it is.
+/// The outline of an empty slot: the first of these textures there is, white by how solid it is. Some mods paint the
+/// slot's own grey under the drawing (Spell Engine), which made a white square of it: that colour is left out.
 pub fn outline(p: &mut Pictures, ids: &[String]) -> Option<Vec<u8>> {
     let layer = ids.iter().find_map(|id| p.picture(id))?;
     let mut out = vec![0; SIDE * SIDE * 4];
     lay(&mut out, p.tile(layer), [255; 3]);
-    for px in out.as_chunks_mut::<4>().0 {
+    let all = out.as_chunks_mut::<4>().0;
+    if all.iter().all(|px| px[3] == 255) {
+        let mut colours: Vec<([u8; 4], usize)> = Vec::new();
+        for px in all.iter() {
+            match colours.iter_mut().find(|c| c.0 == *px) {
+                Some(c) => c.1 += 1,
+                None => colours.push((*px, 1)),
+            }
+        }
+        let ground = colours.iter().max_by_key(|c| c.1).map(|c| c.0);
+        all.iter_mut().filter(|px| Some(**px) == ground).for_each(|px| px[3] = 0);
+    }
+    for px in all {
         px[..3].fill(255);
     }
     Some(out)
@@ -274,6 +287,28 @@ mod tests {
 
     fn at(icon: &[u8], x: usize, y: usize) -> [u8; 4] {
         icon[(y * SIDE + x) * 4..][..4].try_into().unwrap()
+    }
+
+    /// An empty slot's drawing, on nothing or on the slot's own grey: only the drawing is left.
+    #[test]
+    fn the_outline_of_an_empty_slot() {
+        use crate::world::textures::tests::png;
+        let dir = crate::testkit::temp("slot-outline");
+        let jar = dir.join("m.jar");
+        let mut z = zip::ZipWriter::new(std::fs::File::create(&jar).unwrap());
+        for (name, ground) in [("clear", [0; 4]), ("grey", [139, 139, 139, 255])] {
+            z.start_file(format!("assets/m/textures/{name}.png"), zip::write::SimpleFileOptions::default()).unwrap();
+            let px = png(16, 16, |x, y| if x == 5 { [85, 85, 85, 255] } else if (x, y) == (9, 9) && ground[3] > 0 { [106, 106, 106, 255] } else { ground });
+            std::io::Write::write_all(&mut z, &px).unwrap();
+        }
+        z.finish().unwrap();
+        let mut p = Pictures::new(None, &HashMap::from([("m".to_string(), vec![jar])]));
+        for name in ["m:clear", "m:grey"] {
+            let o = outline(&mut p, &["m:none".into(), name.into()]).unwrap();
+            assert_eq!((at(&o, 5 * 3, 20), at(&o, 0, 0)[3], at(&o, 40, 40)[3]), ([255; 4], 0, 0), "{name}");
+        }
+        assert_eq!(at(&outline(&mut p, &["m:grey".into()]).unwrap(), 28, 28), [255; 4]);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// A block from a corner: its top brighter than its sides, nothing outside it; a flat thing pixel by pixel; leather in

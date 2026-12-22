@@ -47,7 +47,7 @@ function follow(ref,file){
  let target=path.posix.normalize(path.posix.join(from,plain.replace(/^\//,'')||(local?'.':path.posix.basename(file))))
  if(target==='.'||target.endsWith('/'))target=path.posix.join(target,'index.html')
  if(target.startsWith('..'))throw Error(`${file}: ${ref} is outside the site`)
- if(anchor)anchors.push([file,ref,target,anchor])
+ if(anchor)anchors.push([file,ref,target,decodeURIComponent(anchor)])
  if(written.has(target))return
  const source=path.join(/^(docs|news)\//.test(target)?repo:__dirname,target)
  if(!fs.existsSync(source)||!fs.statSync(source).isFile())throw Error(`${file}: ${ref} is not found`)

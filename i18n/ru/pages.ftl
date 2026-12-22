@@ -72,6 +72,10 @@ pages-state-missing = Игра не найдена
 pages-state-missing-text = Выбери версию Minecraft в лаунчере и запусти её хотя бы один раз.
 pages-state-ok = Всё готово к игре
 pages-state-ok-text = Игра должна запуститься без сюрпризов.
+# The same, for a game without a mod loader while there are mods in the folder.
+pages-state-ok-plain = Запустится обычный Minecraft: моды останутся в папке и работать не будут.
+# The same, for Forge on Minecraft 1.12 and older, whose mods Modivi cannot read.
+pages-state-ok-old = Повреждённых файлов нет. Моды для Minecraft 1.12 и старше Modivi читать не умеет, поэтому не знает, чего им не хватает.
 
 ## The first page («Моя игра»): the buttons next to the headline
 # The big green button when nothing is in the way.
@@ -110,6 +114,9 @@ pages-home-played = Играли { $when }
 pages-home-world-open = Настроить / проверить
 pages-home-world-ok = Все моды на месте
     .tip = Все моды, с которыми играли в этом мире, стоят и включены.
+# A world played with mods, while the game shown has no mod loader. Short, as the two around it.
+pages-home-world-plain = Нужны моды
+    .tip = Не заходи в этот мир без модов: всё, что из них, там пропадёт. Сначала выбери наверху версию игры с модами.
 # $n: how many mods the world needs that are gone or switched off. .tip: $names, those mods.
 pages-home-world-lacking = Не хватает { $n } { $n ->
         [one] мода
@@ -196,10 +203,11 @@ pages-notes-folder = Папка «{ $folder }» внутри папки «{ $mod
         [few] мода
        *[many] модов
     }: игра не берёт моды из вложенных папок
-# $loader: Fabric Loader, NeoForge…; .why: $have: the version now; $how: "launcher" when another launcher ($launcher) puts it in itself.
+# $loader: Fabric Loader, NeoForge…; .why: $have: the version now; $how: "launcher" when another launcher ($launcher) puts it in itself, "own" for a version made by hand.
 pages-notes-loader = Вышел { $loader } { $version }
     .why = У тебя { $have }.{ $how ->
         [launcher] {" "}Его ставит { $launcher }: обновить можно в настройках установки.
+        [own] {" "}Похоже, эту версию игры настраивали вручную, и Modivi её не меняет: установщик поставит новую рядом, без её добавок.
        *[here] {""}
     } Обновлять не обязательно, но некоторые новые моды его требуют
 # A pack that is switched off. $kind: "data" for a datapack of the world $world, else "pack".
@@ -230,6 +238,9 @@ pages-issue-mod-page-tip = Открою в браузере сайт, котор
 pages-issue-loader-site = Сайт { $loader }
 # Hover text on it. "Install client" is the installer's own button (it is in English). $url: the address.
 pages-issue-loader-site-tip = Открою в браузере сайт { $loader }. Скачай там установщик, запусти его и выбери «Install client». Моды останутся на месте.
+    { $url }
+# The same, for Fabric and Quilt: their installers have no such button.
+pages-issue-loader-site-tip-own = Открою в браузере сайт { $loader }. Скачай там установщик и запусти его: новая версия появится в лаунчере рядом с этой. Моды останутся на месте.
     { $url }
 
 ## Above a list: search, what to show, how to group

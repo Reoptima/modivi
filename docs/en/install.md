@@ -1,6 +1,29 @@
 [Русский](../ru/install.md) · [Back to README](../../README.md)
 
-# Install: Linux, macOS and the command line
+# Installation and the command line
+
+## Windows 10 and 11 (64-bit)
+Download `Modivi.exe` from the [releases](https://github.com/Reoptima/modivi/releases) and run it. There is no
+installer.
+
+- **The first start.** The file has no digital signature yet, so Windows may stop it with the message "Windows protected
+  your PC". If you downloaded it from this repository's releases, click **More info**, then **Run anyway**
+  ([Microsoft](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)).
+- **Smart App Control in Windows 11**, when it is on, may block a program without a signature, and it has no exception
+  for a single program
+  ([Microsoft](https://support.microsoft.com/en-us/windows/smart-app-control-frequently-asked-questions-285ea03d-fa88-4d56-882e-6698afdb7003)).
+
+## Check the downloaded file
+Every release has a file `SHA256SUMS.txt` with the checksums of the others. If the checksum of your file is the same as
+the one in its line there, the file is the one that was published. Run the command in the folder with the download:
+
+| System | Command |
+| --- | --- |
+| Windows (PowerShell) | `Get-FileHash Modivi.exe` |
+| macOS | `shasum -a 256 Modivi-macos.dmg` |
+| Linux | `sha256sum modivi-linux-x86_64.tar.gz` |
+
+Capital and small letters make no difference. If the checksums differ, delete the file and download it again.
 
 ## Linux and macOS (experimental)
 These builds come from GitHub Actions and pass the same tests. The macOS build was checked on one Mac (Apple M5,
@@ -14,7 +37,8 @@ macOS 27); nobody has used the Linux build for real yet. Please [report](../../.
   - other launchers' instances: Prism Launcher in `~/.local/share/PrismLauncher` or the Flatpak one, ATLauncher in
     `~/.local/share/atlauncher`, CurseForge in `~/Documents/curseforge/minecraft`.
 - **macOS 11+ (Apple silicon: M1 and later):**
-  - unpack `Modivi-macos.zip` and move Modivi to Applications;
+  - open `Modivi-macos.dmg` and drag Modivi to the Applications folder next to it. Or unpack `Modivi-macos.zip` and
+    move Modivi to Applications. Open it from there;
   - the app is not signed with an Apple Developer ID and not notarized by Apple, so macOS stops it the first time it
     is opened. How to open it depends on the version of macOS:
     - **macOS 15 Sequoia and later:** Control-click → **Open** no longer gets past this check
@@ -27,10 +51,9 @@ macOS 27); nobody has used the Linux build for real yet. Please [report](../../.
     - **macOS 14 Sonoma and earlier:** in the Finder, Control-click Modivi, choose **Open**, then **Open** again
       ([Apple, macOS 14](https://support.apple.com/guide/mac-help/mh40616/14.0/mac/14.0));
     - **if macOS says that Modivi "is damaged and can't be opened"**, there is no **Open Anyway** for it. Apple
-      names a changed or damaged file as the cause, so first check the download: `shasum -a 256 Modivi-macos.zip`
-      must print the same checksum as the `Modivi-macos.zip` line of the release's `SHA256SUMS.txt`. If it does,
-      the file is the one that was published, and this command removes the mark macOS puts on downloaded files,
-      which is what makes it check the app
+      names a changed or damaged file as the cause, so first [check the download](#check-the-downloaded-file). If the
+      checksum is the same, this command removes the mark macOS puts on downloaded files, which is what makes it
+      check the app
       ([Apple Developer Technical Support](https://developer.apple.com/forums/thread/713051)):
       `xattr -dr com.apple.quarantine /Applications/Modivi.app`. Do this only for a copy from this repository's
       releases;

@@ -5,7 +5,7 @@
 const release={
  version:'',
  url:'https://github.com/Reoptima/modivi/releases/latest/download/',
- files:['Modivi.exe','modivi-linux-x86_64.tar.gz','Modivi-macos.zip'],
+ files:['Modivi.exe','modivi-linux-x86_64.tar.gz','Modivi-macos.dmg'],
  sums:'SHA256SUMS.txt'
 }
 if(typeof module==='object')module.exports=release

@@ -41,6 +41,8 @@ own_server-runs = { $engine } { $version } · Minecraft { $mc }
 own_server-runs-plain = { $engine } · Minecraft { $mc }
 own_server-runs-vanilla = Minecraft { $mc } sem mods
 own_server-runs-unknown = { $engine } · não deu para descobrir a versão do jogo
+# The game's own server, without a mod loader, while there are mods in its folder.
+own_server-mods-idle = O servidor não tem [carregador de mods](term-loader): os mods ficam na pasta e não vão funcionar.
 # $address: where it answers ("127.0.0.1:25565"); $online, $max: how many play, and how many may.
 own_server-answers = O servidor responde em [{ $address }](term-address): { $online } de { $max } jogadores
     .note = Enquanto o servidor está iniciado, o Modivi não muda os arquivos dele. Olhar e comparar dá para fazer.

@@ -6,7 +6,7 @@ use super::scan::relations;
 use crate::apply::Fix;
 use crate::game::version::{allows, cmp_ver, neoforge_also};
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Does the file itself say it works on game version `mc`? None when it does not say.
 pub fn fits_game(it: &Item, mc: &str) -> Option<bool> {
@@ -58,7 +58,7 @@ struct Ctx<'a> {
     found: &'a HashMap<String, (String, String)>,
     items: &'a [Item],
     p: &'a Profile,
-    mods: Vec<usize>, // switched on and compatible with the selected loader
+    mods: Vec<usize>, // switched on and compatible with the selected loader; none in a game without one
     // What is installed: mod id -> [(version, which file provides it; None = the game/loader itself)].
     have: HashMap<String, Vec<(String, Option<usize>)>>,
     by_id: HashMap<&'a str, Vec<usize>>, // switched-on mods by their own id
@@ -117,7 +117,7 @@ impl Out {
 impl<'a> Ctx<'a> {
     fn new(r: &'a Report, found: &'a HashMap<String, (String, String)>) -> Self {
         let (p, items) = (&r.profile, &r.items[..]);
-        let mixed = r.ambiguous_loader();
+        let mixed = r.ambiguous_loader() || p.plain();
         let mods: Vec<usize> = (0..items.len()).filter(|&i| !mixed && items[i].kind == Kind::Mod && items[i].enabled && p.accepts(&items[i])).collect();
         let mut have: HashMap<String, Vec<(String, Option<usize>)>> = HashMap::new();
         let mut builtin = |id: &str, v: &str| have.entry(id.into()).or_default().push((v.into(), None));
@@ -148,8 +148,9 @@ impl<'a> Ctx<'a> {
             }
         }
         // A newer loader: Fabric's and Quilt's are offered as a fix wherever a mod asks for it, and mentioned once;
-        // for NeoForge and Forge there is their site, as their installers are run by hand. Another launcher puts in
-        // the loader of its games itself: it is changed there.
+        // for NeoForge and Forge there is their site, as their installers are run by hand, and for a version made by
+        // hand whose file does not have the loader itself. Another launcher puts in the loader of its games itself: it is
+        // changed there.
         let newer = r.loader_latest.as_ref().filter(|v| !p.unconfirmed && cmp_ver(v, &p.loader_ver).is_gt());
         let loader = loader_title(&p.loader);
         let loader_fix = newer
@@ -167,9 +168,10 @@ impl<'a> Ctx<'a> {
         it.update.as_ref().map(|u| (t!("scan-fix-update", name = it.name()), Fix::Update { kind: it.kind, old: it.path.clone(), new: u.clone() }))
     }
 
-    /// The site of the game's loader, for NeoForge and Forge, whose installers are run by hand.
+    /// The site of the game's loader, where its installer is run by hand. A server's for Fabric and Quilt is another.
     fn site(&self) -> Option<String> {
-        crate::net::loaders::loader_site(&self.p.loader, &self.p.mc).filter(|_| self.p.official() || self.p.server())
+        use crate::net::loaders::{loader_site, meta};
+        loader_site(&self.p.loader, &self.p.mc).filter(|_| self.p.official() || self.p.server() && meta(&self.p.loader).is_none())
     }
 
     /// A mod the game (or the server) would load: not one of those `cannot_run` tells about.
@@ -226,7 +228,9 @@ pub(super) fn certain_ranges(r: &Report, changed: &HashSet<usize>) -> Result<(),
 /// A newer loader is out: said once, with its button or its site.
 fn newer_loader(c: &Ctx, out: &mut Out) {
     let (Some(v), p) = (c.newer, c.p) else { return };
-    let text = if p.official() {
+    let text = if c.loader_fix.is_none() && crate::net::loaders::made_by_hand(p) {
+        t!("scan-loader-new-own", loader = &c.loader, version = v, have = &p.loader_ver)
+    } else if p.official() {
         t!("scan-loader-new", loader = &c.loader, version = v, have = &p.loader_ver)
     } else if p.server() {
         t!("scan-loader-new-server", loader = &c.loader, version = v, have = &p.loader_ver)
@@ -240,14 +244,17 @@ fn newer_loader(c: &Ctx, out: &mut Out) {
 
 /// Files that are not what their folder is for.
 fn stray(c: &Ctx, out: &mut Out) {
-    for (kind, path) in &c.r.stray {
+    // Forge up to 1.12 loads mods from .zip files too, and from the folder of its game version ("mods/1.12.2").
+    let old = c.p.old_forge();
+    let theirs = |path: &Path| old && path.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip"));
+    for (kind, path) in c.r.stray.iter().filter(|(kind, path)| *kind != Kind::Mod || !c.p.plain() && !theirs(path)) {
         let name = path.file_name().unwrap_or_default().to_string_lossy();
         out.add(Level::Warn, t!("scan-stray", folder = folder_name(*kind), file = &name), Some((t!("scan-fix-remove"), Fix::Backup(path.clone()))));
     }
     // Mods in a folder inside `mods` (put away by hand, or unpacked so): Fabric, NeoForge and Forge do not look there.
     // Quilt is left alone: it may read such folders.
-    if c.p.loader != "quilt" {
-        for (k, (path, n)) in c.r.nested.iter().enumerate() {
+    if c.p.loader != "quilt" && !c.p.plain() {
+        for (k, (path, n)) in c.r.nested.iter().enumerate().filter(|(_, (path, _))| !(old && path.ends_with(&c.p.mc))) {
             let name = path.file_name().unwrap_or_default().to_string_lossy();
             out.add(Level::Info, t!("scan-nested", folder = &name, mods = folder_name(Kind::Mod), n = *n), Some((t!("scan-fix-remove"), Fix::Backup(path.clone()))));
             out.mark(Cause::Note(Note::Folder, k));
@@ -270,11 +277,16 @@ fn copies(c: &Ctx, out: &mut Out) {
 /// Files the game would not load: not a mod, for another loader, or only for servers. On a server: mods only for
 /// the game, which may keep it from starting.
 fn cannot_run(c: &Ctx, out: &mut Out) {
+    if c.p.plain() {
+        return; // none of them is loaded, and none is in the way
+    }
     for (i, it) in c.items.iter().enumerate().filter(|(_, it)| it.kind == Kind::Mod && (it.enabled || it.local.busy)) {
         let (m, name) = (&it.local, it.name());
         if m.busy {
             out.add(Level::Warn, t!("scan-unread", file = &c.items[i].file), None);
             out.mark(Cause::File(i));
+        } else if c.p.untold(m) {
+            continue; // nobody can say what it is without starting the game
         } else if m.loaders.is_empty() {
             let file = &c.items[i].file;
             let text = if m.problem.is_empty() { t!("scan-not-a-mod", file = file) } else { t!("scan-not-a-mod-why", file = file, why = &m.problem) };
@@ -465,7 +477,7 @@ fn origin(c: &Ctx, out: &mut Out) {
         return;
     }
     for g in &r.gone {
-        let Some(i) = items.iter().position(|it| it.path == g.path) else { continue };
+        let Some(i) = items.iter().position(|it| it.path == g.path && !(r.profile.plain() && it.kind == Kind::Mod)) else { continue };
         let name = items[i].name();
         let text = if g.project_gone { t!("scan-project-gone", name = name) } else { t!("scan-version-gone", name = name) };
         let fix = match &g.other {
@@ -510,6 +522,9 @@ fn overlaps(c: &Ctx, out: &mut Out) {
 /// A broken settings file: the mod reading it often stops the game. Put back as it was, or let the mod
 /// write it anew (the broken one goes to the backup).
 fn broken_configs(c: &Ctx, out: &mut Out) {
+    if c.p.plain() {
+        return; // only mods read them
+    }
     for cf in &c.r.configs {
         let Some(b) = &cf.broken else { continue };
         let text = match cf.owner {
@@ -709,6 +724,45 @@ mod tests {
         assert!(check(&r, &HashMap::new()).0.iter().all(|i| i.fix.is_none()));
     }
 
+    /// A game without a loader starts without the mods: nothing in them is its problem. Each of 102 mods for Fabric
+    /// asked for «fabricloader» there. Packs are still its own, and with a loader all of it is told again.
+    #[test]
+    fn a_game_without_a_loader_has_no_problems_with_mods() {
+        let mut broken = item("broken.jar", "", "", &[], &[]);
+        broken.local.loaders.clear();
+        let mut pack = item("pack.zip", "", "", &[], &[]);
+        (pack.kind, pack.local.problem) = (Kind::Pack, "bad".into());
+        let config = crate::game::model::Config {
+            before: None, path: "config/a.json".into(), rel: "a.json".into(), owner: Some(0), good: None,
+            broken: Some(crate::game::config::Broken { line: 3, what: crate::game::config::Why::Cut }),
+        };
+        let world = crate::world::mods::World { name: "w".into(), known: true, mods: vec!["a".into(), "lost".into()], ..Default::default() };
+        let mut r = Report {
+            profile: Profile { id: "26.3".into(), mc: "26.3".into(), no_loader: true, ..Default::default() },
+            items: vec![
+                item("a.jar", "a", "1.0", &[("fabricloader", ">=0.19.5"), ("c", "*")], &[("b", "*")]),
+                item("b.jar", "b", "1.5", &[("minecraft", "~26.2")], &[]),
+                item("a-old.jar", "a", "0.9", &[], &[]),
+                broken,
+                pack,
+            ],
+            stray: vec![(Kind::Mod, "mods/readme.txt".into())],
+            nested: vec![("mods/old".into(), 2)],
+            configs: vec![config],
+            worlds: vec![world],
+            ..Default::default()
+        };
+        r.gone = vec![Gone { path: r.items[1].path.clone(), project_gone: true, other: None }];
+        r.online = Some(String::new());
+        relations(&mut r);
+        let (issues, missing) = check(&r, &HashMap::new());
+        assert!(missing.is_empty(), "{missing:?}");
+        assert_eq!(issues.len(), 1, "{issues:#?}");
+        assert!(matches!(&issues[0].fix, Some((_, Fix::Backup(path))) if path == &r.items[4].path));
+        (r.profile.loader, r.profile.loader_ver) = ("fabric".into(), "0.20.1".into());
+        assert!(check(&r, &HashMap::new()).0.len() > 8);
+    }
+
     #[test]
     fn finds_problems() {
         let r = Report {
@@ -741,7 +795,7 @@ mod tests {
     #[test]
     fn the_loader_by_its_button_or_its_installer() {
         let mut r = Report {
-            profile: Profile { id: "x".into(), mc: "26.3".into(), loader: "fabric".into(), loader_ver: "0.18.1".into(), ..Default::default() },
+            profile: Profile { id: "fabric-loader-0.18.1-26.3".into(), mc: "26.3".into(), loader: "fabric".into(), loader_ver: "0.18.1".into(), ..Default::default() },
             items: vec![item("a.jar", "a", "1.0", &[("fabricloader", ">=0.19")], &[])],
             loader_latest: Some("0.20.1".into()),
             ..Default::default()
@@ -753,6 +807,33 @@ mod tests {
         let by_hand = issue(&r);
         assert!(by_hand.text.contains("установщик"), "{}", by_hand.text);
         assert!(by_hand.off && matches!(by_hand.fix, Some((_, Fix::Toggle { on: false, .. }))), "the mod can be switched off meanwhile");
+    }
+
+    /// A version made by hand keeps its own arguments and libraries: a new loader goes into its file, where the old one is
+    /// there; else Modivi does not put the loader's usual version in its place, neither beside the news nor for a mod that
+    /// asks for it, and shows the site.
+    #[test]
+    fn a_version_made_by_hand_is_not_replaced() {
+        for (loader, site) in [("fabric", "https://fabricmc.net/"), ("quilt", "https://quiltmc.org/")] {
+            let usual = format!("{loader}-loader-0.18.1-26.3");
+            for (id, here, button) in [(usual.as_str(), false, true), ("With friends", true, true), ("With friends", false, false), ("fabric-loader-0.18.1-26.3-mine", false, false)] {
+                let r = Report {
+                    profile: Profile { id: id.into(), mc: "26.3".into(), loader: loader.into(), loader_ver: "0.18.1".into(), loader_here: here, ..Default::default() },
+                    items: vec![item("a.jar", "a", "1.0", &[("fabricloader", ">=0.19")], &[])],
+                    loader_latest: Some("0.20.1".into()),
+                    ..Default::default()
+                };
+                let issues = check(&r, &HashMap::new()).0;
+                let puts_in = |i: &&Issue| matches!(i.fix, Some((_, Fix::Loader { .. })));
+                assert_eq!(issues.iter().any(|i| puts_in(&i)), button, "{id}: {issues:#?}");
+                let news = issues.iter().find(|i| i.cause == Some(Cause::Note(Note::Loader, 0))).unwrap();
+                assert_eq!((puts_in(&news), news.link.is_some()), (button, !button), "{id}");
+                assert!(news.link.iter().all(|l| l.starts_with(site)), "{id}: {:?}", news.link);
+                assert_eq!(news.text.contains("вручную"), !button, "{id}: {}", news.text);
+                let needs = issues.iter().find(|i| i.level == Level::Error).unwrap();
+                assert_eq!((needs.off, needs.text.contains("установщик")), (!button, !button), "{id}: {needs:?}");
+            }
+        }
     }
 
     /// A problem Modivi cannot mend still has a button: it switches off the mod that has the problem (its file stays),

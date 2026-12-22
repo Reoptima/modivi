@@ -30,7 +30,7 @@ saving and a way back for a broken file.</li>
   <img loading="lazy" src="../../docs/screenshots/en-keys.webp" alt="Keys: two actions of two mods on B, each with an Another key button" width="49%">
 </p>
 
-<h2>Is the game slow?</h2>
+<h2 id="is-the-game-slow">Is the game slow?</h2>
 <p>One screen with what usually helps, reached from <strong>More</strong> and, while it can help, from the main page (a mod loader
 is there and Sodium or Embeddium is not on, or two mods get in each other&#39;s way):</p>
 <ul>
@@ -62,7 +62,7 @@ guide (memory says how big the computer is, not how fast its GPU is), so Modivi 
 writes both lines; the rest of <code>options.txt</code> stays byte for byte, and the change can be undone.</li>
 <li><strong>Network:</strong> only while this screen is open, and once per game version, loader and update channel.</li>
 </ul>
-<h2>Key conflicts</h2>
+<h2 id="key-conflicts">Key conflicts</h2>
 <p>Every mod that adds a key binding stores it in the game&#39;s <code>options.txt</code> next to the game&#39;s own
 (<code>key_&lt;action&gt;:&lt;key&gt;</code>). When two actions share a key, one press triggers both. Even the defaults clash sometimes:
 Emotecraft and Xaero&#39;s Minimap both put an action on B (the emote wheel and a new waypoint). Modivi finds these and
@@ -98,7 +98,7 @@ Nothing is written while the game is running, since the game rewrites <code>opti
 </li>
 </ul>
 <p><img loading="lazy" src="../../docs/screenshots/en-mod-settings.webp" alt="The settings of the Zoomify mod in Modivi: the file in a side list, number fields, a switch and a text field"></p>
-<h2>Mod and shader settings</h2>
+<h2 id="mod-and-shader-settings">Mod and shader settings</h2>
 <ul>
 <li><strong>Mod settings without starting the game.</strong> Modivi reads the files in <code>config/</code> (up to four folders deep, up to
 2 MB each):<ul>
@@ -167,7 +167,7 @@ and the line. A third option, <strong>Fix by hand</strong>, opens the file as te
 </ul>
 </li>
 </ul>
-<h2>Moving to a new game version</h2>
+<h2 id="moving-to-a-new-game-version">Moving to a new game version</h2>
 <ul>
 <li><strong>Readiness for a target version.</strong> Each mod falls into one of four groups:<ul>
 <li>a build for that version is out;</li>
@@ -182,6 +182,8 @@ and the line. A third option, <strong>Fix by hand</strong>, opens the file as te
 <li>disables what declares it will not run there.</li>
 </ul>
 </li>
+<li>A version whose name is not the one the Fabric or Quilt installer gives is not migrated: its own JVM arguments and
+libraries would be lost.</li>
 <li>The worlds that hold items from mods being disabled are named in advance.</li>
 <li>For other launchers&#39; instances this page is not shown: they change the game version themselves.</li>
 </ul>
