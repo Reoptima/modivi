@@ -580,6 +580,45 @@ const KEEP_DONE: usize = 5;
 /// The tasks still waiting when Modivi was closed, in the game's own Modivi folder (`Saved` each).
 const SAVED: &str = "queue.json";
 
+/// Those from the first one that Modivi 0.1.0 does not know (`since_010`) on. It cannot read a list with such a task, and
+/// would write its own over it: in a file of their own they wait until this version, or a newer one, is back.
+const SAVED_NEWER: &str = "queue-newer.json";
+
+/// Whether 0.1.0 does not know this change. A new one says so here.
+fn since_010(f: &Fix) -> bool {
+    match f {
+        Fix::CopyWorld { .. } | Fix::WorldBack { .. } | Fix::Carry(_) => true,
+        Fix::Backup(_) | Fix::Rollback(_) | Fix::Enable(_) | Fix::Update { .. } | Fix::Install { .. } | Fix::Get { .. } | Fix::Options(_) | Fix::Extract { .. }
+        | Fix::Foreign { .. } | Fix::World { .. } | Fix::Toggle { .. } | Fix::On { .. } | Fix::Disable(_) | Fix::Restore(_) | Fix::Loader { .. } | Fix::Pick { .. }
+        | Fix::Memory { .. } | Fix::Clean(_) | Fix::Write { .. } | Fix::NewInstall { .. } | Fix::Settings { .. } | Fix::Unmake { .. } => false,
+    }
+}
+
+/// The tasks kept for the game in `root`, in their order.
+fn saved(root: &Path) -> Vec<Saved> {
+    let read = |file: &str| crate::game::scan::read_json::<Vec<Saved>>(&crate::game::prefs::home(root).join(file)).unwrap_or_default();
+    let mut all = read(SAVED);
+    for t in read(SAVED_NEWER) {
+        if !all.contains(&t) {
+            all.push(t); // else a closing cut short between the two files left it in both
+        }
+    }
+    all
+}
+
+/// Keeps `tasks`, and nothing else, for the game in `root`.
+fn save(root: &Path, tasks: &[Saved]) {
+    let (older, newer) = tasks.split_at(tasks.iter().position(|t| t.fixes.iter().any(since_010)).unwrap_or(tasks.len()));
+    for (file, list) in [(SAVED_NEWER, newer), (SAVED, older)] {
+        let path = crate::game::prefs::home(root).join(file);
+        if list.is_empty() {
+            let _ = std::fs::remove_file(&path);
+        } else if crate::game::prefs::write_whole(&path, &serde_json::to_vec_pretty(list).unwrap_or_default()).is_err() {
+            return; // what could not go into the one file stays in the other
+        }
+    }
+}
+
 /// A task not done, kept for next time: its title, the version of the game it was for (the official launcher's share
 /// one folder), and its fixes. An undo keeps its being one: its fixes are `Fix::Restore`.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -621,7 +660,7 @@ pub fn left(root: &Path) -> Option<Left> {
         if fixes.is_empty() { return None; }
         Some((b, Saved { title: String::new(), profile: l["profile"].as_str().unwrap_or_default().to_string(), fixes }))
     });
-    let mut tasks: Vec<Saved> = crate::game::scan::read_json(&crate::game::prefs::home(root).join(SAVED)).unwrap_or_default();
+    let mut tasks = saved(root);
     // A task cut short is in both: what its folder had left, and the queue kept as Modivi closed. Said once.
     if let Some((_, saved)) = &cut {
         for t in tasks.iter_mut().filter(|t| t.profile == saved.profile) {
@@ -646,10 +685,9 @@ pub fn forget(l: &Left, profile: &str) {
     if let Some((b, _)) = l.batch.as_ref().filter(|(_, p)| p == profile) {
         crate::game::changes::forget_left(b);
     }
-    let path = crate::game::prefs::home(&l.root).join(SAVED);
-    let mut kept: Vec<Saved> = crate::game::scan::read_json(&path).unwrap_or_default();
+    let mut kept = saved(&l.root);
     kept.retain(|t| t.profile != profile);
-    let _ = if kept.is_empty() { std::fs::remove_file(&path) } else { crate::game::prefs::write_whole(&path, &serde_json::to_vec_pretty(&kept).unwrap_or_default()) };
+    save(&l.root, &kept);
 }
 
 /// Keeps the tasks not done (`tasks`: a game, a title and the fixes not tried yet), each game's in its own folder, to
@@ -665,14 +703,13 @@ pub fn keep(tasks: &[(Game, String, Vec<Fix>)]) {
     }
     for (root, list) in by {
         // The player may still be deciding about last time's work, including another profile in this folder.
-        let path = crate::game::prefs::home(root).join(SAVED);
-        let mut kept: Vec<Saved> = crate::game::scan::read_json(&path).unwrap_or_default();
+        let mut kept = saved(root);
         for task in list {
             if !kept.iter().any(|old| old.profile == task.profile && old.fixes == task.fixes) {
                 kept.push(task);
             }
         }
-        let _ = crate::game::prefs::write_whole(&path, &serde_json::to_vec_pretty(&kept).unwrap_or_default());
+        save(root, &kept);
     }
 }
 
@@ -903,6 +940,42 @@ mod tests {
 
     fn game(root: &str) -> Game {
         Game { root: root.into(), p: Profile { id: "fabric".into(), ..Default::default() }, at: None, name: String::new() }
+    }
+
+    /// The player goes back to 0.1.0 with work left. It reads `queue.json` whole or not at all and writes its own over what
+    /// it could not read: nothing it does not know is there. Back here, all is offered in its order, with 0.1.0's own.
+    #[test]
+    fn work_left_outlives_an_older_modivi() {
+        let root = crate::testkit::game_folder("queue-older");
+        std::fs::create_dir_all(crate::game::prefs::home(&root)).unwrap();
+        let (file, newer) = (crate::game::prefs::home(&root).join(SAVED), crate::game::prefs::home(&root).join(SAVED_NEWER));
+        let g = Game { root: root.clone(), p: crate::testkit::fabric_game(), at: None, name: "g".into() };
+        let jar = |f: &str| Fix::Backup(f.into());
+        let copy = Fix::CopyWorld { world: "Остров".into() };
+        let task = |title: &str, fixes: Vec<Fix>| (g.clone(), title.to_string(), fixes);
+        let titles = |tasks: &[Saved]| tasks.iter().map(|t| t.title.clone()).collect::<Vec<_>>().join(" ");
+        let here = || left(&root).map_or(String::new(), |l| titles(&l.tasks));
+        let there = || titles(&crate::game::scan::read_json::<Vec<Saved>>(&file).unwrap_or_default());
+
+        keep(&[task("a", vec![jar("a")]), task("copy", vec![copy, jar("b")]), task("c", vec![jar("c")])]);
+        assert_eq!((there(), here()), ("a".into(), "a copy c".into()), "what comes after the copy waits for it");
+        assert!(!std::fs::read_to_string(&file).unwrap().contains("CopyWorld"));
+        // 0.1.0 adds a task to those it read.
+        let mut list: Vec<Saved> = crate::game::scan::read_json(&file).unwrap();
+        list.push(Saved { title: "old".into(), profile: g.p.id.clone(), fixes: vec![jar("d")] });
+        std::fs::write(&file, serde_json::to_vec(&list).unwrap()).unwrap();
+        assert_eq!(here(), "a old copy c");
+        // All in one file, as a build before this wrote it: parted as soon as it is written again.
+        std::fs::write(&file, serde_json::to_vec(&saved(&root)).unwrap()).unwrap();
+        std::fs::remove_file(&newer).unwrap();
+        keep(&[task("e", vec![jar("e")])]);
+        assert_eq!((there(), here()), ("a old".into(), "a old copy c e".into()));
+        // Cut short between the two files: said once.
+        std::fs::write(&file, serde_json::to_vec(&saved(&root)).unwrap()).unwrap();
+        assert_eq!(here(), "a old copy c e");
+        forget(&left(&root).unwrap(), &g.p.id);
+        assert!(left(&root).is_none() && !file.exists() && !newer.exists());
+        let _ = std::fs::remove_dir_all(root);
     }
 
     /// A first start with mods is for a version the launcher does not have yet: its loader makes it. Another loader, or
