@@ -6,7 +6,7 @@ Modrinth's catalog of mods, resource packs, data packs and shaders, limited to w
 with Modrinth's filters and **Hide installed**. Before a mod goes in, Modivi works out what it would bring (the fitting
 version and its required dependencies) and checks all of it as if it were already installed.
 
-![Find something new: Modrinth's mods for this game by category, the installed ones marked](../screenshots/en-catalog.webp)
+![Find something new: mods for this game by category, the installed ones marked (example mods)](../screenshots/en-catalog.webp)
 
 ## The catalog and the pre-install check in detail
 

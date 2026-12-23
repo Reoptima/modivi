@@ -6,7 +6,7 @@ Crash reports, launches the loader refused and JVM crashes, with identical ones 
 was running, what changed since the last game that did not crash, whether the mod's authors already know the error,
 and suggestions with buttons (switch a suspect off, more memory, another version, undo recent changes).
 
-![Crashes: one crash with the mod whose code was running, how to test the idea, and a similar issue from the mod's tracker](../screenshots/en-crash.webp)
+![Crashes: one crash with the mod whose code was running, how to test the idea, and a similar issue from the mod's tracker (an example)](../screenshots/en-crash.webp)
 
 ## Crash analysis in detail
 

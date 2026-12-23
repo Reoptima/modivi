@@ -252,7 +252,7 @@ while it runs. A summary of every region is kept in `modivi/maps/` of the game f
 the regions whose files changed. Formats read: region compression gzip, zlib, none and LZ4, `.mcc` files for big
 chunks, and chunks from before 1.13 up to 26.3+.
 
-![Disk space: the game folder by kind, what can be freed, and the worlds with their sizes](../screenshots/en-space.webp)
+![Disk space: the game folder by kind, what can be freed, the copies of worlds, and the worlds with their sizes](../screenshots/en-space.webp)
 
 ## Disk space
 

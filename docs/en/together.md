@@ -33,7 +33,7 @@ The tools under **More → Multiplayer**:
 
 ## Sharing a modpack
 
-![A pack picture: 16 mods encoded in an image to paste into a chat](../screenshots/en-picture.webp)
+![A pack picture: 15 mods encoded in an image to paste into a chat](../screenshots/en-picture.webp)
 
 - **One choice of files** for a picture, a file and Wi-Fi. Before anything is sent, Modivi counts what goes by the
   chosen way, with the libraries it needs; a picture leaves out what it cannot carry.

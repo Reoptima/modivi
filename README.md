@@ -120,7 +120,7 @@ Prism Launcher and the Modrinth App also support `.mrpack`. [Sharing and server 
 
 Modivi shows which mods were running when the error occurred and what changed since the last successful launch. A mod in the report is a clue. You can temporarily disable it to test the idea.
 
-![A crash involving Jade with a suggested test and a similar GitHub issue.](docs/screenshots/en-crash.webp)
+![A crash involving the example mod Map Corner, with a suggested test and a similar GitHub issue.](docs/screenshots/en-crash.webp)
 
 [Reading crash reports](docs/en/crashes.md)
 
@@ -133,7 +133,7 @@ In Pick mods, choose what you want to change about the game. Modivi suggests a s
 
 In the catalog, you can choose an individual mod and check its dependencies before installing it.
 
-![Modrinth results for the current game version and mod loader](docs/screenshots/en-catalog.webp)
+![Mods for the current game version and mod loader, with example mods](docs/screenshots/en-catalog.webp)
 
 [Pick mods](docs/en/pick-mods.md) · [Modrinth catalog](docs/en/find.md)
 

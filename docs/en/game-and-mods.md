@@ -12,7 +12,7 @@ The tools under **More → Game and mods**:
   change, or the new version beside the old one (Fabric, Quilt).
 
 <p>
-  <img src="../screenshots/en-speed.webp" alt="Is the game slow?: shaders in the way, render distance by the computer's memory, a mod for speed to install" width="49%">
+  <img src="../screenshots/en-speed.webp" alt="Is the game slow?: shaders in the way, render distance by the computer's memory, memory for the game, and mods for speed to install" width="49%">
   <img src="../screenshots/en-keys.webp" alt="Keys: two actions of two mods on B, each with an Another key button" width="49%">
 </p>
 
@@ -82,7 +82,7 @@ lets you give one of them another key.
   were, and a file that is not UTF-8 is not touched. The old file goes to the backup, so the change can be undone.
   Nothing is written while the game is running, since the game rewrites `options.txt` when it closes.
 
-![The settings of the Zoomify mod in Modivi: the file in a side list, number fields, a switch and a text field](../screenshots/en-mod-settings.webp)
+![The settings of the example mod Soft Zoom in Modivi: the file in a side list, number fields, switches and a text field](../screenshots/en-mod-settings.webp)
 
 ## Mod and shader settings
 
