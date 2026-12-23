@@ -322,6 +322,9 @@ fn cannot_run(c: &Ctx, out: &mut Out) {
         } else if !c.p.accepts(it) {
             let wants = m.loaders.iter().map(|l| loader_name(l)).collect::<Vec<_>>().join(" / ");
             out.add(Level::Error, t!("scan-wrong-loader", name = name, wants = wants, have = loader_name(&c.p.loader)), c.backup(i, t!("scan-fix-remove")));
+        } else if c.p.server() && c.p.skips(m) {
+            out.add(Level::Info, t!("scan-client-skipped", name = name), c.backup(i, t!("scan-fix-remove")));
+            out.mark(Cause::Note(Note::Server, i));
         } else if c.p.server() && client_only(&c.items[i]) {
             out.add(Level::Warn, t!("scan-client-only", name = name), c.backup(i, t!("scan-fix-remove")));
         } else if !c.p.server() && m.env == "server" {
@@ -766,6 +769,7 @@ mod tests {
     /// nobody's need met; one for servers does its work there. In the game it is the other way round.
     #[test]
     fn a_mod_for_the_other_side_is_not_there() {
+        let seen = std::cell::RefCell::new(None);
         let ask = |loader: &str, ver: &str, launcher: &str, env: &str| {
             let mut hud = item("hud.jar", "hud", "1", &[("lib", "*")], &[("app", "*")]);
             hud.local.env = env.into();
@@ -778,12 +782,16 @@ mod tests {
             let (issues, missing) = check(&r, &HashMap::new());
             let clash = issues.iter().any(|i| matches!(i.cause, Some(Cause::Pair(..))));
             assert_eq!(r.requires[1].is_empty(), missing == ["hud"], "{loader} {ver} {launcher} {env}");
+            // What is said of it, with «Убрать».
+            let out = |i: &&Issue| matches!(&i.fix, Some((_, Fix::Backup(path))) if *path == r.items[0].path) && !matches!(i.cause, Some(Cause::Pair(..)));
+            *seen.borrow_mut() = issues.iter().find(out).map(|i| (i.level, i.text.clone()));
             (missing.join(" "), clash)
         };
         let (there, not) = (("lib".to_string(), true), ("hud".to_string(), false));
         let server = crate::game::model::SERVER;
         for (loader, ver) in [("fabric", "0.16"), ("quilt", "0.26"), ("forge", "47.4.0"), ("forge", "49.0.6")] {
             assert_eq!(ask(loader, ver, server, "client"), not, "{loader} {ver}");
+            assert_eq!(seen.take(), Some((Level::Info, t!("scan-client-skipped", name = "hud"))), "a calm note: {loader} {ver}");
         }
         for loader in ["fabric", "quilt"] {
             assert_eq!(ask(loader, "1", server, "server"), there, "{loader}");
@@ -793,6 +801,7 @@ mod tests {
         // Older Forge and NeoForge load it: it is there for the others, though it is told of as one to take out.
         for (loader, ver) in [("forge", "47.3.0"), ("forge", "48.1.0"), ("neoforge", "21.1.200")] {
             assert_eq!(ask(loader, ver, server, "client").0, "", "{loader} {ver}");
+            assert_eq!(seen.take(), Some((Level::Warn, t!("scan-client-only", name = "hud"))), "it may stop the server: {loader} {ver}");
         }
     }
 

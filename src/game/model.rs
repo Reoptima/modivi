@@ -220,7 +220,7 @@ pub enum Note {
     Loader,             // a newer one is out
     Format,             // a pack switched off, made for another game version
     Over(usize, usize), // a pack over another: how many pictures, and which it covers
-    Server,             // a mod for servers alone
+    Server,             // a mod for the other side alone, not loaded here: for servers, or on a server for the game
     Clash(usize),       // its author, or the other's, advises against having both (`Issue::note`)
     Stray,              // a text or a file of the system's own in a folder of the game's (which of `Report::stray`)
     Gone,               // a pack chosen in the game whose file is not there (which of `Report::missing_packs`)
@@ -627,7 +627,8 @@ pub fn is_library(it: &Item) -> bool {
 }
 
 /// A mod only for the game, not for a server: Modrinth says servers do not run it, or the mod says so itself. It
-/// stays out of a server's mods (`share::pack::server_folder`), and on a server it is a problem (`checks`).
+/// stays out of a server's mods (`share::pack::server_folder`), and on a server it is a problem, or a note where the
+/// loader leaves it out by itself (`Profile::skips`, `checks`).
 pub fn client_only(it: &Item) -> bool {
     it.project.as_ref().is_some_and(|p| p.server == "unsupported") || it.local.env == "client"
 }

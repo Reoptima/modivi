@@ -86,11 +86,13 @@ own_server-group-game = クライアント専用Mod（{ $n }）
     .text = [クライアント専用Mod](term-client-mod)はゲームの中だけで動きます。サーバーには必要ありません。
 own_server-group-unknown = 環境が不明（{ $n }）
     .text = ModrinthはこのModを知りませんし、Mod自身も[動作環境](term-side)を書いていません。自分で決めてください。
+own_server-group-notes = お知らせだけ（{ $n }）
 own_server-row-other = { $name }：クライアントは{ $mine }、サーバーは{ $theirs }
 own_server-row-not-on-server = { $name }：サーバーにありません
 own_server-row-not-mine = { $name }：クライアントにはありません
 own_server-row-same = 同じ（{ $n }）：{ $names }
 own_server-row-extra = { $name }は、サーバーにある[クライアント専用Mod](term-client-mod)です。サーバーが起動しなくなるかもしれません
+own_server-row-skipped = { $name }は、サーバーにある[クライアント専用Mod](term-client-mod)です。サーバーは読み込まないので、外してもだいじょうぶです
 own_server-row-unsure-mine = { $name }：クライアントにあって、サーバーにはありません
 own_server-row-unsure-theirs = { $name }：サーバーにあって、クライアントにはありません
 

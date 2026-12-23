@@ -99,7 +99,7 @@ The tools under **More → Multiplayer**:
 
 <p>
   <img src="../screenshots/en-server.webp" alt="Check a server: three servers from the game's list with their verdicts, and the details of the one chosen" width="49%">
-  <img src="../screenshots/en-own-server.webp" alt="My server: a server folder, its one problem (a client-side mod) and the client pack held against it" width="49%">
+  <img src="../screenshots/en-own-server.webp" alt="My server: a server folder, the client pack held against it, and a note about a client-side mod the server does not load" width="49%">
 </p>
 
 ## Will a server let you in
@@ -162,12 +162,15 @@ its jar.
 - **Running or Offline:** the status request on `127.0.0.1:<server-port>` (or `server-ip`), and on Windows whether its
   jar or its mods are held open by Java. While it runs, its files are not changed: you can look and compare.
 - **The server's own problems,** each with its button: the same checks as for the game, from the server's side. A
-  client-side mod (Modrinth's `server_side: unsupported`, or `"environment": "client"` in the mod) is a problem
-  there, "may keep the server from starting", with **Remove**; a server-side mod is fine. The same rule decides
-  what Share → Server mods leaves out (`model::client_only`).
+  client-side mod (Modrinth's `server_side: unsupported`, or the mod says so itself) is a problem there, "may keep the
+  server from starting", with **Remove**; a server-side mod is fine. The same rule decides what Share → Server mods
+  leaves out (`model::client_only`). Where the server's loader leaves such a mod out by itself (see the next
+  paragraph), it is not a problem but a note under the rest, **Just so you know**, with the same button.
+
   Dependencies and incompatibilities a mod declares for the client alone do not count on a server, and those for a
   server alone do. A mod the server's loader does not load (`"environment": "client"` in Fabric and Quilt,
   `clientSideOnly` in Forge 47.3.25+ for 1.20.1 and 49.0.6+) does not count as an installed dependency of others.
+  NeoForge and older Forge load such a mod.
 - **Against the client pack** (the mods of your game): one verdict (players with the client pack can join, may not be
   let in, can't join, another game version or mod loader) and the mods in four groups: **Client and server** (the
   same, other versions, missing on either side), **Server-side mods**, **Client-side mods**, **Side not specified**

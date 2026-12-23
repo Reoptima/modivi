@@ -36,7 +36,7 @@ pub struct Pair {
     pub not_mine: Vec<usize>,       // the server's, the game needs it, and has it not
     pub server_only: Vec<usize>,    // the server's, the game needs it not: as it should be
     pub game_only: Vec<usize>,      // the game's, a server needs it not
-    pub extra: Vec<usize>,          // the server's, only for the game: it may keep the server from starting
+    pub extra: Vec<usize>,          // the server's, only for the game: it may keep the server from starting (not where `Profile::skips` it)
     pub unsure_mine: Vec<usize>,    // the game's only, and nobody says whether a server needs it
     pub unsure_theirs: Vec<usize>,  // the server's only, and nobody says whether the game needs it
 }

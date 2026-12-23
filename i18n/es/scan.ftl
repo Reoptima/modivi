@@ -56,6 +56,7 @@ scan-wrong-loader = «{ $name }» está hecho para { $wants }. No funcionará co
 scan-choose-game = Elige una versión del juego arriba para comprobar tus mods. Modivi no pudo saber cuál usaste por última vez.
 scan-server-only = “{ $name }” solo sirve para servidores: en el juego normal no hace nada.
 scan-client-only = “{ $name }” es un mod del lado del cliente: en un servidor sobra y puede impedir que el servidor arranque.
+scan-client-skipped = “{ $name }” es un mod del lado del cliente: el servidor no lo carga. No molesta, pero aquí sobra; puedes quitarlo.
 scan-dep-missing = “{ $name }” necesita otro mod, “{ $mod }”{ $count ->
         [0] {""}
        *[other] {" "}(versiones { $rule })

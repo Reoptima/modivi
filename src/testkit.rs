@@ -148,11 +148,11 @@ impl Window {
         }
     }
 
-    /// Presses the button of this name, once the window has settled.
+    /// Presses the button (or a folded group's heading) of this name, once the window has settled.
     pub fn press(&mut self, app: &mut crate::App, name: &str) {
         use eframe::egui::{Event, accesskit::{Action, ActionRequest, Role, TreeId}};
         let t = self.settle(app);
-        let target_node = t.nodes.iter().find(|(_, n)| n.role() == Role::Button && n.label() == Some(name)).unwrap_or_else(|| panic!("no «{name}»")).0;
+        let target_node = t.nodes.iter().find(|(_, n)| matches!(n.role(), Role::Button | Role::DisclosureTriangle) && n.label() == Some(name)).unwrap_or_else(|| panic!("no «{name}»")).0;
         self.draw_with(app, vec![Event::AccessKitActionRequest(ActionRequest { action: Action::Click, target_tree: TreeId::ROOT, target_node, data: None })]);
     }
 

@@ -81,6 +81,7 @@ scan-choose-game = 最後に遊んだバージョンがわかりません。MOD 
 
 scan-server-only = 「{ $name }」はサーバー専用です。ふつうのゲームでは何もしません。
 scan-client-only = 「{ $name }」はクライアント専用Modです。サーバーにはいらず、サーバーが起動しなくなることがあります。
+scan-client-skipped = 「{ $name }」はクライアント専用Modです。サーバーは読み込みません。じゃまにはなりませんが、ここにはいらないので外してもだいじょうぶです。
 
 scan-dep-missing = 「{ $name }」には、もう1つModが必要です。「{ $mod }」{ $count ->
         [0] {""}

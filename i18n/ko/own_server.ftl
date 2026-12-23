@@ -86,11 +86,13 @@ own_server-group-game = 클라이언트 전용 모드 ({ $n })
     .text = [클라이언트 전용 모드](term-client-mod)는 게임 안에서만 작동해요. 서버에는 필요 없어요.
 own_server-group-unknown = 환경 미지정 ({ $n })
     .text = Modrinth가 이 모드를 모르고, 모드 자신도 [환경](term-side)을 적어 두지 않았어요. 직접 정하세요.
+own_server-group-notes = 알아 두면 되는 것 ({ $n })
 own_server-row-other = { $name }: 클라이언트는 { $mine }, 서버는 { $theirs }
 own_server-row-not-on-server = { $name } — 서버에 없어요
 own_server-row-not-mine = { $name } — 클라이언트에 없어요
 own_server-row-same = 같음 ({ $n }): { $names }
 own_server-row-extra = { $name }은(는) 서버에 있는 [클라이언트 전용 모드](term-client-mod)예요. 서버가 켜지지 않을 수 있어요
+own_server-row-skipped = { $name }은(는) 서버에 있는 [클라이언트 전용 모드](term-client-mod)예요. 서버가 불러오지 않으니 빼도 돼요
 own_server-row-unsure-mine = { $name } — 클라이언트에는 있고 서버에는 없어요
 own_server-row-unsure-theirs = { $name } — 서버에는 있고 클라이언트에는 없어요
 

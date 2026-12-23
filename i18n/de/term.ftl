@@ -4,7 +4,7 @@
 
 term-client = Client – das Minecraft-Spiel auf dem Computer eines Spielers, mit dem er auf den Server geht. Hier ist das dein Spiel in Modivi.
 term-client-pack = Client-Modpack – die Mods, die Spieler installieren, um auf den Server zu kommen: alles, was der Server braucht, und clientseitige Mods für mehr Komfort. Hier sind das die Mods deines Spiels.
-term-client-mod = Clientseitige Mods laufen nur im Spiel des Spielers: Oberfläche, Minikarte, Shader, Beschleunigung. Der Server braucht sie nicht, und auf dem Server können sie den Start verhindern.
+term-client-mod = Clientseitige Mods laufen nur im Spiel des Spielers: Oberfläche, Minikarte, Shader, Beschleunigung. Der Server braucht sie nicht: Manche Mod-Loader überspringen sie dort, bei anderen können sie den Start des Servers verhindern.
 term-server-mod = Serverseitige Mods laufen nur auf dem Server: Backups, Spielerrechte, Schutz von Bauwerken. Spieler müssen sie nicht installieren.
 term-side = Die Seite sagt, wo Mods laufen: im Client, auf dem Server oder auf beiden. Angegeben wird sie vom Autor auf Modrinth oder in der Datei der Mod selbst.
 term-loader = Mod-Loader – ein Programm, das Mods startet: Fabric, Quilt, Forge oder NeoForge. Mods für einen Loader laufen mit einem anderen nicht, darum müssen Server und Client denselben haben.

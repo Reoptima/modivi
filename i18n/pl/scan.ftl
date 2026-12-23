@@ -85,6 +85,7 @@ scan-choose-game = Wybierz wersję gry u góry okna, aby sprawdzić mody. Modivi
 
 scan-server-only = „{ $name }” jest potrzebny tylko na serwerach — w zwykłej grze nic nie robi.
 scan-client-only = „{ $name }” to mod tylko dla klienta. Na serwerze jest zbędny i może nie pozwolić serwerowi ruszyć.
+scan-client-skipped = „{ $name }” to mod tylko dla klienta: serwer go nie wczytuje. Nie przeszkadza, ale tutaj jest zbędny, można go usunąć.
 
 scan-dep-missing = Do „{ $name }” potrzebny jest jeszcze jeden mod — „{ $mod }”{ $count ->
         [0] {""}

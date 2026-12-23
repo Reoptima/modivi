@@ -87,11 +87,13 @@ own_server-group-game = 仅客户端模组（{ $n }）
     .text = [仅客户端模组](term-client-mod)只在游戏里运行：服务器用不着它们。
 own_server-group-unknown = 运行环境未说明（{ $n }）
     .text = Modrinth 不认识这些模组，模组自己也没写[运行环境](term-side)。请你自己决定。
+own_server-group-notes = 仅供参考（{ $n }）
 own_server-row-other = { $name }：客户端是 { $mine }，服务器是 { $theirs }
 own_server-row-not-on-server = { $name }——服务器上没有
 own_server-row-not-mine = { $name }——客户端里没有
 own_server-row-same = 一样（{ $n }）：{ $names }
 own_server-row-extra = { $name } 是服务器上的[仅客户端模组](term-client-mod)：它可能让服务器启动不了
+own_server-row-skipped = { $name } 是服务器上的[仅客户端模组](term-client-mod)：服务器不会加载它，可以移除
 own_server-row-unsure-mine = { $name }——客户端里有，服务器上没有
 own_server-row-unsure-theirs = { $name }——服务器上有，客户端里没有
 

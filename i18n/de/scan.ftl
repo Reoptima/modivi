@@ -84,6 +84,7 @@ scan-choose-game = Wähle oben im Fenster eine Spielversion aus, um deine Mods z
 
 scan-server-only = „{ $name }“ ist nur für Server – im normalen Spiel tut er nichts.
 scan-client-only = „{ $name }“ läuft nur clientseitig. Auf einem Server wird die Datei nicht gebraucht und kann verhindern, dass der Server startet.
+scan-client-skipped = „{ $name }“ läuft nur clientseitig: Der Server lädt die Datei nicht. Sie stört nicht, wird hier aber nicht gebraucht und kann weg.
 
 scan-dep-missing = Für „{ $name }“ braucht es noch einen Mod – „{ $mod }“{ $count ->
         [0] {""}

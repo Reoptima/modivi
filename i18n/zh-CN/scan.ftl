@@ -81,6 +81,7 @@ scan-choose-game = 无法确定上次玩的是哪个版本。请在窗口顶部�
 
 scan-server-only = “{ $name }”只给服务器用——在普通游戏里它什么也不做。
 scan-client-only = “{ $name }”是仅客户端模组：服务器上用不着它，还可能让服务器启动不了。
+scan-client-skipped = “{ $name }”是仅客户端模组：服务器不会加载它。它不碍事，但在这里用不着，可以移除。
 
 scan-dep-missing = “{ $name }”还需要另一个模组：“{ $mod }”{ $count ->
         [0] {""}

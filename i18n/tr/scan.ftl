@@ -81,6 +81,7 @@ scan-choose-game = Modları kontrol etmek için pencerenin üstünden oyun sür�
 
 scan-server-only = “{ $name }” modu sadece sunucular için — normal oyunda hiçbir işe yaramaz.
 scan-client-only = “{ $name }” bir istemci modu: sunucuda gereksiz ve sunucunun açılmasını engelleyebilir.
+scan-client-skipped = “{ $name }” bir istemci modu: sunucu onu yüklemez. Zararı yok ama burada gereksiz, kaldırabilirsin.
 
 scan-dep-missing = “{ $name }” modu için bir mod daha gerekiyor — “{ $mod }”{ $count ->
         [0] {""}

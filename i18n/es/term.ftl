@@ -4,7 +4,7 @@
 
 term-client = El cliente es el juego Minecraft en el ordenador de un jugador, con el que entra en el servidor. Aquí es tu juego en Modivi.
 term-client-pack = El modpack de cliente son los mods que instalan los jugadores para entrar en el servidor: todo lo que el servidor necesita y mods del lado del cliente para mayor comodidad. Aquí son los mods de tu juego.
-term-client-mod = Un mod del lado del cliente solo funciona en el juego del jugador: interfaz, minimapa, shaders, mejoras de rendimiento. El servidor no lo necesita, y en el servidor puede impedir que se inicie.
+term-client-mod = Un mod del lado del cliente solo funciona en el juego del jugador: interfaz, minimapa, shaders, mejoras de rendimiento. El servidor no lo necesita: algunos cargadores de mods lo omiten allí, y con otros puede impedir que el servidor se inicie.
 term-server-mod = Un mod del lado del servidor solo funciona en el servidor: copias de seguridad, permisos de jugadores, protección de construcciones. Los jugadores no necesitan instalarlo.
 term-side = El lado de un mod es el sitio donde funciona: en el cliente, en el servidor o en ambos. Lo indica el autor del mod en Modrinth o en el propio archivo del mod.
 term-loader = El cargador de mods es el programa que ejecuta los mods: Fabric, Quilt, Forge o NeoForge. Los mods de un cargador no funcionan con otro, así que el servidor y el cliente deben tener el mismo.

@@ -4,7 +4,7 @@
 
 term-client = İstemci — oyuncunun sunucuya girmek için kullandığı, kendi bilgisayarındaki Minecraft oyunu. Burada bu, Modivi'deki oyunun.
 term-client-pack = İstemci mod paketi — oyuncuların sunucuya girmek için kurduğu modlar: sunucunun ihtiyaç duyduğu her şey ve kolaylık için istemci modları. Burada bu, oyununun modları.
-term-client-mod = İstemci modu sadece oyuncunun oyununda çalışır: arayüz, mini harita, shader'lar, hızlandırma. Sunucunun buna ihtiyacı yok, sunucuda ise başlamasını engelleyebilir.
+term-client-mod = İstemci modu sadece oyuncunun oyununda çalışır: arayüz, mini harita, shader'lar, hızlandırma. Sunucunun buna ihtiyacı yok: bazı mod yükleyicileri onu sunucuda atlar, bazılarında ise sunucunun başlamasını engelleyebilir.
 term-server-mod = Sunucu modu sadece sunucuda çalışır: yedekler, oyuncu yetkileri, yapıları koruma. Oyuncuların kurmasına gerek yok.
 term-side = Modun tarafı — nerede çalıştığı: istemcide, sunucuda ya da hem orada hem burada. Bunu modun yazarı Modrinth'te ya da modun kendi dosyasında yazar.
 term-loader = Mod yükleyici — modları çalıştıran program: Fabric, Quilt, Forge ya da NeoForge. Bir yükleyicinin modları başkasında çalışmaz, bu yüzden sunucuda ve istemcide aynısı olmalı.

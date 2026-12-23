@@ -89,6 +89,8 @@ scan-choose-game = Выбери версию игры вверху окна, ч�
 scan-server-only = «{ $name }» нужен только для серверов — в обычной игре он ничего не делает.
 # On a server's folder («Свой сервер»): a mod only for the game.
 scan-client-only = «{ $name }» — клиентский мод: на сервере он лишний и может помешать серверу запуститься.
+# The same where the server's loader leaves such a mod out by itself: a calm note.
+scan-client-skipped = «{ $name }» — клиентский мод: сервер его не загружает. Он не мешает, но здесь лишний, можно убрать.
 # A mod needs another mod that is not there. $mod: its title, or its id if Modrinth did not tell; $count: how many version rules there are
 # (0: any version will do); $rule: the rules, joined ("1.2 или 1.3"); $search: "failed" when Modrinth was asked
 # and did not find it.

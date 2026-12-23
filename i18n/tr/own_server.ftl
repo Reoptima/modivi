@@ -103,6 +103,7 @@ own_server-group-game = İstemci modları ({ $n })
     .text = [İstemci modları](term-client-mod) sadece oyunda çalışır: sunucunun bunlara ihtiyacı yok.
 own_server-group-unknown = Taraf belirtilmemiş ({ $n })
     .text = Modrinth bu modları tanımıyor, modlar da kendi [taraflarını](term-side) yazmıyor. Sen karar ver.
+own_server-group-notes = Sadece bilgi için ({ $n })
 # $name: the mod; $mine, $theirs: its version in the player's game and on the server.
 own_server-row-other = { $name }: istemcide { $mine }, sunucuda { $theirs }
 own_server-row-not-on-server = { $name } — sunucuda yok
@@ -110,6 +111,7 @@ own_server-row-not-mine = { $name } — istemcide yok
 # $names: the mods' names, joined; $n: how many.
 own_server-row-same = Aynı ({ $n }): { $names }
 own_server-row-extra = { $name } — sunucudaki bir [istemci modu](term-client-mod): sunucunun başlamasını engelleyebilir
+own_server-row-skipped = { $name } — sunucudaki bir [istemci modu](term-client-mod): sunucu onu yüklemez, kaldırabilirsin
 own_server-row-unsure-mine = { $name } — istemcide var, sunucuda yok
 own_server-row-unsure-theirs = { $name } — sunucuda var, istemcide yok
 

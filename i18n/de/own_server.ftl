@@ -114,6 +114,7 @@ own_server-group-game = Clientseitige Mods ({ $n })
     .text = [Clientseitige Mods](term-client-mod) laufen nur im Spiel: Der Server braucht sie nicht.
 own_server-group-unknown = Seite nicht angegeben ({ $n })
     .text = Modrinth kennt diese Mods nicht, und die Mods selbst geben ihre [Seite](term-side) nicht an. Entscheide selbst.
+own_server-group-notes = Nur zur Info ({ $n })
 # $name: the mod; $mine, $theirs: its version in the player's game and on the server.
 own_server-row-other = { $name }: im Client { $mine }, auf dem Server { $theirs }
 own_server-row-not-on-server = { $name } – nicht auf dem Server
@@ -121,6 +122,7 @@ own_server-row-not-mine = { $name } – nicht im Client
 # $names: the mods' names, joined; $n: how many.
 own_server-row-same = Gleich ({ $n }): { $names }
 own_server-row-extra = { $name } – [clientseitig](term-client-mod) und trotzdem auf dem Server: Kann den Start verhindern
+own_server-row-skipped = { $name } – [clientseitig](term-client-mod) und trotzdem auf dem Server: Der Server lädt ihn nicht, er kann weg
 own_server-row-unsure-mine = { $name } – im Client, nicht auf dem Server
 own_server-row-unsure-theirs = { $name } – auf dem Server, nicht im Client
 

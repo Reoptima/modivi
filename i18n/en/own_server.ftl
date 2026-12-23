@@ -103,11 +103,13 @@ own_server-group-game = Client-side mods ({ $n })
     .text = [Client-side mods](term-client-mod) work only in the game: the server doesn't need them.
 own_server-group-unknown = Side not specified ({ $n })
     .text = Modrinth doesn't know these mods, and the mods don't say their [side](term-side). Decide yourself.
+own_server-group-notes = Just so you know ({ $n })
 own_server-row-other = { $name }: client { $mine }, server { $theirs }
 own_server-row-not-on-server = { $name }: not on the server
 own_server-row-not-mine = { $name }: not in the client
 own_server-row-same = The same ({ $n }): { $names }
 own_server-row-extra = { $name } is a [client-side mod](term-client-mod) on the server: it may keep it from starting
+own_server-row-skipped = { $name } is a [client-side mod](term-client-mod) on the server: the server does not load it, you can remove it
 own_server-row-unsure-mine = { $name }: in the client, not on the server
 own_server-row-unsure-theirs = { $name }: on the server, not in the client
 

@@ -117,6 +117,7 @@ own_server-group-game = Клієнтські моди ({ $n })
     .text = [Клієнтські моди](term-client-mod) працюють лише в грі: серверу вони не потрібні.
 own_server-group-unknown = Сторона не вказана ({ $n })
     .text = Modrinth не знає цих модів, і самі моди не пишуть свою [сторону](term-side). Вирішуй сам.
+own_server-group-notes = Просто до відома ({ $n })
 # $name: the mod; $mine, $theirs: its version in the player's game and on the server.
 own_server-row-other = { $name }: у клієнті { $mine }, на сервері { $theirs }
 own_server-row-not-on-server = { $name } — немає на сервері
@@ -124,6 +125,7 @@ own_server-row-not-mine = { $name } — немає в клієнті
 # $names: the mods' names, joined; $n: how many.
 own_server-row-same = Збігаються ({ $n }): { $names }
 own_server-row-extra = { $name } — [клієнтський мод](term-client-mod) на сервері: може завадити його запуску
+own_server-row-skipped = { $name } — [клієнтський мод](term-client-mod) на сервері: сервер його не завантажує, можна прибрати
 own_server-row-unsure-mine = { $name } — у клієнті є, на сервері немає
 own_server-row-unsure-theirs = { $name } — на сервері є, у клієнті немає
 

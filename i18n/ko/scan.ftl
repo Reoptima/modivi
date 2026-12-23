@@ -81,6 +81,7 @@ scan-choose-game = 마지막으로 플레이한 버전을 알 수 없어요. 모
 
 scan-server-only = ‘{ $name }’ 모드는 서버 전용이에요. 보통 게임에서는 아무 일도 하지 않아요.
 scan-client-only = ‘{ $name }’은(는) 클라이언트 전용 모드예요. 서버에는 필요 없고, 서버가 켜지지 않게 만들 수도 있어요.
+scan-client-skipped = ‘{ $name }’은(는) 클라이언트 전용 모드예요. 서버가 불러오지 않아요. 방해되지는 않지만 여기에는 필요 없으니 빼도 돼요.
 
 scan-dep-missing = ‘{ $name }’ 모드에는 다른 모드가 하나 더 필요해요: ‘{ $mod }’{ $count ->
         [0] {""}

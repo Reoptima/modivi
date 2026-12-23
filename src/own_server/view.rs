@@ -6,7 +6,7 @@
 use super::pair::{self, Pair};
 use super::{Look, Server, look, save, saved};
 use crate::apply::Fix;
-use crate::game::model::{Kind, Level, Report};
+use crate::game::model::{Cause, Issue, Kind, Level, Note, Report};
 use crate::screens::settings::Target;
 use crate::game::server::{Status, ask};
 use crate::screens::dialogs::Confirm;
@@ -14,7 +14,7 @@ use crate::ui::icons::Icon;
 use crate::ui::term;
 use crate::ui::*;
 use crate::{App, Tab};
-use eframe::egui::{self, Button, RichText};
+use eframe::egui::{self, Button, Color32, RichText};
 use std::path::PathBuf;
 
 /// The page's state; `App::own`.
@@ -279,6 +279,7 @@ impl App {
             go = self.own_chooser(ui, picking).or(go);
             ui.add_space(8.0);
             go = self.own_shown(ui).or(go);
+            go = self.own_notes(ui).or(go);
         }
         if let Some(g) = go {
             self.own_go(g);
@@ -359,6 +360,12 @@ impl App {
             groups(ui, p, mine, sr);
         }
         go
+    }
+
+    /// What nothing is wrong with, under all the rest.
+    fn own_notes(&self, ui: &mut egui::Ui) -> Option<Go> {
+        let (s, (r, _)) = (self.own.server.as_ref()?, self.own.report.as_ref()?);
+        notes(ui, r, self.queue.busy_with(&s.root))
     }
 
     fn own_go(&mut self, g: Go) {
@@ -570,20 +577,39 @@ fn problems(ui: &mut egui::Ui, r: &Report, busy: bool) -> Option<Go> {
     section(ui, Icon::Alert, &t!("own_server-problems", n = list.len()));
     for (k, i) in list.into_iter().enumerate() {
         let color = if i.level == Level::Error { *RED } else { *ORANGE };
-        ui.push_id(("problem", k), |ui| {
-            point(ui, color, i.text.as_str());
-            if let Some((label, fix)) = &i.fix {
-                ui.horizontal(|ui| {
-                    ui.add_space(16.0);
-                    if ui.add_enabled(!busy, Button::new(label.as_str())).clicked() {
-                        go = Some(Go::Fix(Box::new(fix.clone())));
-                    }
-                });
-            }
-        });
+        go = ui.push_id(("problem", k), |ui| told(ui, color, i, busy)).inner.or(go.take());
     }
     ui.add_space(8.0);
     go
+}
+
+/// The client-side mods in the server's folder that its loader leaves out by itself: they hold nothing back, and are
+/// said in a group like the others. Many (a whole client pack put there) wait folded.
+fn notes(ui: &mut egui::Ui, r: &Report, busy: bool) -> Option<Go> {
+    let list: Vec<_> = r.issues.iter().filter(|i| i.level == Level::Info && matches!(i.cause, Some(Cause::Note(Note::Server, _)))).collect();
+    if list.is_empty() {
+        return None;
+    }
+    let head = RichText::new(t!("own_server-group-notes", n = list.len())).strong();
+    let rows = |ui: &mut egui::Ui| {
+        let mut go = None;
+        for (k, i) in list.iter().enumerate() {
+            go = ui.push_id(k, |ui| told(ui, ui.visuals().weak_text_color(), i, busy)).inner.or(go.take());
+        }
+        go
+    };
+    egui::CollapsingHeader::new(head).id_salt(("own-group", "notes")).default_open(list.len() <= 5).show(ui, rows).body_returned.flatten()
+}
+
+/// What a check says, and its button under it.
+fn told(ui: &mut egui::Ui, color: Color32, i: &Issue, busy: bool) -> Option<Go> {
+    point(ui, color, i.text.as_str());
+    let (label, fix) = i.fix.as_ref()?;
+    let row = ui.horizontal(|ui| {
+        ui.add_space(16.0);
+        ui.add_enabled(!busy, Button::new(label.as_str())).clicked()
+    });
+    row.inner.then(|| Go::Fix(Box::new(fix.clone())))
 }
 
 /// One line saying whether friends with the player's game get in, the game against the server, and the buttons that
@@ -781,7 +807,11 @@ fn groups(ui: &mut egui::Ui, p: &Pair, mine: &Report, sr: &Report) {
     if !p.game_only.is_empty() || !p.extra.is_empty() {
         group(ui, "game", &t!("own_server-group-game", n = p.game_only.len() + p.extra.len()), &t!("own_server-group-game.text"), |ui| {
             for &k in &p.extra {
-                term::point(ui, ORANGE, &t!("own_server-row-extra", name = s[k].name()), |r| r);
+                if sr.profile.skips(&s[k].local) {
+                    term::point(ui, ui.visuals().weak_text_color(), &t!("own_server-row-skipped", name = s[k].name()), |r| r);
+                } else {
+                    term::point(ui, ORANGE, &t!("own_server-row-extra", name = s[k].name()), |r| r);
+                }
             }
             if !p.game_only.is_empty() {
                 ui.add(egui::Label::new(names(&p.game_only, g)).wrap());
@@ -821,6 +851,42 @@ fn a_missing_server_finishes_reading() {
     assert!(matches!(app.own.answer, Some(Answer::Asking)));
     app.own_msg(Msg::Read(2, None));
     assert!(app.own.answer.is_none() && app.own.server.is_none() && app.own.shown.is_some());
+}
+
+/// A client-side mod in a server's folder: where the loader leaves it out by itself, a calm line under the rest; where
+/// it may stop the server, one of the problems. «Убрать» is there in both.
+#[test]
+fn a_client_mod_holds_back_only_a_server_that_loads_it() {
+    use crate::{game::model::Profile, testkit};
+    let ctx = egui::Context::default();
+    let game = testkit::game_folder("client-mod-game");
+    let mut app = App::before_check(&ctx, game.clone());
+    let mut window = testkit::Window::new(&ctx, 900.0, 900.0);
+    for (loader, ver, calm) in [("fabric", "0.20.1", true), ("quilt", "0.30.0", true), ("forge", "47.4.0", true), ("forge", "47.3.0", false), ("neoforge", "21.1.200", false)] {
+        let profile = Profile { mc: "1.20.1".into(), loader: loader.into(), loader_ver: ver.into(), launcher: crate::game::model::SERVER.into(), ..Default::default() };
+        let mut hud = testkit::item("server/mods/hud.jar", testkit::fabric("hud", "1.0"));
+        (hud.local.env, hud.local.loaders) = ("client".into(), vec![loader.into()]);
+        let mut r = Report { profile: profile.clone(), items: vec![hud], ..Default::default() };
+        crate::game::scan::relations(&mut r);
+        r.issues = crate::game::checks::check(&r, &Default::default()).0;
+        let mine = Profile { launcher: String::new(), ..profile.clone() };
+        app.report = Some(Report { profile: mine, ..Default::default() });
+        app.scans += 1;
+        app.own.show(Server { root: game.join("server"), profile, port: 25565, eula: Some(true), ..Default::default() }, r);
+        app.tab = Tab::OwnServer;
+        let tree = window.settle(&mut app);
+        let has = |t: &str| testkit::node(&tree, t).is_some();
+        assert_eq!((has(&t!("scan-client-skipped", name = "hud")), has(&t!("scan-client-only", name = "hud"))), (calm, !calm), "{loader} {ver}");
+        assert_eq!((has(&t!("own_server-group-notes", n = 1)), has(&t!("own_server-problems", n = 1))), (calm, !calm), "{loader} {ver}");
+        assert!(has(&t!("scan-fix-remove")), "{loader} {ver}");
+        window.press(&mut app, &t!("own_server-group-game", n = 1));
+        let tree = window.settle(&mut app);
+        let line = |id: String| id.replace("](term-client-mod)", "").replace('[', "");
+        let has = |t: String| testkit::node(&tree, &line(t)).is_some();
+        assert_eq!((has(t!("own_server-row-skipped", name = "hud")), has(t!("own_server-row-extra", name = "hud"))), (calm, !calm), "{loader} {ver}");
+        window.press(&mut app, &t!("own_server-group-game", n = 1));
+    }
+    let _ = std::fs::remove_dir_all(game);
 }
 
 /// The game's own server with mods in its folder says that it will not load them; one with Fabric does not, nor one

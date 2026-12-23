@@ -84,6 +84,7 @@ scan-choose-game = Choose a game version at the top of the window to check your 
 
 scan-server-only = “{ $name }” is only for servers, so it does nothing in the normal game.
 scan-client-only = “{ $name }” is a client-side mod: it is not needed on a server and may keep the server from starting.
+scan-client-skipped = “{ $name }” is a client-side mod: the server does not load it. It does no harm but is not needed here, so you can remove it.
 
 scan-dep-missing = “{ $name }” needs another mod, “{ $mod }”{ $count ->
         [0] {""}
