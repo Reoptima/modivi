@@ -41,12 +41,16 @@ upgrade-go-plain = Modivi tek düğmeyle sadece Fabric veya Quilt olan oyunları
 upgrade-go-only-fabric-quilt = Tek düğmeyle sadece Fabric ve Quilt'ten geçebilirim.
 # A version with a name of its own, made by hand. $loader: Fabric or Quilt.
 upgrade-go-own = Bu oyun sürümü elle ayarlanmış gibi görünüyor. Onu kendim değiştirmem: içine eklenenler kaybolurdu. { $loader } yükleyicisi başlatıcıda yanına yeni bir sürüm kurar, bu da yerinde kalır.
+upgrade-go-theirs = Bu oyunun sürümünü { $launcher } değiştirir: kurulumun ayarlarında. Yeni sürümün modlarını sonra buradan güncellersin. Yanına yenisi de orada kurulur.
 
+upgrade-go-prism = Bu örneğin sürümünü { $launcher } kendisi değiştirir. Ama Modivi, { $version } ve modlarınla yenisini yanına kurabilir.
+upgrade-go-beside = { beside-way }…
 upgrade-go = { $version } sürümüne geç…
 
 upgrade-bar-tip = Yeşiller çıktı, maviler büyük ihtimalle açılır, turuncular şimdilik açılmaz, griler bilinmiyor
 
 upgrade-library = kütüphane
+upgrade-held = gereken { $library } henüz çıkmadı
 
 upgrade-version = sürüm { $version }
 
@@ -93,6 +97,7 @@ upgrade-switch-off = Kapatılacak
     .about = Yeni sürümleri henüz yok, eskileri de yeni oyunda açılmaz. Dosyalar kalır: çıkınca sen açarsın. Kutucuğu kaldırırsan mod açık kalır — oyun da büyük ihtimalle açılmaz.
 
 upgrade-switch-kept = { $name } — { $why }
+upgrade-switch-held = { $name } — gereken { $library } henüz çıkmadı
 
 upgrade-step-worlds =
     Dünyaları

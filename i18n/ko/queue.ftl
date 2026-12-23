@@ -16,6 +16,7 @@ queue-line-pausing = 일시 정지하는 중…
 queue-line-paused = 일시 정지됨: { $task }
 queue-line-paused-mb = 일시 정지됨: { $task } · { $mb }
 queue-line-game = 게임을 닫으면 마저 할게요: { $task }
+queue-line-launcher = Minecraft 런처를 닫으면 마저 할게요: { $task }
 queue-line-offline = 인터넷이 끊겼어요. 다시 연결되면 알아서 이어 갈게요
 queue-line-more = 대기열에 { $n }개 더
 queue-line-play = 그다음 게임을 열게요
@@ -60,6 +61,7 @@ queue-close-state = { $done } / { $total } 완료{ $more ->
    *[other] , 대기열에 { $more }개 더.
 }
 queue-close-note = 지금 닫아도 끝난 것은 남아요. 나머지는 다음에 Modivi를 열 때 다시 제안할게요.
+queue-close-beside = 새 게임이 아직 다 복사되지 않았어요. 지금 닫으면 새 게임이 생기지 않아요. 나중에 나란히 설치하기를 다시 해야 해요. 예전 게임은 바뀌지 않아요.
 queue-close-wait = 기다리기
 queue-close-now = 지금 닫기
 queue-left = 지난번에 다 설치하지 못했어요
@@ -78,3 +80,5 @@ queue-line-copying-first = { $task }: ‘{ $world }’ 복사하는 중 · { $mb
 queue-line-putting = 세계 ‘{ $world }’ 되돌리는 중 · { $mb }
 queue-copies-first = 로더와 모드는 사본이 모두 완성되고 확인된 다음에 바꿀게요.
 queue-pause-copies = 완성된 사본은 남고, 만들던 사본은 나중에 처음부터 다시 시작해요.
+queue-copies-beside = 예전 게임은 바뀌지 않아요. 사본만 가져와요.
+queue-pause-beside = 지금까지 복사한 것은 남지 않아요. 나중에 처음부터 다시 복사해요.

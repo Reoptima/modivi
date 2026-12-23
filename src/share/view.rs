@@ -684,7 +684,7 @@ impl App {
             Msg::Lan(e) => self.lan_event(e),
             Msg::Given(got, offer, keep, path) => self.given(got, offer, keep, path),
             Msg::Place(Some(dir)) => {
-                if let Some(w) = self.ask.open.as_mut().and_then(|c| c.way.as_mut()) {
+                if let Some(w) = self.way_asked() {
                     w.place = dir;
                 }
             }
@@ -695,10 +695,18 @@ impl App {
     /// At the end of the frame: the system's window for a folder, if «Другая папка…» asked for it. It waits for the
     /// player off the window's thread.
     pub(crate) fn way_pick(&mut self, frame: &eframe::Frame) {
-        let Some(w) = self.ask.open.as_mut().and_then(|c| c.way.as_mut()).filter(|w| w.pick) else { return };
+        let Some(w) = self.way_asked().filter(|w| w.pick) else { return };
         w.pick = false;
         let picker = crate::os::Picker::new(Some(frame), &t!("sharing-way-pick"), &w.place, &[]);
         self.spawn(move || crate::Msg::Sharing(Msg::Place(picker.folder())));
+    }
+
+    /// The new installation asked about: a pack's, or a newer version beside.
+    fn way_asked(&mut self) -> Option<&mut crate::screens::dialogs::Way> {
+        match self.ask.open.as_mut().and_then(|c| c.way.as_mut()) {
+            Some(w) => Some(w),
+            None => self.beside.way(),
+        }
     }
 
     /// The sharing windows, in the order they stack.

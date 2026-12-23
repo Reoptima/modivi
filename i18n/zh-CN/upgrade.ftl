@@ -41,12 +41,16 @@ upgrade-go-plain = Modivi 只能用一个按钮切换装有 Fabric 或 Quilt 的
 upgrade-go-only-fabric-quilt = 我只会用一个按钮切换 Fabric 和 Quilt 的游戏。
 # A version with a name of its own, made by hand. $loader: Fabric or Quilt.
 upgrade-go-own = 这个游戏版本看起来是手动设置过的。我不会自己切换它，否则加进去的内容会丢失。{ $loader } 的安装程序会在启动器里另外加一个新版本，这个版本会保留。
+upgrade-go-theirs = 这个游戏的版本由 { $launcher } 更改，在安装设置里。之后可以在这里更新适用于新版本的模组。要在旁边装一个新的，也在那里做。
 
+upgrade-go-prism = 这个实例的版本由 { $launcher } 自己更改。不过 Modivi 可以在旁边装一个新的，带上 { $version } 和你的模组。
+upgrade-go-beside = { beside-way }……
 upgrade-go = 换到 { $version }……
 
 upgrade-bar-tip = 绿色的已经出了新版本，蓝色的多半能运行，橙色的暂时不行，灰色的不知道
 
 upgrade-library = 前置库
+upgrade-held = 需要 { $library }，它还没出
 
 upgrade-version = 版本 { $version }
 
@@ -93,6 +97,7 @@ upgrade-switch-off = 关闭
     .about = 它们还没有新版本，旧版本在新游戏里不能运行。文件会留着：等新版本出来再启用。如果取消勾选，这个模组会保持启用——游戏多半会打不开。
 
 upgrade-switch-kept = { $name }——{ $why }
+upgrade-switch-held = { $name }——需要 { $library }，它还没出
 
 upgrade-step-worlds =
     复制

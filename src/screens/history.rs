@@ -755,6 +755,9 @@ impl App {
     /// Asks before undoing a batch of changes (from the history, the first page or the crash page), in the game shown
     /// (`at` None) or in a server's folder.
     pub(crate) fn undo_question(&mut self, b: Batch, at: Option<crate::own_server::Server>) {
+        if at.is_none() && self.beside_back(&self.root.clone(), &b, &[Fix::Restore(b.path.clone())]) {
+            return;
+        }
         if at.is_none() && b.moved.is_some() {
             return self.undo_move_question(&b, vec![Fix::Restore(b.path.clone())]);
         }

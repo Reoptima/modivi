@@ -379,7 +379,7 @@ fn article(ui: &mut egui::Ui, app: &mut App, t: &answers::Topic, action: &mut Ac
         ui.label(answers::blocked());
     } else if t.destination == Queue && app.queue.tasks.is_empty() {
         ui.label(answers::no_queue());
-    } else if (t.destination != Page(Place::Upgrade) || app.game.is_none()) && primary(ui, &t.open, false) {
+    } else if primary(ui, &t.open, false) {
         match t.destination {
             Page(p) => *action = Action::Open(p),
             Queue => {

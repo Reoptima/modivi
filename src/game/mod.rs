@@ -27,3 +27,4 @@ pub mod speed;
 pub mod variants;
 pub mod version;
 pub mod version_file;
+pub mod wait;

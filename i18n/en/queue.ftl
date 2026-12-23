@@ -16,6 +16,8 @@ queue-line-pausing = Pausing…
 queue-line-paused = Paused: { $task }
 queue-line-paused-mb = Paused: { $task } · { $mb }
 queue-line-game = Close the game and I'll finish: { $task }
+# The Minecraft launcher is open: a new game goes into its list once it is closed. $task: what waits.
+queue-line-launcher = Close the Minecraft Launcher and I'll finish: { $task }
 queue-line-offline = The internet went away. I'll continue by myself when it's back
 queue-line-more = { $n } more in the queue
 queue-line-play = then I'll open the game
@@ -66,6 +68,8 @@ queue-close-state = Done { $done } of { $total }{ $more ->
    *[other] , and { $more } more in the queue.
 }
 queue-close-note = If you close now, what's done stays. Modivi will offer to install the rest when you open it again.
+# In place of queue-close-note, or under it, while a game put beside another one is not copied yet.
+queue-close-beside = The new game isn’t copied yet. If you close now, it won’t appear: you’ll have to install it alongside again later. The old game won’t change.
 queue-close-wait = Wait
 queue-close-now = Close now
 queue-left = Last time not everything got installed
@@ -87,3 +91,6 @@ queue-line-copying-first = { $task }: copying “{ $world }” · { $mb }
 queue-line-putting = Putting the world “{ $world }” back · { $mb }
 queue-copies-first = I'll start changing the loader and the mods only once all the copies are ready and checked.
 queue-pause-copies = Finished copies are kept; the unfinished one will start over.
+# The same two for a game put beside another one: its worlds, mods and settings are copied from there.
+queue-copies-beside = The old game doesn’t change: I only take copies from it.
+queue-pause-beside = What is copied so far won’t be kept: I’ll start copying over later.

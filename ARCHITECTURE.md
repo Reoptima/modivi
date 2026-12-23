@@ -120,6 +120,7 @@ Every module and what it does.
 | `src/world/cut.rs`, `trim/` | Trimming land nobody stayed in: which chunks go by the way chosen, marks by hand with undo and redo, the question, the work region by region with its progress (`trim/trimflow.rs`), the backup |
 | `src/world/copies.rs`, `copies_view.rs` | Copies of a world: the zip as the game makes it, checked before it gets its name; which copies on the disk are this world's (the game's and four backup mods'); a world put back from one; the tab and its question |
 | `src/world/copies_all.rs`, `copies_all_view.rs` | The copies of all worlds: which files are copies and whose, which may be deleted, deleting them for good; their list on the Disk space screen and its question |
+| `src/launcher/beside.rs`, `src/screens/beside.rs` | A newer game version beside the old one: what is copied from the old game and how it goes in whole; the question, the window when it is done, and the worlds played there when it is taken away |
 | `src/world/copies_move.rs` | The worlds copied before the game moves to another version, and put back when that move is undone: their box in the question, the window when a copy failed |
 | `src/world/view3d/`, `solid.rs`, `textures.rs`, `model.rs`, `foreign.rs`, `entity.rs`, `room.rs` | A world in 3D: the square's faces, the blocks' models (mods' Bedrock geometry and OBJ too) and pictures, block entities, what one walks on; the view, its panel, flights, portals, what is told of what one points at; Inspect (`study.rs` counts, `study_view.rs` draws); X-ray (`xray_view.rs`) |
 | `src/world/tags.rs` | Block tags from the game's and the mods' jars: ore and crops for Inspect, natural ground for X-ray |
@@ -142,6 +143,7 @@ Every module and what it does.
 | `src/screens/mod_page.rs` | A mod's page: its description and screenshots from Modrinth, what changed in each version |
 | `src/screens/catalog.rs`, `installflow.rs` | Finding new content: Modrinth's catalog, only what fits this game; its filters; the check before a mod is installed and the plan shown before it goes in |
 | `src/screens/upgrade.rs` | Moving to a new game version: which mods are ready, and the move in one batch |
+| `src/game/wait.rs`, `src/screens/wait.rs` | Waiting for a newer game version: the mods waited for, the question asked once a day and how it stands; its card, its window and the row on the first page |
 | `src/screens/search.rs` | The search window (Ctrl+K): the index of pages, mods and their settings |
 | `src/screens/settings/` | The settings screens (a mod, a shader pack, all settings files), the check before saving, the text editor with syntax colouring |
 | `src/screens/space.rs`, `server.rs`, `serverflow.rs` | Disk space and the server check, on screen; the server list and what the chosen address reports |

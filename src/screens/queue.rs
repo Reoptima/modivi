@@ -178,6 +178,7 @@ impl App {
                 (State::Checking, _) => Line { words: in_game(t!("queue-line-checking")), ..Line::new(Some(waiting)) },
                 (_, Wait::Game) if t.game.at.is_some() => Line { words: in_game(t!("queue-line-server", task = t.title.text())), icon: Some((Icon::Clock, *ORANGE)), pause: Some(false), ..Line::new(Some(waiting)) },
                 (_, Wait::Game) => Line { words: in_game(t!("queue-line-game", task = t.title.text())), icon: Some((Icon::Clock, *ORANGE)), pause: Some(false), ..Line::new(Some(waiting)) },
+                (_, Wait::Launcher) => Line { words: in_game(t!("queue-line-launcher", task = t.title.text())), icon: Some((Icon::Clock, *ORANGE)), pause: Some(false), ..Line::new(Some(waiting)) },
                 (_, Wait::Internet) => Line { words: t!("queue-line-offline"), icon: Some((Icon::Clock, gray)), part: Some(t.part()), paused: true, pause: Some(false), ..Line::new(Some(waiting)) },
                 _ => {
                     let coming: Vec<&queue::File> = t.at_hand().filter(|f| f.why.is_none() && !f.whole()).collect();
@@ -361,7 +362,8 @@ impl App {
                 ui.label(RichText::new(t!("queue-old-stay")).weak());
             }
             if t.copying() && t.fixes.iter().any(|f| !matches!(f, Fix::CopyWorld { .. })) {
-                ui.add(egui::Label::new(RichText::new(t!("queue-copies-first")).weak()).wrap());
+                let about = if queue::carries(&t.fixes) { t!("queue-copies-beside") } else { t!("queue-copies-first") };
+                ui.add(egui::Label::new(RichText::new(about).weak()).wrap());
             }
         }
         let next: Vec<&Task> = q.waiting().filter(|t| t.state == State::Waits && held.is_none_or(|h| h.id != t.id)).collect();
@@ -475,15 +477,21 @@ impl App {
         match self.queue.close {
             Close::Asking if !self.queue.cut_short() => self.close_not_now(),
             Close::Asking => {
-                let done = self.queue.running().map_or(0, |t| t.done.len());
-                let total = self.queue.running().map_or(0, |t| t.fixes.len());
-                let more = self.queue.waiting().filter(|t| t.state == State::Waits).count();
+                let held = self.queue.held();
+                let (done, total) = self.queue.running().or(held).map_or((0, 0), |t| (t.done.len(), t.fixes.len()));
+                let more = self.queue.waiting().filter(|t| t.state == State::Waits).count() - usize::from(held.is_some());
                 let mut go = None;
                 let gone = dialog(ctx, "queue-close", 480.0, Some((Icon::Clock, *ORANGE)), &t!("queue-close"), |ui| {
                     ui.add_space(4.0);
                     ui.label(t!("queue-close-state", done = done, total = total, more = more));
                     ui.add_space(4.0);
-                    ui.label(t!("queue-close-note"));
+                    let (copies, rest): (Vec<_>, Vec<_>) = self.queue.undone().into_iter().partition(|(.., fixes)| queue::carries(fixes));
+                    if !rest.is_empty() {
+                        ui.label(t!("queue-close-note"));
+                    }
+                    if !copies.is_empty() {
+                        ui.label(t!("queue-close-beside"));
+                    }
                     ui.add_space(14.0);
                     in_order(ui, |ui| {
                         ui.horizontal(|ui| {
@@ -766,7 +774,9 @@ fn panel_key() -> egui::Id { egui::Id::unique("queue-panel") }
 
 /// What «Пауза» keeps: of a file that comes, its part; a world's copy begun is begun anew.
 fn pause_tip(t: Option<&Task>) -> String {
-    if t.is_some_and(Task::copying) { t!("queue-pause-copies") } else { t!("queue-pause-tip") }
+    if t.is_some_and(|t| t.copying() && queue::carries(&t.fixes)) {
+        t!("queue-pause-beside")
+    } else if t.is_some_and(Task::copying) { t!("queue-pause-copies") } else { t!("queue-pause-tip") }
 }
 
 fn controls(ui: &mut egui::Ui, t: &Task, paused: bool) -> Option<Act> {

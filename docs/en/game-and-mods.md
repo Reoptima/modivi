@@ -8,7 +8,8 @@ The tools under **More → Game and mods**:
 - **Keys.** Actions of the game and of mods that share one key, and rebinding without starting the game.
 - **Mod settings.** The settings files of mods and shader packs, edited without starting the game, with a check before
   saving and a way back for a broken file.
-- **New game version.** Which mods are ready for another game version, and the move as one change (Fabric, Quilt).
+- **New game version.** Which mods are ready for another game version, waiting for the ones that are not, the move as one
+  change, or the new version beside the old one (Fabric, Quilt).
 
 <p>
   <img src="../screenshots/en-speed.webp" alt="Is the game slow?: shaders in the way, render distance by the computer's memory, a mod for speed to install" width="49%">
@@ -147,6 +148,19 @@ lets you give one of them another key.
   - it will most likely run as is;
   - it is not ready yet;
   - unknown: Modrinth does not know the mod, so its author's site is the place to look.
+
+  A mod whose own build is out, but whose required library is not, counts as not ready, and the page names the library.
+- **Waiting for a version.** **Wait for** keeps the mods you will not move without; My game then shows how many are ready
+  and which are still missing, and offers the move once all of them are out:
+  - ticked at first are the mods that are not ready, except the ones with no update for over a year. Libraries are not in
+    the list: a mod counts as ready together with the libraries it needs. Mods that Modrinth does not know are named: nothing
+    can be found out about them;
+  - a loader that is not out for that version yet, a newer version that came out meanwhile and a mod removed since are
+    all taken into account. The next version of Minecraft can be waited for before it exists;
+  - while you wait, and only then, Modivi asks Modrinth and the loader's site at most once a day, when it is open. There
+    are no notifications outside its window, and nothing is added to autostart. If a site does not answer, the last answer
+    stays with its age;
+  - the wait is kept in `wait.json` in that game's `modivi` folder. It ends by itself once the game is on that version.
 - **One-click migration** with Fabric and Quilt, as one change you can undo:
   - installs the loader for the new version and switches the launcher profile, keeping its memory setting;
   - updates what has a new build;
@@ -159,8 +173,27 @@ lets you give one of them another key.
 - **Undo with the worlds.** Undoing the migration offers to put back, from those copies, the worlds opened since in
   another version. The present worlds go to the backup, so this undo can be undone too. With several entries of What
   Modivi changed chosen at once the worlds stay as they are, and the window warns about it.
+- **The new version beside the old one.** The question before the migration offers **Install alongside** instead: a
+  separate installation with its own folder. The old game is only read, nothing in its folder changes.
+  - It takes copies of the ticked worlds, the game settings and the server list, mod settings, resource packs and shaders,
+    and the maps, waypoints and schematics that mods keep outside the worlds. Screenshots, logs and mods that are switched
+    off stay in the old game. The copies are real files, not links: from then on they are different worlds.
+  - Mods with a build for the new version are downloaded, those that will most likely run are copied, and the rest are not
+    put in. The window names them and the worlds that will lose their items. If you leave **Wait for them** ticked, My
+    game of the new installation shows when they are out and installs them.
+  - The window shows how much room everything takes and how much is free. Without enough room it cannot be confirmed. Both
+    the game and the Minecraft launcher have to be closed; for Prism Launcher, only the game.
+  - Everything is copied aside first. Once the copies are complete, the installation appears in the launcher and the copies
+    are put in place. The Minecraft launcher has to be closed at that moment: if it was opened, Modivi waits. If copying
+    fails or is stopped, no installation is left behind.
+  - The mods are downloaded last, into a game that is already complete. If the download is stopped or Modivi is closed, My
+    game of the new installation offers to install the rest.
+  - Undoing it takes the whole new folder to the backup. The window names the worlds played there since.
+  - It works for Fabric and Quilt in the Minecraft launcher and in Prism Launcher. The Modrinth App, the CurseForge App and
+    ATLauncher make a new instance themselves, and Modivi does not install the Forge and NeoForge loaders.
 - A version whose name is not the one the Fabric or Quilt installer gives is not migrated: its own JVM arguments and
   libraries would be lost.
 - A game without a mod loader needs no migration: the page says to choose the new version in the launcher itself.
 - The worlds that hold items from mods being disabled are named in advance.
-- For other launchers' instances this page is not shown: they change the game version themselves.
+- For other launchers' instances, and for Forge and NeoForge, the page shows readiness and the wait, but not the migration:
+  the launcher or the loader's installer changes the version.

@@ -82,6 +82,20 @@ pub fn loader_latest(loader: &str, mc: &str) -> Option<String> {
     }
 }
 
+/// Whether `loader` is out for game version `mc`, in a test version too for NeoForge and Forge: they stay in those for
+/// weeks, and mods come out for them all the same. A loader Modivi does not know is not asked about.
+pub fn loader_out(loader: &str, mc: &str) -> Result<bool, String> {
+    Ok(match loader {
+        "neoforge" => {
+            let xml = fetch_bytes(NEOFORGE, 1 << 20)?;
+            neoforge_prefix(mc).is_some_and(|prefix| String::from_utf8_lossy(&xml).contains(&format!("<version>{prefix}")))
+        }
+        "forge" => get_url(FORGE)?["promos"][format!("{mc}-latest")].is_string(),
+        "fabric" | "quilt" => installer_version(loader, mc)?.is_some(),
+        _ => true,
+    })
+}
+
 /// The newest of these versions that is not a test one ("0.30.0-beta.1", "21.1.0-beta").
 fn stable_newest<'a>(versions: impl Iterator<Item = &'a str>) -> Option<String> {
     versions.filter(|v| !v.contains('-')).max_by(|a, b| crate::game::version::cmp_ver(a, b)).map(String::from)

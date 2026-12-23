@@ -57,12 +57,20 @@ upgrade-go-plain = Modivi switches only games with Fabric or Quilt with one butt
 upgrade-go-only-fabric-quilt = I can only switch with one button from Fabric and Quilt.
 # A version with a name of its own, made by hand. $loader: Fabric or Quilt.
 upgrade-go-own = This version of the game seems to have been set up by hand. I won't switch it myself: what was added to it would be lost. The { $loader } installer adds a new version beside it in the launcher, and this one stays.
+# In place of the button that moves the game, for a game of another launcher. $launcher: its name.
+upgrade-go-theirs = { $launcher } changes the version of this game, in the instance's settings. Then you can update the mods for the new version here. A new one alongside is also made there.
 
+# A game of Prism Launcher: in place of the move. $launcher: its name; $version: the new game version.
+upgrade-go-prism = The version of this instance is changed in { $launcher } itself. But Modivi can install a new one alongside, with { $version } and your mods.
+# The button; it asks first.
+upgrade-go-beside = { beside-way }…
 upgrade-go = Switch to { $version }…
 
 upgrade-bar-tip = Green are out already, blue will most likely start, orange won't yet, gray are unknown
 
 upgrade-library = library
+# After a mod's name: it is out itself, but not the mod or library it needs.
+upgrade-held = needs { $library }, which is not out yet
 
 upgrade-version = version { $version }
 
@@ -109,6 +117,8 @@ upgrade-switch-off = Turn off
     .about = There are no new versions yet, and the old ones won't start in the new game. The files stay: turn them on when new versions come out. If you untick a mod, it stays on, and the game will most likely not start with it.
 
 upgrade-switch-kept = { $name } — { $why }
+# A mod switched off though it is out: what it needs ($library) is not.
+upgrade-switch-held = { $name } — needs { $library }, which is not out yet
 
 upgrade-step-worlds =
     I'll copy

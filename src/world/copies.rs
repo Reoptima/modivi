@@ -197,10 +197,16 @@ pub struct Save {
     pub copy: Option<Found>,
 }
 
-/// The worlds of the game, the last played first, for the question before it moves to another version.
-pub fn before_move(root: &Path) -> Vec<Save> {
+/// The worlds of the game as the game shows them, the last played first.
+pub fn faces(root: &Path) -> Vec<mods::World> {
     let mut worlds: Vec<mods::World> = fs::read_dir(root.join("saves")).into_iter().flatten().flatten().filter_map(|e| mods::face(&e.path())).collect();
     worlds.sort_by(|a, b| b.played.cmp(&a.played).then_with(|| a.name.cmp(&b.name)));
+    worlds
+}
+
+/// The worlds of the game for the question before it moves to another version.
+pub fn before_move(root: &Path) -> Vec<Save> {
+    let worlds = faces(root);
     let names: Vec<String> = worlds.iter().map(|w| w.name.clone()).collect();
     let mut copies = list(root, &names);
     copies.retain(|f| f.inside.as_ref().is_some_and(|i| i.same));

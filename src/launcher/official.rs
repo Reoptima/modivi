@@ -93,6 +93,60 @@ pub(crate) fn new_install(root: &Path, p: &Profile, key: &str, name: &str, versi
     Ok(Done { log: t!("net-install-made", name = name), steps, freed: 0 })
 }
 
+/// The loader's file for version `p.id`, asked of its makers; None when the launcher (`home`) has the version already.
+pub(crate) fn loader_file(home: &Path, p: &Profile) -> Result<Option<Value>, String> {
+    if crate::game::scan::version_here(home, &p.id) {
+        return Ok(None);
+    }
+    let loader = crate::game::model::loader_title(&p.loader);
+    let base = meta(&p.loader).ok_or_else(|| t!("net-loader-by-hand", loader = &loader))?;
+    let file = get_url(&format!("{base}/{}/{}/profile/json", enc(&p.mc), enc(&p.loader_ver)))?;
+    if file["id"] == p.id.as_str() { Ok(Some(file)) } else { Err(t!("net-loader-no-profile", loader = &loader)) }
+}
+
+/// Tells the launcher of game `p` in folder `root`, named `name` (`beside::carry`): Prism's files of an instance, or the
+/// official launcher's entry with the loader's version (`file`) it starts. `again`: broken off here before, so what is
+/// there is its own. When it does not go, nothing of it stays.
+pub(crate) fn enter(root: &Path, p: &Profile, name: &str, file: Option<&Value>, again: bool, stamp: &str) -> Result<Vec<Undo>, String> {
+    if p.launcher == crate::launcher::others::PRISM {
+        let clear = || ["instance.cfg", "mmc-pack.json"].iter().for_each(|own| { let _ = fs::remove_file(root.with_file_name(own)); });
+        if again {
+            clear(); // perhaps only one of the two was written
+        }
+        return crate::launcher::others::prism_entry(root, p, name, stamp).inspect_err(|_| clear());
+    }
+    crate::launcher::starter::closed()?;
+    let home = p.launcher_home(root);
+    let (mut j, before) = snapshot(&home)?;
+    let there = j["profiles"][&p.install].is_object();
+    if there && !again {
+        return Err(t!("net-install-there", name = name));
+    }
+    let mut steps = file.map_or(Ok(Vec::new()), |f| put_version(root, &home, &p.id, f, stamp))?;
+    if !there {
+        crate::launcher::starter::add_own(&mut j, &p.install, name, &p.id, root);
+        put_list(&home, &j, &before).inspect_err(|_| leave(&steps))?;
+    }
+    steps.push(Undo { dir: changes::INSTALL_STEP.into(), new: Some(p.install.clone()), base: Some(home), ..Default::default() });
+    Ok(steps)
+}
+
+/// Takes back what `enter` just did: the files it made, and its entry in the launcher's list.
+pub(crate) fn leave(steps: &[Undo]) {
+    for s in steps.iter().rev().filter(|s| s.old.is_none()) {
+        let (Some(new), Some(home)) = (&s.new, &s.base) else { continue };
+        if s.dir != changes::INSTALL_STEP {
+            let _ = fs::remove_file(home.join(&s.dir).join(new));
+            let _ = fs::remove_dir(home.join(&s.dir)); // only an empty one goes
+        } else if let Ok((mut j, before)) = snapshot(home)
+            && let Some(list) = j["profiles"].as_object_mut()
+        {
+            list.remove(new);
+            let _ = put_list(home, &j, &before);
+        }
+    }
+}
+
 /// A new installation's folder is taken: there, with anything but Modivi's own folder in it.
 fn taken(folder: &Path) -> bool {
     fs::read_dir(folder).is_ok_and(|d| d.flatten().any(|e| e.file_name() != "modivi"))
@@ -248,11 +302,11 @@ pub(crate) fn unmake(root: &Path, key: &str, dir: &Path, stamp: &str) -> Result<
 /// Whether folder `dir` is one game's folder that may go into the backup whole: not the launcher's folder (`home`) nor
 /// one it is in, not a disk's top, not one of the player's own folders (`keep`: home, Desktop, Documents, Downloads,
 /// another launcher's folder) nor one holding them, not one holding another installation's folder (`others`), and a
-/// game's folder at all (its mods, worlds or options are there).
+/// game's folder at all (its mods, worlds or options are there, or Modivi's own, when Modivi made it).
 fn whole_game(home: &Path, dir: &Path, others: &[PathBuf], keep: &[PathBuf]) -> bool {
     let same = |a: &Path, b: &Path| a == b || matches!((fs::canonicalize(a), fs::canonicalize(b)), (Ok(x), Ok(y)) if x == y);
     let holds = |p: &Path| p.starts_with(dir) || fs::canonicalize(p).ok().zip(fs::canonicalize(dir).ok()).is_some_and(|(p, d)| p.starts_with(d));
-    let game = ["mods", "saves", "options.txt"].iter().any(|f| dir.join(f).exists());
+    let game = ["mods", "saves", "options.txt", "modivi"].iter().any(|f| dir.join(f).exists());
     dir.parent().is_some() && !holds(home) && !keep.iter().any(|k| same(k, dir) || holds(k)) && !others.iter().any(|o| holds(o)) && game
 }
 

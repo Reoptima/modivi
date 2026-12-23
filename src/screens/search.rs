@@ -718,7 +718,6 @@ impl App {
     /// Whether a place makes sense for the game shown now.
     fn finder_can(&self, p: Place) -> bool {
         match p {
-            Place::Upgrade => self.game.is_none(), // another launcher moves its game to a new version itself
             Place::Play => self.play.launcher.is_some() && !self.play.running,
             Place::Game => self.profiles.len() + self.games.len() > 1,
             Place::World => self.report.as_ref().is_some_and(|r| !r.worlds.is_empty()),

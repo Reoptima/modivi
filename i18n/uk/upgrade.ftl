@@ -47,12 +47,16 @@ upgrade-go-plain = Однією кнопкою Modivi переводить ті�
 upgrade-go-only-fabric-quilt = Однією кнопкою вмію переходити тільки з Fabric і Quilt.
 # A version with a name of its own, made by hand. $loader: Fabric or Quilt.
 upgrade-go-own = Схоже, цю версію гри налаштовували вручну. Сам її не перемикаю: зникло б те, що до неї додали. Нову версію з { $loader } ставить його встановлювач: вона з’явиться в лаунчері поруч, а ця залишиться.
+upgrade-go-theirs = Версію цієї гри змінює { $launcher } у налаштуваннях встановлення. Моди під нову версію потім оновиш тут. Поставити нову поруч теж можна в ньому.
 
+upgrade-go-prism = Версію цієї інсталяції змінює сам { $launcher }. А нову, з { $version } і твоїми модами, Modivi може встановити поруч.
+upgrade-go-beside = { beside-way }…
 upgrade-go = Перейти на { $version }…
 
 upgrade-bar-tip = Зелені вже вийшли, сині найімовірніше запустяться, помаранчеві поки ні, сірі — невідомо
 
 upgrade-library = бібліотека
+upgrade-held = потрібне { $library }, а його ще немає
 
 upgrade-version = версія { $version }
 
@@ -99,6 +103,7 @@ upgrade-switch-off = Вимкну
     .about = Нових версій поки немає, а старі в новій грі не запустяться. Файли залишаться: увімкнеш, коли вийдуть. Якщо зняти галочку, мод залишиться ввімкненим — і гра з ним, найімовірніше, не запуститься.
 
 upgrade-switch-kept = { $name } — { $why }
+upgrade-switch-held = { $name } — потрібне { $library }, а його ще немає
 
 upgrade-step-worlds =
     Скопіюю

@@ -1,6 +1,7 @@
 //! The launchers: the official one's files, the games of other launchers, the first start with mods and «Подобрать
 //! моды».
 
+pub mod beside;
 pub mod official;
 pub mod others;
 pub mod prism;

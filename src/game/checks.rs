@@ -663,7 +663,12 @@ pub enum Ready {
 
 /// `found`: the newest version Modrinth has for game version `mc`, by the files' SHA-1.
 pub fn ready_for(it: &Item, mc: &str, found: &HashMap<String, Remote>) -> Ready {
-    if found.contains_key(&it.local.sha1) {
+    ready_if(it, mc, found.contains_key(&it.local.sha1))
+}
+
+/// The same, knowing only whether Modrinth has a version for it (`out`).
+pub(crate) fn ready_if(it: &Item, mc: &str, out: bool) -> Ready {
+    if out {
         return Ready::Out;
     }
     match (fits_game(it, mc), it.current.is_some()) {
@@ -673,17 +678,55 @@ pub fn ready_for(it: &Item, mc: &str, found: &HashMap<String, Remote>) -> Ready 
     }
 }
 
+/// The mods that would run on game version `mc` but for a mod they need, which will not (or needs one that will not):
+/// for each file, that mod. `ready`: how ready each file is. `needs`: the projects that the version of a file for that
+/// game needs, where its author listed them on Modrinth; one not among them is needed no more.
+pub(crate) fn held<'a>(r: &Report, mc: &str, ready: &[Ready], needs: impl Fn(&Item) -> Option<&'a [String]>) -> Vec<Option<usize>> {
+    let stays = |i: usize| ready[i] == Ready::NotYet || ready[i] == Ready::Unknown && fits_game(&r.items[i], mc) == Some(false);
+    let mut held: Vec<Option<usize>> = vec![None; r.items.len()];
+    loop {
+        let mut more = false;
+        for (i, wants) in r.requires.iter().enumerate() {
+            if held[i].is_some() || stays(i) {
+                continue;
+            }
+            let list = needs(&r.items[i]).filter(|l| !l.is_empty());
+            let dropped = |j: usize| list.is_some_and(|l| r.items[j].current.as_ref().is_some_and(|c| !l.contains(&c.project)));
+            held[i] = wants.iter().copied().filter(|&j| !dropped(j)).find_map(|j| if stays(j) { Some(j) } else { held[j] });
+            more |= held[i].is_some();
+        }
+        if !more {
+            return held;
+        }
+    }
+}
+
+/// `held` with Modrinth's answer (`found` as in `ready_for`).
+pub fn held_by(r: &Report, mc: &str, found: &HashMap<String, Remote>) -> Vec<Option<usize>> {
+    let ready: Vec<Ready> = r.items.iter().map(|it| ready_for(it, mc, found)).collect();
+    held(r, mc, &ready, |it| found.get(&it.local.sha1).map(|v| &v.required[..]))
+}
+
 /// What moving to game version `mc` does with the switched-on files (`found` as in `ready_for`).
 #[derive(Debug, Default)]
 pub struct Move {
     pub update: Vec<(usize, Remote)>,      // a version for that game is out
     pub off: Vec<usize>,                   // mods that say they will not run there, with nothing newer on Modrinth
+    pub held: Vec<(usize, usize)>,         // mods that would run there but for one they need, which is in `off`
     pub keep: Vec<(usize, &'static str)>, // mods left as they are, and why
+}
+
+impl Move {
+    /// The mods that will not be there: `off`, and `held` with them.
+    pub fn gone(&self) -> Vec<usize> {
+        self.off.iter().copied().chain(self.held.iter().map(|&(i, _)| i)).collect()
+    }
 }
 
 pub fn plan_move(r: &Report, mc: &str, found: &HashMap<String, Remote>) -> Move {
     let mut m = Move::default();
     let mut files = HashSet::new();
+    let held = held_by(r, mc, found);
     for (i, it) in r.items.iter().enumerate() {
         // Switched-off files stay off, datapacks live in worlds, and a spare copy is for "Проблемы" to take out.
         if !it.enabled || it.kind == Kind::Datapack || r.copy_of.get(i).copied().flatten().is_some() {
@@ -692,6 +735,10 @@ pub fn plan_move(r: &Report, mc: &str, found: &HashMap<String, Remote>) -> Move 
         let is_mod = it.kind == Kind::Mod;
         if it.local.busy {
             m.keep.push((i, ts!("scan-unread-short")));
+            continue;
+        }
+        if let Some(lib) = held[i] {
+            m.held.push((i, lib));
             continue;
         }
         match found.get(&it.local.sha1) {

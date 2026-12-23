@@ -30,6 +30,8 @@ queue-line-paused = На паузе: { $task }
 queue-line-paused-mb = На паузе: { $task } · { $mb }
 # The game is open: the files go in once it is closed. $task: what waits.
 queue-line-game = Закрой игру — тогда закончу: { $task }
+# The Minecraft launcher is open: a new game goes into its list once it is closed. $task: what waits.
+queue-line-launcher = Закрой лаунчер Minecraft — тогда закончу: { $task }
 queue-line-offline = Пропал интернет. Продолжу сам, когда появится
 # Tasks waiting after the one being done.
 queue-line-more = в очереди ещё { $n }
@@ -103,6 +105,8 @@ queue-close-state = Сделано { $done } из { $total }{ $more ->
    *[other] , и в очереди ещё { $more }.
 }
 queue-close-note = Если закрыть сейчас, готовое останется. Остальное Modivi предложит доставить, когда откроешь его снова.
+# In place of queue-close-note, or under it, while a game put beside another one is not copied yet.
+queue-close-beside = Новая игра ещё не скопирована. Если закрыть сейчас, она не появится: потом её нужно будет поставить рядом ещё раз. Старая игра не изменится.
 queue-close-wait = Подождать
 queue-close-now = Закрыть сейчас
 
@@ -135,3 +139,6 @@ queue-line-putting = Возвращаю мир «{ $world }» · { $mb }
 queue-copies-first = Загрузчик и моды начну менять, только когда все копии готовы и проверены.
 # The hint of «Пауза» while worlds are copied, and a line while it is on.
 queue-pause-copies = Готовые копии сохранятся, а недоделанную потом начну сначала.
+# The same two for a game put beside another one: its worlds, mods and settings are copied from there.
+queue-copies-beside = Старая игра при этом не меняется: из неё только беру копии.
+queue-pause-beside = Скопированное не сохранится: потом начну копировать сначала.

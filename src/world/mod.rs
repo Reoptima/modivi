@@ -31,7 +31,7 @@ mod card;
 mod census;
 pub(crate) mod copies_move;
 pub(crate) mod copies_all_view;
-mod copies_view;
+pub(crate) mod copies_view;
 mod entity;
 mod fair;
 mod far;

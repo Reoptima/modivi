@@ -55,6 +55,7 @@ pub enum Fix {
     /// A new installation of the official launcher with this game folder as its own («Папка игры»), key `key` in its
     /// list, named `name`, starting version `version`; the options and servers' list of game folder `from` are copied in.
     NewInstall { key: String, name: String, version: String, from: Option<PathBuf> },
+    Carry(Box<crate::launcher::beside::Carry>), // a new installation too, with the worlds, settings and mods of another game copied in
     Settings { pack: PathBuf, entries: Vec<String> }, // a pack's settings files (`config/…`) for a game folder of its own
     /// An installation with a game folder of its own (`dir`) taken away: out of the launcher's list, its folder into the
     /// backup. Run in the launcher's own folder.
@@ -217,6 +218,8 @@ pub trait Watch: Send + Sync {
     }
     /// Returns when the game no longer holds its files (it is closed), or «Остановить» was pressed.
     fn hold(&self) {}
+    /// Returns when the Minecraft launcher is closed, or «Остановить» was pressed.
+    fn launcher(&self) {}
 }
 
 /// Nobody watching: plain calls and tests.
@@ -286,6 +289,7 @@ pub fn apply(fix: &Fix, root: &Path, p: &Profile, stamp: &str, shared: &Shared) 
         Fix::Disable(path) => done(t!("net-disabled", name = shared.get(path)), vec![changes::switch_off(root, path)?]),
         Fix::Memory { gb, .. } => crate::launcher::starter::closed().and_then(|()| set_memory(root, p, *gb, stamp)),
         Fix::NewInstall { key, name, version, from } => crate::launcher::official::new_install(root, p, key, name, version, from.as_deref(), stamp),
+        Fix::Carry(c) => crate::launcher::beside::carry(root, p, c, std::slice::from_ref(fix), stamp, shared.watch()),
         Fix::Settings { pack, entries } => crate::share::pack::put_settings(root, pack, entries, stamp),
         Fix::Unmake { key, dir } => crate::launcher::starter::closed().and_then(|()| crate::launcher::official::unmake(root, key, dir, stamp)),
         Fix::Clean(Clean::WorldCopy { path, size, time, whole }) => {
@@ -706,14 +710,14 @@ struct Plan {
 fn plan(mut fixes: Vec<Fix>, mc: &str, here: bool) -> Plan {
     let mut seen = HashSet::new();
     fixes.retain(|f| !matches!(f, Fix::Install { project, .. } if !seen.insert(project.clone())));
-    let made = fixes.iter().any(|f| matches!(f, Fix::NewInstall { .. })); // a new installation: nothing goes in without it
+    let made = fixes.iter().any(|f| matches!(f, Fix::NewInstall { .. } | Fix::Carry(_))); // a new installation: nothing goes in without it
     let worlds = fixes.iter().any(|f| matches!(f, Fix::WorldBack { .. })) && fixes.iter().any(|f| matches!(f, Fix::Restore(_)));
     let stop = made || worlds || fixes.iter().find_map(|f| if let Fix::Loader { mc: to, .. } = f { Some(to != mc || !here) } else { None }).unwrap_or(false);
     let (mut copies, mut first, mut parallel, mut serial) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for (i, f) in fixes.iter().enumerate() {
         match f {
             Fix::CopyWorld { .. } => copies.push(i),
-            Fix::NewInstall { .. } => first.insert(0, i), // before its loader: the loader is put in for it
+            Fix::NewInstall { .. } | Fix::Carry(_) => first.insert(0, i), // before its loader: the loader is put in for it
             Fix::Loader { .. } | Fix::Enable(_) => first.push(i),
             Fix::Restore(_) if worlds => first.push(i),
             // A mod from someone else waits seconds for the antivirus's look: six at a time too.
@@ -754,7 +758,7 @@ pub fn run(job: &Job, shared: &Shared, told: &(dyn Fn(&Fix, Result<String, Strin
     let journals = plan.fixes.iter().any(|f| !matches!(f, Fix::Clean(_) | Fix::Toggle { .. } | Fix::CopyWorld { .. }));
     // New installations must check that their folder is free before making
     // even a backup directory there (Prism checks the parent of the game).
-    let installing = plan.first.first().is_some_and(|&i| matches!(plan.fixes[i], Fix::NewInstall { .. }));
+    let installing = plan.first.first().is_some_and(|&i| matches!(plan.fixes[i], Fix::NewInstall { .. } | Fix::Carry(_)));
     let initial = plan.fixes.iter().all(|f| matches!(f, Fix::Write { .. }))
         .then(|| serde_json::json!({"profile": &job.p.id, "fixes": &plan.fixes}));
     if journals && !installing && let Err(e) = changes::start_journal(&job.root, &job.stamp, initial) {
@@ -784,6 +788,8 @@ pub fn run(job: &Job, shared: &Shared, told: &(dyn Fn(&Fix, Result<String, Strin
             let before = t.0.len();
             changes::restore_into(&job.root, path, &job.stamp, &mut t.0, shared.regions_only)
                 .map(|()| Done { log: t!("net-restored", n = t.0.len() - before), steps: vec![], freed: 0 })
+        } else if let Fix::Carry(c) = f {
+            crate::launcher::beside::carry(&job.root, &job.p, c, &plan.fixes, &job.stamp, watch)
         } else {
             apply(f, &job.root, &job.p, &job.stamp, shared)
         };
@@ -793,7 +799,7 @@ pub fn run(job: &Job, shared: &Shared, told: &(dyn Fn(&Fix, Result<String, Strin
         }
         let Ok(mut t) = tried.lock() else { return };
         // A copy not made is still to be made: the rest does not start without it.
-        t.1[i] = result.is_ok() || !matches!(f, Fix::CopyWorld { .. });
+        t.1[i] = result.is_ok() || !matches!(f, Fix::CopyWorld { .. } | Fix::Carry(_));
         let line = match result {
             Ok(done) => {
                 freed.fetch_add(done.freed, Relaxed);

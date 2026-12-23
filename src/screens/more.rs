@@ -53,19 +53,17 @@ fn draw_beta(ui: &egui::Ui, right: egui::Pos2) {
     pill_at(ui, right, &t!("common-beta"), BLUE.gamma_multiply(0.22), ui.visuals().strong_text_color());
 }
 
-/// The groups, each with its places, what a player looks for first coming first. Another launcher's game moves to a
-/// new game version in that launcher: no place for it then.
+/// The groups, each with its places, what a player looks for first coming first.
 fn groups(official: bool) -> Vec<(String, Vec<Place>)> {
     let place = |what, icon, (name, text): (String, String)| Place { what, icon, name, text };
     let folder = if official { t!("more-folder.text") } else { t!("more-folder.other") };
-    let mut game = vec![
+    let game = vec![
         place("quiz", Icon::Choose, (t!("more-quiz"), t!("more-quiz.text"))),
         place("speed", Icon::Gauge, crate::game::speed::tile()),
         place("keys", Icon::Keyboard, crate::game::keys::tile()),
         place("tune", Icon::Sliders, (t!("more-tune"), t!("more-tune.text"))),
         place("upgrade", Icon::Up, (t!("more-upgrade"), t!("more-upgrade.text"))),
     ];
-    game.retain(|p| official || p.what != "upgrade");
     vec![
         (t!("more-group-game"), game),
         (

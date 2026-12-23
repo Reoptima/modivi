@@ -24,3 +24,5 @@ pub mod support;
 pub mod tour;
 pub mod upgrade;
 pub mod versions;
+pub mod wait;
+pub mod beside;

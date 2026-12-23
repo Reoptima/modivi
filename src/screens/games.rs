@@ -167,7 +167,7 @@ impl App {
             crate::os::open(&g.dir);
         }
         if let Some(k) = remove {
-            self.ask_remove(k);
+            self.ask_remove(k, crate::screens::dialogs::Asker::Games);
         }
         if again {
             self.games_again();
@@ -231,8 +231,8 @@ impl App {
 
     /// «Убрать установку»: an installation with a game folder of its own taken away, asked first. It runs in the official
     /// launcher's folder (its history keeps it, «Вернуть» brings it back): out of the launcher's list, its whole game
-    /// folder into Modivi's copies.
-    fn ask_remove(&mut self, k: usize) {
+    /// folder into Modivi's copies. `from`: Games, when its window is closed while it asks: «Отмена» opens it again.
+    pub(crate) fn ask_remove(&mut self, k: usize, from: crate::screens::dialogs::Asker) {
         let Some(g) = self.games.get(k).filter(|g| g.profile.official() && !g.profile.install.is_empty()) else { return };
         let main = crate::game::prefs::main_root();
         let p = self.profiles.get(self.sel).cloned().unwrap_or_default();
@@ -244,7 +244,8 @@ impl App {
             notes: vec![t!("games-remove-launcher", name = &g.name), t!("games-remove-path", path = g.dir.display().to_string()), t!("games-remove-folder"), t!("games-remove-forever")],
             fixes: vec![fix],
             game: Some(crate::queue::Game { root: main, p, at: None, name }),
-            from: crate::screens::dialogs::Asker::Games, // this window is closed while it asks: «Отмена» opens it again
+            played: crate::screens::beside::played(&g.dir),
+            from,
             ..Default::default()
         });
     }

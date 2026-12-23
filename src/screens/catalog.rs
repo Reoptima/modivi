@@ -222,7 +222,7 @@ fn installed_of(r: &Report, kind: Kind) -> Vec<String> {
 }
 
 /// "4 days ago", "3 months ago": when a project last changed.
-fn changed(date: &str) -> String {
+pub(crate) fn changed(date: &str) -> String {
     let Some(then) = time::secs_of(date) else { return String::new() };
     let secs = (time::now() as i64 - then).max(0) as u64;
     match secs / 86400 {

@@ -52,12 +52,16 @@ upgrade-go-plain = Con un solo botón Modivi solo cambia de versión los juegos 
 upgrade-go-only-fabric-quilt = Con un solo botón solo sé pasar desde Fabric y Quilt.
 # A version with a name of its own, made by hand. $loader: Fabric or Quilt.
 upgrade-go-own = Parece que esta versión del juego se configuró a mano. No la cambio yo: se perdería lo que se le añadió. El instalador de { $loader } pone una versión nueva al lado en el launcher, y esta se queda.
+upgrade-go-theirs = La versión de este juego la cambia { $launcher }, en los ajustes de la instalación. Después podrás actualizar aquí los mods para la versión nueva. Allí también se crea una nueva al lado.
 
+upgrade-go-prism = La versión de esta instancia la cambia el propio { $launcher }. Pero Modivi puede instalar al lado una nueva, con la { $version } y tus mods.
+upgrade-go-beside = { beside-way }…
 upgrade-go = Pasar a la { $version }…
 
 upgrade-bar-tip = Los verdes ya salieron, los azules seguramente funcionarán, los naranjas todavía no y los grises no se sabe
 
 upgrade-library = biblioteca
+upgrade-held = necesita { $library }, que aún no ha salido
 
 upgrade-version = versión { $version }
 
@@ -104,6 +108,7 @@ upgrade-switch-off = Desactivaré
     .about = Todavía no tienen versiones nuevas y las viejas no funcionarán en el juego nuevo. Los archivos se quedan: los activarás cuando salgan. Si quitas la marca, el mod seguirá activado y el juego seguramente no arrancará con él.
 
 upgrade-switch-kept = { $name } — { $why }
+upgrade-switch-held = { $name } — necesita { $library }, que aún no ha salido
 
 upgrade-step-worlds =
     Copiaré

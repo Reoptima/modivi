@@ -239,7 +239,8 @@ impl App {
         let ghosts: Vec<(String, f64)> = self.home.faded.iter().map(|(t, since)| (t.clone(), now - since)).filter(|g| g.1 < pop + fold).collect();
         self.home.faded.retain(|(_, since)| now - since < pop + fold);
         let keys = crate::game::keys::home_card(&self.opts); // two actions on one key
-        if problems.len() > usize::from(featured.is_some()) || !ghosts.is_empty() || ups > 0 || (fresh.is_some() && !crashed) || keys.is_some() {
+        let waited = self.wait_shown(); // the mods a move to a newer game waits for: all out, or not yet
+        if problems.len() > usize::from(featured.is_some()) || !ghosts.is_empty() || ups > 0 || (fresh.is_some() && !crashed) || keys.is_some() || waited == Some(true) {
             arrive(ui, base, &mut k);
             ui.add_space(22.0);
             caption(ui, &if problems.len() == 1 && featured.is_some() && fresh.is_none() && keys.is_none() { t!("pages-later") } else { t!("pages-home-todo") });
@@ -291,6 +292,10 @@ impl App {
                     self.lists.filter.clear();
                 }
             }
+            if waited == Some(true) {
+                arrive(ui, base, &mut k);
+                self.wait_row(ui, true);
+            }
         }
         if let Some(r) = self.report.as_ref().filter(|r| r.issues.iter().any(|i| i.level == Level::Info)) {
             arrive(ui, base, &mut k);
@@ -299,6 +304,13 @@ impl App {
             if let Some(i) = open {
                 self.open_page(super::mod_page::page_for(r, i, Tab::Home));
             }
+        }
+
+        // «Жду новую версию игры»: a calm line, while there is something to wait for.
+        if waited == Some(false) {
+            arrive(ui, base, &mut k);
+            ui.add_space(14.0);
+            self.wait_row(ui, false);
         }
 
         // The worlds, the last played first: each remembers the mods it was played with.

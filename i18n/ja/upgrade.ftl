@@ -41,12 +41,16 @@ upgrade-go-plain = Modiviがボタンひとつで切りかえられるのはFabr
 upgrade-go-only-fabric-quilt = ボタンひとつで切りかえられるのは、FabricとQuiltのときだけです。
 # A version with a name of its own, made by hand. $loader: Fabric or Quilt.
 upgrade-go-own = このゲームのバージョンは、手作業で設定されたもののようです。追加されたものが消えてしまうので、自動では切りかえません。{ $loader }のインストーラーを使うと、ランチャーに新しいバージョンが追加され、このバージョンもそのまま残ります。
+upgrade-go-theirs = このゲームのバージョンは{ $launcher }が変えます。インストールの設定で変えられます。新しいバージョン用のModは、そのあとここで更新できます。並べて新しいものを作るのも、そちらでできます。
 
+upgrade-go-prism = このインスタンスのバージョンは{ $launcher }が変えます。{ $version } とあなたのModを入れた新しいものなら、Modiviが並べて入れられます。
+upgrade-go-beside = { beside-way }…
 upgrade-go = { $version } に切りかえる…
 
 upgrade-bar-tip = 緑はもう出ているもの、青はたぶん動くもの、オレンジはまだ動かないもの、灰色はわからないものです
 
 upgrade-library = ライブラリ
+upgrade-held = 必要な{ $library }がまだ出ていません
 
 upgrade-version = バージョン { $version }
 
@@ -93,6 +97,7 @@ upgrade-switch-off = オフにする
     .about = 新しいバージョンはまだなく、古いものは新しいゲームでは動きません。ファイルは残るので、出たらオンにできます。チェックをはずすと、Modはオンのままで、ゲームはたぶん動きません。
 
 upgrade-switch-kept = { $name } — { $why }
+upgrade-switch-held = { $name } — 必要な{ $library }がまだ出ていません
 
 upgrade-step-worlds =
     ワールドを

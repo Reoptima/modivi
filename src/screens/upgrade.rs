@@ -20,15 +20,31 @@ pub(crate) struct Upgrade {
     target: String,
     pub(crate) ready: Option<(String, HashMap<String, model::Remote>, Option<String>)>,
     ready_at: f64, // when that came, for the bar to grow in
+    pub(crate) loader_out: bool, // with it: the loader is out for that version (one Modivi does not put in itself, too)
+    wanted: bool,                // opened from «Моя игра» for `target`: checked at once
     checking: bool,
     error: Option<(String, String)>,
+}
+
+impl Upgrade {
+    /// Shows version `mc` and checks it anew.
+    pub(crate) fn show(&mut self, mc: String) {
+        (self.wanted, self.target) = (!mc.is_empty(), mc);
+    }
+
+    /// Not checked at once, in a test: nobody is asked.
+    #[cfg(test)]
+    pub(crate) fn stop(&mut self) {
+        self.wanted = false;
+    }
 }
 
 /// What the background work brings back.
 pub(crate) enum Msg {
     Versions(u64, Result<Vec<(String, bool)>, String>),
     Failed(u64, String, String),
-    Ready(u64, String, HashMap<String, model::Remote>, Option<String>), // a newer game: its versions of the files, and its Fabric Loader
+    // A newer game: its versions of the files, its Fabric Loader to move with, and whether its loader is out at all.
+    Ready(u64, String, HashMap<String, model::Remote>, Option<String>, bool),
 }
 
 /// What a game switch's window shows besides a question: an orange line under the title, how it will go (icon,
@@ -38,6 +54,8 @@ pub(crate) struct Switch {
     steps: Vec<(Icon, String, String)>,
     lots: Vec<Lot>,
     opened: f64,
+    from: String, // the game's versions, now and then: for the two ways («Поставить рядом»)
+    to: String,
 }
 
 /// A card in a game switch's window and the list under it: the choices of group `name`, or (no choices
@@ -50,6 +68,20 @@ pub(crate) struct Lot {
     color: Color32,
     icon: Icon,
     keeps: bool, // this card is what stays as it is (`Confirm::kept`), not ticks
+}
+
+/// Who moves this game to another version, when Modivi does not: said where its button would be.
+pub(crate) fn moved_by(p: &model::Profile) -> Option<String> {
+    let loader = model::loader_name(&p.loader);
+    if net::loaders::moves(p) {
+        None
+    } else if !p.official() {
+        Some(t!("upgrade-go-theirs", launcher = crate::launcher::others::title(&p.launcher)))
+    } else if net::loaders::made_by_hand(p) {
+        Some(t!("upgrade-go-own", loader = loader))
+    } else {
+        Some(t!("upgrade-go-only-fabric-quilt"))
+    }
 }
 
 impl App {
@@ -104,8 +136,10 @@ impl App {
             if shown.is_empty() {
                 ui.label(t!("upgrade-newest", version = &mc));
             } else {
+                // The one waited for, else the newest.
                 if !shown.iter().any(|(v, _)| *v == self.upgrade.target) {
-                    self.upgrade.target = shown[0].0.clone();
+                    let waited = self.wait.kept.as_ref().filter(|w| shown.iter().any(|(v, _)| *v == w.mc));
+                    self.upgrade.target = waited.map_or_else(|| shown[0].0.clone(), |w| w.mc.clone());
                 }
                 ui.label(t!("upgrade-target"));
                 let list = egui::ComboBox::from_id_salt("target").width(170.0).selected_text(&self.upgrade.target).roomy(ui, |ui| {
@@ -115,7 +149,8 @@ impl App {
                 });
                 name_for_reader(&list.response, || t!("upgrade-target"));
                 if let Some(r) = &self.report
-                    && primary(ui, !self.upgrade.checking, &t!("upgrade-check"), ACCENT).clicked()
+                    && (primary(ui, !self.upgrade.checking, &t!("upgrade-check"), ACCENT).clicked() | std::mem::take(&mut self.upgrade.wanted))
+                    && !self.upgrade.checking
                 {
                     self.upgrade.checking = true;
                     self.upgrade.ready = None;
@@ -124,11 +159,16 @@ impl App {
                     self.spawn(move || {
                         // The mods, and the Fabric or Quilt Loader to move with: both at once.
                         let (ready, loader) = std::thread::scope(|s| {
-                            let loader = s.spawn(|| if net::loaders::moves(&p) { net::loaders::installer_version(&p.loader, &t) } else { Ok(None) });
+                            let loader = s.spawn(|| {
+                                if crate::screens::beside::can(&p) {
+                                    return net::loaders::installer_version(&p.loader, &t).map(|v| (v.is_some(), v));
+                                }
+                                net::loaders::loader_out(&p.loader, &t).map(|out| (out, None))
+                            });
                             (net::modrinth::readiness(&items, &p, &t), loader.join().unwrap_or_else(|_| Err(t!("net-failed"))))
                         });
                         crate::Msg::Upgrade(match (ready, loader) {
-                            (Ok(ready), Ok(loader)) => Msg::Ready(generation, t, ready, loader),
+                            (Ok(ready), Ok((out, loader))) => Msg::Ready(generation, t, ready, loader, out),
                             (Err(e), _) => Msg::Failed(generation, "Modrinth".into(), e),
                             (_, Err(e)) => Msg::Failed(generation, model::loader_name(&p.loader).into(), e),
                         })
@@ -146,14 +186,34 @@ impl App {
         if let Some((site, error)) = &self.upgrade.error {
             crate::ui::failure(ui, &net::say(error, site), error, false);
         }
+        // The next version is not out yet, or the one waited for is not checked now: the wait has its card all the same.
+        let target = if shown.is_empty() { "" } else { &self.upgrade.target };
+        if shown.is_empty() || self.upgrade.ready.is_none() {
+            let (target, mods) = (target.to_string(), self.report.as_ref().is_some_and(|r| r.items.iter().any(|it| it.kind == Kind::Mod && it.enabled)));
+            let act = crate::screens::wait::page_card(ui, &target, self.wait_state(), target.is_empty() && mods);
+            act.into_iter().for_each(|a| self.wait_act(a));
+            return;
+        }
+        // What the card about waiting needs from the wait, before the report is held.
+        let waited = self.wait_state().map(|(w, s)| (w.clone(), s.clone()));
+        let answer = self.wait_page_answer();
         let (Some(r), Some((t, ready, loader))) = (&self.report, &self.upgrade.ready) else { return };
+        let some = !self.upgrade.loader_out || answer.is_some_and(|a| !crate::game::wait::list(r, &a, 0).is_empty());
         // The bar grows in once the answer comes, then everything stands still (no repainting).
         let grow = ((ui.input(|i| i.time) - self.upgrade.ready_at) / 0.9) as f32;
         if grow < 1.0 {
             ui.ctx().request_repaint();
         }
-        let mods: Vec<(&Item, checks::Ready)> = r.items.iter().filter(|it| it.kind == Kind::Mod && it.enabled).map(|it| (it, checks::ready_for(it, t, ready))).collect();
-        let count = |s: checks::Ready| mods.iter().filter(|(_, x)| *x == s).count();
+        // One whose library is not out is not ready either, whatever it says itself.
+        let held = checks::held_by(r, t, ready);
+        let mods: Vec<(&Item, checks::Ready, Option<&str>)> = r
+            .items
+            .iter()
+            .zip(&held)
+            .filter(|(it, _)| it.kind == Kind::Mod && it.enabled)
+            .map(|(it, held)| (it, if held.is_some() { checks::Ready::NotYet } else { checks::ready_for(it, t, ready) }, held.map(|i| r.items[i].name())))
+            .collect();
+        let count = |s: checks::Ready| mods.iter().filter(|(_, x, _)| *x == s).count();
         let (out, likely, not_yet, unknown) = (count(checks::Ready::Out), count(checks::Ready::Likely), count(checks::Ready::NotYet), count(checks::Ready::Unknown));
         if mods.is_empty() {
             banner(ui, GREEN, &t!("upgrade-ok", version = t), &t!("upgrade-ok-none"));
@@ -169,7 +229,8 @@ impl App {
             );
         }
         // Moving there in one go (Fabric only: that is what the launcher's installer is for).
-        let mut go = None;
+        let (mut go, mut beside) = (None, false);
+        let prism = !net::loaders::moves(&r.profile) && crate::screens::beside::can(&r.profile); // it moves the game itself
         card(ui, |ui| {
             egui::Sides::new().shrink_left().show(
                 ui,
@@ -178,16 +239,19 @@ impl App {
                         ui.label(RichText::new(t!("upgrade-go-title", version = t)).strong());
                         let own = net::loaders::moves(&r.profile);
                         let about = match (own, loader) {
+                            (false, Some(_)) if prism => t!("upgrade-go-prism", launcher = crate::launcher::others::title(&r.profile.launcher), version = t),
                             (true, Some(_)) => t!("upgrade-go-about"),
                             (true, None) => t!("upgrade-go-no-loader", loader = model::loader_name(&r.profile.loader), version = t),
-                            _ if net::loaders::made_by_hand(&r.profile) => t!("upgrade-go-own", loader = model::loader_name(&r.profile.loader)),
                             _ if r.profile.plain() && r.profile.official() => t!("upgrade-go-plain", version = t),
-                            _ => t!("upgrade-go-only-fabric-quilt"),
+                            _ => moved_by(&r.profile).unwrap_or_default(),
                         };
                         ui.add(egui::Label::new(RichText::new(about).weak()).wrap());
                     });
                 },
                 |ui| {
+                    if prism && loader.is_some() {
+                        beside = primary(ui, !self.queue.busy_with(&self.root), &t!("upgrade-go-beside"), ACCENT).clicked();
+                    }
                     if let (Some(l), true) = (loader, net::loaders::moves(&r.profile))
                         && primary(ui, !self.queue.busy_with(&self.root), &t!("upgrade-go", version = t), ACCENT).clicked()
                     {
@@ -196,6 +260,7 @@ impl App {
                 },
             );
         });
+        let act = if mods.is_empty() { None } else { crate::screens::wait::page_card(ui, t, waited.as_ref().map(|(w, s)| (w, s)), some) };
         let order = [checks::Ready::Out, checks::Ready::Likely, checks::Ready::NotYet, checks::Ready::Unknown];
         let parts: Vec<(usize, Color32)> = order.iter().map(|&s| (count(s), look(s).0)).collect();
         if !mods.is_empty() {
@@ -230,12 +295,15 @@ impl App {
                 ui.add(egui::Label::new(RichText::new(about).strong().color(color)).wrap());
             });
             ui.add_space(2.0);
-            for (it, _) in mods.iter().filter(|(_, x)| *x == s) {
+            for (it, _, held) in mods.iter().filter(|(_, x, _)| *x == s) {
                 ui.horizontal(|ui| {
                     icon(ui, icon_of(it), it.name(), 22.0);
                     ui.label(it.name());
                     if model::is_library(it) {
                         ui.label(RichText::new(t!("upgrade-library")).small().weak());
+                    }
+                    if let Some(lib) = held {
+                        ui.label(RichText::new(t!("upgrade-held", library = *lib)).weak());
                     }
                     if let Some(v) = ready.get(&it.local.sha1).filter(|_| s == checks::Ready::Out) {
                         ui.label(RichText::new(t!("upgrade-version", version = &v.version)).weak());
@@ -254,6 +322,12 @@ impl App {
         if let Some((t, l)) = go {
             self.switch_question(&t, &l);
         }
+        if beside {
+            self.beside_question(None);
+        }
+        if let Some(act) = act {
+            self.wait_act(act);
+        }
     }
 
     /// The question before moving to game version `mc`: Fabric or Quilt Loader `loader` for it, the launcher switched,
@@ -266,7 +340,7 @@ impl App {
         let plan = checks::plan_move(r, mc, found);
         let release = self.upgrade.versions.as_ref().and_then(|v| v.as_ref().ok()).is_none_or(|v| v.iter().any(|(x, rel)| x == mc && *rel));
         let sub = if release { String::new() } else { t!("upgrade-switch-test") };
-        let worlds: Vec<String> = world::mods::at_risk(r, &plan.off).into_iter().flat_map(|(_, w)| w).fold(Vec::new(), |mut all, w| {
+        let worlds: Vec<String> = world::mods::at_risk(r, &plan.gone()).into_iter().flat_map(|(_, w)| w).fold(Vec::new(), |mut all, w| {
             if !all.contains(&w) {
                 all.push(w);
             }
@@ -288,6 +362,10 @@ impl App {
         }
         for &i in &plan.off {
             choices.push(Choice { look: None, group: off, text: item(i).name().to_string(), more: String::new(), fix: Fix::Disable(item(i).path.clone()), on: true });
+        }
+        for &(i, lib) in &plan.held {
+            let text = t!("upgrade-switch-held", name = item(i).name(), library = item(lib).name());
+            choices.push(Choice { look: None, group: off, text, more: String::new(), fix: Fix::Disable(item(i).path.clone()), on: true });
         }
         let kept = plan.keep.iter().map(|&(i, why)| t!("upgrade-switch-kept", name = item(i).name(), why = why)).collect();
         let lots = vec![
@@ -337,7 +415,7 @@ impl App {
             choices,
             kept,
             fixes: vec![Fix::Loader { version: loader.to_string(), mc: mc.to_string() }],
-            switch: Some(Switch { sub, steps, lots, opened }),
+            switch: Some(Switch { sub, steps, lots, opened, from: r.profile.mc.clone(), to: mc.to_string() }),
             worlds: copied,
             ..Default::default()
         });
@@ -354,10 +432,12 @@ impl App {
                 self.upgrade.ready = None;
                 self.upgrade.checking = false;
             }
-            Msg::Ready(g, t, ready, loader) if g == self.upgrade.generation => {
+            Msg::Ready(g, t, ready, loader, out) if g == self.upgrade.generation => {
                 self.upgrade.ready = Some((t, ready, loader));
+                self.upgrade.loader_out = out;
                 self.upgrade.ready_at = self.ctx.input(|i| i.time);
                 self.upgrade.checking = false;
+                self.wait_checked();
             }
             _ => {} // another installation
         }
@@ -374,7 +454,7 @@ fn old_installation_answers_are_ignored() {
     app.reset_upgrade();
     assert!(!app.upgrade.fetching && !app.upgrade.checking);
     app.upgrade_msg(Msg::Versions(old, Ok(vec![])));
-    app.upgrade_msg(Msg::Ready(old, "old".into(), HashMap::new(), None));
+    app.upgrade_msg(Msg::Ready(old, "old".into(), HashMap::new(), None, false));
     assert!(app.upgrade.ready.is_none() && app.upgrade.versions.is_none());
     app.upgrade_msg(Msg::Versions(app.upgrade.generation, Ok(vec![])));
     assert!(app.upgrade.versions.is_some());
@@ -443,9 +523,10 @@ fn ready_bar(ui: &mut egui::Ui, parts: &[(usize, Color32)], grow: f32) -> egui::
 
 /// The middle of a game switch's window: how it will go, the worlds, and a card for each lot of mods that
 /// opens its list. `t`: seconds since the window opened — the steps light up one after another and the
-/// numbers count up, then everything stands still (no more repainting).
-pub(crate) fn switch_body(ui: &mut egui::Ui, c: &mut Confirm, now: f64) {
-    let Confirm { switch: Some(s), worlds, warn, kept, choices, .. } = c else { return };
+/// numbers count up, then everything stands still (no more repainting). True: «Поставить рядом» was picked instead.
+pub(crate) fn switch_body(ui: &mut egui::Ui, c: &mut Confirm, now: f64) -> bool {
+    let Confirm { switch: Some(s), worlds, warn, kept, choices, .. } = c else { return false };
+    let beside = crate::screens::beside::ways(ui, false, &s.from, &s.to);
     let t = (now - s.opened) as f32;
     if t < 2.0 {
         ui.ctx().request_repaint();
@@ -472,7 +553,7 @@ pub(crate) fn switch_body(ui: &mut egui::Ui, c: &mut Confirm, now: f64) {
             }
         });
     }
-    let Some(k) = pick else { return };
+    let Some(k) = pick else { return beside };
     ui.data_mut(|d| d.insert_temp(id, k));
     let (name, keeps) = (s.lots[k].name, s.lots[k].keeps);
     ui.add_space(6.0);
@@ -481,7 +562,7 @@ pub(crate) fn switch_body(ui: &mut egui::Ui, c: &mut Confirm, now: f64) {
         for line in kept.iter() {
             ui.label(line);
         }
-        return;
+        return beside;
     }
     if size[k] > 1 {
         ui.horizontal(|ui| {
@@ -495,6 +576,7 @@ pub(crate) fn switch_body(ui: &mut egui::Ui, c: &mut Confirm, now: f64) {
     for ch in choices.iter_mut().filter(|ch| ch.group == name) {
         tick(ui, &mut ch.on, ch.text.as_str());
     }
+    beside
 }
 
 /// Steps in a row joined by a line: an icon in a ring and a couple of short lines under each, more words on

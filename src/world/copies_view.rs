@@ -289,7 +289,7 @@ fn working(ui: &mut egui::Ui, job: Job, act: &mut Option<Act>) {
 }
 
 /// How many days ago `time` was, the day and the time in words: today and yesterday are said so.
-pub(super) fn when(time: i64, now: i64) -> (i64, String, String) {
+pub(crate) fn when(time: i64, now: i64) -> (i64, String, String) {
     let text = crate::game::crash::time_text(time);
     let clock = text.get(11..16).unwrap_or_default().to_string();
     (now.div_euclid(DAY) - time.div_euclid(DAY), clock, crate::game::crash::when(&text))

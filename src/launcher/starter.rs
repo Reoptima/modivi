@@ -385,7 +385,7 @@ fn iso(ms: i64) -> String {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// The version shown goes first, an old one too; one the loader does not know (a snapshot) leaves the newest.
@@ -404,7 +404,7 @@ mod tests {
 
     thread_local! {
         /// What `launcher_open` says in a test: closed, unless the test opens it.
-        pub(super) static OPEN: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(Some(false)) };
+        pub(crate) static OPEN: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(Some(false)) };
     }
 
     #[test]

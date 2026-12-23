@@ -16,6 +16,7 @@ queue-line-pausing = 一時停止しています…
 queue-line-paused = 一時停止中：{ $task }
 queue-line-paused-mb = 一時停止中：{ $task } · { $mb }
 queue-line-game = ゲームを閉じると続けます: { $task }
+queue-line-launcher = Minecraftランチャーを閉じると続けます: { $task }
 queue-line-offline = インターネットが切れました。つながったら自動で続けます
 queue-line-more = あと { $n } 件がキューに
 queue-line-play = そのあとゲームを開きます
@@ -60,6 +61,7 @@ queue-close-state = { $done } / { $total } 完了{ $more ->
    *[other] 、キューにあと { $more } 件。
 }
 queue-close-note = 今閉じても、終わったものは残ります。残りは次に Modivi を開いたときに提案します。
+queue-close-beside = 新しいゲームのコピーはまだ終わっていません。今閉じると、新しいゲームはできません。あとでもう一度並べて入れてください。前のゲームは変わりません。
 queue-close-wait = 待つ
 queue-close-now = 今すぐ閉じる
 queue-left = 前回、ぜんぶは入りませんでした
@@ -78,3 +80,5 @@ queue-line-copying-first = { $task }：「{ $world }」をコピー中 · { $mb 
 queue-line-putting = ワールド「{ $world }」をもどしています · { $mb }
 queue-copies-first = ローダーとModを変えるのは、すべてのコピーができて確認が終わってからです。
 queue-pause-copies = できたコピーは残ります。とちゅうのコピーは最初からやり直します。
+queue-copies-beside = 前のゲームは変わりません。コピーを取るだけです。
+queue-pause-beside = ここまでのコピーは残りません。あとで最初からコピーし直します。

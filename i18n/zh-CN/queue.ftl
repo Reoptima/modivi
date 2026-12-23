@@ -16,6 +16,7 @@ queue-line-pausing = 正在暂停……
 queue-line-paused = 已暂停：{ $task }
 queue-line-paused-mb = 已暂停：{ $task } · { $mb }
 queue-line-game = 关掉游戏后我就接着做：{ $task }
+queue-line-launcher = 关掉 Minecraft 启动器后我就接着做：{ $task }
 queue-line-offline = 网络断了。恢复后我会自己接着下载
 queue-line-more = 队列中还有 { $n } 项
 queue-line-play = 然后我会打开游戏
@@ -60,6 +61,7 @@ queue-close-state = 已完成 { $done } / { $total }{ $more ->
    *[other] ，队列中还有 { $more } 项。
 }
 queue-close-note = 现在关闭的话，做好的部分会保留。下次打开 Modivi 时会提议装完剩下的。
+queue-close-beside = 新游戏还没有复制完。现在关闭的话，它不会出现：以后需要再次把它装在旁边。原来的游戏不会变。
 queue-close-wait = 等一下
 queue-close-now = 现在关闭
 queue-left = 上次没有全部装上
@@ -78,3 +80,5 @@ queue-line-copying-first = { $task }：正在复制“{ $world }” · { $mb }
 queue-line-putting = 正在恢复世界“{ $world }” · { $mb }
 queue-copies-first = 等所有副本都做好并检查过，才会开始改加载器和模组。
 queue-pause-copies = 做好的副本会保留，没做完的以后从头开始。
+queue-copies-beside = 原来的游戏不会变：只从里面取副本。
+queue-pause-beside = 已复制的内容不会保留：以后会从头开始复制。

@@ -37,6 +37,7 @@ pub enum Wait {
     Nothing,
     Game,     // the game is open: files go in once it closes
     Internet, // no connection: it carries on once there is one
+    Launcher, // the Minecraft launcher is open: a new installation goes into its list once it closes
 }
 
 /// What a file of a task is: one that comes from elsewhere, or a world copied or put back whole.
@@ -44,7 +45,7 @@ pub enum Wait {
 pub enum Sort {
     #[default]
     File,
-    Copy, // a world's copy as it is made (`Fix::CopyWorld`)
+    Copy, // a world's copy as it is made (`Fix::CopyWorld`), or what goes into a game beside (`Fix::Carry`)
     Back, // a world as it is put back from its copy (`Fix::WorldBack`)
 }
 
@@ -159,6 +160,7 @@ impl Task {
         let of = |f: &Fix| match f {
             Fix::CopyWorld { world } if world == file => Some(Sort::Copy),
             Fix::WorldBack { world, .. } if world == file => Some(Sort::Back),
+            Fix::Carry(c) if file == crate::launcher::beside::REST || c.worlds.iter().any(|w| w == file) => Some(Sort::Copy),
             _ => None,
         };
         self.fixes.iter().find_map(of).unwrap_or_default()
@@ -297,9 +299,10 @@ impl Queue {
     }
 
     /// Closing now would cut work short. A task whose fixes are done, its game only being read again, loses nothing by
-    /// it (`undone` is kept without a question), unless the launcher is to open after it.
+    /// it (`undone` is kept without a question), unless the launcher is to open after it. A game put beside whose copy is
+    /// not made is lost by it, paused too.
     pub fn cut_short(&self) -> bool {
-        self.busy() && (self.play_after || self.tasks.iter().any(|t| matches!(t.state, State::Runs | State::Waits)))
+        self.waiting().any(|t| t.state != State::Checking && carries(&t.left())) || self.busy() && (self.play_after || self.tasks.iter().any(|t| matches!(t.state, State::Runs | State::Waits)))
     }
 
     /// The task the pause holds: the one stopped by it, else the next one to go.
@@ -651,10 +654,10 @@ pub fn forget(l: &Left, profile: &str) {
 
 /// Keeps the tasks not done (`tasks`: a game, a title and the fixes not tried yet), each game's in its own folder, to
 /// be offered when Modivi opens next time. Servers' tasks are not kept: their folder is shown by its own page. Nor is a
-/// deletion for good: that is asked about every time.
+/// deletion for good: that is asked about every time. Nor a game put beside whose copy is not made: it has no folder yet.
 pub fn keep(tasks: &[(Game, String, Vec<Fix>)]) {
     let mut by: HashMap<&Path, Vec<Saved>> = HashMap::new();
-    for (g, title, fixes) in tasks.iter().filter(|(g, ..)| g.at.is_none()) {
+    for (g, title, fixes) in tasks.iter().filter(|(g, _, fixes)| g.at.is_none() && !carries(fixes)) {
         let fixes: Vec<Fix> = fixes.iter().filter(|f| !matches!(f, Fix::Clean(_))).cloned().collect();
         if !fixes.is_empty() {
             by.entry(&g.root).or_default().push(Saved { title: title.clone(), profile: g.p.id.clone(), fixes });
@@ -713,6 +716,11 @@ pub fn needed_new(asked: &[(String, Vec<String>)], now: Vec<(String, Vec<String>
 pub fn gone(g: &Game, fixes: &[Fix], profiles: &[Profile]) -> bool {
     let brings = |f: &Fix| matches!(f, Fix::Loader { version, mc } if *version == g.p.loader_ver && *mc == g.p.mc);
     g.at.is_none() && g.p.official() && g.p.install.is_empty() && !profiles.iter().any(|p| p.id == g.p.id) && !fixes.iter().any(brings)
+}
+
+/// Whether a game is still to be put beside another one: all it takes from there is one copy.
+pub fn carries(fixes: &[Fix]) -> bool {
+    fixes.iter().any(|f| matches!(f, Fix::Carry(_)))
 }
 
 /// Whether all a task does is copy worlds or put them back.
@@ -879,6 +887,13 @@ impl Watch for Watcher {
             self.wait(Wait::Game, LOOK_EVERY[0], || !(self.held)());
         }
     }
+
+    fn launcher(&self) {
+        let open = || crate::launcher::starter::launcher_open() == Some(true);
+        if open() {
+            self.wait(Wait::Launcher, LOOK_EVERY[0], || !open());
+        }
+    }
 }
 
 #[cfg(test)]
@@ -933,8 +948,15 @@ mod tests {
         q.play_after = true;
         assert!(q.cut_short(), "the launcher is to open");
         q.play_after = false;
-        q.push("next".into(), game("/g"), vec![], Default::default());
+        let next = q.push("next".into(), game("/g"), vec![], Default::default());
         assert!(q.cut_short(), "another waits");
+        // Paused, what waits is kept; but not a game put beside whose copy is still to be made.
+        q.remove(next);
+        q.get(id).unwrap().state = State::Waits;
+        q.pause();
+        assert!(!q.cut_short(), "kept for next time");
+        q.get(id).unwrap().fixes = vec![Fix::Carry(Default::default())];
+        assert!(q.cut_short(), "its copy would be lost");
     }
 
     /// One task at a time, in the order asked; a waiting one can be taken out, a running one cannot.

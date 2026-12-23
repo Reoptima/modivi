@@ -297,6 +297,12 @@ pub fn change(root: &Path, dir: &str, old: Option<&str>, file: &str, from: Optio
     Some(Change::new(path, None, Some(filled(t, base(file), &from.new)?.into_bytes())))
 }
 
+/// The name of the record of mod `file` of game `root`, to be copied with it into a new game.
+pub fn record_of(root: &Path, file: &str) -> Option<String> {
+    let index = index(root, "mods")?;
+    naming(&read(&index), &root.join("mods"), file).map(|r| changes::name(&r.path))
+}
+
 /// The record of a file that goes away. None: it has none, or its twin («x.jar» and «x.jar.disabled») stays with it.
 pub fn gone(root: &Path, path: &Path) -> Option<Change> {
     let (dir, file) = (changes::rel_dir(root, path), changes::name(path));

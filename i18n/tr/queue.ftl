@@ -16,6 +16,7 @@ queue-line-pausing = Duraklatılıyor…
 queue-line-paused = Duraklatıldı: { $task }
 queue-line-paused-mb = Duraklatıldı: { $task } · { $mb }
 queue-line-game = Oyunu kapat, ben de bitireyim: { $task }
+queue-line-launcher = Minecraft başlatıcısını kapat, ben de bitireyim: { $task }
 queue-line-offline = İnternet gitti. Geri gelince kendim devam edeceğim
 queue-line-more = sırada { $n } tane daha
 queue-line-play = sonra oyunu açacağım
@@ -60,6 +61,7 @@ queue-close-state = Yapıldı: { $done } / { $total }{ $more ->
    *[other] , sırada { $more } tane daha var.
 }
 queue-close-note = Şimdi kapatırsan bitenler kalır. Modivi'yi tekrar açınca kalanları kurmayı önerecek.
+queue-close-beside = Yeni oyun henüz kopyalanmadı. Şimdi kapatırsan ortaya çıkmaz: sonra onu yeniden yanına kurman gerekir. Eski oyun değişmez.
 queue-close-wait = Bekle
 queue-close-now = Şimdi kapat
 queue-left = Geçen sefer her şey kurulmadı
@@ -78,3 +80,5 @@ queue-line-copying-first = { $task }: “{ $world }” kopyalanıyor · { $mb }
 queue-line-putting = “{ $world }” dünyası geri getiriliyor · { $mb }
 queue-copies-first = Yükleyiciyi ve modları ancak bütün kopyalar hazır olup denetlenince değiştirmeye başlarım.
 queue-pause-copies = Hazır kopyalar kalır, yarım kalana sonra baştan başlarım.
+queue-copies-beside = Eski oyun değişmez: ondan yalnızca kopya alıyorum.
+queue-pause-beside = Kopyalananlar saklanmaz: sonra kopyalamaya baştan başlarım.

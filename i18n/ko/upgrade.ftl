@@ -41,12 +41,16 @@ upgrade-go-plain = Modivi가 버튼 하나로 바꿀 수 있는 건 Fabric이나
 upgrade-go-only-fabric-quilt = 버튼 하나로 넘어가는 건 Fabric과 Quilt에서만 할 수 있어요.
 # A version with a name of its own, made by hand. $loader: Fabric or Quilt.
 upgrade-go-own = 이 게임 버전은 직접 설정한 것 같아요. 추가한 것이 사라질 수 있어서 제가 바꾸지 않아요. { $loader } 설치 프로그램을 쓰면 런처에 새 버전이 따로 생기고, 이 버전은 그대로 남아요.
+upgrade-go-theirs = 이 게임의 버전은 { $launcher }에서 바꿔요. 설치 설정에 있어요. 새 버전용 모드는 그다음에 여기서 업데이트하면 돼요. 나란히 새로 만드는 것도 거기서 해요.
 
+upgrade-go-prism = 이 인스턴스의 버전은 { $launcher }에서 직접 바꿔요. 대신 { $version } 버전과 내 모드가 든 새 인스턴스를 Modivi가 나란히 설치할 수 있어요.
+upgrade-go-beside = { beside-way }…
 upgrade-go = { $version } 버전으로 넘어가기…
 
 upgrade-bar-tip = 초록색은 이미 나왔고, 파란색은 아마 실행돼요. 주황색은 아직 안 되고, 회색은 몰라요
 
 upgrade-library = 라이브러리
+upgrade-held = 필요한 { $library }: 아직 안 나왔어요
 
 upgrade-version = 버전 { $version }
 
@@ -93,6 +97,7 @@ upgrade-switch-off = 끄기
     .about = 새 버전이 아직 없고, 옛 버전은 새 게임에서 실행되지 않아요. 파일은 그대로 있어요. 새 버전이 나오면 켜세요. 체크를 해제하면 모드가 켜진 채로 남고, 게임은 아마 실행되지 않을 거예요.
 
 upgrade-switch-kept = { $name } — { $why }
+upgrade-switch-held = { $name } — 필요한 { $library }: 아직 안 나왔어요
 
 upgrade-step-worlds =
     세계를

@@ -54,12 +54,20 @@ upgrade-go-plain = Одной кнопкой Modivi переводит толь�
 upgrade-go-only-fabric-quilt = Одной кнопкой умею переходить только с Fabric и Quilt.
 # A version with a name of its own, made by hand. $loader: Fabric or Quilt.
 upgrade-go-own = Похоже, эту версию игры настраивали вручную. Сам её не переключаю: её добавки пропали бы. Новую версию с { $loader } ставит его установщик: она появится в лаунчере рядом, а эта останется.
+# In place of the button that moves the game, for a game of another launcher. $launcher: its name.
+upgrade-go-theirs = Версию этой игры меняет { $launcher } в настройках установки. Моды под новую версию потом обновишь здесь. Поставить новую рядом тоже можно в нём.
+# A game of Prism Launcher: in place of the move. $launcher: its name; $version: the new game version.
+upgrade-go-prism = Версию этой установки меняет сам { $launcher }. А новую, с { $version } и твоими модами, Modivi может поставить рядом.
+# The button; it asks first.
+upgrade-go-beside = { beside-way }…
 # The button; it asks first.
 upgrade-go = Перейти на { $version }…
 # Hover text on the coloured bar.
 upgrade-bar-tip = Зелёные уже вышли, синие скорее всего запустятся, оранжевые пока нет, серые — неизвестно
 # Next to a mod's name: it is a library.
 upgrade-library = библиотека
+# After a mod's name: it is out itself, but not the mod or library it needs.
+upgrade-held = нужен { $library }, а его ещё нет
 # $version: the mod's version for the new game.
 upgrade-version = версия { $version }
 # Under the mods. $ok of $all enabled packs have new versions.
@@ -89,6 +97,8 @@ upgrade-switch-off = Выключу
     .about = Новых версий пока нет, а старые в новой игре не запустятся. Файлы останутся: включишь, когда выйдут. Если снять галочку, мод останется включённым — и игра с ним скорее всего не запустится.
 # A mod that stays as it is. $why: the reason, from the scan.
 upgrade-switch-kept = { $name } — { $why }
+# A mod switched off though it is out: what it needs ($library) is not.
+upgrade-switch-held = { $name } — нужен { $library }, а его ещё нет
 # The steps, how it will go: two short lines each under a picture; .tip: on hover.
 upgrade-step-worlds =
     Скопирую

@@ -56,6 +56,8 @@ enum Msg {
     Log(String),
     Failed(String, String), // a failure's line for the log, and the error as it came, for its «Подробности»
     Upgrade(upgrade::Msg), // the newer game versions, and what is out for the one picked
+    Wait(screens::wait::Came), // «Жду новую версию игры»: the day's answer
+    Beside(screens::beside::Came), // «Поставить рядом»: what the old game has to take along
     Update(update_view::Event), // Modivi's own new version: found, downloaded, opened
     Search(catalog::Msg), // a page of the catalog, its categories, a mod checked before it goes in
     Finder(search::Built), // what the search window (Ctrl+K) looks through, made ready
@@ -132,6 +134,8 @@ struct App {
     known: crashes::Known,     // what the mods' authors know about each crash
     catalog: catalog::Catalog, // «Найти новое»
     upgrade: upgrade::Upgrade, // «Новая версия игры»: which mods are out for a newer game
+    beside: screens::beside::Beside, // a newer game version put beside this one: its question, and what came of it
+    wait: screens::wait::Waiting, // «Жду новую версию игры»: the mods waited for, and what of them is out
     space: space::Space,       // «Место на диске»: what takes room, what can be freed
     more: more::More,          // «Ещё»: where «Назад» of each page behind it goes
     tune: Option<settings::Tune>, // a mod's or a shader pack's own settings, over the page
@@ -627,6 +631,8 @@ impl App {
             tune: None,
             opts: Default::default(),
             upgrade: Default::default(),
+            beside: Default::default(),
+            wait: Default::default(),
             play: Play::new(launcher),
             catalog: Default::default(),
             setup: Default::default(),
@@ -685,9 +691,6 @@ impl App {
         (self.queue.left, self.fresh) = (queue::left(&self.root), 0);
         self.lan_game_shown();
         self.catalog.game_changed();
-        if self.tab == Tab::Upgrade && game.is_some() {
-            self.tab = Tab::Home; // moving to another game version is that launcher's business
-        }
         self.run(Vec::new());
     }
 
@@ -994,6 +997,7 @@ impl App {
         match fixes {
             _ if fixes.iter().any(|f| matches!(f, Fix::Restore(_))) => Title::Undo, // with it, what switches back and the worlds
             [Fix::NewInstall { name, .. }, ..] => Title::NewGame(name.clone()),
+            [Fix::Carry(c), ..] => Title::NewGame(c.name.clone()),
             _ if let Some(mc) = r.and_then(|r| fixes.iter().find_map(|f| if let Fix::Loader { mc, .. } = f { Some(mc).filter(|mc| **mc != r.profile.mc) } else { None })) => Title::Move(mc.clone()),
             [one @ Fix::Install { project, kind, .. }] => self.catalog.name_of(project)
                 .map(Title::Install)
@@ -1666,6 +1670,8 @@ impl App {
             Msg::Page(m) => self.page_msg(m),
             Msg::Peek(id, peeked) => self.peek_came(id, peeked),
             Msg::Upgrade(m) => self.upgrade_msg(m),
+            Msg::Wait(came) => self.wait_came(came),
+            Msg::Beside(came) => self.beside_came(came),
             Msg::Update(e) => self.update_event(e),
             Msg::Place(e) => self.place_event(e),
             Msg::Search(m) => self.catalog_msg(m),
@@ -1744,7 +1750,11 @@ impl App {
         if !r.profile.install.is_empty()
             && let Some(g) = self.games.iter_mut().find(|g| g.dir == root && g.profile.install == r.profile.install)
         {
+            let moved = g.profile.mc != r.profile.mc;
             g.profile = r.profile.clone();
+            if moved && self.root == root {
+                self.reset_upgrade(); // the newer versions are others now
+            }
         }
         // check() scans an empty installation with the default profile. Only its own reply can finish it.
         let matches = match self.profile() {
@@ -1821,7 +1831,7 @@ impl App {
         }
         self.history_changed(); // an undo, or a backup deleted
         // An installation made or taken away: the list of games is read again (one taken away while shown gives way).
-        if self.queue.tasks.iter().any(|t| t.id == id && t.fixes.iter().any(|f| matches!(f, Fix::NewInstall { .. } | Fix::Unmake { .. }))) {
+        if self.queue.tasks.iter().any(|t| t.id == id && t.fixes.iter().any(|f| matches!(f, Fix::NewInstall { .. } | Fix::Carry(_) | Fix::Unmake { .. }))) {
             self.games_again();
         }
         // Paused with work left: the line above the page says so; a note "done" would not be true.
@@ -1839,7 +1849,7 @@ impl App {
                 return;
             }
         }
-        if self.move_not_started(id) {
+        if self.move_not_started(id) || self.beside_done(id, holds || stopped) {
             // Its window says more than the message would.
             (self.toast.raw, self.toast.seen) = (None, self.log.len());
         } else if !holds && !(stopped && batch.is_none()) {
@@ -1859,6 +1869,7 @@ impl App {
         self.crash_untold(ctx);
         ctx.request_repaint_after(std::time::Duration::from_secs(4));
         self.update_frame();
+        self.wait_frame();
         // A maximized window keeps the size it had before, for next time.
         if let Some((size, max)) = ctx.input(|i| i.viewport().inner_rect.map(|r| (r.size(), i.viewport().maximized.unwrap_or(false)))) {
             let keep = if max { self.window.map_or(size, |w| w.0) } else { size };

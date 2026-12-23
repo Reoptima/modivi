@@ -74,13 +74,13 @@ impl Worlds {
     }
 }
 
-fn frame(color: Color32, strong: bool) -> egui::Frame {
+pub(crate) fn frame(color: Color32, strong: bool) -> egui::Frame {
     let line = egui::Stroke::new(1.0, color.gamma_multiply(if strong { 0.55 } else { 0.3 }));
     egui::Frame::new().fill(color.gamma_multiply(0.1)).stroke(line).corner_radius(12.0).inner_margin(egui::Margin::symmetric(14, 12))
 }
 
 /// A world's own picture, or the one drawn for it, as on the first page.
-fn face(ui: &mut egui::Ui, w: &World, side: f32) {
+pub(crate) fn face(ui: &mut egui::Ui, w: &World, side: f32) {
     let (r, _) = ui.allocate_exact_size(vec2(side, side), egui::Sense::hover());
     if w.picture.len() == BLOCKS * BLOCKS { blocks(ui.painter(), r, &w.picture) } else { landscape(ui.painter(), r, &w.name) }
 }
@@ -258,6 +258,12 @@ impl crate::App {
     /// Asks about an undo (`fixes`) in the folder of the game shown (`game`: where it goes; none: the one shown) that
     /// takes the game back to the version before a move, offering the worlds too. False: it does not.
     pub(crate) fn moved_back(&mut self, game: Option<&crate::queue::Game>, fixes: &[Fix]) -> bool {
+        if game.is_none_or(|g| g.at.is_none()) && let Some(b) = fixes.iter().find_map(|f| if let Fix::Restore(p) = f { batch(p) } else { None }) {
+            let root = game.map_or_else(|| self.root.clone(), |g| g.root.clone());
+            if self.beside_back(&root, &b, fixes) {
+                return true;
+            }
+        }
         // Not by the version: the move itself changed the one shown.
         if game.is_some_and(|g| g.at.is_some() || g.root != self.root) {
             return false;

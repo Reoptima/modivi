@@ -31,6 +31,7 @@ pub(crate) struct Confirm {
     pub(crate) after: Option<(Vec<bool>, Vec<(model::Issue, Option<usize>)>)>, // for these ticks: what would break, and which choice brings it
     pub(crate) switch: Option<crate::screens::upgrade::Switch>, // a move to another game version: its own middle, no count on the button
     pub(crate) worlds: Option<crate::world::copies_move::Worlds>, // the worlds to copy before that move, or to put back when it is undone
+    pub(crate) played: Option<(String, Vec<crate::world::mods::World>)>, // a game taken away: the worlds played there since it was put beside the one of this version
     pub(crate) lan: Option<crate::share::view::LanCtx>, // a pack from a friend over Wi-Fi: its files come first, then the fixes run
     pub(crate) at: Option<crate::own_server::Server>, // the fixes are for this server's folder («Свой сервер»), not the game
     pub(crate) game: Option<crate::queue::Game>, // the fixes are for this game, which may not be the one shown (an undo)
@@ -146,6 +147,28 @@ impl Way {
         place.join(crate::share::pack::free_name(&clean, |n| place.join(n).exists()))
     }
 
+    /// The new installation: its game folder, its key in the launcher's list, and its game.
+    pub(crate) fn target(&self) -> (PathBuf, String, model::Profile) {
+        use crate::launcher::others::{MODRINTH, PRISM};
+        let folder = self.folder();
+        match self.at {
+            // Prism plays in "minecraft" inside its instance's folder; the folder's name is the instance's id.
+            Some(PRISM) => {
+                let id = folder.file_name().map(|f| f.to_string_lossy().into_owned()).unwrap_or_default();
+                (folder.join("minecraft"), id.clone(), model::Profile { id, launcher: PRISM.into(), ..self.game.clone() })
+            }
+            Some(MODRINTH) => {
+                let id = format!("local:{}", crate::launcher::starter::new_uuid(self.name.trim()));
+                (folder, id.clone(), model::Profile { id, launcher: MODRINTH.into(), ..self.game.clone() })
+            }
+            _ => {
+                let key = crate::launcher::starter::new_key(self.name.trim());
+                let jar = self.home.join("versions").join(&self.game.mc).join(format!("{}.jar", self.game.mc));
+                (folder, key.clone(), model::Profile { install: key, launcher_dir: Some(self.home.clone()), jar: Some(jar), ..self.game.clone() })
+            }
+        }
+    }
+
     /// Where it goes, as the window shows it: from the launcher's own folder (`.minecraft`, `ModrinthApp`,
     /// `PrismLauncher`) when inside it, without the user's folders above.
     fn shown_folder(&self) -> String {
@@ -175,15 +198,15 @@ pub(crate) fn swap_way(c: &mut Confirm) {
     std::mem::swap(&mut c.strange, &mut o.strange);
 }
 
-/// The two ways as two cards side by side, the picked one framed; true when the other one was clicked. For a screen
+/// A way to go in `way_cards`: picked or not, its name, a line about it, and whether Modivi advises it.
+pub(crate) type WayCard = (bool, String, String, bool);
+
+/// Two ways as two cards side by side, the picked one framed; true when the other one was clicked. For a screen
 /// reader, two buttons of one choice, the picked one said so.
-fn way_cards(ui: &mut egui::Ui, w: &Way) -> bool {
+pub(crate) fn way_cards(ui: &mut egui::Ui, ways: [WayCard; 2]) -> bool {
     let mut flip = false;
     ui.columns(2, |c| {
-        let add = t!("windows-way-add.tip", game = &w.into);
-        for (k, (own, title, sub)) in [(true, t!("windows-way-own"), t!("windows-way-own.tip")), (false, t!("windows-way-add"), add)].into_iter().enumerate() {
-            let ui = &mut c[k];
-            let picked = w.own == own;
+        for (ui, (picked, title, sub, advised)) in c.iter_mut().zip(ways) {
             let fill = if picked { ACCENT.gamma_multiply(0.16) } else { ui.visuals().faint_bg_color };
             let stroke = egui::Stroke::new(1.5, if picked { ACCENT } else { ui.visuals().widgets.inactive.bg_stroke.color });
             let card = ui.scope_builder(egui::UiBuilder::new().sense(egui::Sense::click()).layout(egui::Layout::top_down(egui::Align::Min)), |ui| {
@@ -197,7 +220,7 @@ fn way_cards(ui: &mut egui::Ui, w: &Way) -> bool {
                             ui.painter().circle_filled(r.center(), 4.5, ACCENT);
                         }
                         ui.add(egui::Label::new(RichText::new(&title).strong()).selectable(false));
-                        if own && !w.why.is_empty() {
+                        if advised {
                             pill(ui, &t!("windows-way-advice"), ACCENT.gamma_multiply(0.25), ui.visuals().text_color());
                         }
                     });
@@ -206,13 +229,35 @@ fn way_cards(ui: &mut egui::Ui, w: &Way) -> bool {
             });
             let r = card.response.on_hover_cursor(egui::CursorIcon::PointingHand);
             r.widget_info(|| egui::WidgetInfo::selected(egui::accesskit::Role::RadioButton, true, picked, &title));
-            if r.has_focus() {
+            if keyboard_focus(&r) {
                 ui.painter().rect_stroke(r.rect, 12.0, ui.visuals().selection.stroke, egui::StrokeKind::Outside);
             }
             flip |= r.clicked() && !picked;
         }
     });
     flip
+}
+
+/// The ways of a pack: an installation of its own, or into the mods there are.
+fn pack_ways(w: &Way) -> [WayCard; 2] {
+    let add = t!("windows-way-add.tip", game = &w.into);
+    [(w.own, t!("windows-way-own"), t!("windows-way-own.tip"), !w.why.is_empty()), (!w.own, t!("windows-way-add"), add, false)]
+}
+
+/// A new installation's name and folder, as two rows of a grid.
+pub(crate) fn name_rows(ui: &mut egui::Ui, w: &mut Way) {
+    let label = ui.label(t!("windows-way-name"));
+    ui.add(egui::TextEdit::singleline(&mut w.name).desired_width(320.0)).labelled_by(label.id);
+    ui.end_row();
+    ui.label(t!("windows-way-folder"));
+    ui.horizontal(|ui| {
+        icons::show(ui, Icon::Folder, 14.0, ui.visuals().weak_text_color());
+        ui.add(egui::Label::new(RichText::new(w.shown_folder()).weak()).truncate());
+        if w.at.is_none() {
+            w.pick |= ui.small_button(t!("windows-way-other-folder")).clicked();
+        }
+    });
+    ui.end_row();
 }
 
 /// «Отдельной установкой»: why it was picked, the new installation's name and folder, whether to take one's own
@@ -245,18 +290,7 @@ fn way_own(ui: &mut egui::Ui, w: &mut Way, picked: usize, total: usize, icons: &
         if w.handed().is_some() {
             return;
         }
-        let label = ui.label(t!("windows-way-name"));
-        ui.add(egui::TextEdit::singleline(&mut w.name).desired_width(320.0)).labelled_by(label.id);
-        ui.end_row();
-        ui.label(t!("windows-way-folder"));
-        ui.horizontal(|ui| {
-            icons::show(ui, Icon::Folder, 14.0, ui.visuals().weak_text_color());
-            ui.add(egui::Label::new(RichText::new(w.shown_folder()).weak()).truncate());
-            if w.at.is_none() {
-                w.pick |= ui.small_button(t!("windows-way-other-folder")).clicked();
-            }
-        });
-        ui.end_row();
+        name_rows(ui, w);
     });
     if let Some(l) = w.handed() {
         let name = crate::launcher::others::title(l);
@@ -814,6 +848,8 @@ impl App {
         if self.replacing() { self.replacement_window(ctx); } else { self.confirm_window(ctx); }
         self.danger_window(ctx);
         self.not_moved_window(ctx);
+        self.wait_window(ctx); // «Жду»: the mods to wait for
+        self.beside_window(ctx); // a newer version beside: its question, and what came of it
         self.sharing_windows(ctx);
         self.welcome_window(ctx); // over everything: on a first start it comes before the rest
     }
@@ -855,7 +891,7 @@ impl App {
         let screen = ctx.content_rect().height();
         let mut tick = None;
         let (mut peek_again, mut news_again) = (false, None);
-        let (mut answer, mut space) = (None, false);
+        let (mut answer, mut space, mut beside) = (None, false, false);
         let head = c.counted.map_or_else(|| c.title.clone(), |title| title(Some(c.choices.iter().filter(|ch| ch.on).count()).filter(|n| *n > 0).unwrap_or(c.choices.len()))); // the body borrows all of `c`
         let closed = dialog(ctx, "confirm", if plain { 760.0 } else { 640.0 }, None, &head, |ui| {
             let top = ui.min_rect().top(); // above the title
@@ -867,9 +903,10 @@ impl App {
             let short = if c.worlds.as_ref().is_some_and(|w| w.short()) { 1.5 * line + 8.0 } else { 0.0 }; // `short_line` may take two rows
             let middle = |ui: &mut egui::Ui| {
                 if plain {
-                    return crate::screens::upgrade::switch_body(ui, c, now);
+                    beside = crate::screens::upgrade::switch_body(ui, c, now);
+                    return;
                 }
-                if c.way.as_ref().is_some_and(|w| way_cards(ui, w)) {
+                if c.way.as_ref().is_some_and(|w| way_cards(ui, pack_ways(w))) {
                     swap_way(c);
                 }
                 if c.way.is_some() {
@@ -892,6 +929,7 @@ impl App {
                 for n in c.notes.iter().filter(|_| !theirs) {
                     crate::ui::term::text(ui, n, |r| r);
                 }
+                crate::screens::beside::played_box(ui, &c.played);
                 if let Some(w) = &mut c.worlds {
                     ui.add_space(4.0);
                     crate::world::copies_move::worlds_box(ui, w, &[]);
@@ -1083,6 +1121,10 @@ impl App {
             self.ask.open = None;
             return self.open_space();
         }
+        if beside {
+            let back = self.ask.open.take();
+            return self.beside_question(back);
+        }
         if let Some((k, on)) = tick {
             c.choices[k].on = on;
         }
@@ -1177,24 +1219,8 @@ impl App {
     /// entry in the launcher's list, the pack's loader if the launcher has not got it) and puts the pack in. The game
     /// shown stays as it is; the message at the end offers the new one.
     fn make_install(&mut self, w: Way, files: Vec<Fix>) {
-        use crate::launcher::others::{MODRINTH, PRISM};
-        let (name, folder) = (w.name.trim().to_string(), w.folder());
-        let (root, key, p) = match w.at {
-            // Prism plays in "minecraft" inside its instance's folder; the folder's name is the instance's id.
-            Some(PRISM) => {
-                let id = folder.file_name().map(|f| f.to_string_lossy().into_owned()).unwrap_or_default();
-                (folder.join("minecraft"), id.clone(), model::Profile { id, launcher: PRISM.into(), ..w.game.clone() })
-            }
-            Some(MODRINTH) => {
-                let id = format!("local:{}", crate::launcher::starter::new_uuid(&name));
-                (folder, id.clone(), model::Profile { id, launcher: MODRINTH.into(), ..w.game.clone() })
-            }
-            _ => {
-                let key = crate::launcher::starter::new_key(&name);
-                let jar = w.home.join("versions").join(&w.game.mc).join(format!("{}.jar", w.game.mc));
-                (folder, key.clone(), model::Profile { install: key, launcher_dir: Some(w.home.clone()), jar: Some(jar), ..w.game.clone() })
-            }
-        };
+        let name = w.name.trim().to_string();
+        let (root, key, p) = w.target();
         let from = w.mine.then(|| self.root.clone());
         let mut fixes = vec![Fix::NewInstall { key, name: name.clone(), version: p.id.clone(), from }];
         if p.official() && matches!(p.loader.as_str(), "fabric" | "quilt") && !crate::game::scan::version_here(&w.home, &p.id) {

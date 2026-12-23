@@ -16,6 +16,7 @@ queue-line-pausing = Pausando…
 queue-line-paused = En pausa: { $task }
 queue-line-paused-mb = En pausa: { $task } · { $mb }
 queue-line-game = Cierra el juego y terminaré: { $task }
+queue-line-launcher = Cierra el launcher de Minecraft y terminaré: { $task }
 queue-line-offline = Se ha ido internet. Seguiré solo cuando vuelva
 queue-line-more = { $n } más en la cola
 queue-line-play = después abriré el juego
@@ -66,6 +67,7 @@ queue-close-state = Hecho { $done } de { $total }{ $more ->
    *[other] , y { $more } más en la cola.
 }
 queue-close-note = Si cierras ahora, lo hecho se queda. Modivi te ofrecerá instalar el resto cuando lo vuelvas a abrir.
+queue-close-beside = El juego nuevo aún no está copiado. Si cierras ahora, no aparecerá: luego habrá que instalarlo al lado otra vez. El juego de antes no cambiará.
 queue-close-wait = Esperar
 queue-close-now = Cerrar ahora
 queue-left = La última vez no se instaló todo
@@ -87,3 +89,5 @@ queue-line-copying-first = { $task }: copiando “{ $world }” · { $mb }
 queue-line-putting = Recuperando el mundo “{ $world }” · { $mb }
 queue-copies-first = Empezaré a cambiar el cargador y los mods solo cuando todas las copias estén listas y comprobadas.
 queue-pause-copies = Las copias terminadas se guardan; la que está a medias empezará de cero.
+queue-copies-beside = El juego de antes no cambia: solo saco copias de él.
+queue-pause-beside = Lo ya copiado no se guarda: luego empezaré a copiar de cero.
