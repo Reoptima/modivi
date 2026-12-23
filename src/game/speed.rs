@@ -15,7 +15,6 @@ use crate::game::model::{Issue, Item, Kind, Level, Profile, Remote, Report};
 use crate::ui::*;
 use crate::screens::mod_page::Page;
 use crate::{App, Msg};
-use crate::game::model;
 use eframe::egui::{self, Button, RichText, vec2};
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -116,10 +115,6 @@ fn job(project: &str) -> String {
     }
 }
 
-fn fits(k: &Known, loader: &str) -> bool {
-    k.loaders.iter().any(|l| model::runs_on(l, loader))
-}
-
 /// What Modrinth has for one game: the newest version of each known mod that fits it.
 pub struct Offers {
     key: String,
@@ -131,16 +126,16 @@ fn key_of(p: &Profile, channel: &str) -> String {
     format!("{}|{}|{channel}", p.mc, p.loader)
 }
 
-/// The known mods to offer for a game with `loader` on this computer (`mac`, as `for_system` takes it).
-fn wanted(loader: &str, mac: Option<(u32, u32)>) -> Vec<usize> {
-    KNOWN.iter().enumerate().filter(|(_, k)| k.offer && fits(k, loader) && for_system(k.project, mac)).map(|(i, _)| i).collect()
+/// The known mods to offer for the game `p` on this computer (`mac`, as `for_system` takes it).
+fn wanted(p: &Profile, mac: Option<(u32, u32)>) -> Vec<usize> {
+    KNOWN.iter().enumerate().filter(|(_, k)| k.offer && k.loaders.iter().any(|l| p.runs(l)) && for_system(k.project, mac)).map(|(i, _)| i).collect()
 }
 
 /// Asks Modrinth, six at a time. `Fix::Install` puts in the newest version, so that one is what is looked at:
 /// a mod whose newest build is an alpha is offered only to those who asked for alphas in the settings (a beta,
 /// like Sodium's builds for a new game version usually are, is offered and marked as one).
 fn ask(p: &Profile, channel: &str, mac: Option<(u32, u32)>) -> Offers {
-    let wanted = wanted(&p.loader, mac);
+    let wanted = wanted(p, mac);
     let got = crate::net::each(&wanted, 6, |&i| (i, crate::net::modrinth::versions_only(KNOWN[i].project, Kind::Mod, p)));
     let error = got.iter().find_map(|(_, r)| r.as_ref().err().cloned());
     let list: Vec<(usize, Remote)> = got
@@ -591,6 +586,10 @@ mod tests {
         Remote { project: project.into(), version: "1.0".into(), channel: "release".into(), incompatible: incompatible.iter().map(|s| s.to_string()).collect(), ..Default::default() }
     }
 
+    fn game(loader: &str) -> Profile {
+        Profile { mc: "1.21.1".into(), loader: loader.into(), ..Default::default() }
+    }
+
     fn at(project: &str) -> usize {
         KNOWN.iter().position(|k| k.project == project).unwrap()
     }
@@ -723,13 +722,16 @@ mod tests {
     /// Slipstream and GLA only on a Mac, GLA from macOS 15.4; neither next to a mod that draws through Metal itself.
     #[test]
     fn mods_for_a_mac() {
-        let titles = |mac| wanted("fabric", mac).into_iter().map(|i| KNOWN[i].title).filter(|t| matches!(*t, "Slipstream" | "GLA")).collect::<Vec<_>>();
+        let titles = |mac| wanted(&game("fabric"), mac).into_iter().map(|i| KNOWN[i].title).filter(|t| matches!(*t, "Slipstream" | "GLA")).collect::<Vec<_>>();
         assert_eq!(titles(Some((26, 0))), ["Slipstream", "GLA"]);
         assert_eq!(titles(Some((15, 4))), ["Slipstream", "GLA"]);
         assert_eq!(titles(Some((15, 3))), ["Slipstream"], "GLA wants macOS 15.4");
         assert_eq!(titles(Some((0, 0))), ["Slipstream"], "the version not known");
         assert!(titles(None).is_empty(), "Windows and Linux");
-        assert_eq!(wanted("forge", Some((26, 0))).len(), wanted("forge", None).len() + 2);
+        assert_eq!(wanted(&game("forge"), Some((26, 0))).len(), wanted(&game("forge"), None).len() + 2);
+        // NeoForge for 1.20.1 takes Forge's: Canary has no build but for Forge.
+        let canary = |mc: &str| wanted(&Profile { mc: mc.into(), ..game("neoforge") }, None).contains(&at("qa2H4BS9"));
+        assert!(canary("1.20.1") && !canary("1.20.4") && !canary("1.21.1"));
         let list: Vec<(usize, Remote)> = [SLIPSTREAM, GLA, "uXXizFIs"].iter().map(|p| (at(p), remote(p, &[]))).collect();
         let offered = |r: &Report| offers(r, &here(r), &list).iter().map(|(i, _, _)| KNOWN[*i].title).collect::<Vec<_>>();
         assert_eq!(offered(&Report::default()), ["Slipstream", "GLA", "FerriteCore"]);

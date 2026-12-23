@@ -362,8 +362,8 @@ pub(super) fn forget_cached(root: &Path, old: &Path, new: &Path) {
 /// cache per language, and the one of another language goes when the language changes.
 fn cache_file(root: &Path) -> PathBuf {
     let name = match crate::i18n::current() {
-        "ru" => "cache-v11.json".to_string(),
-        lang => format!("cache-v11-{lang}.json"),
+        "ru" => "cache-v12.json".to_string(),
+        lang => format!("cache-v12-{lang}.json"),
     };
     for e in fs::read_dir(home(root)).into_iter().flatten().flatten() {
         let file = e.file_name().to_string_lossy().into_owned();

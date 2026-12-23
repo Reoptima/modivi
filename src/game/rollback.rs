@@ -49,7 +49,7 @@ fn fits(old: &Remote, new: &Remote, title: &str, channel: &str) -> bool {
 
 fn for_game(data: &Value, p: &Profile) -> bool {
     data["game_versions"].as_array().is_some_and(|a| a.iter().any(|v| v == &p.mc))
-        && data["loaders"].as_array().is_some_and(|a| a.iter().any(|v| v.as_str().is_some_and(|l| super::model::runs_on(l, &p.loader))))
+        && data["loaders"].as_array().is_some_and(|a| a.iter().any(|v| v.as_str().is_some_and(|l| p.runs(l))))
 }
 
 fn previous(it: &Item, list: &[Remote], channel: &str) -> Option<Remote> {

@@ -107,6 +107,9 @@ scan-dep-version = Для «{ $name }» нужна другая версия «{
         [yes] {" "}Обнови { $dep } через его установщик.
        *[no] {""}
     }
+# $name can do without $dep, but Forge and NeoForge do not start the game with a version of it that $name does not take.
+# $rule: the versions it takes; $have: the one here.
+scan-dep-optional = «{ $name }» работает не с любой версией «{ $dep }»: подойдёт { $rule }, а стоит { $have }. Вместе с такой игра не запустится.
 # Between version rules: "1.2 или 1.3".
 scan-rule-or = {" "}или{" "}
 # Two mods whose authors say they do not work together. $other: the other mod.

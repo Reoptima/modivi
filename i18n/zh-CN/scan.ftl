@@ -96,6 +96,7 @@ scan-dep-version = “{ $name }”需要另一个版本的“{ $dep }”：需�
         [yes] {" "}请用它自己的安装程序更新 { $dep }。
        *[no] {""}
     }
+scan-dep-optional = “{ $name }”并不支持“{ $dep }”的所有版本：可用的是 { $rule }，现在是 { $have }。两个放在一起，游戏无法启动。
 
 scan-rule-or = {" "}或{" "}
 

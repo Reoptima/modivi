@@ -96,6 +96,7 @@ scan-dep-version = ‘{ $name }’ 모드에는 ‘{ $dep }’의 다른 버전�
         [yes] {" "}‘{ $dep }’ 업데이트는 전용 설치 프로그램으로 해 주세요.
        *[no] {""}
     }
+scan-dep-optional = ‘{ $name }’ 모드는 ‘{ $dep }’의 모든 버전과 함께 쓸 수는 없어요. 맞는 버전: { $rule }, 지금 버전: { $have }. 이대로 둘 다 있으면 게임이 시작되지 않아요.
 
 scan-rule-or = {" "}또는{" "}
 

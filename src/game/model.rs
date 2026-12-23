@@ -72,6 +72,7 @@ pub struct Local {
     pub parent: String,               // Mod Menu "parent": the mod this one belongs to
     pub library: bool,                // Mod Menu "library" badge
     pub optional: Vec<String>,        // ids from "recommends" / "suggests"
+    pub bounds: Vec<Dep>,             // Forge, NeoForge: those of `optional` it takes only in some versions
     pub read_for: String,             // the loader it was read for (`Profile::reader`), when another would read otherwise
 }
 
@@ -346,6 +347,12 @@ impl Profile {
     /// no declared loader available for independent diagnoses (broken archives, OptiFine).
     pub fn accepts(&self, it: &Item) -> bool {
         self.loader.is_empty() || it.bridged || it.local.loaders.is_empty() || it.local.loaders.iter().any(|l| runs_on(l, &self.loader))
+    }
+
+    /// Whether the game runs mods made for `loader`, as Modrinth calls it. NeoForge for 1.20.1 is still Forge inside
+    /// (`reader`), and most of its mods have only a build for Forge there.
+    pub fn runs(&self, loader: &str) -> bool {
+        runs_on(loader, &self.loader) || loader == "forge" && self.reader() == "neoforge 1.20.1"
     }
 
     /// Whose description of a mod this game's loader reads (`jar::read_mod`), as one jar may be for several. NeoForge

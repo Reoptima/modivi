@@ -99,6 +99,7 @@ scan-dep-version = “{ $name }” needs a different version of “{ $dep }”: 
         [yes] {" "}Update { $dep } with its installer.
        *[no] {""}
     }
+scan-dep-optional = “{ $name }” doesn't work with every version of “{ $dep }”: it takes { $rule }, but you have { $have }. The game won't start with the two together.
 
 scan-rule-or = {" "}or{" "}
 

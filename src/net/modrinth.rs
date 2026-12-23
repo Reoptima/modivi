@@ -82,7 +82,7 @@ impl PageInfo {
     /// lists of all its versions together, so no more is asked of Modrinth; the check before it goes in looks at the
     /// very version.
     pub fn fits(&self, p: &Profile, kind: Kind) -> bool {
-        self.game_versions.contains(&p.mc) && (kind != Kind::Mod || self.loaders.iter().any(|l| crate::game::model::runs_on(l, &p.loader)))
+        self.game_versions.contains(&p.mc) && (kind != Kind::Mod || self.loaders.iter().any(|l| p.runs(l)))
     }
 }
 
@@ -209,13 +209,11 @@ pub(crate) fn remote(v: &Value, sha1: Option<&str>) -> Option<Remote> {
     })
 }
 
-/// Modrinth's loaders whose mods run on this game: Quilt takes Fabric's too (`model::runs_on`).
+/// Modrinth's loaders whose mods run on this game, its own first: Quilt takes Fabric's too, and NeoForge for 1.20.1
+/// takes Forge's (`Profile::runs`).
 pub(crate) fn mod_loaders(p: &Profile) -> Vec<&str> {
-    match p.loader.as_str() {
-        "quilt" => vec!["quilt", "fabric"],
-        "" => vec![],
-        l => vec![l],
-    }
+    let own = Some(p.loader.as_str()).filter(|l| !l.is_empty());
+    own.into_iter().chain(["fabric", "forge"].into_iter().filter(|l| *l != p.loader && p.runs(l))).collect()
 }
 
 /// Modrinth's "loaders" that fit each kind of file.
@@ -239,19 +237,27 @@ pub(crate) fn fitting(project: &str, kind: Kind, p: &Profile, changes: bool) -> 
 }
 
 /// Of the versions of one number made for different loaders that all fit (a shader for Iris and for OptiFine; a mod
-/// for Quilt and for Fabric in a Quilt game), the one for this game's own: there is nothing to choose there.
+/// for Quilt and for Fabric in a Quilt game), the one for this game's own: there is nothing to choose there. The number
+/// may name the loader too («7.3.44+forge-1.20.1»).
 fn own_loader(list: Vec<Value>, kind: Kind, p: &Profile) -> Vec<Value> {
     let own = match kind {
         Kind::Shader => "iris",
-        Kind::Mod if p.loader == "quilt" => "quilt",
+        Kind::Mod if mod_loaders(p).len() > 1 => p.loader.as_str(),
         _ => return list,
     };
     let for_own = |v: &Value| v["loaders"].as_array().is_some_and(|l| l.iter().any(|x| x == own));
     let mut owned: HashSet<String> = HashSet::new();
     for v in list.iter().filter(|v| for_own(v)) {
-        owned.insert(s(&v["version_number"]));
+        owned.insert(number(v));
     }
-    list.into_iter().filter(|v| for_own(v) || !owned.contains(&s(&v["version_number"]))).collect()
+    list.into_iter().filter(|v| for_own(v) || !owned.contains(&number(v))).collect()
+}
+
+/// A version's number without the loader it may name: the same for one version made for several.
+fn number(v: &Value) -> String {
+    let all = s(&v["version_number"]).to_lowercase();
+    let words = all.split(['-', '+', '_', ' ']).filter(|w| !["neoforge", "forge", "fabric", "quilt"].contains(w));
+    words.collect::<Vec<_>>().join("-")
 }
 
 /// The versions of a project that fit this game, newest first.
@@ -525,9 +531,12 @@ fn walk(
 }
 
 /// The newest version of every known file for game version `mc`: sha1 -> version.
-/// One request per kind of file, all at the same time.
+/// One request per kind of file, all at the same time; for mods, one per loader whose mods the game runs.
 fn newest(items: &[Item], p: &Profile, mc: &str) -> (serde_json::Map<String, Value>, Option<String>) {
-    let queries = [Kind::Mod, Kind::Pack, Kind::Shader, Kind::Datapack, Kind::Plugin].map(|k| (k, loaders(k, p)));
+    // Which mods run there is up to that game version, not to the one now.
+    let p = &Profile { mc: mc.into(), ..p.clone() };
+    let mods = mod_loaders(p).into_iter().map(|l| (Kind::Mod, vec![l]));
+    let queries: Vec<_> = mods.chain([Kind::Pack, Kind::Shader, Kind::Datapack, Kind::Plugin].map(|k| (k, loaders(k, p)))).collect();
     let found = std::thread::scope(|sc| {
         let asks: Vec<_> = queries
             .into_iter()
@@ -545,12 +554,31 @@ fn newest(items: &[Item], p: &Profile, mc: &str) -> (serde_json::Map<String, Val
     let mut error = None;
     for f in found {
         match f {
-            Ok(Ok(Value::Object(m))) => out.extend(m),
+            Ok(Ok(Value::Object(m))) => {
+                for (sha1, v) in m {
+                    match out.get(&sha1) {
+                        Some(had) if !beats(&v, had) => {}
+                        _ => drop(out.insert(sha1, v)),
+                    }
+                }
+            }
             Ok(Err(e)) => error = Some(e),
             _ => error = Some(t!("net-failed")),
         }
     }
     (out, error)
+}
+
+/// Whether `other`, made for a loader whose mods the game runs too, goes before `own`, made for the game's own: a later
+/// one, but not the same version, which its author put up a little later.
+fn beats(other: &Value, own: &Value) -> bool {
+    number(other) != number(own) && other["date_published"].as_str() > own["date_published"].as_str()
+}
+
+/// Whether `u` is the version `v` over again, for another of the loaders whose mods the game runs: no update.
+fn same_again(v: &Value, u: &Value, p: &Profile) -> bool {
+    let runs = strings(&v["loaders"]).iter().any(|l| p.runs(l));
+    runs && v["version_number"] != u["version_number"] && number(v) == number(u)
 }
 
 /// Fills title, current version and available update for every file Modrinth knows.
@@ -582,7 +610,7 @@ pub fn lookup(items: &mut [Item], p: &Profile, channel: &str) -> Result<(), Stri
     org_ids.sort();
     org_ids.dedup();
     let orgs = names("https://api.modrinth.com/v3/organizations", &org_ids, "name");
-    let mc = p.mc.as_str(); // `p` is the project below
+    let (mc, game) = (p.mc.as_str(), p); // `p` is the project below
 
     for it in items.iter_mut() {
         let Some(v) = known.get(&it.local.sha1) else { continue };
@@ -606,7 +634,7 @@ pub fn lookup(items: &mut [Item], p: &Profile, channel: &str) -> Result<(), Stri
                 archived: p["status"] == "archived",
             });
         }
-        let new = upd.get(&it.local.sha1).and_then(|u| remote(u, None));
+        let new = upd.get(&it.local.sha1).filter(|u| it.kind != Kind::Mod || !same_again(v, u, game)).and_then(|u| remote(u, None));
         if let (Some(c), Some(u)) = (&it.current, new) && u.version_id != c.version_id && u.date > c.date {
             it.update = Some(u);
         }
@@ -1108,6 +1136,51 @@ mod tests {
         assert!(!g("2").project_gone && g("2").other.as_ref().is_some_and(|o| o.project == real.project && o.url.starts_with("https://cdn.modrinth.com/")));
         assert!(g("3").project_gone && g("3").other.is_none());
         let _ = fs::remove_dir_all(&root);
+    }
+
+    /// NeoForge for 1.20.1 runs Forge's mods, so their builds are looked for beside its own; for no other version of it.
+    /// Of one version made for both, its own goes first, whichever was put up later and whatever its number says of the
+    /// loader; a later version for Forge alone goes before it.
+    #[test]
+    fn forge_builds_for_the_first_neoforge() {
+        let game = |mc: &str, loader: &str| Profile { mc: mc.into(), loader: loader.into(), ..Default::default() };
+        let first = game("1.20.1", "neoforge");
+        assert_eq!(mod_loaders(&first), ["neoforge", "forge"]);
+        assert_eq!(mod_loaders(&game("1.20.4", "neoforge")), ["neoforge"]);
+        assert_eq!(mod_loaders(&game("1.21.1", "neoforge")), ["neoforge"]);
+        assert_eq!(mod_loaders(&game("1.20.1", "forge")), ["forge"]);
+        assert_eq!((mod_loaders(&game("1.20.1", "quilt")), mod_loaders(&game("1.20.1", "fabric")), mod_loaders(&game("1.20.1", ""))), (vec!["quilt", "fabric"], vec!["fabric"], vec![]));
+        let ask = Ask::default();
+        assert!(facets(&ask, &first).to_string().contains(r#"["categories:neoforge","categories:forge"]"#));
+        let page = PageInfo { game_versions: vec!["1.20.1".into(), "1.21.1".into()], loaders: vec!["forge".into()], ..Default::default() };
+        assert!(page.fits(&first, Kind::Mod) && !page.fits(&game("1.21.1", "neoforge"), Kind::Mod));
+
+        let v = |number: &str, loaders: &[&str], day: u8| json!({"version_number": number, "loaders": loaders, "date_published": format!("2026-01-{day:02}T00:00:00Z")});
+        let (f3, f2, n2, f1) = (v("3.0+forge-1.20.1", &["forge"], 9), v("2.0+forge-1.20.1", &["forge"], 5), v("2.0+neoforge-1.20.1", &["neoforge"], 4), v("1.0", &["forge"], 1));
+        let list = vec![f3.clone(), f2.clone(), n2.clone(), f1.clone()];
+        assert_eq!(own_loader(list.clone(), Kind::Mod, &first), [f3.clone(), n2.clone(), f1.clone()]);
+        assert_eq!(own_loader(list.clone(), Kind::Mod, &game("1.20.1", "forge")), list);
+        assert!(!beats(&f2, &n2) && beats(&f3, &n2) && !beats(&f1, &n2));
+        assert!(same_again(&f2, &n2, &first) && !same_again(&n2, &f3, &first), "the same version is no update");
+        assert!(!same_again(&f2, &n2, &game("1.21.1", "neoforge")), "a file for another loader gets the right one");
+    }
+
+    /// The same at Modrinth itself: JEI for 1.20.1 is out for Forge alone. Needs the network.
+    #[test]
+    #[ignore]
+    fn modrinth_has_forge_builds_for_the_first_neoforge() {
+        let game = |mc: &str| Profile { mc: mc.into(), loader: "neoforge".into(), ..Default::default() };
+        let list = versions_only("jei", Kind::Mod, &game("1.20.1")).unwrap();
+        assert!(list.iter().all(|v| v.loaders == ["forge"]) && !list.is_empty());
+        let old = list.last().unwrap();
+        let item = |loader: &str| Item { kind: Kind::Mod, local: Local { sha1: old.sha1.clone(), loaders: vec![loader.into()], ..Default::default() }, ..Default::default() };
+        let mut items = [item("forge")];
+        lookup(&mut items, &game("1.20.1"), "alpha").unwrap();
+        assert_eq!(items[0].update.as_ref().map(|u| &u.version_id), Some(&list[0].version_id));
+        // Told for the game it would move to, not for the one now.
+        let there = readiness(&items, &game("1.20.1"), "1.21.1").unwrap();
+        assert!(there.values().all(|v| v.loaders.contains(&"neoforge".to_string())), "{there:?}");
+        assert!(search(&Ask { text: "just enough items".into(), sort: "relevance", ..Default::default() }, &game("1.20.1")).unwrap().0.iter().any(|h| h.id == list[0].project));
     }
 
     /// What has no version is told with the loader only for what a loader runs: not for a resource pack, and not for

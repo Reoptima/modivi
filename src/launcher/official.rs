@@ -3,6 +3,7 @@
 
 use crate::apply::Done;
 use crate::game::changes::{self, Undo};
+use crate::game::intact;
 use crate::game::model::Profile;
 use crate::net::{enc, get_url};
 use crate::net::loaders::{meta, renews};
@@ -112,10 +113,11 @@ fn replace_using(home: &Path, before: &[u8], new: &[u8], replace: impl FnOnce(&P
     use std::sync::atomic::{AtomicU64, Ordering};
     static NEXT: AtomicU64 = AtomicU64::new(0);
     let file = "launcher_profiles.json";
-    let path = home.join(file);
+    let path = intact::target(&home.join(file)); // where a link of the player's leads
     let stale = || t!("net-settings-stale", file = file);
     let err = |e| changes::busy(file, &e);
-    let dir = home.join(format!(".modivi-list-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+    fs::OpenOptions::new().write(true).open(&path).map_err(err)?; // one that may only be read stays as it is
+    let dir = path.with_file_name(format!(".modivi-list-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
     fs::create_dir(&dir).map_err(err)?;
     let (tmp, old) = (dir.join("new"), dir.join("previous"));
     let result = (|| {
@@ -124,6 +126,9 @@ fn replace_using(home: &Path, before: &[u8], new: &[u8], replace: impl FnOnce(&P
         drop(output);
         crate::launcher::starter::closed()?;
         if fs::read(&path).map_err(err)? != before { return Err(stale()); }
+        if intact::shared(&path) || crate::os::same_rights(&path, &tmp).is_err() {
+            return intact::write(&path, new).map_err(err);
+        }
         if let Err(e) = replace(&path, &tmp, &old) {
             // ReplaceFileW may have moved the original aside before failing.
             if old.is_file() && fs::hard_link(&old, &path).is_ok() { let _ = fs::remove_file(&old); }
@@ -159,7 +164,7 @@ fn take_out(root: &Path, home: &Path, j: &mut Value, key: &str, stamp: &str) -> 
     let entry = j["profiles"].get(key).cloned().ok_or_else(|| t!("net-install-gone", name = key))?;
     let file = entry_file(&changes::backup_dir(root).join(stamp), key);
     fs::create_dir_all(file.parent().unwrap_or(root)).map_err(|e| e.to_string())?;
-    fs::write(&file, serde_json::to_vec_pretty(&entry).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    crate::game::prefs::write_whole(&file, &serde_json::to_vec_pretty(&entry).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     if let Some(list) = j["profiles"].as_object_mut() {
         list.remove(key);
     }
@@ -518,6 +523,40 @@ mod tests {
             assert!(result.is_err());
             assert_eq!(fs::read(&path).unwrap(), theirs);
         }
+    }
+
+    /// One list for two folders (a second name of the file) stays one, and a list that may only be read is not written.
+    #[test]
+    fn a_shared_launcher_list_stays_shared() {
+        let root = crate::testkit::game_folder("shared-launcher");
+        let (path, twin) = (root.join("launcher_profiles.json"), root.join("twin.json"));
+        fs::write(&path, br#"{"profiles":{}}"#).unwrap();
+        fs::hard_link(&path, &twin).unwrap();
+        let (mut j, before) = snapshot(&root).unwrap();
+        j["profiles"]["ours"] = serde_json::json!({"name":"ours"});
+        launcher_write(&root, &root, &j, &before, "job").unwrap();
+        assert!(fs::read_to_string(&twin).unwrap().contains("ours") && intact::shared(&path));
+        assert!(!crate::testkit::names(&root).iter().any(|n| n.starts_with(".modivi-list")));
+
+        let now = fs::read(&path).unwrap();
+        fs::remove_file(twin).unwrap();
+        let only_read = |on: bool| {
+            let mut may = fs::metadata(&path).unwrap().permissions();
+            #[cfg(unix)]
+            std::os::unix::fs::PermissionsExt::set_mode(&mut may, if on { 0o400 } else { 0o600 });
+            #[cfg(windows)]
+            may.set_readonly(on);
+            fs::set_permissions(&path, may).unwrap();
+        };
+        only_read(true);
+        assert!(replace_list(&root, &now, b"{}").is_err());
+        assert_eq!(fs::read(&path).unwrap(), now);
+        only_read(false);
+        replace_list(&root, &now, b"{}").unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"{}");
+        #[cfg(unix)]
+        assert_eq!(std::os::unix::fs::PermissionsExt::mode(&fs::metadata(&path).unwrap().permissions()) & 0o777, 0o600, "its rights stay");
+        let _ = fs::remove_dir_all(root);
     }
 
     #[test]

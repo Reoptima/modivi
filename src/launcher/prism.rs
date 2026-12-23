@@ -10,6 +10,7 @@
 
 use crate::apply::Fix;
 use crate::game::changes::{self, Undo};
+use crate::game::intact;
 use crate::game::model::{Project, Remote};
 use crate::game::scan::plain_name;
 use crate::net::modrinth;
@@ -234,7 +235,7 @@ impl Change {
         let Some(bytes) = &self.before else { return Ok(()) };
         let to = changes::backup_dir(root).join(stamp).join(KEPT).join(dir).join(self.name());
         if !to.exists() {
-            fs::create_dir_all(to.parent().unwrap_or(&to)).and_then(|()| write(&to, bytes)).map_err(|e| changes::busy(&self.name(), &e))?;
+            fs::create_dir_all(to.parent().unwrap_or(&to)).and_then(|()| intact::write(&to, bytes)).map_err(|e| changes::busy(&self.name(), &e))?;
             self.kept = Some(to);
         }
         Ok(())
@@ -257,7 +258,7 @@ impl Change {
         // Prism, open, may be reading it at this very moment: Windows does not let a file go meanwhile.
         for _ in 0..25 {
             let done = match to {
-                Some(bytes) => fs::create_dir_all(self.path.parent().unwrap_or(&self.path)).and_then(|()| write(&self.path, bytes)),
+                Some(bytes) => fs::create_dir_all(self.path.parent().unwrap_or(&self.path)).and_then(|()| intact::write(&self.path, bytes)),
                 None => fs::remove_file(&self.path),
             };
             match done {
@@ -268,11 +269,6 @@ impl Change {
         }
         false
     }
-}
-
-/// Whole or not at all: written beside, then renamed over (`changes::complete_copy`).
-fn write(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    changes::complete_copy(path, |out| std::io::Write::write_all(out, bytes))
 }
 
 /// What happens to the record as `file` comes into folder `dir`: in place of `old`, or new. `from`: where it is from;
@@ -375,7 +371,7 @@ fn tell<'a>(root: &Path, steps: impl Iterator<Item = &'a Undo>) {
     for ((dir, name), says) in last {
         let Some(record) = index(root, dir).map(|i| i.join(name)) else { continue };
         if let Some(bytes) = fs::read(&record).ok().or_else(|| says.clone()) {
-            let _ = write(&record, &bytes);
+            let _ = intact::write(&record, &bytes);
         }
     }
 }

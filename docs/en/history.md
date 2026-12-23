@@ -12,6 +12,13 @@ The settings editor records a pending change before replacing the file. At the n
 result against the expected contents. A completed write can be undone and is skipped when work resumes.
 If the disk filled up, free some space and check history before retrying.
 
+The player's files (`options.txt`, the settings of mods and shaders, the launcher's installation list, Prism's records
+of mods) are written whole: the new text is saved beside the old file first, then takes its place. If a write is cut
+short, the old file stays. The file remains the same one: a symbolic link still leads where it led, permissions are
+kept, and a read-only file is not changed, which Modivi says. A file with hard links, such as an `options.txt` shared by
+two games, is written in place so that it stays shared; only there can a power cut at the moment of writing leave a part
+of the new text. The previous text, when the change is listed in **What Modivi changed**, is in the backup.
+
 Before updating the official launcher’s installation list, Modivi checks it against the version it read.
 If it changed, close the launcher, refresh the game information and review the settings before trying again.
 

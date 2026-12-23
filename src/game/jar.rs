@@ -403,7 +403,13 @@ fn forge<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, file: &str, l: &mut Local
                 "incompatible" => l.breaks.push(dep),
                 "discouraged" => l.conflicts.push(dep),
                 "" if required => l.depends.push(dep),
-                _ => l.optional.push(dep.id),
+                _ => {
+                    l.optional.push(dep.id.clone());
+                    // Any other text of a range lets every version in.
+                    if dep.any[0].trim_start().starts_with(['[', '(']) {
+                        l.bounds.push(dep);
+                    }
+                }
             }
         }
     }
@@ -914,6 +920,19 @@ mod tests {
         assert_eq!((needs(&l), l.optional[0].as_str()), (vec!["plain", "old"], "may"));
         let l = told(&[(FORGE, toml)], "forge");
         assert_eq!((needs(&l), l.optional.len()), (vec![], 3));
+    }
+
+    /// The versions of a mod it only may use: kept where the range keeps some out, and not for a server's side alone.
+    #[test]
+    fn versions_of_what_is_optional() {
+        let rule = |id: &str, more: &str| format!("[[dependencies.a]]\nmodId = \"{id}\"\n{more}\n");
+        let toml = ["[[mods]]\nmodId = \"a\"\n".to_string(), rule("jei", "type = \"optional\"\nversionRange = \"[19.8,)\""), rule("any", "type = \"optional\""),
+            rule("advice", "type = \"optional\"\nversionRange = \"2.0\""), rule("there", "type = \"optional\"\nversionRange = \"[1,)\"\nside = \"SERVER\"")].concat();
+        let l = told(&[(NEOFORGE, toml.as_bytes())], "neoforge");
+        assert_eq!(l.optional, ["jei", "any", "advice"]);
+        assert!(matches!(&l.bounds[..], [Dep { id, any }] if id == "jei" && any[0] == "[19.8,)"), "{:?}", l.bounds);
+        let old = ["[[mods]]\nmodId = \"a\"\n".to_string(), rule("jei", "mandatory = false\nversionRange = \"[15,16)\"")].concat();
+        assert_eq!(told(&[(FORGE, old.as_bytes())], "forge").bounds.len(), 1);
     }
 
     /// Forge and NeoForge take jars with no description too: a library or a language by the word in its manifest, a

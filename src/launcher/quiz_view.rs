@@ -313,14 +313,15 @@ impl App {
         let n = going.len() + api as usize;
         // NeoForge and Forge go in by their own installers: what to do first, in place of «Поставить».
         let by_hand = start && !matches!(loader.as_str(), "fabric" | "quilt");
-        let mc = match &found {
-            Some(Ok(f)) => f.game.mc.clone(),
-            _ => p.mc.clone(),
+        let game = match &found {
+            Some(Ok(f)) => f.game.clone(),
+            _ => Profile { loader: loader.clone(), ..p.clone() },
         };
+        let mc = game.mc.clone();
         let wide = ui.available_width() >= 900.0;
         let width = if wide { WIDE } else { PAGE_MAX };
         let already = |w: Wish| {
-            let names = here_now.already(w, &loader, crate::os::mac());
+            let names = here_now.already(w, &game, crate::os::mac());
             (!names.is_empty()).then(|| t!("quiz-already", names = names.join(&t!("common-list-sep"))))
         };
         let mut act = Act::default();
@@ -929,7 +930,7 @@ mod tests {
     /// Everything of the sets for `game`'s loader out for it: what Modrinth would say, without asking it.
     fn found(game: Profile, new: bool) -> Found {
         let remote = |id: &str| Remote { project: id.into(), file: format!("{id}.jar"), version: "1.0".into(), channel: "release".into(), ..Default::default() };
-        let out = quiz::PICKS.iter().filter(|p| p.fits(&game.loader, None)).map(|p| (p.project, Some(remote(p.project)))).collect();
+        let out = quiz::PICKS.iter().filter(|p| p.fits(&game, None)).map(|p| (p.project, Some(remote(p.project)))).collect();
         let api = matches!(game.loader.as_str(), "fabric" | "quilt").then(|| remote(crate::net::modrinth::FABRIC_API));
         Found { game, new, api, out, error: None, icons: Default::default(), mac: None }
     }

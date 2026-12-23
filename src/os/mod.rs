@@ -768,6 +768,48 @@ pub(crate) fn replace_kept(_: &Path, _: &Path, _: &Path) -> std::io::Result<()> 
     Err(std::io::ErrorKind::Unsupported.into())
 }
 
+/// Gives file `to` the rights of file `from`: who may read and write it. An error where that cannot be done.
+#[cfg(windows)]
+pub(crate) fn same_rights(from: &Path, to: &Path) -> std::io::Result<()> {
+    use std::ffi::c_void;
+    use std::os::windows::ffi::OsStrExt;
+    #[link(name = "advapi32", kind = "raw-dylib")]
+    unsafe extern "system" {
+        fn GetFileSecurityW(file: *const u16, what: u32, rights: *mut c_void, size: u32, needed: *mut u32) -> i32;
+        fn SetFileSecurityW(file: *const u16, what: u32, rights: *const c_void) -> i32;
+    }
+    const DACL: u32 = 4; // DACL_SECURITY_INFORMATION: the list of who may do what
+    let wide = |p: &Path| p.as_os_str().encode_wide().chain([0]).collect::<Vec<u16>>();
+    let read = |p: &Path| {
+        let (p, mut size) = (wide(p), 0);
+        // SAFETY: the path ends with a zero; asked for the size alone, with no buffer.
+        unsafe { GetFileSecurityW(p.as_ptr(), DACL, std::ptr::null_mut(), 0, &mut size) };
+        let mut rights = vec![0u64; (size as usize).div_ceil(8)]; // aligned as the structure in it asks
+        // SAFETY: the buffer is at least `size` bytes, as the first call said.
+        let ok = unsafe { GetFileSecurityW(p.as_ptr(), DACL, rights.as_mut_ptr().cast(), size, &mut size) } != 0;
+        (ok && !rights.is_empty()).then_some(rights)
+    };
+    // A disk without rights (FAT32, exFAT) has none to keep; most files have those of their folder, as the new one does.
+    let Some(rights) = read(from).filter(|r| read(to).as_ref() != Some(r)) else { return Ok(()) };
+    // SAFETY: the path ends with a zero, and `rights` is what the system itself gave for the other file.
+    if unsafe { SetFileSecurityW(wide(to).as_ptr(), DACL, rights.as_ptr().cast()) } == 0 { Err(std::io::Error::last_os_error()) } else { Ok(()) }
+}
+
+#[cfg(unix)]
+pub(crate) fn same_rights(from: &Path, to: &Path) -> std::io::Result<()> {
+    use std::os::unix::fs::MetadataExt;
+    let (a, b) = (std::fs::metadata(from)?, std::fs::metadata(to)?);
+    if (a.uid(), a.gid()) != (b.uid(), b.gid()) {
+        return Err(std::io::ErrorKind::PermissionDenied.into()); // another owner's: it cannot be given away
+    }
+    std::fs::set_permissions(to, a.permissions())
+}
+
+#[cfg(not(any(windows, unix)))]
+pub(crate) fn same_rights(_: &Path, _: &Path) -> std::io::Result<()> {
+    Ok(())
+}
+
 /// Which file a name leads to: two names of one file (a hard link, `changes::share`) give the same `id`, the disk
 /// and the file's number on it. `links`: how many names the file has, wherever they are.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

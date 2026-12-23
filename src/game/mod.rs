@@ -9,6 +9,7 @@ pub mod config;
 pub mod crash;
 pub mod dropped;
 pub mod enable;
+pub mod intact;
 pub mod jar;
 pub mod keys;
 pub mod keys_view;

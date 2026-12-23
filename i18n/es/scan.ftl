@@ -68,6 +68,7 @@ scan-dep-version = “{ $name }” necesita otra versión de “{ $dep }”: nec
         [yes] {" "}Actualiza { $dep } con su instalador.
        *[no] {""}
     }
+scan-dep-optional = “{ $name }” no funciona con cualquier versión de “{ $dep }”: admite { $rule } y tienes { $have }. Con los dos juntos, el juego no se iniciará.
 scan-rule-or = {" "}o{" "}
 scan-breaks = “{ $name }” y “{ $other }” no funcionan juntos, según su autor. Deja solo uno.
 scan-conflicts = “{ $name }” y “{ $other }” pueden llevarse mal, según su autor.

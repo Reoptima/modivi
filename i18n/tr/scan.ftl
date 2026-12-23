@@ -96,6 +96,7 @@ scan-dep-version = “{ $name }” modu, “{ $dep }” için başka bir sürüm
         [yes] {" "}Güncellemek için { $dep } yükleyicisini kullan.
        *[no] {""}
     }
+scan-dep-optional = “{ $name }” modu, “{ $dep }” modunun her sürümüyle çalışmıyor: uygun olan { $rule }, kurulu olan { $have }. İkisi bir aradayken oyun başlamaz.
 
 scan-rule-or = {" "}veya{" "}
 

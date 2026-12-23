@@ -28,6 +28,7 @@ struct Change {
 const DEPENDS: fn(&mut Local) -> &mut Vec<Dep> = |l| &mut l.depends;
 const BREAKS: fn(&mut Local) -> &mut Vec<Dep> = |l| &mut l.breaks;
 const CONFLICTS: fn(&mut Local) -> &mut Vec<Dep> = |l| &mut l.conflicts;
+const BOUNDS: fn(&mut Local) -> &mut Vec<Dep> = |l| &mut l.bounds;
 
 pub fn read(root: &Path, p: &Profile) -> Amends {
     let config = root.join("config");
@@ -102,7 +103,7 @@ fn neoforge(text: &str) -> Vec<Change> {
     for (of, rules) in t.get("dependencyOverrides").and_then(|v| v.as_table()).into_iter().flatten() {
         let rules = rules.as_array().map_or(std::slice::from_ref(rules), |v| &v[..]);
         let off: Vec<String> = rules.iter().filter_map(|r| r.as_str()?.strip_prefix('-')).map(String::from).collect();
-        out.extend([DEPENDS, BREAKS, CONFLICTS].map(|list| Change { of: of.clone(), list, all: false, off: off.clone(), on: Vec::new() }));
+        out.extend([DEPENDS, BREAKS, CONFLICTS, BOUNDS].map(|list| Change { of: of.clone(), list, all: false, off: off.clone(), on: Vec::new() }));
     }
     out
 }
@@ -242,8 +243,10 @@ mod tests {
         let root = temp("amend-neoforge");
         let toml = "[[mods]]\nmodId=\"a\"\nversion=\"1\"\n[[dependencies.a]]\nmodId=\"gone\"\nversionRange=\"[1,)\"\n[[dependencies.a]]\nmodId=\"b\"\ntype=\"incompatible\"\nversionRange=\"\"\n[[dependencies.a]]\nmodId=\"left\"\n";
         mods(&root, &[("a.jar", &[("META-INF/neoforge.mods.toml", toml)]), ("b.jar", &[("META-INF/neoforge.mods.toml", "[[mods]]\nmodId=\"b\"\nversion=\"1\"\n")])]);
-        assert_eq!(look(&root, &game("neoforge", "1.21.1")).1.len(), 3);
-        setting(&root, "fml.toml", "[dependencyOverrides]\na = [\"-gone\", \"-b\", \"+left\"]\n");
+        let more = "[[mods]]\nmodId=\"c\"\nversion=\"1\"\n[[dependencies.c]]\nmodId=\"b\"\ntype=\"optional\"\nversionRange=\"[2,)\"\n";
+        mods(&root, &[("c.jar", &[("META-INF/neoforge.mods.toml", more)])]);
+        assert_eq!(look(&root, &game("neoforge", "1.21.1")).1.len(), 4);
+        setting(&root, "fml.toml", "[dependencyOverrides]\na = [\"-gone\", \"-b\", \"+left\"]\nc = \"-b\"\n");
         let left = look(&root, &game("neoforge", "1.21.1")).1;
         assert!(matches!(&left[..], [Issue { cause: Some(Cause::Missing(_, id)), .. }] if id == "left"), "{left:?}");
         let _ = std::fs::remove_dir_all(root);

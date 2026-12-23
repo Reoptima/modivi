@@ -2,7 +2,7 @@
 //! a whole batch of changes be undone. Nothing is deleted: replaced files go to `<game>/modivi/backup/<time>/`.
 
 use crate::game::model::{Kind, Local, Profile};
-use crate::game::{options, scan};
+use crate::game::{intact, options, scan};
 use crate::launcher::prism;
 use crate::time::now;
 use serde::{Deserialize, Serialize};
@@ -256,7 +256,7 @@ fn rename_free(path: &Path, to: &str) -> Result<(), String> {
 
 fn replace_in(path: &Path, from: &str, to: &str) {
     if let Ok(text) = fs::read_to_string(path) && text.contains(from) {
-        let _ = fs::write(path, text.replace(from, to));
+        let _ = intact::write(path, text.replace(from, to).as_bytes());
     }
 }
 
@@ -297,7 +297,7 @@ fn edit_lines(path: &Path, edit: impl FnOnce(&mut Vec<String>) -> bool) -> Resul
     if let Some(dir) = path.parent() {
         let _ = fs::create_dir_all(dir);
     }
-    fs::write(path, lines.join(eol) + eol).map_err(|e| e.to_string())
+    intact::write(path, (lines.join(eol) + eol).as_bytes()).map_err(|e| busy(&name(path), &e))
 }
 
 /// A shader pack's name as Iris keeps it in its settings. It reads them as Latin-1, so other letters are written as
@@ -506,7 +506,6 @@ pub fn write(root: &Path, path: &Path, text: impl AsRef<[u8]>, stamp: &str) -> R
 /// file must never replace a file that appeared while the editor was open.
 pub(crate) fn edit(root: &Path, path: &Path, text: Option<&str>, stamp: &str, expected: Option<[u8; 20]>, ready: impl Fn() -> bool) -> Result<Undo, String> {
     use sha1::{Digest, Sha1};
-    use std::io::Write;
     let stale = || t!("net-settings-stale", file = name(path));
     let problem = |e: std::io::Error| crate::fault::of_io(&e).map_or_else(|| e.to_string(), |why| t!("changes-stuck", file = name(path), why = crate::fault::say(why)));
     let check = |digest: [u8; 20]| {
@@ -523,13 +522,8 @@ pub(crate) fn edit(root: &Path, path: &Path, text: Option<&str>, stamp: &str, ex
         Ok(file)
     };
     if expected.is_none() { fs::create_dir_all(path.parent().unwrap_or(root)).map_err(problem)?; }
-    let tmp = path.with_file_name(format!(".{}.modivi-{}.part", name(path), std::process::id()));
-    let mut staged = text.map(|_| fs::File::create_new(&tmp).map_err(problem)).transpose()?;
-    let result = (|| {
-        if let (Some(text), Some(mut out)) = (text, staged.take()) {
-            out.write_all(text.as_bytes()).map_err(problem)?;
-            out.sync_all().map_err(problem)?;
-        }
+    let staged = text.map(|text| intact::stage(path, text.as_bytes()).map_err(problem)).transpose()?;
+    (|| {
         if !ready() { return Err(t!("common-close-game-first")); }
         if let Some(hash) = expected {
             // A stale or partial backup must never be accepted as this edit's undo.
@@ -555,8 +549,16 @@ pub(crate) fn edit(root: &Path, path: &Path, text: Option<&str>, stamp: &str, ex
                 std::io::copy(&mut copy, &mut actual).map_err(problem)?;
                 if actual.finalize()[..] != hash { return Err(stale()); }
                 editing(root, stamp, path, text, true)?;
-                let _last = check(hash)?;
-                if text.is_some() { fs::rename(&tmp, path) } else { fs::remove_file(path) }.map_err(problem)
+                let last = check(hash)?;
+                match &staged {
+                    Some(new) => {
+                        // Written in place, it cannot be held from writers at the same time.
+                        let _held = new.tmp.is_some().then_some((last, source));
+                        new.put()
+                    }
+                    None => fs::remove_file(intact::target(path)),
+                }
+                .map_err(problem)
             })();
             drop(copy);
             if let Err(e) = publish {
@@ -566,19 +568,15 @@ pub(crate) fn edit(root: &Path, path: &Path, text: Option<&str>, stamp: &str, ex
             step.old = Some(name(path));
             step.new = text.map(|_| name(path));
             Ok(step)
-        } else if text.is_none() {
-            Err(stale())
-        } else {
+        } else if let Some(tmp) = staged.as_ref().and_then(|new| new.tmp.as_ref()) {
             editing(root, stamp, path, text, false)?;
             // Atomic create-only publication. A competing creator wins without losing its file.
-            fs::hard_link(&tmp, path).map_err(|e| if e.kind() == std::io::ErrorKind::AlreadyExists { stale() } else { problem(e) })?;
+            fs::hard_link(tmp, path).map_err(|e| if e.kind() == std::io::ErrorKind::AlreadyExists { stale() } else { problem(e) })?;
             Ok(Undo { new: Some(name(path)), ..step_in(root, root, path) })
+        } else {
+            Err(stale())
         }
-    })();
-    if text.is_some() && (result.is_err() || expected.is_none()) {
-        let _ = fs::remove_file(&tmp);
-    }
-    result
+    })()
 }
 
 /// Save exactly the launcher snapshot used to compute this edit. A second
@@ -602,7 +600,7 @@ pub fn write_in(root: &Path, here: &Path, path: &Path, text: impl AsRef<[u8]>, s
     let step = if path.exists() { keep_copy_in(root, here, path, stamp)? } else { Undo { new: Some(name(path)), ..step_in(root, here, path) } };
     let dir = path.parent().unwrap_or(root);
     fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    complete_copy(path, |out| std::io::Write::write_all(out, text.as_ref())).map_err(|e| busy(&name(path), &e))?;
+    intact::write(path, text.as_ref()).map_err(|e| busy(&name(path), &e))?;
     Ok(step)
 }
 
@@ -1423,6 +1421,20 @@ fn undo_step(root: &Path, batch: &Path, s: &Undo, stamp: &str, done: &mut Vec<Un
             return Err(busy(file, &std::io::ErrorKind::AlreadyExists.into()));
         }
     }
+    // Settings written over: the text comes back into the file there, which stays the same one (`intact`).
+    let settings = s.old.as_ref().filter(|o| s.new.as_ref() == Some(o) && s.record.is_none() && region_world(s).is_none() && !whole(&s.dir, o));
+    if let Some(o) = settings.filter(|o| dir.join(o).is_file()) {
+        let (from, to) = (batch.join(kept_dir(s)).join(o), dir.join(o));
+        let bytes = fs::read(&from).map_err(|e| busy(o, &e))?;
+        let step = keep_copy_in(root, here, &to, stamp)?;
+        intact::write(&to, &bytes).map_err(|e| {
+            let _ = fs::remove_file(destination.join(o));
+            busy(o, &e)
+        })?;
+        let _ = fs::remove_file(from);
+        done.push(step);
+        return Ok(());
+    }
     if s.base.is_none() && prism::index(root, &s.dir).is_some() {
         return undo_recorded(root, batch, s, stamp, done);
     }
@@ -1438,7 +1450,8 @@ fn undo_step(root: &Path, batch: &Path, s: &Undo, stamp: &str, done: &mut Vec<Un
                 done.push(backup_in(root, here, &there, stamp)?); // something else took the name meanwhile
             }
             fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-            take(&from, &dir.join(o))?;
+            // The link to the settings is still there when they were reset.
+            take(&from, &if s.new.is_none() { intact::target(&dir.join(o)) } else { dir.join(o) })?;
             step.new = Some(o.clone());
         }
         Ok(())

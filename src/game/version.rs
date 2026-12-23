@@ -21,6 +21,17 @@ pub(crate) fn also(loader: &str, mc: &str, id: &str) -> Option<&'static str> {
     })
 }
 
+/// Whether the game does not start when a mod that another one only may use is here in a version that one does not take.
+/// NeoForge has always been so. Forge is from 36.1.10 on, but not from 53.0.12 (Minecraft 1.21.3) on: there it looks for
+/// them and then, by a slip, tells of the needed ones instead (`ModSorter.verifyDependencyVersions` of both).
+pub(crate) fn binds_optional(loader: &str, version: &str) -> bool {
+    match loader {
+        "neoforge" => true,
+        "forge" => cmp_ver(version, "36.1.10").is_ge() && cmp_ver(version, "53.0.12").is_lt(),
+        _ => false,
+    }
+}
+
 /// Does version `v` satisfy dependency `d`? None when we can't tell.
 pub(crate) fn allows(d: &Dep, v: &str, maven: bool) -> Option<bool> {
     if d.any.is_empty() {

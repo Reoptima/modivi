@@ -15,7 +15,7 @@
 //! The page is `quiz_view.rs`; what it puts in goes as one batch through `Fix`.
 
 use crate::apply::Fix;
-use crate::game::model::{Item, Kind, Profile, Remote, Report, runs_on};
+use crate::game::model::{Item, Kind, Profile, Remote, Report};
 use crate::game::speed::{GLA, SLIPSTREAM};
 use crate::net::{self, modrinth::FABRIC_API};
 use serde::{Deserialize, Serialize};
@@ -117,10 +117,10 @@ const OTHERS: [(&str, &str, &[&str], &[&str]); 14] = [
 ];
 
 impl Pick {
-    /// Whether it is in the set of a game with `loader` (Quilt takes Fabric's) on this computer (`mac`: macOS's
+    /// Whether it is in the set of the game `p` (Quilt takes Fabric's) on this computer (`mac`: macOS's
     /// version on a Mac, `os::mac`).
-    pub fn fits(&self, loader: &str, mac: Option<(u32, u32)>) -> bool {
-        self.loaders.iter().any(|l| runs_on(l, loader)) && crate::game::speed::for_system(self.project, mac)
+    pub fn fits(&self, p: &Profile, mac: Option<(u32, u32)>) -> bool {
+        self.loaders.iter().any(|l| p.runs(l)) && crate::game::speed::for_system(self.project, mac)
     }
 
     fn is(&self, it: &Item) -> bool {
@@ -278,9 +278,9 @@ impl Here {
     }
 
     /// The names of what does the jobs of a wish here already: «Уже есть: JourneyMap».
-    pub fn already(&self, w: Wish, loader: &str, mac: Option<(u32, u32)>) -> Vec<String> {
+    pub fn already(&self, w: Wish, game: &Profile, mac: Option<(u32, u32)>) -> Vec<String> {
         let mut names: Vec<String> = Vec::new();
-        for p in PICKS.iter().filter(|p| p.wish == w && p.fits(loader, mac)) {
+        for p in PICKS.iter().filter(|p| p.wish == w && p.fits(game, mac)) {
             if let Some(n) = self.taken(if p.place.is_empty() { p.project } else { p.place }).filter(|n| !names.iter().any(|x| x == n)) {
                 names.push(n.to_string());
             }
@@ -326,7 +326,7 @@ pub fn look(loader: &str, shown: Profile, new: bool, channel: &str, mac: Option<
         _ => Profile { mc: release(&shown.mc)?, loader: loader.into(), ..Default::default() },
     };
     let base = matches!(game.loader.as_str(), "fabric" | "quilt");
-    let wanted: Vec<&Pick> = PICKS.iter().filter(|p| p.fits(&game.loader, mac)).collect();
+    let wanted: Vec<&Pick> = PICKS.iter().filter(|p| p.fits(&game, mac)).collect();
     let mut asks: Vec<(&str, Kind)> = wanted.iter().map(|p| (p.project, p.kind)).collect();
     if base {
         asks.push((FABRIC_API, Kind::Mod));
@@ -419,7 +419,7 @@ impl State {
 pub fn offers(found: &Found, here: &Here) -> Vec<(&'static Pick, State)> {
     PICKS
         .iter()
-        .filter(|p| p.fits(&found.game.loader, found.mac) && !(here.metal.is_some() && matches!(p.project, SLIPSTREAM | GLA)))
+        .filter(|p| p.fits(&found.game, found.mac) && !(here.metal.is_some() && matches!(p.project, SLIPSTREAM | GLA)))
         .map(|p| {
             let place = if p.place.is_empty() { p.project } else { p.place };
             let state = if let Some(by) = here.taken(place) {
@@ -506,7 +506,7 @@ mod tests {
     }
 
     fn out_on(game: Profile, new: bool, mac: Option<(u32, u32)>) -> Found {
-        let out = PICKS.iter().filter(|p| p.fits(&game.loader, mac)).map(|p| (p.project, Some(remote(p.project, &format!("{}.jar", p.title))))).collect();
+        let out = PICKS.iter().filter(|p| p.fits(&game, mac)).map(|p| (p.project, Some(remote(p.project, &format!("{}.jar", p.title))))).collect();
         let api = matches!(game.loader.as_str(), "fabric" | "quilt").then(|| remote(FABRIC_API, "fabric-api.jar"));
         Found { game, new, api, out, error: None, icons: HashMap::new(), mac }
     }
@@ -555,8 +555,8 @@ mod tests {
             assert_eq!(faster(Some((26, 0)), &h), ["Sodium", "Lithium", "FerriteCore", "Mod Menu"], "{id}");
         }
         let h = here(&Report { items: vec![item("slipstream.jar", "slipstream", "", true)], ..Default::default() });
-        assert_eq!(h.already(Wish::Faster, "fabric", Some((26, 0))), ["slipstream"], "by its file's name");
-        assert!(h.already(Wish::Faster, "fabric", None).is_empty(), "a pack made on a Mac, on Windows");
+        assert_eq!(h.already(Wish::Faster, &fabric, Some((26, 0))), ["slipstream"], "by its file's name");
+        assert!(h.already(Wish::Faster, &fabric, None).is_empty(), "a pack made on a Mac, on Windows");
     }
 
     /// What is here: a job done by another mod (JourneyMap draws both maps), OptiFine (no Sodium, no Iris next to it),
@@ -587,8 +587,8 @@ mod tests {
         assert_eq!(state("AppleSkin"), State::Off(PathBuf::from("mods/appleskin.jar.disabled")));
         assert_eq!(state("Jade"), State::Refused("hates".into()));
         assert!(matches!(state("Lithium"), State::Out(_)));
-        assert_eq!(h.already(Wish::Handier, "fabric", None), ["JourneyMap"]);
-        assert_eq!(h.already(Wish::Prettier, "fabric", None), ["OptiFine", "BSL"]);
+        assert_eq!(h.already(Wish::Handier, &found.game, None), ["JourneyMap"]);
+        assert_eq!(h.already(Wish::Prettier, &found.game, None), ["OptiFine", "BSL"]);
         // A mod Modrinth has nothing for: not out; one that could not be asked: said so.
         let mut found = found;
         found.out.retain(|(id, _)| *id != "gvQqBUqZ");

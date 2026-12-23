@@ -4,7 +4,7 @@
 use super::model::{Cause, Dep, Issue, Item, Kind, Level, Local, Note, Profile, Remote, Report, Site, client_only, is_library, loader_name, loader_title, mark_key, mod_page};
 use super::scan::relations;
 use crate::apply::Fix;
-use crate::game::version::{allows, also, cmp_ver};
+use crate::game::version::{allows, also, binds_optional, cmp_ver};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -160,8 +160,18 @@ impl<'a> Ctx<'a> {
         Ctx { r, found, items, p, mods, have, by_id, loader, newer, loader_fix }
     }
 
+    /// The mods `i` can do without, but which the game's loader does not let in beside it in other versions.
+    fn bounds(&self, i: usize) -> &'a [Dep] {
+        if binds_optional(&self.p.loader, &self.p.loader_ver) { &self.items[i].local.bounds } else { &[] }
+    }
+
     fn backup(&self, i: usize, label: String) -> Option<(String, Fix)> {
         Some((label, Fix::Backup(self.items[i].path.clone())))
+    }
+
+    /// Whether another mod here does not work without the file `i`.
+    fn needed(&self, i: usize) -> bool {
+        self.r.requires.iter().any(|list| list.contains(&i))
     }
 
     fn update(&self, i: usize) -> Option<(String, Fix)> {
@@ -214,7 +224,7 @@ pub(super) fn certain_ranges(r: &Report, changed: &HashSet<usize>) -> Result<(),
     let c = Ctx::new(r, &found);
     for &i in c.mods.iter().filter(|&&i| c.runs(i)) {
         let m = &c.items[i].local;
-        for d in m.depends.iter().chain(&m.breaks).chain(&m.conflicts) {
+        for d in m.depends.iter().chain(&m.breaks).chain(&m.conflicts).chain(c.bounds(i)) {
             if d.id == "java" && changed.contains(&i) && r.java.is_none() {
                 return Err(t!("versions-unchecked"));
             }
@@ -329,7 +339,8 @@ pub(super) fn missing_dependencies(r: &Report) -> HashSet<String> {
         .filter(|d| !c.have.contains_key(&d.id) && d.id != "java").map(|d| d.id.clone()).collect()
 }
 
-/// What each mod needs: the game, Java, the loader and other mods, in the versions it allows.
+/// What each mod needs: the game, Java, the loader and other mods, in the versions it allows. And the versions it allows
+/// of those it can do without, where the loader minds (`Ctx::bounds`).
 fn dependencies(c: &Ctx, out: &mut Out) {
     let p = c.p;
     let incomplete = c.r.busy_mod().is_some();
@@ -342,13 +353,13 @@ fn dependencies(c: &Ctx, out: &mut Out) {
     let mut undecided = HashSet::new();
     for i in c.mods.iter().copied().filter(|&i| c.runs(i)) {
         let (m, name) = (&c.items[i].local, c.items[i].name());
-        for d in &m.depends {
+        for (d, may) in m.depends.iter().map(|d| (d, false)).chain(c.bounds(i).iter().map(|d| (d, true))) {
             if d.id == "java" && c.r.java.is_none() {
                 continue; // the game's Java is not known (its jar is not there): nothing to say about it
             }
             let Some(list) = c.have.get(&d.id) else {
-                if incomplete || unread_off {
-                    continue; // an unread jar may provide this id
+                if may || incomplete || unread_off {
+                    continue; // not needed, or an unread jar may provide this id
                 }
                 if let Some(choice) = choices.get(&d.id) {
                     if let Some(&j) = choice.as_ref() {
@@ -384,6 +395,8 @@ fn dependencies(c: &Ctx, out: &mut Out) {
             }
             let (_, versions) = rule(d); // never empty here: a rule that allows any version is met
             let fix = match prov {
+                // Either may be the one that is behind.
+                Some(o) if may => c.update(*o).or_else(|| c.update(i)),
                 Some(o) => c.update(*o),
                 None if d.id == "minecraft" => c.update(i),
                 None if d.id == "fabricloader" || d.id == "quilt_loader" => c.loader_fix.clone(),
@@ -391,6 +404,8 @@ fn dependencies(c: &Ctx, out: &mut Out) {
             };
             let text = if d.id == "minecraft" {
                 t!("scan-wrong-game", name = name, rule = versions, have = v)
+            } else if let Some(o) = prov.filter(|_| may) {
+                t!("scan-dep-optional", name = name, dep = c.items[o].name(), rule = versions, have = v)
             } else {
                 let dep = prov.map_or_else(|| builtin_name(&d.id).to_string(), |o| c.items[o].name().to_string());
                 // The loader's installer: not for another launcher's game, which puts in the loader itself, nor where
@@ -401,7 +416,9 @@ fn dependencies(c: &Ctx, out: &mut Out) {
             match c.site().filter(|_| fix.is_none() && prov.is_none() && d.id == p.loader) {
                 Some(url) => out.by_hand.push(Issue { cause: Some(Cause::Version(i, d.id.clone())), level: Level::Error, text, fix: None, link: Some(url), site: Some(Site { loader: c.loader.clone(), server: p.server() }), off: false }),
                 None => {
-                    out.add_or_off(c, Level::Error, text, fix, i);
+                    // Of the two, the one others can do without.
+                    let off = prov.filter(|&o| may && c.needed(i) && !c.needed(o)).unwrap_or(i);
+                    out.add_or_off(c, Level::Error, text, fix, off);
                     out.mark(Cause::Version(i, d.id.clone()));
                 }
             }
@@ -952,6 +969,66 @@ mod tests {
         assert!(missing.is_empty(), "{missing:?}");
         assert_eq!(issues.len(), 3, "{text:#?}");
         assert_eq!(issues.iter().filter(|i| i.level == Level::Error).count(), 1, "the wrong loader: {text:#?}");
+    }
+
+    /// A mod that may use another one takes only some versions of it. NeoForge does not start with another version, nor
+    /// Forge from 36.1.10 up to 53.0.12; the rest of Forge does, and a mod that is not there is asked for by none. The
+    /// problem has a button: a newer version of either, else one goes off, the one nothing else needs.
+    #[test]
+    fn a_mod_it_can_do_without_in_a_wrong_version() {
+        let mut create = item("create.jar", "create", "6.0", &[], &[]);
+        create.local.bounds = vec![Dep { id: "jei".into(), any: vec!["[19.8,)".into()] }, Dep { id: "gone".into(), any: vec!["[2,)".into()] }];
+        let mut addon = item("addon.jar", "addon", "1", &[("create", "[6,)")], &[]);
+        for it in [&mut create, &mut addon] {
+            it.local.maven = true;
+        }
+        let mut r = Report { items: vec![create, item("jei.jar", "jei", "19.5", &[], &[])], ..Default::default() };
+        let game = |r: &mut Report, loader: &str, version: &str| {
+            r.profile = Profile { mc: "1.21.1".into(), loader: loader.into(), loader_ver: version.into(), ..Default::default() };
+            r.items.iter_mut().for_each(|it| it.local.loaders = vec![loader.into()]);
+            relations(r);
+            check(r, &HashMap::new())
+        };
+        for (loader, version, stops) in [
+            ("neoforge", "21.1.200", true), ("neoforge", "47.1.106", true), ("forge", "36.1.9", false), ("forge", "36.1.10", true), ("forge", "47.3.0", true),
+            ("forge", "52.0.40", true), ("forge", "53.0.11", true), ("forge", "53.0.12", false), ("forge", "61.0.1", false), ("fabric", "0.20.1", false),
+        ] {
+            let (issues, missing) = game(&mut r, loader, version);
+            let errors: Vec<_> = issues.iter().filter(|i| i.level == Level::Error).collect();
+            assert_eq!((errors.len(), missing.len()), (stops as usize, 0), "{loader} {version}: {issues:#?}");
+        }
+        let one = |r: &mut Report| {
+            let issues = game(r, "neoforge", "21.1.200").0;
+            let [issue] = &issues[..] else { panic!("{issues:#?}") };
+            issue.clone()
+        };
+        let issue = one(&mut r);
+        assert!(["«create»", "«jei»", "[19.8,)", "19.5"].iter().all(|w| issue.text.contains(w)), "{}", issue.text);
+        assert_eq!(issue.cause, Some(Cause::Version(0, "jei".into())));
+        assert!(issue.off && matches!(&issue.fix, Some((_, Fix::Toggle { path, on: false, .. })) if path.ends_with("create.jar")));
+        r.items.push(addon);
+        assert!(matches!(&one(&mut r).fix, Some((_, Fix::Toggle { path, on: false, .. })) if path.ends_with("jei.jar")), "the add-on needs the other");
+        // A newer version of either mends it: of the one of the wrong version first.
+        for file in ["create.jar", "jei.jar"] {
+            r.items.iter_mut().find(|it| it.file == file).unwrap().update = Some(Remote::default());
+            let issue = one(&mut r);
+            assert!(!issue.off && matches!(&issue.fix, Some((_, Fix::Update { old, .. })) if old.ends_with(file)), "{file}: {:?}", issue.fix);
+        }
+
+        // Before an update and before a mod goes in: only what it brings.
+        r.items.iter_mut().for_each(|it| it.update = None);
+        r.issues = game(&mut r, "neoforge", "21.1.200").0;
+        let was = r.items[1].local.clone();
+        assert!(after_update(&r, &[("jei.jar".into(), Local { version: "19.6".into(), provides: vec![("jei".into(), "19.9".into())], ..was.clone() })]).is_empty());
+        r.items[1].local.provides = vec![("jei".into(), "19.9".into())];
+        r.issues = game(&mut r, "neoforge", "21.1.200").0;
+        assert!(r.issues.is_empty(), "{:#?}", r.issues);
+        let brought = after_update(&r, &[("jei.jar".into(), was)]);
+        assert!(matches!(&brought[..], [Issue { level: Level::Error, cause: Some(Cause::Version(0, id)), .. }] if id == "jei"), "{brought:#?}");
+        let mut gone = item("gone.jar", "gone", "1.0", &[], &[]);
+        gone.local.loaders = vec!["neoforge".into()];
+        let brought = crate::screens::catalog::after_install(&r, &[gone], &HashMap::new()).0;
+        assert!(matches!(&brought[..], [Issue { cause: Some(Cause::Version(0, id)), .. }] if id == "gone"), "{brought:#?}");
     }
 
     #[test]

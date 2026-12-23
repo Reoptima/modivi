@@ -68,6 +68,7 @@ scan-dep-version = “{ $name }” precisa de outra versão de “{ $dep }”: p
         [yes] {" "}Atualize { $dep } pelo instalador dele.
        *[no] {""}
     }
+scan-dep-optional = “{ $name }” não funciona com qualquer versão de “{ $dep }”: serve a { $rule }, e a instalada é a { $have }. Com os dois juntos, o jogo não vai abrir.
 scan-rule-or = {" "}ou{" "}
 scan-breaks = “{ $name }” e “{ $other }” não funcionam juntos — quem diz isso é o autor. Fique só com um.
 scan-conflicts = “{ $name }” e “{ $other }” podem funcionar mal juntos — quem diz isso é o autor.
