@@ -24,6 +24,12 @@ and the backup folder. A complete disk failure or sudden shutdown can leave the 
 <p>The settings editor records a pending change before replacing the file. At the next start Modivi checks the
 result against the expected contents. A completed write can be undone and is skipped when work resumes.
 If the disk filled up, free some space and check history before retrying.</p>
+<p>The player&#39;s files (<code>options.txt</code>, the settings of mods and shaders, the launcher&#39;s installation list, Prism&#39;s records
+of mods) are written whole: the new text is saved beside the old file first, then takes its place. If a write is cut
+short, the old file stays. The file remains the same one: a symbolic link still leads where it led, permissions are
+kept, and a read-only file is not changed, which Modivi says. A file with hard links, such as an <code>options.txt</code> shared by
+two games, is written in place so that it stays shared; only there can a power cut at the moment of writing leave a part
+of the new text. The previous text, when the change is listed in <strong>What Modivi changed</strong>, is in the backup.</p>
 <p>Before updating the official launcher’s installation list, Modivi checks it against the version it read.
 If it changed, close the launcher, refresh the game information and review the settings before trying again.</p>
 <p>An incomplete backup stops the restore. If a file is busy during a restore, the completed steps get their own

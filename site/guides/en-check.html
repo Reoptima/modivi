@@ -40,7 +40,8 @@ button.</p>
 <ul>
 <li>duplicate mods;</li>
 <li>missing dependencies;</li>
-<li>dependency versions out of range;</li>
+<li>dependency versions out of range; on Forge and NeoForge also those of optional dependencies, where the loader does
+not start the game because of them (see below);</li>
 <li>mods built for another game version or another loader;</li>
 <li>declared incompatibilities (<code>breaks</code> / <code>incompatible</code>, and those Modrinth lists);</li>
 <li>incompatibilities the mods do not declare (see below);</li>
@@ -55,6 +56,15 @@ the wrong folder;</li>
 this one. Changes a modpack&#39;s author made to the mods&#39; rules count too (<code>config/fabric_loader_dependencies.json</code>,
 <code>config/quilt-loader-overrides.json</code>, <code>dependencyOverrides</code> in NeoForge&#39;s <code>config/fml.toml</code>), and with Sinytra
 Connector installed, Fabric mods on Forge and NeoForge are not reported as made for another loader.</p>
+</li>
+<li><p><strong>An optional dependency of a wrong version.</strong> A mod can work without another mod and still ask for a certain version
+of it when it is installed. With a version out of that range NeoForge does not start the game; nor does Forge from
+36.1.10 to 53.0.11, while a newer Forge does. The rule was read in the loaders&#39; code. The fix: install a version that
+fits, update the mod that asks for it, or switch one of the two off. The same is checked before an install and before
+an update.</p>
+</li>
+<li><p><strong>NeoForge for 1.20.1</strong> also runs mods made for Forge, so for that version they count as compatible, and search,
+updates and missing mods take Forge builds too. Where a mod has a NeoForge build, that one is taken.</p>
 </li>
 <li><p>Each problem has its own fix:</p>
 <ul>
