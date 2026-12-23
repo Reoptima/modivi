@@ -45,7 +45,7 @@ scan-fix-download = Завантажити «{ $name }»
 scan-fix-replace = Замінити на { $version }
 
 scan-library-off = Для роботи модів потрібен «{ $name }». Зараз він вимкнений.
-scan-library-choice = Не вдалося вибрати мод для «{ $id }». Перевір вимкнені моди в списку.
+scan-library-choice = Не вдалося вибрати мод для «{ $mod }». Перевір вимкнені моди в списку.
 scan-enable-changed = Не вдалося ввімкнути мод. Перевір гру та файли ще раз.
 scan-fix-enable = Увімкнути «{ $name }»
 scan-fix-off = Вимкнути «{ $name }»
@@ -85,7 +85,7 @@ scan-choose-game = Вибери версію гри вгорі вікна, що�
 scan-server-only = «{ $name }» потрібен лише для серверів — у звичайній грі він нічого не робить.
 scan-client-only = «{ $name }» — клієнтський мод: на сервері він зайвий і може не дати серверу запуститися.
 
-scan-dep-missing = Для «{ $name }» потрібен ще один мод — «{ $id }»{ $count ->
+scan-dep-missing = Для «{ $name }» потрібен ще один мод — «{ $mod }»{ $count ->
         [0] {""}
        *[other] {" "}(версії { $rule })
     }, а його немає.{ $search ->

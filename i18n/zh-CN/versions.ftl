@@ -13,12 +13,19 @@ versions-failed = 没能完成：{ $error }
 
 versions-none = Modrinth 上没有适合你游戏的版本。
 
-# Returning to an older mod. $id and $version identify a required release on Modrinth.
+# Returning to an older mod. $name: the mod, or the older version of it wanted ("Sodium 0.6.1"); $mod: the mod it needs;
+# $version: the version it needs of it. $what: "version" (both are known), "other" (which version is not known),
+# "mod" (any version will do, the mod is not there), "nothing" (Modrinth did not tell the name).
 versions-risk = 即使检查没有发现问题，某些模组也可能无法与旧版本一起使用。
-versions-unknown-file = 无法在 Modrinth 上核实“{ $file }”。未完成检查，无法替换模组。
+versions-unknown-file = 无法在 Modrinth 上核实“{ $name }”。未完成检查，无法替换模组。
 versions-unchecked = 无法确认兼容性。请检查与 Modrinth 的连接、游戏版本、模组变体和更新频道。文件未被替换。
 versions-changed = 游戏或文件已更改。请重新检查并再次选择版本。
-versions-requires = “{ $name }”需要 Modrinth 上的另一个模组（{ $id }，版本 { $version }）。
+versions-requires = { $what ->
+        [version] “{ $name }”需要模组“{ $mod }”的 { $version } 版本。
+        [other] “{ $name }”需要模组“{ $mod }”的特定版本，但未能查到是哪个版本。
+        [mod] “{ $name }”需要模组“{ $mod }”，但已启用的模组中没有它。
+       *[nothing] “{ $name }”还需要 Modrinth 上的另一个模组，但未能查到它的名称。
+    }
 
 versions-newer = 比你的新 · { $n }
 

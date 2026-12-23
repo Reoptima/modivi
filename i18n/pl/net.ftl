@@ -10,12 +10,12 @@ net-gb-tenths = { $whole },{ $tenth } GB
 
 net-installed = Zainstalowano: { $files }
 
-net-dep-failed = {" "}(nie udało się zainstalować potrzebnego moda: { $error })
-net-from-fabric = { $file } (ze strony Fabric)
+net-dep-failed = {" "}(nie udało się zainstalować czegoś, co jest do tego potrzebne — { $error })
+net-from-fabric = { $name } (ze strony Fabric)
 
 net-already = Już zainstalowane
 
-net-installed-unchecked = Zainstalowano: { $file }. Antywirus nie odpowiedział, więc tego pliku nie udało się sprawdzić.
+net-installed-unchecked = Zainstalowano: { $name }. Antywirus nie odpowiedział, więc tego pliku nie udało się sprawdzić.
 
 net-backed-up = Przeniesiono do kopii zapasowej: { $name }
 
@@ -72,11 +72,11 @@ net-no-ranges = serwer nie wysyła pliku we fragmentach
 
 net-before-start = przed początkiem pliku
 
-net-no-size = { $file }: nieznany rozmiar
+net-no-size = nieznany rozmiar
 
-net-unreadable = { $file }: nie udało się odczytać
+net-unreadable = nie udało się odczytać
 
-net-file-failed = { $file }: { $why }
+net-file-failed = { $name }: { $why }
 net-why-offline = zniknął internet. „Ponów” zacznie tam, gdzie przerwało.
 net-why-broke = połączenie zerwało się trzy razy. „Ponów” zacznie tam, gdzie przerwało.
 net-why-broke-parts = połączenie zerwało się trzy razy. „{ queue-parts }” zacznie tam, gdzie przerwało.

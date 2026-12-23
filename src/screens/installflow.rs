@@ -122,7 +122,7 @@ fn reason(ui: &mut egui::Ui, q: &Question, id: egui::Id) {
     });
 }
 
-pub(super) fn show(ctx: &egui::Context, q: &mut Question, r: &Report, hits: &[Hit], running: bool, serial: u64) -> Option<bool> {
+pub(super) fn show(ctx: &egui::Context, q: &mut Question, r: &Report, (hits, names): (&[Hit], &HashMap<String, String>), running: bool, serial: u64) -> Option<bool> {
     let key = "catalog-question";
     let id = egui::Id::unique((key, serial));
     let title = if q.quiz { q.title.clone() } else { t!("installflow-title", name = &q.title) };
@@ -157,7 +157,7 @@ pub(super) fn show(ctx: &egui::Context, q: &mut Question, r: &Report, hits: &[Hi
                 for file in &q.files {
                     let main = q.fixes.iter().any(|f| matches!(f, Fix::Install { project, .. } if project == &file.project));
                     let hit = hits.iter().find(|h| h.id == file.project);
-                    let name = if main && !q.quiz { &q.title } else { hit.map_or(&file.file, |h| &h.title) };
+                    let name = if main && !q.quiz { &q.title } else { names.get(&file.project).or(hit.map(|h| &h.title)).unwrap_or(&file.file) };
                     let info = if name == &file.file { file.version.clone() } else { format!("{} · {}", file.version, file.file) };
                     project(ui, name, hit.map_or("", |h| h.icon.as_str()), &info, !main);
                 }

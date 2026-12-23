@@ -10,12 +10,12 @@ net-gb-tenths = { $whole }.{ $tenth } GB
 
 net-installed = 已安装：{ $files }
 
-net-dep-failed = {" "}（没能装上它需要的模组：{ $error }）
-net-from-fabric = { $file }（来自 Fabric 官网）
+net-dep-failed = {" "}（没能装上它需要的内容——{ $error }）
+net-from-fabric = { $name }（来自 Fabric 官网）
 
 net-already = 已经装好了
 
-net-installed-unchecked = 已安装：{ $file }。杀毒软件没有回应，所以没能检查这个文件。
+net-installed-unchecked = 已安装：{ $name }。杀毒软件没有回应，所以没能检查这个文件。
 
 net-backed-up = 已放进备份：{ $name }
 
@@ -68,11 +68,11 @@ net-no-ranges = 服务器不支持分段下载文件
 
 net-before-start = 位置在文件开头之前
 
-net-no-size = { $file }：不知道大小
+net-no-size = 不知道大小
 
-net-unreadable = { $file }：没能读取
+net-unreadable = 没能读取
 
-net-file-failed = { $file }：{ $why }
+net-file-failed = { $name }：{ $why }
 net-why-offline = 网络断了。点“重试”会从断开的地方接着下载。
 net-why-broke = 连接断了三次。点“重试”会从断开的地方接着下载。
 net-why-broke-parts = 连接断了三次。点“{ queue-parts }”会从断开的地方接着下载。

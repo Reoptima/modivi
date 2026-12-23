@@ -85,7 +85,7 @@ crash-maximum = { $rule } lub starsza
 crash-fabric-missing = Brakowało wtedy { $target } dla { $owner }.
 crash-fabric-conflict = { $owner } nie działa z { $target }. Zainstalowana była wersja { $found }.
 crash-fabric-version = { $owner } wymagał { $target }. Zainstalowana była wersja { $found }.
-crash-fabric-unknown = { $id } — brak potwierdzonej aktywnej wersji
+crash-fabric-unknown = { $name } — brak potwierdzonej aktywnej wersji
 crash-fabric-now = Teraz w grze · { $list }
 crash-startup = Loader modów odmówił uruchomienia gry: brakuje jakichś modów albo nie pasują do siebie. Zajrzyj na stronę „Moja gra” — pewnie jest tam już przycisk, który to naprawi.
 

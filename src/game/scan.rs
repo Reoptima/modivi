@@ -255,6 +255,7 @@ pub fn full_scan(root: &Path, p: &Profile, mut send: impl FnMut(Report, bool)) {
         _ => HashMap::new(),
     };
     with_fabric_api(&mut found, &missing, p);
+    r.missing_titles = found.iter().map(|(id, (_, title))| (id.clone(), title.clone())).collect();
     relations(&mut r); // Modrinth may have marked more libraries
     r.issues = check(&r, &found).0;
     crate::game::care::hold(root, &mut r); // after the check: a problem may still be fixed by updating a pinned mod

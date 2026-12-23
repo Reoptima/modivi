@@ -462,6 +462,13 @@ pub fn open_jar(path: &Path) -> Option<Jar> {
     zip::ZipArchive::new(BufReader::new(File::open(path).ok()?)).ok()
 }
 
+/// What the mod in this file calls itself.
+pub(crate) fn mod_name(path: &Path) -> Option<String> {
+    let mut l = Local::default();
+    read_mod(&mut open_jar(path)?, &mut l, 0, 0);
+    Some(l.name).filter(|n| !n.is_empty())
+}
+
 /// Where a file's bytes lie in a zip: read later without the zip's whole listing, which for the game's jar holds tens of
 /// thousands of names.
 #[derive(Clone, Copy, Debug, PartialEq)]

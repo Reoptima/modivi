@@ -49,7 +49,7 @@ enum Msg {
     Crashes(PathBuf, u64, crash::Stamp, Vec<crash::Group>), // the crashes read again (`crash::Watch`): the game folder, the report `scans` they are for, the files read
     RollbackFailed(u64, String),
     Running(PathBuf, PathBuf, bool), // whether the game is open (`App::game_probe`): its folder, jar and answer
-    Peek(u64, (Vec<(PathBuf, model::Local)>, Vec<String>)), // new versions' own descriptions, for an update window
+    Peek(u64, net::modrinth::Peeked), // new versions' own descriptions, for an update window
     Log(String),
     Failed(String, String), // a failure's line for the log, and the error as it came, for its «Подробности»
     Upgrade(upgrade::Msg), // the newer game versions, and what is out for the one picked
@@ -822,7 +822,7 @@ impl App {
             if shown {
                 lists::note_updates(&self.ctx, items, &fixes);
             }
-            crate::apply::Shared::of(items)
+            crate::apply::Shared::of(items).knowing(self.catalog.names.clone())
         };
         if shown {
             // The problems as they are now: the ones gone after this fold away on the first page.
@@ -1584,7 +1584,7 @@ impl App {
             Msg::Crashes(root, scans, at, groups) => self.crashes_came(root, scans, at, groups),
             Msg::Running(root, jar, open) => self.running_came(root, jar, open),
             Msg::Page(m) => self.page_msg(m),
-            Msg::Peek(id, (found, failed)) => self.peek_came(id, found, failed),
+            Msg::Peek(id, peeked) => self.peek_came(id, peeked),
             Msg::Upgrade(m) => self.upgrade_msg(m),
             Msg::Update(e) => self.update_event(e),
             Msg::Search(m) => self.catalog_msg(m),

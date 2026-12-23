@@ -10,12 +10,12 @@ net-gb-tenths = { $whole },{ $tenth } GB
 
 net-installed = Installiert: { $files }
 
-net-dep-failed = {" "}(der nötige Mod konnte nicht installiert werden: { $error })
-net-from-fabric = { $file } (von der Fabric-Website)
+net-dep-failed = {" "}(etwas, das dafür nötig ist, konnte nicht installiert werden – { $error })
+net-from-fabric = { $name } (von der Fabric-Website)
 
 net-already = Ist schon installiert
 
-net-installed-unchecked = Installiert: { $file }. Der Virenschutz hat nicht geantwortet, darum konnte diese Datei nicht geprüft werden.
+net-installed-unchecked = Installiert: { $name }. Der Virenschutz hat nicht geantwortet, darum konnte diese Datei nicht geprüft werden.
 
 net-backed-up = In die Sicherung verschoben: { $name }
 
@@ -71,11 +71,11 @@ net-no-ranges = der Server gibt die Datei nicht in Teilen her
 
 net-before-start = vor dem Anfang der Datei
 
-net-no-size = { $file }: Größe unbekannt
+net-no-size = Größe unbekannt
 
-net-unreadable = { $file }: konnte nicht gelesen werden
+net-unreadable = konnte nicht gelesen werden
 
-net-file-failed = { $file }: { $why }
+net-file-failed = { $name }: { $why }
 net-why-offline = das Internet ist weg. „Wiederholen“ macht dort weiter, wo es abgebrochen ist.
 net-why-broke = die Verbindung ist dreimal abgebrochen. „Wiederholen“ macht dort weiter, wo es abgebrochen ist.
 net-why-broke-parts = die Verbindung ist dreimal abgebrochen. „{ queue-parts }“ macht dort weiter, wo es abgebrochen ist.

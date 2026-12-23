@@ -40,7 +40,7 @@ pub(crate) struct Catalog {
     check: Option<Check>,       // a mod being checked before it goes in
     deferred: Option<(u64, Result<Look, String>)>,
     question: Option<Question>, // what putting it in would break, asked
-    names: HashMap<String, String>, // what «Поставить» was pressed for: Modrinth's id -> the name shown there
+    pub(crate) names: HashMap<String, String>, // what «Поставить» was pressed for, and what comes with it: Modrinth's id -> the name there
 }
 
 /// What the background work brings back.
@@ -80,6 +80,7 @@ pub(crate) struct Look {
     files: Vec<Remote>,
     issues: Vec<Issue>,  // problems there would be that there are not now; `Level::Info`: only to know
     unread: Vec<String>, // files whose description could not be read, mods that could not be found
+    names: HashMap<String, String>, // the files' projects: Modrinth's id -> the name there
 }
 
 /// The question when putting mods in would break something.
@@ -782,7 +783,8 @@ impl App {
                 }
                 let Some(c) = self.catalog.check.take_if(|c| c.id == id) else { return };
                 let quiz = c.project.is_empty();
-                let look = look.unwrap_or_else(|why| Look { files: Vec::new(), issues: Vec::new(), unread: vec![why] });
+                let look = look.unwrap_or_else(|why| Look { files: Vec::new(), issues: Vec::new(), unread: vec![why], names: HashMap::new() });
+                self.catalog.names.extend(look.names); // the queue shows them too
                 if quiz && look.issues.is_empty() && look.unread.is_empty() {
                     self.quiz_accepted();
                     self.run(c.fixes);
@@ -887,7 +889,7 @@ impl App {
         }
         let Some(q) = &mut self.catalog.question else { return };
         let Some(report) = self.report.as_ref() else { return };
-        let answer = installflow::show(ctx, q, report, &self.catalog.hits, self.play.running, self.catalog.check_id);
+        let answer = installflow::show(ctx, q, report, (&self.catalog.hits, &self.catalog.names), self.play.running, self.catalog.check_id);
         match answer {
             Some(true) => {
                 let Some(q) = self.catalog.question.take() else { return };
@@ -972,18 +974,22 @@ fn look(root: &Path, r: &Report, (kind, title): (Kind, &str), projects: &[(Strin
         }
         lost.extend(failed);
     }
-    let names = net::modrinth::titles(&lost.iter().map(|l| l.project.as_str()).collect::<Vec<_>>());
-    let (without, untold) = lacks(title, &lost, &names, &r.profile);
+    // What each is called: the window shows the names. One mod that comes alone is named already.
+    let ids: Vec<&str> = plan.iter().map(|f| f.project.as_str()).chain(lost.iter().map(|l| l.project.as_str())).collect();
+    let told = net::modrinth::titles(if ids.len() > 1 { &ids } else { &[] });
+    let (without, untold) = lacks(title, &lost, &told, &r.profile);
+    let mut names: HashMap<String, String> = told.into_iter().map(|(id, (name, _))| (id, name)).collect();
+    if let [(project, _)] = projects { names.insert(project.clone(), title.to_string()); }
     unread.extend(untold);
     // Nothing but a pack or a shader: it has no description to read, and breaks no mod.
     if files.is_empty() {
-        return Ok(Look { issues: without.into_iter().collect(), unread, files: plan });
+        return Ok(Look { issues: without.into_iter().collect(), unread, files: plan, names });
     }
     let mut adds = Vec::new();
     for (f, read) in files.iter().zip(net::each(&files, 6, net::modrinth::peek)) {
         match read {
             Ok((l, _)) => adds.push(item(root, f, l)),
-            Err(e) => unread.push(if e.contains(&f.file) { e } else { format!("{} — {e}", f.file) }),
+            Err(e) => unread.push(format!("{} — {}", names.get(&f.project).unwrap_or(&f.file), net::say(&e, "Modrinth"))),
         }
     }
     let (mut issues, missing) = after_install(r, &adds, &HashMap::new());
@@ -1002,7 +1008,7 @@ fn look(root: &Path, r: &Report, (kind, title): (Kind, &str), projects: &[(Strin
         }
     }
     issues.extend(without);
-    Ok(Look { issues, unread, files: plan })
+    Ok(Look { issues, unread, files: plan, names })
 }
 
 /// The required projects that would not come (`names`: `modrinth::titles`), in words: what the resource pack or the
@@ -1012,7 +1018,7 @@ fn lacks(title: &str, lost: &[Lost], names: &HashMap<String, (String, bool)>, p:
     for l in lost {
         match names.get(&l.project) {
             Some((name, true)) if l.none && l.by != Kind::Mod => {
-                lines.push(t!("scan-dep-missing", name = title, id = name, count = 0, rule = "", search = "none"));
+                lines.push(t!("scan-dep-missing", name = title, mod = name, count = 0, rule = "", search = "none"));
                 mods.push(name.as_str());
             }
             Some((name, _)) if l.none && l.by != Kind::Mod => lines.push(format!("{name} — {}", l.why)),
@@ -1098,8 +1104,8 @@ mod tests {
         let fix = Fix::Install { project: "demo".into(), kind: Kind::Mod, have: vec![], version: None };
         let file = Remote { project: "demo".into(), file: "demo.jar".into(), version: "2".into(), version_id: "id-2".into(), ..Default::default() };
         for result in [
-            Ok(Look { issues: vec![], files: vec![file.clone()], unread: vec![] }),
-            Ok(Look { issues: vec![], files: vec![file.clone()], unread: vec!["demo.jar".into()] }),
+            Ok(Look { issues: vec![], files: vec![file.clone()], unread: vec![], names: HashMap::new() }),
+            Ok(Look { issues: vec![], files: vec![file.clone()], unread: vec!["demo.jar".into()], names: HashMap::new() }),
             Err("offline".into()),
         ] {
             let risk = !result.as_ref().is_ok_and(|look| look.unread.is_empty());
@@ -1154,9 +1160,9 @@ mod tests {
         }
 
         let (checked, not_checked) = (t!("installflow-checked"), t!("installflow-skipped"));
-        let alone = Look { files: vec![pack.clone()], issues: vec![], unread: vec![] };
-        let with = Look { files: vec![pack.clone(), file("etf", "etf.jar")], issues: vec![], unread: vec![] };
-        let bare = Look { files: vec![pack], issues: vec![without.clone()], unread: vec![] };
+        let alone = Look { files: vec![pack.clone()], issues: vec![], unread: vec![], names: HashMap::new() };
+        let with = Look { files: vec![pack.clone(), file("etf", "etf.jar")], issues: vec![], unread: vec![], names: HashMap::new() };
+        let bare = Look { files: vec![pack], issues: vec![without.clone()], unread: vec![], names: HashMap::new() };
         for (look, card, note) in [(alone, false, false), (with, true, false), (bare, false, true)] {
             let id = app.catalog.start_check("patrix".into(), "Patrix".into(), vec![fix.clone()]);
             app.catalog_msg(Msg::Checked(id, Ok(look)));
@@ -1195,7 +1201,7 @@ mod tests {
             let problem = Issue { cause: None, level: Level::Error, text: "Demo → Sodium 1.7".into(), fix: Some(("Sodium".into(), update)), link: None, site: None, off: false };
             let start = |app: &mut App| {
                 let id = app.catalog.start_check("demo".into(), "Demo ".repeat(20), vec![fix.clone()]);
-                app.catalog_msg(Msg::Checked(id, Ok(Look { files: vec![], issues: vec![problem.clone(), problem.clone()], unread: vec![] })));
+                app.catalog_msg(Msg::Checked(id, Ok(Look { files: vec![], issues: vec![problem.clone(), problem.clone()], unread: vec![], names: HashMap::new() })));
                 assert_eq!(app.catalog.question.as_ref().unwrap().issues.len(), 1);
             };
             let click = |tree: &egui::accesskit::TreeUpdate, name: &str| {
@@ -1256,7 +1262,7 @@ mod tests {
         let fixes = ["a", "b"].map(|p| Fix::Install { project: p.into(), kind: Kind::Mod, have: vec![], version: None }).to_vec();
         app.ask.open = Some(Default::default());
         let id = app.catalog.start_check(String::new(), "Set".into(), fixes.clone());
-        app.catalog_msg(Msg::Checked(id, Ok(Look { files: vec![], issues: vec![], unread: vec![] })));
+        app.catalog_msg(Msg::Checked(id, Ok(Look { files: vec![], issues: vec![], unread: vec![], names: HashMap::new() })));
         assert!(app.ask.open.is_some() && app.queue.tasks.is_empty());
         app.ask.open = None;
         app.catalog_window(&ctx);
@@ -1301,6 +1307,31 @@ mod tests {
         w.draw_with(&mut app, click(ok));
         let fixes: Vec<&Fix> = app.queue.tasks.iter().flat_map(|t| &t.fixes).collect();
         assert_eq!(fixes.len(), 2, "the mod and the fix, once: {fixes:?}");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// What comes along with a mod is shown by its title, the file under it; the queue calls it so as well.
+    #[test]
+    fn what_comes_along_is_named() {
+        let root = crate::testkit::game_folder("catalog-along");
+        let ctx = egui::Context::default();
+        let mut app = crate::App::before_check(&ctx, root.clone());
+        app.report = Some(game());
+        app.queue.pause();
+        let file = |project: &str, file: &str| Remote { project: project.into(), file: file.into(), version: "15.0".into(), ..Default::default() };
+        let fix = Fix::Install { project: "demo".into(), kind: Kind::Mod, have: vec![], version: None };
+        let id = app.catalog.start_check("demo".into(), "Demo".into(), vec![fix]);
+        let names = HashMap::from([("9s6osm5g".to_string(), "Cloth Config API".to_string())]);
+        let files = vec![file("demo", "demo.jar"), file("9s6osm5g", "cloth-config-15.jar"), file("QqQq1111", "unnamed.jar")];
+        app.catalog_msg(Msg::Checked(id, Ok(Look { issues: vec![], files, unread: vec![], names })));
+        let mut w = crate::testkit::Window::new(&ctx, 1280.0, 820.0);
+        let t = w.settle(&mut app);
+        for s in ["Demo", "Cloth Config API", "15.0 · cloth-config-15.jar", "unnamed.jar"] {
+            assert!(crate::testkit::node(&t, s).is_some(), "{s}");
+        }
+        assert!(crate::testkit::node(&t, "cloth-config-15.jar").is_none(), "the file is only the second line");
+        assert!(!t.nodes.iter().any(|(_, n)| n.label().is_some_and(|l| l.contains("QqQq1111"))), "no code");
+        assert_eq!(app.catalog.name_of("9s6osm5g").as_deref(), Some("Cloth Config API"));
         let _ = std::fs::remove_dir_all(&root);
     }
 

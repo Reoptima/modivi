@@ -917,30 +917,33 @@ pub fn peek(r: &Remote) -> Result<(Local, u64), String> {
         return Err(t!("net-suspicious-link", url = &r.url));
     }
     if r.size == 0 {
-        return Err(t!("net-no-size", file = &r.file));
+        return Err(t!("net-no-size"));
     }
     let mut pieces = Pieces { url: r.url.clone(), len: r.size, pos: 0, buf: Vec::new(), at: 0, piece: 32 << 10, got: 0 };
     // A tiny file: one request for all of it costs no more than its pieces would. (For bigger ones the pieces
     // win: 40-80 KB of a 400 KB mod.)
     if r.size <= 128 << 10 && !super::parts() {
-        pieces.get(0, r.size - 1).map_err(|e| format!("{}: {e}", r.file))?;
+        pieces.get(0, r.size - 1).map_err(|e| e.to_string())?;
     }
-    let mut zip = zip::ZipArchive::new(pieces).map_err(|e| format!("{}: {e}", r.file))?;
+    let mut zip = zip::ZipArchive::new(pieces).map_err(|e| e.to_string())?;
     let mut l = Local::default();
     crate::game::jar::read_mod(&mut zip, &mut l, 0, PIECES_SKIP);
     if l.loaders.is_empty() {
-        return Err(t!("net-unreadable", file = &r.file));
+        return Err(t!("net-unreadable"));
     }
     Ok((l, zip.into_inner().got))
 }
 
-/// `peek` for several new versions, a few at a time: (old file, what its new version says), and what failed.
-pub fn peek_all(list: Vec<(PathBuf, Remote)>) -> (Vec<(PathBuf, Local)>, Vec<String>) {
+/// New versions as `peek_all` read them: (old file, what its new version says), and (old file, why it was not read).
+pub type Peeked = (Vec<(PathBuf, Local)>, Vec<(PathBuf, String)>);
+
+/// `peek` for several new versions, a few at a time.
+pub fn peek_all(list: Vec<(PathBuf, Remote)>) -> Peeked {
     let (mut found, mut failed) = (Vec::new(), Vec::new());
     for (p, res) in each(&list, 6, |(p, r)| (p.clone(), peek(r))) {
         match res {
             Ok((l, _)) => found.push((p, l)),
-            Err(e) => failed.push(e),
+            Err(e) => failed.push((p, e)),
         }
     }
     (found, failed)

@@ -6,7 +6,7 @@ use crate::game::model::{Item, Kind, Profile, Remote};
 use crate::launcher::official::{install_loader, set_memory};
 use crate::net::download::Cut;
 use crate::net::loaders::{FABRIC_API_MAVEN, fabric_api_maven};
-use crate::net::modrinth::{FABRIC_API, chosen, on_cdn};
+use crate::net::modrinth::{FABRIC_API, chosen, on_cdn, titles};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -110,12 +110,13 @@ pub struct Done {
 
 /// What the fixes of one batch share, some of them at once (mods come six at a time): what the files they touch are
 /// called in the log («Выключено: AppleSkin», not the file's name), the projects put in so far, and who watches the
-/// batch. The names come from the last check of the game, so no file is read again for them; a file it does not know
-/// goes by its own name.
+/// batch. The names come from the last check of the game, so no file is read again for them, and for what comes from
+/// Modrinth from there (`titles`); a file nobody knows goes by its own name.
 #[derive(Default)]
 pub struct Shared {
     pub(crate) regions_only: bool, // restoring a trimmed world without the original game version
-    names: HashMap<PathBuf, String>,
+    names: Mutex<HashMap<PathBuf, String>>,
+    titles: Mutex<HashMap<String, String>>, // Modrinth's projects: what they are called there
     enabled: Mutex<HashSet<PathBuf>>,
     put: Mutex<HashSet<String>>, // Modrinth's projects a fix of the batch put in, or is putting in
     watch: Option<Arc<dyn Watch>>,
@@ -123,7 +124,12 @@ pub struct Shared {
 
 impl Shared {
     pub fn of(items: &[Item]) -> Shared {
-        Shared { names: items.iter().map(|it| (it.path.clone(), it.name().to_string())).collect(), ..Default::default() }
+        Shared { names: Mutex::new(items.iter().map(|it| (it.path.clone(), it.name().to_string())).collect()), ..Default::default() }
+    }
+
+    /// The same, with the titles of projects the window has shown.
+    pub fn knowing(self, titles: HashMap<String, String>) -> Shared {
+        Shared { titles: Mutex::new(titles), ..self }
     }
 
     /// The same, told to `watch` as it goes.
@@ -136,7 +142,37 @@ impl Shared {
     }
 
     fn get(&self, path: &Path) -> String {
-        self.names.get(path).cloned().unwrap_or_else(|| changes::name(path))
+        self.names.lock().ok().and_then(|n| n.get(path).cloned()).unwrap_or_else(|| changes::name(path))
+    }
+
+    /// Asks Modrinth what `projects` are called: one request for those not known yet, none when all are.
+    fn learn<'a>(&self, projects: impl Iterator<Item = &'a str>) {
+        let new: Vec<&str> = {
+            let Ok(known) = self.titles.lock() else { return };
+            projects.filter(|p| !p.is_empty() && !known.contains_key(*p)).collect()
+        };
+        let told = titles(&new);
+        if let Ok(mut known) = self.titles.lock() {
+            known.extend(told.into_iter().map(|(id, (title, _))| (id, title)));
+        }
+    }
+
+    fn title(&self, project: &str) -> Option<String> {
+        self.titles.lock().ok()?.get(project).cloned()
+    }
+
+    /// What a file from Modrinth is called: its project's title there, else the file's own name.
+    fn name(&self, r: &Remote) -> String {
+        self.title(&r.project).unwrap_or_else(|| r.file.clone())
+    }
+
+    /// Puts a new file in place as `name`, by which the fixes after it know it (`Fix::On`).
+    fn place(&self, root: &Path, kind: Kind, tmp: &Path, (file, name): (&str, &str), stamp: &str) -> Result<Done, String> {
+        let steps = place(root, kind, tmp, file, stamp)?;
+        if let Ok(mut names) = self.names.lock() {
+            names.insert(root.join(kind.dir()).join(file), name.to_string());
+        }
+        Ok(Done { log: t!("net-installed", files = name), steps, freed: 0 })
     }
 
     /// Whether `project` is this fix's to put in: no other fix of the batch took it. Two mods that need one library
@@ -152,7 +188,7 @@ pub trait Watch: Send + Sync {
     /// `got` of `size` bytes of a file are here (`size` 0: not known); `name` is how the window shows it.
     fn coming(&self, _file: &str, _name: &str, _got: u64, _size: u64) {}
     /// A file did not come: why, in words, and what would help.
-    fn failed(&self, _file: &str, _why: &str, _help: Help) {}
+    fn failed(&self, _file: &str, _name: &str, _why: &str, _help: Help) {}
     /// The player pressed «Остановить».
     fn stopped(&self) -> bool {
         false
@@ -238,19 +274,20 @@ pub fn apply(fix: &Fix, root: &Path, p: &Profile, stamp: &str, shared: &Shared) 
             Ok(Done { log: crate::game::space::freed(freed), steps: Vec::new(), freed })
         }
         Fix::Get { kind, new } => {
-            let tmp = download(new, root, shared.watch(), &new.file)?;
-            when_free(shared.watch(), || place(root, *kind, &tmp, &new.file, stamp))
+            let name = shared.name(new);
+            let tmp = download(new, root, shared.watch(), &name)?;
+            when_free(shared.watch(), || shared.place(root, *kind, &tmp, (&new.file, &name), stamp))
         }
         Fix::Options(set) => crate::game::options::apply(root, set, stamp),
-        Fix::Extract { pack, entry, kind, old } => extract(root, pack, entry, *kind, old.as_deref(), false, stamp),
-        Fix::Foreign { pack, entry, kind, old } => extract(root, pack, entry, *kind, old.as_deref(), *kind == Kind::Mod, stamp),
+        Fix::Extract { pack, entry, kind, old } => extract(root, pack, entry, *kind, (old.as_deref(), shared), false, stamp),
+        Fix::Foreign { pack, entry, kind, old } => extract(root, pack, entry, *kind, (old.as_deref(), shared), *kind == Kind::Mod, stamp),
         Fix::World { pack, folder } => crate::share::world_pack::put_world(root, pack, folder),
         Fix::Toggle { kind, path, on } => {
             changes::toggle(root, *kind, path, *on)?;
             let name = shared.get(path);
             done(if *on { t!("net-enabled", name = name) } else { t!("net-disabled", name = name) }, vec![])
         }
-        Fix::On { kind, file } => done(t!("net-enabled", name = file), vec![changes::switch_on(root, *kind, file, stamp)?]),
+        Fix::On { kind, file } => done(t!("net-enabled", name = shared.get(&root.join(kind.dir()).join(file))), vec![changes::switch_on(root, *kind, file, stamp)?]),
         Fix::Write { path, text, before, mode, .. } => {
             // A legacy queue without a baseline cannot authorize a replacement.
             if before.is_none() && *mode != WriteMode::Create { return Err(t!("net-settings-legacy")); }
@@ -274,7 +311,7 @@ pub fn apply(fix: &Fix, root: &Path, p: &Profile, stamp: &str, shared: &Shared) 
 
 /// Takes `entry` out of `pack` (an .mrpack, or a folder: a friend's files as <sha1>/<name>, a dropped file's own)
 /// into `kind`'s folder, perhaps instead of `old`. `scan`: the antivirus looks at it first (`look`).
-fn extract(root: &Path, pack: &Path, entry: &str, kind: Kind, old: Option<&Path>, scan: bool, stamp: &str) -> Result<Done, String> {
+fn extract(root: &Path, pack: &Path, entry: &str, kind: Kind, (old, shared): (Option<&Path>, &Shared), scan: bool, stamp: &str) -> Result<Done, String> {
     let file = entry.rsplit('/').next().unwrap_or(entry).to_string();
     // The name comes from a pack or from a list kept on disk: only a plain one is put in.
     if !crate::game::scan::plain_name(&file) {
@@ -309,13 +346,15 @@ fn extract(root: &Path, pack: &Path, entry: &str, kind: Kind, old: Option<&Path>
     let checked = copy().and_then(|()| look(&tmp, &file, scan)).inspect_err(|_| {
         let _ = fs::remove_file(&tmp);
     })?;
+    // Modrinth may not know it: a mod goes by the name inside its file.
+    let name = if kind == Kind::Mod { crate::game::jar::mod_name(&tmp) } else { None }.unwrap_or_else(|| file.clone());
     let mut done = if let Some(old) = old {
         let steps = swap(root, kind, old, &tmp, &file, stamp)?;
-        Done { log: t!("net-installed", files = &file), steps, freed: 0 }
+        Done { log: t!("net-installed", files = &name), steps, freed: 0 }
     } else {
-        place(root, kind, &tmp, &file, stamp)?
+        shared.place(root, kind, &tmp, (&file, &name), stamp)?
     };
-    if !checked { done.log = t!("net-installed-unchecked", file = &file); }
+    if !checked { done.log = t!("net-installed-unchecked", name = name); }
     Ok(done)
 }
 
@@ -384,18 +423,17 @@ fn swap_with(root: &Path, kind: Kind, old: &Path, tmp: &Path, file: &str, stamp:
 }
 
 /// Puts a new file in place; a different file with the same name goes to the backup first.
-fn place(root: &Path, kind: Kind, tmp: &Path, file: &str, stamp: &str) -> Result<Done, String> {
+fn place(root: &Path, kind: Kind, tmp: &Path, file: &str, stamp: &str) -> Result<Vec<Undo>, String> {
     let dest = root.join(kind.dir()).join(file);
     if dest.exists() {
-        let steps = swap(root, kind, &dest, tmp, file, stamp)?;
-        return Ok(Done { log: t!("net-installed", files = file), steps, freed: 0 });
+        return swap(root, kind, &dest, tmp, file, stamp);
     }
     let step = Undo { dir: kind.dir().into(), new: Some(file.into()), ..Default::default() };
     fs::create_dir_all(root.join(kind.dir())).and_then(|_| move_in(tmp, &dest)).map_err(|e| {
         let _ = fs::remove_file(tmp);
         changes::busy(file, &e)
     })?;
-    Ok(Done { log: t!("net-installed", files = file), steps: vec![step], freed: 0 })
+    Ok(vec![step])
 }
 
 /// Downloads into `downloads(root)/<sha1>.part` and checks the SHA-1 Modrinth gave us (for Fabric API from Fabric's
@@ -453,8 +491,8 @@ pub(crate) fn download(r: &Remote, root: &Path, watch: &dyn Watch, name: &str) -
             if cut_was_stop {
                 return Err(why);
             }
-            watch.failed(&r.file, &why, help);
-            Err(t!("net-file-failed", file = &r.file, why = why))
+            watch.failed(&r.file, name, &why, help);
+            Err(t!("net-file-failed", name = name, why = why))
         }
     }
 }
@@ -473,7 +511,7 @@ fn when_free<T>(watch: &dyn Watch, put: impl FnOnce() -> Result<T, String>) -> R
 /// Installs the newest fitting version of a project (of the updates offered, `channel`), or the version named, then
 /// what it requires that is not there yet: not in `have`, and not taken by another fix of the batch (`shared`).
 /// `kind`: `None` for a required project, which goes in as what it is (a mod, or a resource pack another pack asks
-/// for). `files` gets each file put in; a required one that could not be put in is told after the file before it.
+/// for). `files` gets the name of each put in; a required one that could not be put in is told after the one before it.
 #[allow(clippy::too_many_arguments)]
 fn install(
     root: &Path,
@@ -493,16 +531,22 @@ fn install(
         // Modrinth does not answer: Fabric API, which most Fabric mods need, from Fabric's own server.
         Err(e) if project == FABRIC_API && p.loader == "fabric" => {
             let r = fabric_api_maven(&p.mc).ok_or(e)?;
-            let tmp = download(&r, root, shared.watch(), &r.file)?;
-            done.steps.extend(when_free(shared.watch(), || place(root, Kind::Mod, &tmp, &r.file, stamp))?.steps);
-            files.push(t!("net-from-fabric", file = &r.file));
+            let name = "Fabric API"; // Modrinth is not there to tell it
+            let tmp = download(&r, root, shared.watch(), name)?;
+            done.steps.extend(when_free(shared.watch(), || shared.place(root, Kind::Mod, &tmp, (&r.file, name), stamp))?.steps);
+            files.push(t!("net-from-fabric", name = name));
             return Ok(());
         }
+        // Something required: said after the name of what needs it, so with its own.
+        Err(e) if depth > 0 => return Err(unmet(shared.title(project), &e)),
         found => found?,
     };
-    let tmp = download(&r, root, shared.watch(), &r.file)?;
-    done.steps.extend(when_free(shared.watch(), || place(root, kind, &tmp, &r.file, stamp))?.steps);
-    files.push(r.file.clone());
+    // One request for it and all it needs, and only for those the window has not named yet.
+    shared.learn(std::iter::once(&r.project).chain(needs.iter().map(|(dep, _)| dep).filter(|dep| !have.contains(*dep))).map(String::as_str));
+    let name = shared.name(&r);
+    let tmp = download(&r, root, shared.watch(), &name)?;
+    done.steps.extend(when_free(shared.watch(), || shared.place(root, kind, &tmp, (&r.file, &name), stamp))?.steps);
+    files.push(name);
     if depth < 3 {
         for (dep, version) in &needs {
             if let Err(e) = install(root, p, None, (dep, version.as_deref(), channel), (have, shared), stamp, depth + 1, done, files)
@@ -513,6 +557,12 @@ fn install(
         }
     }
     Ok(())
+}
+
+/// Why something required was not found, with what it is called if Modrinth told: never its code there.
+fn unmet(title: Option<String>, error: &str) -> String {
+    let why = crate::net::say(error, "Modrinth");
+    title.map_or(why.clone(), |name| t!("net-file-failed", name = name, why = why))
 }
 
 /// "2026-11-07_14-03-59" (UTC) — names the backup folder of one batch of changes.
@@ -646,6 +696,8 @@ pub fn run(job: &Job, shared: &Shared, told: &(dyn Fn(&Fix, Result<String, Strin
         // A journal error is not grounds to run a successful operation twice.
         told(f, line);
     };
+    // The files of a pack: named in one request, not one each.
+    shared.learn(plan.fixes.iter().filter_map(|f| if let Fix::Get { new, .. } = f { Some(new.project.as_str()) } else { None }));
     plan.first.iter().for_each(one);
     let held: Vec<Fix> = if plan.stop && failed.load(Relaxed) > 0 { plan.parallel.iter().chain(&plan.serial).map(|&i| plan.fixes[i].clone()).collect() } else { Vec::new() };
     if !held.is_empty() {
@@ -788,7 +840,7 @@ mod tests {
         fs::write(pack.join(&entry), "changed after transfer").unwrap();
         let old = root.join("mods/old.jar");
         fs::write(&old, "old").unwrap();
-        assert!(extract(&root, &pack, &entry, Kind::Mod, Some(&old), false, "bad").is_err());
+        assert!(extract(&root, &pack, &entry, Kind::Mod, (Some(&old), &Shared::default()), false, "bad").is_err());
         assert_eq!(fs::read(old).unwrap(), b"old");
         assert!(!root.join("mods/demo.jar").exists());
     }
@@ -1043,6 +1095,44 @@ mod tests {
         assert_eq!(log(Fix::Toggle { kind: Kind::Mod, path: jar, on: false }), t!("net-disabled", name = "AppleSkin"));
         assert_eq!(log(Fix::Disable(other)), t!("net-disabled", name = "odd.jar"));
         let _ = fs::remove_dir_all(&root);
+    }
+
+    /// What comes from Modrinth goes by its title there, a mod from elsewhere by the name inside its file, and what is
+    /// switched on after it by the same name; never by the file's.
+    #[test]
+    fn new_files_are_named() {
+        let root = crate::testkit::game_folder("net-new-names");
+        let from = root.join("from");
+        fs::write(root.join("pack.part"), b"pack").unwrap();
+        fs::write(root.join("options.txt"), "resourcePacks:[]\nincompatibleResourcePacks:[]\n").unwrap();
+        crate::testkit::zip(&from.join("bal-3.1.jar"), &[("fabric.mod.json", r#"{"id":"bal","name":"Balm","version":"3.1"}"#)]);
+        let shared = Shared::default().knowing(HashMap::from([("PaCk1234".to_string(), "Fresh Animations".to_string())]));
+        let pack = Remote { project: "PaCk1234".into(), file: "FreshAnimations_v1.9.zip".into(), ..Default::default() };
+        let name = shared.name(&pack);
+        assert_eq!(shared.name(&Remote { project: "other".into(), ..pack.clone() }), pack.file, "not told: its file, no code");
+        let done = shared.place(&root, Kind::Pack, &root.join("pack.part"), (&pack.file, &name), "t").unwrap();
+        assert_eq!(done.log, t!("net-installed", files = "Fresh Animations"));
+        let log = |fix: Fix| apply(&fix, &root, &Profile::default(), "t", &shared).unwrap().log;
+        assert_eq!(log(Fix::On { kind: Kind::Pack, file: pack.file.clone() }), t!("net-enabled", name = "Fresh Animations"));
+        assert_eq!(log(Fix::Extract { pack: from, entry: "bal-3.1.jar".into(), kind: Kind::Mod, old: None }), t!("net-installed", files = "Balm"));
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    /// What a mod or a pack needs and did not get: by its title and in words, whatever kind of file it is; a project
+    /// with no title known is not said by its code.
+    #[test]
+    fn what_did_not_come_is_named() {
+        crate::i18n::set("ru");
+        let said = |title: Option<&str>, error: &str| t!("net-dep-failed", error = unmet(title.map(String::from), error));
+        let p = crate::testkit::fabric_game();
+        assert_eq!(said(Some("Sodium"), &crate::net::modrinth::no_version(None, &p)), " (не вышло поставить то, что для этого нужно, — Sodium: на Modrinth нет версии для игры 26.3)");
+        let down = said(None, "http status: 503");
+        assert!(down.contains(&crate::net::say("http status: 503", "Modrinth")) && !down.contains("503"), "{down}");
+        for lang in crate::i18n::LANGS {
+            let text = fs::read_to_string(format!("i18n/{}/net.ftl", lang.code)).unwrap();
+            let line = text.lines().find(|l| l.starts_with("net-dep-failed")).unwrap().to_lowercase();
+            assert!(!["мод", "mod", "모드", "模组"].iter().any(|w| line.contains(w)), "{line}");
+        }
     }
 
     /// Real network, temp folder: a game switch from 26.3 to 1.21.11 (any other version goes the same way).
@@ -1348,6 +1438,7 @@ mod tests {
         let done = apply(&Fix::Install { project: "iris".into(), kind: Kind::Mod, have: vec![], version: None }, &root, &p, "x", &Default::default()).unwrap();
         let files: Vec<String> = fs::read_dir(root.join("mods")).unwrap().flatten().map(|e| e.file_name().to_string_lossy().to_lowercase()).collect();
         assert!(files.iter().any(|f| f.contains("iris")) && files.iter().any(|f| f.contains("sodium")), "{files:?} / {}", done.log);
+        assert!(done.log.contains("Iris") && done.log.contains("Sodium") && !done.log.contains(".jar"), "by their titles: {}", done.log);
         let _ = fs::remove_dir_all(&root);
     }
 }

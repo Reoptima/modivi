@@ -10,12 +10,12 @@ net-gb-tenths = { $whole }.{ $tenth } GB
 
 net-installed = Installed: { $files }
 
-net-dep-failed = {" "}(couldn't install a mod it needs: { $error })
-net-from-fabric = { $file } (from the Fabric website)
+net-dep-failed = {" "}(couldn't install something it needs — { $error })
+net-from-fabric = { $name } (from the Fabric website)
 
 net-already = Already installed
 
-net-installed-unchecked = Installed: { $file }. The antivirus didn't answer, so this file couldn't be checked.
+net-installed-unchecked = Installed: { $name }. The antivirus didn't answer, so this file couldn't be checked.
 
 net-backed-up = Moved to backup: { $name }
 
@@ -71,11 +71,11 @@ net-no-ranges = the server does not send the file in parts
 
 net-before-start = before the start of the file
 
-net-no-size = { $file }: size unknown
+net-no-size = size unknown
 
-net-unreadable = { $file }: could not be read
+net-unreadable = could not be read
 
-net-file-failed = { $file }: { $why }
+net-file-failed = { $name }: { $why }
 net-why-offline = the internet went away. "Retry" picks up where it stopped.
 net-why-broke = the connection broke three times. "Retry" picks up where it stopped.
 net-why-broke-parts = the connection broke three times. “{ queue-parts }” picks up where it stopped.

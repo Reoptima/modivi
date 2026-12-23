@@ -10,12 +10,12 @@ net-gb-tenths = { $whole },{ $tenth } ГБ
 
 net-installed = Встановлено: { $files }
 
-net-dep-failed = {" "}(не вдалося встановити потрібний мод: { $error })
-net-from-fabric = { $file } (з сайту Fabric)
+net-dep-failed = {" "}(не вдалося встановити те, що для цього потрібно, — { $error })
+net-from-fabric = { $name } (з сайту Fabric)
 
 net-already = Уже встановлено
 
-net-installed-unchecked = Встановлено: { $file }. Антивірус не відповів — перевірити цей файл не вдалося.
+net-installed-unchecked = Встановлено: { $name }. Антивірус не відповів — перевірити цей файл не вдалося.
 
 net-backed-up = Прибрано в резервну копію: { $name }
 
@@ -72,11 +72,11 @@ net-no-ranges = сервер не віддає файл по частинах
 
 net-before-start = до початку файлу
 
-net-no-size = { $file }: розмір невідомий
+net-no-size = розмір невідомий
 
-net-unreadable = { $file }: не вдалося прочитати
+net-unreadable = не вдалося прочитати
 
-net-file-failed = { $file }: { $why }
+net-file-failed = { $name }: { $why }
 net-why-offline = зник інтернет. «Повторити» продовжить з того місця, де обірвалося.
 net-why-broke = зв'язок обривався тричі. «Повторити» продовжить з того місця, де обірвалося.
 net-why-broke-parts = зв'язок обривався тричі. «{ queue-parts }» продовжить з того місця, де обірвалося.

@@ -28,7 +28,7 @@ scan-fix-loader = Actualizar { $loader } a { $version }
 scan-fix-download = Descargar “{ $name }”
 scan-fix-replace = Cambiar por { $version }
 scan-library-off = Tus mods necesitan “{ $name }”. Está desactivado.
-scan-library-choice = No se pudo elegir un mod para “{ $id }”. Revisa los mods desactivados en la lista.
+scan-library-choice = No se pudo elegir un mod para “{ $mod }”. Revisa los mods desactivados en la lista.
 scan-enable-changed = No se pudo activar el mod. Vuelve a comprobar el juego y los archivos.
 scan-fix-enable = Activar “{ $name }”
 scan-fix-off = Desactivar “{ $name }”
@@ -55,7 +55,7 @@ scan-wrong-loader = «{ $name }» está hecho para { $wants }. No funcionará co
 scan-choose-game = Elige una versión del juego arriba para comprobar tus mods. Modivi no pudo saber cuál usaste por última vez.
 scan-server-only = “{ $name }” solo sirve para servidores: en el juego normal no hace nada.
 scan-client-only = “{ $name }” es un mod del lado del cliente: en un servidor sobra y puede impedir que el servidor arranque.
-scan-dep-missing = “{ $name }” necesita otro mod, “{ $id }”{ $count ->
+scan-dep-missing = “{ $name }” necesita otro mod, “{ $mod }”{ $count ->
         [0] {""}
        *[other] {" "}(versiones { $rule })
     }, y no lo tienes.{ $search ->

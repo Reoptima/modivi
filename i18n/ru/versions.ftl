@@ -13,12 +13,19 @@ versions-loading = Узнаю, какие есть версии…
 versions-failed = Не получилось: { $error }
 versions-none = На Modrinth нет версий для твоей игры.
 
-# Returning to an older mod. $id and $version identify a required release on Modrinth.
+# Returning to an older mod. $name: the mod, or the older version of it wanted ("Sodium 0.6.1"); $mod: the mod it needs;
+# $version: the version it needs of it. $what: "version" (both are known), "other" (which version is not known),
+# "mod" (any version will do, the mod is not there), "nothing" (Modrinth did not tell the name).
 versions-risk = Некоторые моды могут не работать со старой версией, даже если проверка не нашла проблем.
-versions-unknown-file = Не удалось сверить «{ $file }» с Modrinth. Без этого заменить мод нельзя.
+versions-unknown-file = Не удалось сверить «{ $name }» с Modrinth. Без этого заменить мод нельзя.
 versions-unchecked = Не удалось подтвердить совместимость. Проверь связь с Modrinth, версию игры, вариант мода и канал обновлений. Файл не заменён.
 versions-changed = Игра или файлы изменились. Повтори проверку и выбери версию заново.
-versions-requires = Для «{ $name }» нужен другой мод с Modrinth ({ $id }, версия { $version }).
+versions-requires = { $what ->
+        [version] Для «{ $name }» нужен мод «{ $mod }» именно версии { $version }.
+        [other] Для «{ $name }» нужна определённая версия мода «{ $mod }». Какая — узнать не удалось.
+        [mod] Для «{ $name }» нужен мод «{ $mod }», а среди включённых его нет.
+       *[nothing] Для «{ $name }» нужен ещё один мод с Modrinth. Как он называется, узнать не удалось.
+    }
 
 ## The list, in three parts
 # $n: how many versions are newer.

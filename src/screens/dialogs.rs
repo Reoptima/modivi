@@ -329,7 +329,7 @@ pub(crate) enum Peek {
     #[default]
     Off,
     Waiting(u64),
-    Ready(Vec<(PathBuf, model::Local)>, Vec<String>), // (file, what its new version says), what could not be read
+    Ready(Vec<(PathBuf, model::Local)>, Vec<(PathBuf, String)>), // (file, what its new version says), (file, why it was not read)
     Failed(String),
 }
 
@@ -447,12 +447,8 @@ fn peek_part(ui: &mut egui::Ui, c: &Confirm, report: Option<&crate::game::model:
                 });
             }
             // The update's own name, from the file it replaces (the line's words differ by language).
-            let name = |k: usize| match &c.choices[k].fix {
-                Fix::Update { old, .. } => report
-                    .and_then(|r| r.items.iter().find(|it| &it.path == old))
-                    .map_or_else(|| changes::name(old), |it| it.name().to_string()),
-                _ => String::new(),
-            };
+            let called = |old: &std::path::Path| report.and_then(|r| r.items.iter().find(|it| it.path == old)).map_or_else(|| changes::name(old), |it| it.name().to_string());
+            let name = |k: usize| if let Fix::Update { old, .. } = &c.choices[k].fix { called(old) } else { String::new() };
             // One block per update that breaks something: what it breaks, then what to do about it.
             let mut groups: Vec<(Option<usize>, Vec<&model::Issue>)> = Vec::new();
             for (i, by) in after {
@@ -495,7 +491,7 @@ fn peek_part(ui: &mut egui::Ui, c: &Confirm, report: Option<&crate::game::model:
                 }
             });
             if !failed.is_empty() {
-                hint(ui, &t!("windows-peek-unread", errors = failed.join("; ")));
+                hint(ui, &t!("windows-peek-unread", errors = failed.iter().map(|(old, e)| t!("net-file-failed", name = called(old), why = crate::net::say(e, "Modrinth"))).collect::<Vec<_>>().join("; ")));
             }
         }
     }
@@ -539,10 +535,10 @@ impl App {
     }
 
     /// The new versions' descriptions came: for the question still open, if it is the one that asked.
-    pub(crate) fn peek_came(&mut self, id: u64, found: Vec<(PathBuf, model::Local)>, failed: Vec<String>) {
+    pub(crate) fn peek_came(&mut self, id: u64, (found, failed): crate::net::modrinth::Peeked) {
         if let Some(c) = self.ask.open.as_mut().filter(|c| matches!(c.peek, Peek::Waiting(w) if w == id)) {
             c.peek = match failed.first() {
-                Some(e) if found.is_empty() => Peek::Failed(e.clone()),
+                Some((_, e)) if found.is_empty() => Peek::Failed(e.clone()),
                 _ => Peek::Ready(found, failed),
             };
             c.after = None;
@@ -1307,6 +1303,26 @@ mod tests {
         let retry = t.nodes.iter().find(|(_, n)| n.role() == Role::Button && n.label() == Some(t!("ui-retry").as_str())).expect("«Повторить» under the failure").0;
         win.draw_with(&mut app, vec![egui::Event::AccessKitActionRequest(ActionRequest { action: Action::Click, target_tree: TreeId::ROOT, target_node: retry, data: None })]);
         assert!(app.ask.open.as_ref().is_some_and(|c| !matches!(c.peek, Peek::Failed(_))), "asked again, the question still open");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A new version that could not be looked into is said by its mod's name, and why in words.
+    #[test]
+    fn an_update_not_read_is_named() {
+        crate::i18n::set("ru");
+        let root = crate::testkit::game_folder("peek-unread");
+        let ctx = egui::Context::default();
+        let mut app = App::before_check(&ctx, root.clone());
+        let mut it = crate::testkit::item("mods/sodium-fabric-0.9.jar", crate::testkit::fabric("sodium", "0.9"));
+        it.local.name = "Sodium".into();
+        let old = it.path.clone();
+        app.report = Some(model::Report { profile: crate::testkit::fabric_game(), items: vec![it], online: Some(String::new()), ..Default::default() });
+        app.ask.open = Some(Confirm { title: "Обновить?".into(), ok: "Обновить".into(), peek: Peek::Waiting(7), ..Default::default() });
+        app.peek_came(7, (vec![("mods/other.jar".into(), model::Local::default())], vec![(old, "http status: 503".into())]));
+        let mut win = crate::testkit::Window::new(&ctx, 1280.0, 820.0);
+        let t = win.settle(&mut app);
+        let why = t!("net-file-failed", name = "Sodium", why = crate::net::say("http status: 503", "Modrinth"));
+        assert!(crate::testkit::node(&t, &t!("windows-peek-unread", errors = why)).is_some());
         let _ = std::fs::remove_dir_all(&root);
     }
 

@@ -85,7 +85,7 @@ crash-maximum = { $rule } ou antérieure
 crash-fabric-missing = Il manquait alors { $target } pour { $owner }.
 crash-fabric-conflict = { $owner } est incompatible avec { $target }. La version installée était { $found }.
 crash-fabric-version = { $owner } nécessitait { $target }. La version installée était { $found }.
-crash-fabric-unknown = { $id } — aucune version active confirmée
+crash-fabric-unknown = { $name } — aucune version active confirmée
 crash-fabric-now = Dans le jeu maintenant · { $list }
 crash-startup = Le chargeur de mods a refusé de lancer le jeu : il manque des mods ou ils ne vont pas ensemble. Va voir sur la page « Mon jeu » – il y a sûrement déjà un bouton qui répare ça.
 

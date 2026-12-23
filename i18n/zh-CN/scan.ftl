@@ -45,7 +45,7 @@ scan-fix-download = 下载“{ $name }”
 scan-fix-replace = 换成 { $version }
 
 scan-library-off = 其他模组需要的“{ $name }”已停用。
-scan-library-choice = 无法为“{ $id }”选择模组。请检查列表中已停用的模组。
+scan-library-choice = 无法为“{ $mod }”选择模组。请检查列表中已停用的模组。
 scan-enable-changed = 无法启用模组。请重新检查游戏和文件。
 scan-fix-enable = 启用“{ $name }”
 scan-fix-off = 关闭“{ $name }”
@@ -81,7 +81,7 @@ scan-choose-game = 无法确定上次玩的是哪个版本。请在窗口顶部�
 scan-server-only = “{ $name }”只给服务器用——在普通游戏里它什么也不做。
 scan-client-only = “{ $name }”是仅客户端模组：服务器上用不着它，还可能让服务器启动不了。
 
-scan-dep-missing = “{ $name }”还需要另一个模组：“{ $id }”{ $count ->
+scan-dep-missing = “{ $name }”还需要另一个模组：“{ $mod }”{ $count ->
         [0] {""}
        *[other] {" "}（版本 { $rule }）
     }，但是没有找到它。{ $search ->

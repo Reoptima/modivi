@@ -45,7 +45,7 @@ scan-fix-download = “{ $name }” modunu indir
 scan-fix-replace = { $version } ile değiştir
 
 scan-library-off = Modların “{ $name }” moduna ihtiyaç duyuyor. Bu mod şu anda kapalı.
-scan-library-choice = “{ $id }” için bir mod seçilemedi. Listedeki kapalı modları kontrol et.
+scan-library-choice = “{ $mod }” için bir mod seçilemedi. Listedeki kapalı modları kontrol et.
 scan-enable-changed = Mod açılamadı. Oyunu ve dosyaları tekrar kontrol et.
 scan-fix-enable = “{ $name }” modunu aç
 scan-fix-off = “{ $name }” modunu kapat
@@ -81,7 +81,7 @@ scan-choose-game = Modları kontrol etmek için pencerenin üstünden oyun sür�
 scan-server-only = “{ $name }” modu sadece sunucular için — normal oyunda hiçbir işe yaramaz.
 scan-client-only = “{ $name }” bir istemci modu: sunucuda gereksiz ve sunucunun açılmasını engelleyebilir.
 
-scan-dep-missing = “{ $name }” modu için bir mod daha gerekiyor — “{ $id }”{ $count ->
+scan-dep-missing = “{ $name }” modu için bir mod daha gerekiyor — “{ $mod }”{ $count ->
         [0] {""}
        *[other] {" "}(sürümler: { $rule })
     }, ama yok.{ $search ->

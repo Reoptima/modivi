@@ -10,12 +10,12 @@ net-gb-tenths = { $whole },{ $tenth } GB
 
 net-installed = Kuruldu: { $files }
 
-net-dep-failed = {" "}(gereken mod kurulamadı: { $error })
-net-from-fabric = { $file } (Fabric'in sitesinden)
+net-dep-failed = {" "}(gereken bir şey kurulamadı — { $error })
+net-from-fabric = { $name } (Fabric'in sitesinden)
 
 net-already = Zaten kurulu
 
-net-installed-unchecked = Kuruldu: { $file }. Antivirüs yanıt vermedi, bu yüzden bu dosya kontrol edilemedi.
+net-installed-unchecked = Kuruldu: { $name }. Antivirüs yanıt vermedi, bu yüzden bu dosya kontrol edilemedi.
 
 net-backed-up = Yedeğe taşındı: { $name }
 
@@ -68,11 +68,11 @@ net-no-ranges = sunucu dosyayı parça parça vermiyor
 
 net-before-start = dosyanın başından önce
 
-net-no-size = { $file }: boyutu bilinmiyor
+net-no-size = boyutu bilinmiyor
 
-net-unreadable = { $file }: okunamadı
+net-unreadable = okunamadı
 
-net-file-failed = { $file }: { $why }
+net-file-failed = { $name }: { $why }
 net-why-offline = internet gitti. "Tekrar dene" kaldığı yerden devam eder.
 net-why-broke = bağlantı üç kez koptu. "Tekrar dene" kaldığı yerden devam eder.
 net-why-broke-parts = bağlantı üç kez koptu. “{ queue-parts }” kaldığı yerden devam eder.

@@ -613,7 +613,7 @@ mod tests {
         // Fits, but needs another mod: it is found on Modrinth and ticked to come too.
         let d = f("fine.jar");
         assert_eq!((d.state.clone(), d.how), (State::New, How::File));
-        assert!(d.problems.iter().any(|i| i.text.contains("«needed»")), "{:?}", d.problems);
+        assert!(d.problems.iter().any(|i| i.text.contains("«Needed»")), "{:?}", d.problems);
         assert!(matches!(d.extra.as_slice(), [Extra { fix: Fix::Install { project, .. }, on: true, .. }] if project == "NEED"), "{:?}", d.extra);
         assert!(matches!(&d.file_fix, Some(Fix::Foreign { pack, entry, old: None, .. }) if pack == &got && entry == "fine.jar"));
         let fixes = d.chosen();

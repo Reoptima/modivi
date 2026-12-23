@@ -385,6 +385,7 @@ pub struct Report {
     pub data_format: Option<(u32, u32)>,
     pub loader_latest: Option<String>, // newest stable version of the mod loader for this game version
     pub gone: Vec<Gone>,               // mods Modrinth knew before and does not now
+    pub missing_titles: HashMap<String, String>, // mod ids the mods need and nothing here has: their titles on Modrinth
     pub configs: Vec<Config>,          // the mods' settings files (filled by `full_scan`)
 }
 
@@ -486,6 +487,7 @@ impl Report {
         self.remembered = old.remembered;
         self.loader_latest = old.loader_latest.clone();
         self.gone = old.gone.iter().filter(|g| self.items.iter().zip(&same).any(|(it, o)| o.is_some() && it.path == g.path)).cloned().collect();
+        self.missing_titles = old.missing_titles.clone();
         super::scan::relations(self);
         self.issues = super::checks::check(self, &HashMap::new()).0;
         self.problem_rows.take();

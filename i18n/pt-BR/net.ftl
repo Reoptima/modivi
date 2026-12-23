@@ -6,10 +6,10 @@ net-gb = { $gb } GB
 net-gb-tenths = { $whole },{ $tenth } GB
 
 net-installed = Instalado: { $files }
-net-dep-failed = {" "}(não foi possível instalar um mod necessário: { $error })
-net-from-fabric = { $file } (do site do Fabric)
+net-dep-failed = {" "}(não foi possível instalar algo necessário — { $error })
+net-from-fabric = { $name } (do site do Fabric)
 net-already = Já está instalado
-net-installed-unchecked = Instalado: { $file }. O antivírus não respondeu, então não deu para verificar este arquivo.
+net-installed-unchecked = Instalado: { $name }. O antivírus não respondeu, então não deu para verificar este arquivo.
 net-backed-up = Movido para o backup: { $name }
 net-updated = Atualizado: { $name }, versão { $version }
 net-disabled = Desativado: { $name }
@@ -42,10 +42,10 @@ net-github-wait = o GitHub pede para esperar um minuto: houve buscas demais segu
 net-read-enough = já foi lido o bastante
 net-no-ranges = o servidor não entrega o arquivo em partes
 net-before-start = antes do começo do arquivo
-net-no-size = { $file }: tamanho desconhecido
-net-unreadable = { $file }: não foi possível ler
+net-no-size = tamanho desconhecido
+net-unreadable = não foi possível ler
 
-net-file-failed = { $file }: { $why }
+net-file-failed = { $name }: { $why }
 net-why-offline = a internet caiu. "Tentar de novo" continua de onde parou.
 net-why-broke = a conexão caiu três vezes. "Tentar de novo" continua de onde parou.
 net-why-broke-parts = a conexão caiu três vezes. “{ queue-parts }” continua de onde parou.

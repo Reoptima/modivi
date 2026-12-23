@@ -72,7 +72,7 @@ crash-maximum = { $rule } 或更早版本
 crash-fabric-missing = 当时缺少 { $owner } 所需的 { $target }。
 crash-fabric-conflict = { $owner } 与 { $target } 不兼容。当时安装的是 { $found }。
 crash-fabric-version = { $owner } 需要 { $target }，当时安装的是 { $found }。
-crash-fabric-unknown = { $id } — 未确认启用的版本
+crash-fabric-unknown = { $name } — 未确认启用的版本
 crash-fabric-now = 当前游戏 · { $list }
 crash-startup = 模组加载器不肯启动游戏：有些模组缺少，或者互相不配。去“我的游戏”页面看看——那里多半已经有能修好它的按钮了。
 

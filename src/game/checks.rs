@@ -181,6 +181,12 @@ impl<'a> Ctx<'a> {
         !m.loaders.is_empty() && side
     }
 
+    /// A mod nothing here has: its title if Modrinth told it, else its id. The report's title comes first, so the checks
+    /// run again as if something changed say the same words of the same problem.
+    fn missing_name<'b>(&'b self, id: &'b str) -> &'b str {
+        self.r.missing_titles.get(id).or_else(|| self.found.get(id).map(|(_, title)| title)).map_or(id, |t| t)
+    }
+
     fn install(&self, id: &str) -> Option<(String, Fix)> {
         let (pid, t) = self.found.get(id)?;
         Some((t!("scan-fix-download", name = t), Fix::Install { project: pid.clone(), kind: Kind::Mod, have: self.r.have_for_install(pid), version: None }))
@@ -342,7 +348,7 @@ fn dependencies(c: &Ctx, out: &mut Out) {
                             out.mark(Cause::Missing(i, d.id.clone()));
                         }
                     } else if undecided.insert(&d.id) {
-                        out.add(Level::Error, t!("scan-library-choice", id = &d.id), None);
+                        out.add(Level::Error, t!("scan-library-choice", mod = c.missing_name(&d.id)), None);
                         out.mark(Cause::Missing(i, d.id.clone()));
                     }
                     continue;
@@ -351,7 +357,7 @@ fn dependencies(c: &Ctx, out: &mut Out) {
                 let search = if fix.is_none() && c.r.online.is_some() { "failed" } else { "none" };
                 out.missing(&d.id);
                 let (count, versions) = rule(d);
-                out.add_or_off(c, Level::Error, t!("scan-dep-missing", name = name, id = &d.id, count = count, rule = versions, search = search), fix, i);
+                out.add_or_off(c, Level::Error, t!("scan-dep-missing", name = name, mod = c.missing_name(&d.id), count = count, rule = versions, search = search), fix, i);
                 out.mark(Cause::Missing(i, d.id.clone()));
                 continue;
             };
@@ -858,8 +864,15 @@ mod tests {
         // With the mod it needs on Modrinth, the button puts it in instead.
         let found = HashMap::from([("cloth-config".to_string(), ("9s6osm5g".to_string(), "Cloth Config API".to_string()))]);
         let issues = check(&r, &found).0;
-        let jade = issues.iter().find(|i| i.text.contains("cloth-config")).unwrap();
+        let jade = issues.iter().find(|i| i.text.contains("Cloth Config API")).expect("by its title, as its button says it");
+        assert!(!jade.text.contains("cloth-config"), "{}", jade.text);
         assert!(!jade.off && matches!(jade.fix, Some((_, Fix::Install { .. }))));
+        // Checked as if something changed, with nobody asked: the same words, so it is no new problem.
+        let missing_titles = HashMap::from([("cloth-config".to_string(), "Cloth Config API".to_string())]);
+        let r = Report { issues, missing_titles, ..r };
+        let new = item("jade.jar", "jade", "20", &[("cloth-config", "*")], &[]).local;
+        let after = after_update(&r, &[("jade.jar".into(), new)]);
+        assert!(after.iter().all(|i| !matches!(i.cause, Some(Cause::Missing(..)))), "{after:#?}");
     }
 
     /// A file the game would not load is told about once: its needs and rules are not looked at.
@@ -997,7 +1010,7 @@ mod tests {
         let dep = |any: &[&str]| Dep { id: "c".into(), any: any.iter().map(|s| s.to_string()).collect() };
         let missing = |d: &Dep, search| {
             let (count, rule) = rule(d);
-            t!("scan-dep-missing", name = "a", id = &d.id, count = count, rule = rule, search = search)
+            t!("scan-dep-missing", name = "a", mod = &d.id, count = count, rule = rule, search = search)
         };
         assert_eq!(missing(&dep(&["*"]), "none"), "Для «a» нужен ещё один мод — «c», а его нет.");
         assert_eq!(

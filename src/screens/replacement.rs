@@ -409,7 +409,7 @@ mod tests {
     fn failed_check_names_the_reason_and_never_replaces_the_file() {
         let (mut app, mut win, fix) = game("ux-outcome");
         let Fix::Rollback(req) = fix else { panic!() };
-        for why in [t!("versions-unknown-file", file = "unknown.jar"), t!("scan-conflicts", name = "one", other = "two")] {
+        for why in [t!("versions-unknown-file", name = "unknown"), t!("scan-conflicts", name = "one", other = "two")] {
             app.home.replacement = Some(Box::new(Outcome { req:req.clone(), result:Err(why.clone()) }));
             let t = win.settle(&mut app);
             assert!(testkit::node(&t, &why).is_some());

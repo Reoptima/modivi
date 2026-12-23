@@ -45,7 +45,7 @@ scan-fix-download = „{ $name }“ herunterladen
 scan-fix-replace = Durch { $version } ersetzen
 
 scan-library-off = Deine Mods brauchen „{ $name }“. Diese Mod ist ausgeschaltet.
-scan-library-choice = Für „{ $id }“ konnte keine Mod ausgewählt werden. Prüfe die ausgeschalteten Mods in der Liste.
+scan-library-choice = Für „{ $mod }“ konnte keine Mod ausgewählt werden. Prüfe die ausgeschalteten Mods in der Liste.
 scan-enable-changed = Die Mod konnte nicht eingeschaltet werden. Prüfe das Spiel und die Dateien erneut.
 scan-fix-enable = „{ $name }“ einschalten
 scan-fix-off = „{ $name }“ ausschalten
@@ -84,7 +84,7 @@ scan-choose-game = Wähle oben im Fenster eine Spielversion aus, um deine Mods z
 scan-server-only = „{ $name }“ ist nur für Server – im normalen Spiel tut er nichts.
 scan-client-only = „{ $name }“ läuft nur clientseitig. Auf einem Server wird die Datei nicht gebraucht und kann verhindern, dass der Server startet.
 
-scan-dep-missing = Für „{ $name }“ braucht es noch einen Mod – „{ $id }“{ $count ->
+scan-dep-missing = Für „{ $name }“ braucht es noch einen Mod – „{ $mod }“{ $count ->
         [0] {""}
        *[other] {" "}(Version { $rule })
     }, aber der fehlt.{ $search ->

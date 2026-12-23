@@ -13,12 +13,19 @@ versions-failed = 안 됐어요: { $error }
 
 versions-none = Modrinth에 내 게임에 맞는 버전이 없어요.
 
-# Returning to an older mod. $id and $version identify a required release on Modrinth.
+# Returning to an older mod. $name: the mod, or the older version of it wanted ("Sodium 0.6.1"); $mod: the mod it needs;
+# $version: the version it needs of it. $what: "version" (both are known), "other" (which version is not known),
+# "mod" (any version will do, the mod is not there), "nothing" (Modrinth did not tell the name).
 versions-risk = 검사에서 문제가 없어도 이전 버전에서는 일부 모드가 작동하지 않을 수 있어요.
-versions-unknown-file = Modrinth에서 ‘{ $file }’ 파일을 확인하지 못해 모드를 교체할 수 없어요.
+versions-unknown-file = Modrinth에서 ‘{ $name }’ 모드를 확인하지 못해 모드를 교체할 수 없어요.
 versions-unchecked = 호환성을 확인할 수 없어요. Modrinth 연결, 게임 버전, 모드 종류와 업데이트 채널을 확인하세요. 파일은 교체하지 않았어요.
 versions-changed = 게임이나 파일이 변경되었어요. 다시 검사한 후 버전을 선택하세요.
-versions-requires = ‘{ $name }’에 Modrinth의 다른 모드({ $id }, 버전 { $version })가 필요해요.
+versions-requires = { $what ->
+        [version] ‘{ $name }’에는 모드 ‘{ $mod }’의 { $version } 버전이 필요해요.
+        [other] ‘{ $name }’에는 모드 ‘{ $mod }’의 특정 버전이 필요해요. 어떤 버전인지는 알아내지 못했어요.
+        [mod] ‘{ $name }’에는 모드 ‘{ $mod }’가 필요한데, 켜진 모드 중에 없어요.
+       *[nothing] ‘{ $name }’에는 Modrinth의 다른 모드가 하나 더 필요해요. 이름은 알아내지 못했어요.
+    }
 
 versions-newer = 내 것보다 새 버전 · { $n }
 

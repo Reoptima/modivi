@@ -13,12 +13,19 @@ versions-failed = Couldn't get the versions: { $error }
 
 versions-none = Modrinth has no versions for your game.
 
-# Returning to an older mod. $id and $version identify a required release on Modrinth.
+# Returning to an older mod. $name: the mod, or the older version of it wanted ("Sodium 0.6.1"); $mod: the mod it needs;
+# $version: the version it needs of it. $what: "version" (both are known), "other" (which version is not known),
+# "mod" (any version will do, the mod is not there), "nothing" (Modrinth did not tell the name).
 versions-risk = Some mods may not work with the older version even if the check finds no problems.
-versions-unknown-file = Could not verify “{ $file }” with Modrinth. The mod cannot be replaced without this check.
+versions-unknown-file = Could not verify “{ $name }” with Modrinth. The mod cannot be replaced without this check.
 versions-unchecked = Could not confirm compatibility. Check your connection to Modrinth, game version, mod variant and update channel. The file was not replaced.
 versions-changed = The game or its files changed. Scan again and pick the version again.
-versions-requires = “{ $name }” needs another mod from Modrinth ({ $id }, version { $version }).
+versions-requires = { $what ->
+        [version] “{ $name }” needs exactly version { $version } of the mod “{ $mod }”.
+        [other] “{ $name }” needs a certain version of the mod “{ $mod }”. Couldn’t find out which one.
+        [mod] “{ $name }” needs the mod “{ $mod }”, and it is not among the enabled ones.
+       *[nothing] “{ $name }” needs one more mod from Modrinth. Couldn’t find out its name.
+    }
 
 versions-newer = Newer than yours · { $n }
 

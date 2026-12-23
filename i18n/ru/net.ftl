@@ -11,15 +11,16 @@ net-gb = { $gb } ГБ
 net-gb-tenths = { $whole },{ $tenth } ГБ
 
 ## What a fix did (a line in the log, shown in the box that offers to undo it)
-# $files: the files put in, one or several joined with common-list-sep.
+# $files: the names of what was put in, one or several joined with common-list-sep.
 net-installed = Установлено: { $files }
-# After a file in net-installed: a mod it needs could not be put in. $error: why.
-net-dep-failed = {" "}(не вышло поставить нужный мод: { $error })
-# In net-installed: Fabric API came from Fabric's own server, because Modrinth did not answer. $file: its file.
-net-from-fabric = { $file } (с сайта Fabric)
+# After a name in net-installed: something it needs (a mod, a resource pack) could not be put in. $error: its name and why
+# ("Sodium: пропал интернет…"), or only why when the name is not known.
+net-dep-failed = {" "}(не вышло поставить то, что для этого нужно, — { $error })
+# In net-installed: Fabric API came from Fabric's own server, because Modrinth did not answer. $name: "Fabric API".
+net-from-fabric = { $name } (с сайта Fabric)
 net-already = Уже стоит
-# A mod from someone else, put in, but the antivirus did not answer about it. $file: its file.
-net-installed-unchecked = Установлено: { $file }. Антивирус не ответил — проверить этот файл не удалось.
+# A mod from someone else, put in, but the antivirus did not answer about it. $name: the mod; else its file.
+net-installed-unchecked = Установлено: { $name }. Антивирус не ответил — проверить этот файл не удалось.
 # $name: the mod (or pack) moved to the backup folder, as the game's check knows it; else its file.
 net-backed-up = Убрано в бэкап: { $name }
 # $name: the mod updated, as above; $version: its new version.
@@ -71,13 +72,13 @@ net-github-wait = GitHub просит подождать минуту: слиш�
 net-read-enough = прочитано достаточно
 net-no-ranges = сервер не отдаёт файл по частям
 net-before-start = до начала файла
-# $file: the file on Modrinth.
-net-no-size = { $file }: неизвестен размер
-net-unreadable = { $file }: не удалось прочитать
+# Why a new version on Modrinth was not looked into (after the mod's name, so a small letter first).
+net-no-size = неизвестен размер
+net-unreadable = не удалось прочитать
 
 ## Why a file did not come (after the file's name, and after "Не получилось: ", so a small letter first)
-# $file: the file; $why: one of the reasons below.
-net-file-failed = { $file }: { $why }
+# $name: the mod, the pack (its file if the name is not known); $why: one of the reasons below.
+net-file-failed = { $name }: { $why }
 net-why-offline = пропал интернет. «Повторить» продолжит с того места, где оборвалось.
 net-why-broke = связь обрывалась три раза. «Повторить» продолжит с того места, где оборвалось.
 # The same when «Загрузка по частям» is off: the button beside it turns it on.

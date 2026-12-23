@@ -44,7 +44,7 @@ scan-fix-download = Скачать «{ $name }»
 scan-fix-replace = Заменить на { $version }
 # $name: a switched-off mod.
 scan-library-off = Для работы модов нужен «{ $name }». Сейчас он выключен.
-scan-library-choice = Не удалось выбрать мод для «{ $id }». Проверь выключенные моды в списке.
+scan-library-choice = Не удалось выбрать мод для «{ $mod }». Проверь выключенные моды в списке.
 scan-enable-changed = Не удалось включить мод. Проверь игру и файлы ещё раз.
 scan-fix-enable = Включить «{ $name }»
 # A problem Modivi cannot mend: its button switches the mod off. $name: the mod.
@@ -87,10 +87,10 @@ scan-choose-game = Выбери версию игры вверху окна, ч�
 scan-server-only = «{ $name }» нужен только для серверов — в обычной игре он ничего не делает.
 # On a server's folder («Свой сервер»): a mod only for the game.
 scan-client-only = «{ $name }» — клиентский мод: на сервере он лишний и может помешать серверу запуститься.
-# A mod needs another mod that is not there. $id: the needed mod's id; $count: how many version rules there are
+# A mod needs another mod that is not there. $mod: its title, or its id if Modrinth did not tell; $count: how many version rules there are
 # (0: any version will do); $rule: the rules, joined ("1.2 или 1.3"); $search: "failed" when Modrinth was asked
 # and did not find it.
-scan-dep-missing = Для «{ $name }» нужен ещё один мод — «{ $id }»{ $count ->
+scan-dep-missing = Для «{ $name }» нужен ещё один мод — «{ $mod }»{ $count ->
         [0] {""}
        *[other] {" "}(версии { $rule })
     }, а его нет.{ $search ->

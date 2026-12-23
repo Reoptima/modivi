@@ -6,7 +6,7 @@ use crate::apply::{self, Fix, Watch};
 use crate::net::modrinth as api;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::fs;
 
@@ -239,7 +239,54 @@ fn metadata(known: &Value, hash: &str) -> Result<Remote, String> {
     Ok(r)
 }
 
-fn declarations(r: &Report, known: &Value) -> Result<Vec<(Cause, String)>, String> {
+/// Why the older version is not put in. A mod it lacks may be known only by its code or its id: Modrinth is asked for
+/// the name when that is about to be said (`Why::words`), and only then.
+enum Why {
+    Said(String),
+    Needs { name: String, title: String, project: Option<String>, version: Option<String> }, // `title`: empty if not known here
+    Lacks { report: Box<Report>, cause: Cause, text: String },
+}
+
+impl From<String> for Why {
+    fn from(text: String) -> Self {
+        Why::Said(text)
+    }
+}
+
+impl Why {
+    /// In words: `named` as the function of that name, `resolve` as `modrinth::resolve`.
+    fn words(self, named: impl Fn(Option<&str>, Option<&str>) -> (String, String), resolve: impl Fn(&[String]) -> HashMap<String, (String, String)>) -> String {
+        match self {
+            Why::Said(text) => text,
+            Why::Needs { name, title, project, version } => {
+                let known = !title.is_empty();
+                let (told, number) = if known && version.is_none() { Default::default() } else { named(project.as_deref().filter(|_| !known), version.as_deref()) };
+                let title = if known { title } else { told };
+                let what = match &version {
+                    _ if title.is_empty() => "nothing",
+                    None => "mod",
+                    Some(_) if number.is_empty() => "other",
+                    Some(_) => "version",
+                };
+                t!("versions-requires", what = what, name = name, mod = title, version = number)
+            }
+            Why::Lacks { mut report, cause, text } => {
+                let Cause::Missing(_, id) = &cause else { return text };
+                report.missing_titles = resolve(std::slice::from_ref(id)).into_iter().map(|(id, (_, title))| (id, title)).collect();
+                checks::check(&report, &Default::default()).0.into_iter().find(|i| i.cause.as_ref() == Some(&cause)).map_or(text, |i| i.text)
+            }
+        }
+    }
+}
+
+/// The title of a required project and the number of its required version, as Modrinth has them; empty: not told.
+fn named(project: Option<&str>, version: Option<&str>) -> (String, String) {
+    let version = version.and_then(|v| api::versions_by_id(&[v]).ok()?.into_iter().next()).unwrap_or_default();
+    let title = project.or(version["project_id"].as_str()).and_then(|p| api::titles(&[p]).remove(p)).unwrap_or_default().0;
+    (title, version["version_number"].as_str().unwrap_or_default().to_string())
+}
+
+fn declarations(r: &Report, known: &Value) -> Result<Vec<(Cause, Why)>, String> {
     let mut out = Vec::new();
     for (i, it) in r.items.iter().enumerate().filter(|(_, it)| it.current.is_some() && r.profile.accepts(it) && it.local.env != "server") {
         for d in known[&it.local.sha1]["dependencies"].as_array().ok_or_else(unavailable)? {
@@ -251,25 +298,28 @@ fn declarations(r: &Report, known: &Value) -> Result<Vec<(Cause, String)>, Strin
             };
             let project = d["project_id"].as_str().filter(|s| !s.is_empty());
             let version = d["version_id"].as_str().filter(|s| !s.is_empty());
-            let id = project.or(version).ok_or_else(|| t!("versions-unknown-file", file = &it.file))?;
+            let id = project.or(version).ok_or_else(|| t!("versions-unknown-file", name = it.name()))?;
             let found = r.items.iter().enumerate().find(|(j, o)| {
                 *j != i && r.profile.accepts(o) && o.local.env != "server" && o.current.as_ref().is_some_and(|v|
                     project.is_none_or(|p| p == v.project) && version.is_none_or(|n| n == v.version_id))
             });
             if required && found.is_none() {
-                let text = t!("versions-requires", name = it.name(), id = id, version = version.unwrap_or("*"));
-                out.push((Cause::Missing(i, format!("modrinth/{id}/{version:?}")), text));
+                // Here in another version, or switched off: its name is known.
+                let here = r.items.iter().find(|o| project.is_some() && o.current.as_ref().map(|v| v.project.as_str()) == project);
+                let title = here.map(|o| o.name().to_string()).unwrap_or_default();
+                let why = Why::Needs { name: it.name().into(), title, project: project.map(String::from), version: version.map(String::from) };
+                out.push((Cause::Missing(i, format!("modrinth/{id}/{version:?}")), why));
             } else if !required && let Some((j, other)) = found {
-                out.push((Cause::Pair("modrinth", i, j, id.into()), t!("scan-incompatible", name = it.name(), other = other.name())));
+                out.push((Cause::Pair("modrinth", i, j, id.into()), t!("scan-incompatible", name = it.name(), other = other.name()).into()));
             }
         }
     }
     Ok(out)
 }
 
-fn problems(r: &Report, known: &Value) -> Result<Vec<(Cause, String)>, String> {
+fn problems(r: &Report, known: &Value) -> Result<Vec<(Cause, Why)>, String> {
     let mut out = declarations(r, known)?;
-    out.extend(checks::check(r, &Default::default()).0.into_iter().filter(|i| i.level != Level::Info).filter_map(|i| Some((i.cause?, i.text))));
+    out.extend(checks::check(r, &Default::default()).0.into_iter().filter(|i| i.level != Level::Info).filter_map(|i| Some((i.cause?, i.text.into()))));
     Ok(out)
 }
 
@@ -313,7 +363,7 @@ fn embedded(before: &mut Report, after: &mut Report, mut parts: Vec<Vec<Local>>,
     changed
 }
 
-fn compare(snapshot: Snapshot, local: Local, nested: Vec<Local>, known: &Value, target: Remote) -> Result<Item, String> {
+fn compare(snapshot: Snapshot, local: Local, nested: Vec<Local>, known: &Value, target: Remote) -> Result<Item, Why> {
     let Snapshot { report: mut was, index: i, parts } = snapshot;
     // Server-only jars cannot supply a client dependency.
     for it in &mut was.items {
@@ -322,7 +372,7 @@ fn compare(snapshot: Snapshot, local: Local, nested: Vec<Local>, known: &Value, 
     let mut r = was.clone();
     let it = &mut r.items[i];
     if !it.enabled || !r.profile.accepts(it) || it.local.id != local.id || local.env == "server" || !local.loaders.iter().any(|l| super::model::runs_on(l, &r.profile.loader)) {
-        return Err(unavailable());
+        return Err(unavailable().into());
     }
     it.local = local;
     it.path = it.path.with_file_name(&target.file);
@@ -331,27 +381,32 @@ fn compare(snapshot: Snapshot, local: Local, nested: Vec<Local>, known: &Value, 
     let changed = embedded(&mut was, &mut r, parts, i, nested);
     let before: HashSet<_> = problems(&was, known)?.into_iter().map(|(key, _)| key).collect();
     checks::certain_ranges(&r, &changed)?;
-    for (key, text) in problems(&r, known)? {
+    for (key, why) in problems(&r, known)? {
         let touches = match &key {
             Cause::Pair(_, a, b, _) => changed.contains(a) || changed.contains(b),
             Cause::File(a) | Cause::Missing(a, _) | Cause::Version(a, _) => changed.contains(a),
             Cause::Note(..) => false,
         };
-        if touches || !before.contains(&key) { return Err(text); }
+        if touches || !before.contains(&key) {
+            return Err(match why {
+                Why::Said(text) if matches!(key, Cause::Missing(..)) => Why::Lacks { report: Box::new(r), cause: key, text },
+                why => why,
+            });
+        }
     }
     Ok(r.items.swap_remove(i))
 }
 
 /// A retry starts here again. No network or waits after the final comparison of disk contents.
 pub(crate) fn apply(req: &Request, root: &Path, p: &Profile, stamp: &str, watch: &dyn Watch) -> Result<apply::Done, String> {
-    execute(req, root, p, stamp, watch, lookup, |new| apply::download(new, root, watch, &req.name))
+    execute(req, root, p, stamp, watch, lookup, |new| apply::download(new, root, watch, &req.name)).map_err(|why| why.words(named, api::resolve))
 }
 
 fn execute(
     req: &Request, root: &Path, p: &Profile, stamp: &str, watch: &dyn Watch,
     fetch: impl FnOnce(&[&str], &str) -> Result<(Value, Value), String>,
     download: impl FnOnce(&Remote) -> Result<PathBuf, String>,
-) -> Result<apply::Done, String> {
+) -> Result<apply::Done, Why> {
     let active = || if watch.stopped() { Err(t!("net-why-stopped")) } else { Ok(()) };
     active()?;
     let Snapshot { report: mut r, index: i, parts } = snapshot(root, p, req)?;
@@ -359,9 +414,9 @@ fn execute(
     hashes.push(&req.new.sha1);
     let (known, project) = fetch(&hashes, &req.new.project)?;
     for it in &mut r.items {
-        it.current = Some(metadata(&known, &it.local.sha1).map_err(|_| t!("versions-unknown-file", file = &it.file))?);
+        it.current = Some(metadata(&known, &it.local.sha1).map_err(|_| t!("versions-unknown-file", name = it.name()))?);
     }
-    let target = metadata(&known, &req.new.sha1).map_err(|_| t!("versions-unknown-file", file = &req.new.file))?;
+    let target = metadata(&known, &req.new.sha1).map_err(|_| t!("versions-unknown-file", name = format!("{} {}", req.name, req.new.version)))?;
     let old = r.items[i].current.as_ref().ok_or_else(unavailable)?;
     let data = &known[&target.sha1];
     let title = project["title"].as_str().filter(|t| !t.is_empty()).ok_or_else(unavailable)?;
@@ -373,12 +428,12 @@ fn execute(
         || !fits(old, &target, title, &channel)
         || !for_game(data, p)
     {
-        return Err(unavailable());
+        return Err(unavailable().into());
     }
     active()?;
     let tmp = download(&target)?;
     let (local, nested) = read(&tmp, p, &target.file)?;
-    if local.sha1 != target.sha1 { return Err(stale()); }
+    if local.sha1 != target.sha1 { return Err(stale().into()); }
     let java = r.java;
     let snapshot = r.items.iter().map(|it| (it.path.clone(), it.local.sha1.clone())).collect::<Vec<_>>();
     let item = compare(Snapshot { report: r, index: i, parts }, local, nested, &known, target)?;
@@ -386,19 +441,19 @@ fn execute(
     active()?;
     req.ensure_game(root, p)?;
     if scan::game_info(root, p).2 != java || prefs::load_channel(root) != channel || paths(root, &req.old)?.iter().ne(snapshot.iter().map(|(path, _)| path)) {
-        return Err(stale());
+        return Err(stale().into());
     }
     let downloaded = (tmp.clone(), req.new.sha1.clone());
     for (path, hash) in snapshot.iter().chain([&downloaded]) {
         active()?;
-        if scan::sha1_file(path).map_err(|_| t!("scan-unread", file = super::changes::name(path)))? != *hash { return Err(stale()); }
+        if scan::sha1_file(path).map_err(|_| t!("scan-unread", file = super::changes::name(path)))? != *hash { return Err(stale().into()); }
     }
     let dest = if req.old.extension().is_some_and(|e| e.eq_ignore_ascii_case("disabled")) {
         item.path.with_file_name(format!("{}.disabled", item.file))
     } else { item.path.clone() };
-    if dest != req.old && dest.try_exists().map_err(|_| unavailable())? { return Err(stale()); }
+    if dest != req.old && dest.try_exists().map_err(|_| unavailable())? { return Err(stale().into()); }
     active()?;
-    if scan::game_running(root, p) { return Err(stale()); }
+    if scan::game_running(root, p) { return Err(stale().into()); }
     active()?;
     let mut steps = apply::swap(root, Kind::Mod, &req.old, &tmp, &item.file, stamp)?;
     scan::forget_cached(root, &req.old, &dest);
@@ -447,7 +502,7 @@ mod tests {
             let old = root.join("mods/lib-2.jar");
             let tmp = root.join("target.part");
             testkit::zip(&old, &[("fabric.mod.json", r#"{"id":"lib","version":"2","depends":{"minecraft":">=27"}}"#)]);
-            testkit::zip(&tmp, &[("fabric.mod.json", r#"{"id":"lib","version":"1","depends":{"minecraft":"26.3"}}"#)]);
+            testkit::zip(&tmp, &[("fabric.mod.json", r#"{"id":"lib","name":"Lib","version":"1","depends":{"minecraft":"26.3"}}"#)]);
             let local = read(&old).unwrap();
             let hash = read(&tmp).unwrap().sha1;
             let known = json!({(local.sha1.clone()):version(&local.sha1,"lib","2"), (hash.clone()):version(&hash,"lib","1")});
@@ -458,12 +513,66 @@ mod tests {
         }
 
         fn run(&self, watch: &dyn Watch) -> Result<apply::Done, String> {
+            self.told(watch, |_, _| panic!("nothing to name"))
+        }
+
+        /// `run`, with Modrinth's answer about a name.
+        fn told(&self, watch: &dyn Watch, named: impl Fn(Option<&str>, Option<&str>) -> (String, String)) -> Result<apply::Done, String> {
             execute(&self.req, &self.root, &self.req.profile, "one", watch,
                 |_, _| Ok((self.known.clone(), json!({"id":"lib","title":"lib","client_side":"required","project_type":"mod"}))),
                 |_| Ok(self.tmp.clone()))
+                .map_err(|why| why.words(named, |ids| ids.iter().filter(|id| *id == "cloth-config").map(|id| (id.clone(), ("9s6osm5g".into(), "Cloth Config API".into()))).collect()))
         }
     }
 
+    /// What the older version needs and lacks is said by its name and version number, as Modrinth has them, never by
+    /// Modrinth's codes; a mod that is here in another version, by the name it has here.
+    #[test]
+    fn a_mod_it_needs_is_named() {
+        crate::i18n::set("ru");
+        let mut f = Fixture::new("rollback-needs");
+        let app = f.root.join("mods/app-2.jar");
+        testkit::zip(&app, &[("fabric.mod.json", r#"{"id":"app","name":"Other App","version":"2"}"#)]);
+        let hash = scan::sha1_file(&app).unwrap();
+        f.known[&hash] = version(&hash, "ProjApp1", "2");
+        let key = f.req.new.sha1.clone();
+        let mut needs = |rule: Value, project: &str, title: &str, number: &str| {
+            f.known[&key]["dependencies"] = json!([rule]);
+            let e = f.told(&(), |p, v| {
+                assert!(p.is_none_or(|p| p == project), "a mod that is here is not asked about: {p:?} {v:?}");
+                (if p.is_some() { title.into() } else { String::new() }, number.into())
+            });
+            assert!(f.req.old.exists());
+            e.err().unwrap()
+        };
+        let rule = |project: &str, version: Value| json!({"dependency_type":"required","project_id":project,"version_id":version});
+        assert_eq!(needs(rule("AbCd1234", "Zz99Yy88".into()), "AbCd1234", "Some Library", "3.4.1"), "Для «Lib» нужен мод «Some Library» именно версии 3.4.1.");
+        assert_eq!(needs(rule("AbCd1234", Value::Null), "AbCd1234", "Some Library", ""), "Для «Lib» нужен мод «Some Library», а среди включённых его нет.");
+        assert_eq!(needs(rule("ProjApp1", "Zz99Yy88".into()), "", "", "1.0"), "Для «Lib» нужен мод «Other App» именно версии 1.0.");
+        // Modrinth does not tell: no codes.
+        assert_eq!(needs(rule("ProjApp1", "Zz99Yy88".into()), "", "", ""), "Для «Lib» нужна определённая версия мода «Other App». Какая — узнать не удалось.");
+        assert_eq!(needs(rule("AbCd1234", "Zz99Yy88".into()), "AbCd1234", "", ""), "Для «Lib» нужен ещё один мод с Modrinth. Как он называется, узнать не удалось.");
+        // What the file itself asks for: by Modrinth's title, else by the mod's own id.
+        for (id, name) in [("cloth-config", "Cloth Config API"), ("unheard-of", "unheard-of")] {
+            testkit::zip(&f.tmp, &[("fabric.mod.json", &json!({"id":"lib","name":"Lib","version":"1","depends":{id:"*"}}).to_string())]);
+            let hash = scan::sha1_file(&f.tmp).unwrap();
+            f.known[&hash] = version(&hash, "lib", "1");
+            f.req.new = metadata(&f.known, &hash).unwrap();
+            assert_eq!(f.run(&()).err().unwrap(), format!("Для «Lib» нужен ещё один мод — «{name}», а его нет."));
+        }
+    }
+
+    /// Real network: a project's title and a version's number by their codes; a code Modrinth does not have gives neither.
+    #[test]
+    #[ignore]
+    fn modrinth_tells_the_names() {
+        let p = testkit::fabric_game();
+        let sodium = api::versions_only("AANobbMI", Kind::Mod, &p).unwrap().remove(0);
+        assert_eq!(named(Some("AANobbMI"), Some(&sodium.version_id)), ("Sodium".to_string(), sodium.version.clone()));
+        assert_eq!(named(None, Some(&sodium.version_id)), ("Sodium".to_string(), sodium.version));
+        assert_eq!(named(Some("AANobbMI"), None), ("Sodium".to_string(), String::new()));
+        assert_eq!(named(Some("00000000"), Some("00000000")), Default::default());
+    }
 
     fn with_child(path: &Path, id: &str, n: &str, child: Value) {
         use std::io::Write;
@@ -565,7 +674,7 @@ mod tests {
         let path = f.root.join("mods/unlisted.jar");
         testkit::zip(&path, &[("fabric.mod.json", r#"{"id":"unlisted","version":"1"}"#)]);
         let e = f.run(&()).err().unwrap();
-        assert!(e.contains("unlisted.jar") && e.contains("Modrinth"), "{e}");
+        assert!(e.contains("unlisted") && !e.contains(".jar") && e.contains("Modrinth"), "{e}");
         assert!(f.req.old.exists());
     }
 
@@ -754,7 +863,7 @@ mod tests {
         assert!(wanted(&r, &clash).is_empty());
     }
 
-    fn trial(other: Item, target: Local, old: Local, other_rules: Value, new_rules: Value) -> Result<Item, String> {
+    fn trial(other: Item, target: Local, old: Local, other_rules: Value, new_rules: Value) -> Result<Item, Why> {
         let mut a = testkit::item("mods/lib.jar", old);
         let mut b = other;
         let known = json!({"a":{"dependencies":[]}, "b":{"dependencies":other_rules}, "c":{"dependencies":new_rules}});

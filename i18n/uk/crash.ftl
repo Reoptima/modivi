@@ -85,7 +85,7 @@ crash-maximum = { $rule } або старіша
 crash-fabric-missing = Для { $owner } тоді бракувало { $target }.
 crash-fabric-conflict = { $owner } і { $target } несумісні. Тоді було встановлено версію { $found }.
 crash-fabric-version = Для { $owner } був потрібен { $target }. Тоді було встановлено версію { $found }.
-crash-fabric-unknown = { $id } — немає даних про ввімкнену версію
+crash-fabric-unknown = { $name } — немає даних про ввімкнену версію
 crash-fabric-now = Зараз у грі · { $list }
 crash-startup = Завантажувач модів відмовився запускати гру: деяких модів не вистачає або вони не підходять один до одного. Зазирни на сторінку «Моя гра» — там, найімовірніше, вже є кнопка, яка це виправить.
 

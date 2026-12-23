@@ -616,7 +616,8 @@ pub fn plan_missing(missing: &[Missing], p: &Profile) -> Result<(Vec<Choice>, Ve
     let mut not_found = Vec::new();
     for (m, versions) in found {
         let Some((title, list)) = versions?.filter(|(_, l)| !l.is_empty()) else {
-            not_found.push(m.id.clone());
+            // On Modrinth, but not for this game: by its title there.
+            not_found.push(projects.get(&m.id).map_or(&m.id, |(_, title)| title).clone());
             continue;
         };
         match list.iter().find(|v| same_version(&v.version, &m.version)) {

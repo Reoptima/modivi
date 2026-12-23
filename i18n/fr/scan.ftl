@@ -45,7 +45,7 @@ scan-fix-download = Télécharger « { $name } »
 scan-fix-replace = Remplacer par { $version }
 
 scan-library-off = Tes mods ont besoin de « { $name } ». Ce mod est désactivé.
-scan-library-choice = Impossible de choisir un mod pour « { $id } ». Vérifie les mods désactivés dans la liste.
+scan-library-choice = Impossible de choisir un mod pour « { $mod } ». Vérifie les mods désactivés dans la liste.
 scan-enable-changed = Impossible d’activer le mod. Vérifie à nouveau le jeu et les fichiers.
 scan-fix-enable = Activer « { $name } »
 scan-fix-off = Désactiver « { $name } »
@@ -84,7 +84,7 @@ scan-choose-game = Choisis une version du jeu en haut de la fenêtre pour vérif
 scan-server-only = « { $name } » ne sert que sur les serveurs – dans le jeu normal, il ne fait rien.
 scan-client-only = « { $name } » est un mod côté client : sur un serveur, il est de trop et peut l'empêcher de démarrer.
 
-scan-dep-missing = « { $name } » a besoin d'un autre mod – « { $id } »{ $count ->
+scan-dep-missing = « { $name } » a besoin d'un autre mod – « { $mod } »{ $count ->
         [0] {""}
        *[other] {" "}(version { $rule })
     }, mais il n'est pas là.{ $search ->

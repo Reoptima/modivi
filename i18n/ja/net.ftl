@@ -10,12 +10,12 @@ net-gb-tenths = { $whole }.{ $tenth } GB
 
 net-installed = 入れました：{ $files }
 
-net-dep-failed = {" "}（必要なModは入れられませんでした：{ $error }）
-net-from-fabric = { $file }（Fabricのサイトから）
+net-dep-failed = {" "}（必要なものを入れられませんでした。{ $error }）
+net-from-fabric = { $name }（Fabricのサイトから）
 
 net-already = もう入っています
 
-net-installed-unchecked = 入れました：{ $file }。ウイルス対策ソフトから返事がなかったので、このファイルはしらべられませんでした。
+net-installed-unchecked = 入れました：{ $name }。ウイルス対策ソフトから返事がなかったので、このファイルはしらべられませんでした。
 
 net-backed-up = バックアップに入れました：{ $name }
 
@@ -68,11 +68,11 @@ net-no-ranges = サーバーがファイルを分けて送ってくれません
 
 net-before-start = ファイルのはじまりより前です
 
-net-no-size = { $file }：大きさがわかりません
+net-no-size = 大きさがわかりません
 
-net-unreadable = { $file }：読めませんでした
+net-unreadable = 読めませんでした
 
-net-file-failed = { $file }: { $why }
+net-file-failed = { $name }: { $why }
 net-why-offline = インターネットが切れました。「もう一度」で途切れたところから続けます。
 net-why-broke = 接続が3回切れました。「もう一度」で途切れたところから続けます。
 net-why-broke-parts = 接続が3回切れました。「{ queue-parts }」で途切れたところから続けます。

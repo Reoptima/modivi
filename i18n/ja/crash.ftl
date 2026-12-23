@@ -72,7 +72,7 @@ crash-maximum = { $rule } 以前
 crash-fabric-missing = 当時は { $owner } に必要な { $target } がありませんでした。
 crash-fabric-conflict = { $owner } は { $target } と互換性がありません。当時のバージョンは { $found } でした。
 crash-fabric-version = { $owner } には { $target } が必要でした。当時のバージョンは { $found } でした。
-crash-fabric-unknown = { $id } — 有効なバージョンを確認できません
+crash-fabric-unknown = { $name } — 有効なバージョンを確認できません
 crash-fabric-now = 現在のゲーム · { $list }
 crash-startup = Modローダーがゲームを始めるのをやめました。足りないModがあるか、Modどうしが合っていません。「自分のゲーム」のページを見てください。直すボタンがもう出ているかもしれません。
 

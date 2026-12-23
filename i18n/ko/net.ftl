@@ -10,12 +10,12 @@ net-gb-tenths = { $whole }.{ $tenth } GB
 
 net-installed = 설치했어요: { $files }
 
-net-dep-failed = {" "}(필요한 모드를 설치하지 못했어요: { $error })
-net-from-fabric = { $file } (Fabric 사이트에서)
+net-dep-failed = {" "}(필요한 것을 설치하지 못했어요 – { $error })
+net-from-fabric = { $name } (Fabric 사이트에서)
 
 net-already = 이미 설치돼 있어요
 
-net-installed-unchecked = 설치했어요: { $file }. 백신 프로그램이 답하지 않아서 이 파일은 검사하지 못했어요.
+net-installed-unchecked = 설치했어요: { $name }. 백신 프로그램이 답하지 않아서 이 파일은 검사하지 못했어요.
 
 net-backed-up = 백업으로 옮겼어요: { $name }
 
@@ -68,11 +68,11 @@ net-no-ranges = 서버가 파일을 나눠서 주지 않아요
 
 net-before-start = 파일의 시작보다 앞이에요
 
-net-no-size = { $file }: 크기를 알 수 없어요
+net-no-size = 크기를 알 수 없어요
 
-net-unreadable = { $file }: 읽지 못했어요
+net-unreadable = 읽지 못했어요
 
-net-file-failed = { $file }: { $why }
+net-file-failed = { $name }: { $why }
 net-why-offline = 인터넷이 끊겼어요. "다시 시도"를 누르면 끊긴 곳부터 이어서 받아요.
 net-why-broke = 연결이 세 번 끊겼어요. "다시 시도"를 누르면 끊긴 곳부터 이어서 받아요.
 net-why-broke-parts = 연결이 세 번 끊겼어요. "{ queue-parts }"를 누르면 끊긴 곳부터 이어서 받아요.

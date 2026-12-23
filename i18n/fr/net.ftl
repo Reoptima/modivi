@@ -10,12 +10,12 @@ net-gb-tenths = { $whole },{ $tenth } Go
 
 net-installed = Installé : { $files }
 
-net-dep-failed = {" "}(impossible d'installer un mod nécessaire : { $error })
-net-from-fabric = { $file } (depuis le site de Fabric)
+net-dep-failed = {" "}(impossible d'installer un élément nécessaire – { $error })
+net-from-fabric = { $name } (depuis le site de Fabric)
 
 net-already = Déjà installé
 
-net-installed-unchecked = Installé : { $file }. L'antivirus n'a pas répondu, donc ce fichier n'a pas pu être vérifié.
+net-installed-unchecked = Installé : { $name }. L'antivirus n'a pas répondu, donc ce fichier n'a pas pu être vérifié.
 
 net-backed-up = Mis dans la sauvegarde : { $name }
 
@@ -71,11 +71,11 @@ net-no-ranges = le serveur ne donne pas le fichier par morceaux
 
 net-before-start = avant le début du fichier
 
-net-no-size = { $file } : taille inconnue
+net-no-size = taille inconnue
 
-net-unreadable = { $file } : lecture impossible
+net-unreadable = lecture impossible
 
-net-file-failed = { $file } : { $why }
+net-file-failed = { $name } : { $why }
 net-why-offline = internet a été coupé. « Réessayer » reprendra là où ça s'est arrêté.
 net-why-broke = la connexion a été coupée trois fois. « Réessayer » reprendra là où ça s'est arrêté.
 net-why-broke-parts = la connexion a été coupée trois fois. « { queue-parts } » reprendra là où ça s'est arrêté.

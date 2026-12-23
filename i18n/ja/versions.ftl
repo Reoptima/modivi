@@ -13,12 +13,19 @@ versions-failed = うまくいきませんでした：{ $error }
 
 versions-none = Modrinthには、あなたのゲームに合うバージョンがありません。
 
-# Returning to an older mod. $id and $version identify a required release on Modrinth.
+# Returning to an older mod. $name: the mod, or the older version of it wanted ("Sodium 0.6.1"); $mod: the mod it needs;
+# $version: the version it needs of it. $what: "version" (both are known), "other" (which version is not known),
+# "mod" (any version will do, the mod is not there), "nothing" (Modrinth did not tell the name).
 versions-risk = 確認で問題が見つからなくても、古いバージョンでは一部の MOD が動かない場合があります。
-versions-unknown-file = Modrinth で「{ $file }」を確認できなかったため、MOD を置き換えられません。
+versions-unknown-file = Modrinth で「{ $name }」を確認できなかったため、MOD を置き換えられません。
 versions-unchecked = 互換性を確認できませんでした。Modrinth への接続、ゲームのバージョン、MOD の種類、更新チャンネルを確認してください。ファイルは変更していません。
 versions-changed = ゲームまたはファイルが変わりました。もう一度確認し、バージョンを選び直してください。
-versions-requires = 「{ $name }」には Modrinth の別の MOD（{ $id }、バージョン { $version }）が必要です。
+versions-requires = { $what ->
+        [version] 「{ $name }」には MOD「{ $mod }」のバージョン { $version } が必要です。
+        [other] 「{ $name }」には MOD「{ $mod }」の特定のバージョンが必要です。どのバージョンかは確認できませんでした。
+        [mod] 「{ $name }」には MOD「{ $mod }」が必要ですが、オンになっている MOD の中にありません。
+       *[nothing] 「{ $name }」には Modrinth の MOD がもう1つ必要です。名前は確認できませんでした。
+    }
 
 versions-newer = あなたのより新しい · { $n }
 

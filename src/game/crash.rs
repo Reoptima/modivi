@@ -1030,18 +1030,18 @@ fn resolution(rest: &[String], mods: &Mods) -> (String, Vec<String>) {
             Some(found) if c.conflict => t!("crash-fabric-conflict", owner = owner, target = target, found = found),
             Some(found) => t!("crash-fabric-version", owner = owner, target = target, found = found),
         });
-        for id in [&c.owner_id, &c.target_id] {
+        for (id, name) in [(&c.owner_id, &c.owner), (&c.target_id, &c.target)] {
             if !seen.insert(id) { continue; }
             if let Some(i) = mods.by_id(id) {
                 let it = &mods.items[i];
                 if it.enabled && let Some((_, version)) = it.local.provides.iter().find(|(key, _)| key == id)
                     && !version.is_empty()
                 {
-                    now.push(format!("{} {version}", if it.local.id == *id { it.name() } else { id }));
+                    now.push(format!("{} {version}", if it.local.id == *id { it.name() } else { name }));
                     continue;
                 }
             }
-            now.push(t!("crash-fabric-unknown", id = id));
+            now.push(t!("crash-fabric-unknown", name = name));
         }
     }
     if !now.is_empty() {

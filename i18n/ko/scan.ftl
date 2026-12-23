@@ -45,7 +45,7 @@ scan-fix-download = ‘{ $name }’ 받기
 scan-fix-replace = { $version } 버전으로 바꾸기
 
 scan-library-off = 다른 모드에 필요한 ‘{ $name }’ 모드가 꺼져 있어요.
-scan-library-choice = ‘{ $id }’에 필요한 모드를 선택할 수 없어요. 목록에서 꺼진 모드를 확인하세요.
+scan-library-choice = ‘{ $mod }’에 필요한 모드를 선택할 수 없어요. 목록에서 꺼진 모드를 확인하세요.
 scan-enable-changed = 모드를 켤 수 없어요. 게임과 파일을 다시 확인하세요.
 scan-fix-enable = ‘{ $name }’ 켜기
 scan-fix-off = ‘{ $name }’ 끄기
@@ -81,7 +81,7 @@ scan-choose-game = 마지막으로 플레이한 버전을 알 수 없어요. 모
 scan-server-only = ‘{ $name }’ 모드는 서버 전용이에요. 보통 게임에서는 아무 일도 하지 않아요.
 scan-client-only = ‘{ $name }’은(는) 클라이언트 전용 모드예요. 서버에는 필요 없고, 서버가 켜지지 않게 만들 수도 있어요.
 
-scan-dep-missing = ‘{ $name }’ 모드에는 다른 모드가 하나 더 필요해요: ‘{ $id }’{ $count ->
+scan-dep-missing = ‘{ $name }’ 모드에는 다른 모드가 하나 더 필요해요: ‘{ $mod }’{ $count ->
         [0] {""}
        *[other] {" "}(버전 { $rule })
     }. 그런데 없어요.{ $search ->

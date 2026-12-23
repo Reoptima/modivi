@@ -72,7 +72,7 @@ crash-maximum = { $rule } 이하
 crash-fabric-missing = 당시 { $owner }에 필요한 { $target }이 없었어요.
 crash-fabric-conflict = { $owner }은 { $target }과 호환되지 않아요. 당시 버전은 { $found }였어요.
 crash-fabric-version = { $owner }에 { $target }이 필요했어요. 당시 버전은 { $found }였어요.
-crash-fabric-unknown = { $id } — 활성 버전을 확인할 수 없어요
+crash-fabric-unknown = { $name } — 활성 버전을 확인할 수 없어요
 crash-fabric-now = 현재 게임 · { $list }
 crash-startup = 모드 로더가 게임 실행을 거부했어요. 모자란 모드가 있거나 서로 맞지 않아요. ‘내 게임’ 페이지를 보세요. 고치는 버튼이 이미 있을 거예요.
 

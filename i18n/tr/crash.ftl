@@ -85,7 +85,7 @@ crash-maximum = { $rule } veya öncesi
 crash-fabric-missing = O sırada { $owner } için gereken { $target } eksikti.
 crash-fabric-conflict = { $owner } ile { $target } uyumsuz. O sırada { $found } sürümü yüklüydü.
 crash-fabric-version = { $owner } için { $target } gerekiyordu. O sırada { $found } sürümü yüklüydü.
-crash-fabric-unknown = { $id } — etkin sürüm doğrulanamadı
+crash-fabric-unknown = { $name } — etkin sürüm doğrulanamadı
 crash-fabric-now = Şu anda oyunda · { $list }
 crash-startup = Mod yükleyicisi oyunu açmayı reddetti: bazı modlar eksik ya da birbirine uymuyor. “Oyunum” sayfasına bak — büyük ihtimalle bunu düzeltecek bir düğme orada.
 

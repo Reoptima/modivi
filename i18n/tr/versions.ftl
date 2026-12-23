@@ -13,12 +13,19 @@ versions-failed = Olmadı: { $error }
 
 versions-none = Modrinth'te oyununa uygun bir sürüm yok.
 
-# Returning to an older mod. $id and $version identify a required release on Modrinth.
+# Returning to an older mod. $name: the mod, or the older version of it wanted ("Sodium 0.6.1"); $mod: the mod it needs;
+# $version: the version it needs of it. $what: "version" (both are known), "other" (which version is not known),
+# "mod" (any version will do, the mod is not there), "nothing" (Modrinth did not tell the name).
 versions-risk = Kontrol sorun bulmasa bile bazı modlar eski sürümle çalışmayabilir.
-versions-unknown-file = “{ $file }” Modrinth üzerinden doğrulanamadı. Bu kontrol olmadan mod değiştirilemez.
+versions-unknown-file = “{ $name }” Modrinth üzerinden doğrulanamadı. Bu kontrol olmadan mod değiştirilemez.
 versions-unchecked = Uyumluluk doğrulanamadı. Modrinth bağlantısını, oyun sürümünü, mod çeşidini ve güncelleme kanalını kontrol et. Dosya değiştirilmedi.
 versions-changed = Oyun veya dosyalar değişti. Tekrar kontrol et ve sürümü yeniden seç.
-versions-requires = “{ $name }” için Modrinth üzerinden başka bir mod gerekiyor ({ $id }, sürüm { $version }).
+versions-requires = { $what ->
+        [version] “{ $name }” için “{ $mod }” modunun tam olarak { $version } sürümü gerekiyor.
+        [other] “{ $name }” için “{ $mod }” modunun belirli bir sürümü gerekiyor. Hangisi olduğu öğrenilemedi.
+        [mod] “{ $name }” için “{ $mod }” modu gerekiyor, ama açık modlar arasında yok.
+       *[nothing] “{ $name }” için Modrinth’ten bir mod daha gerekiyor. Adı öğrenilemedi.
+    }
 
 versions-newer = Seninkinden yeni · { $n }
 

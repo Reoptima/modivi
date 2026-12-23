@@ -428,11 +428,11 @@ impl Queue {
                     }
                 }
             }
-            Event::Failed(id, file, why, help) => {
+            Event::Failed(id, file, name, why, help) => {
                 if let Some(t) = self.get(id) {
                     match t.files.iter_mut().find(|f| f.file == file) {
                         Some(f) => f.why = Some((why, help)),
-                        None => t.files.push(File { name: file.clone(), file, why: Some((why, help)), ..Default::default() }),
+                        None => t.files.push(File { name, file, why: Some((why, help)), ..Default::default() }),
                     }
                 }
             }
@@ -496,7 +496,7 @@ pub enum Event {
     MissingVersion(u64, String, String),
     Started(u64, PathBuf),
     Coming(u64, Vec<(String, String, u64, u64)>), // files coming: file, name to show, bytes here, size
-    Failed(u64, String, String, Help), // a file that did not come: file, why, what helps
+    Failed(u64, String, String, String, Help), // a file that did not come: file, name, why, what helps
     Waiting(u64, Wait),
     Tried(u64, Box<Fix>, bool), // a fix done (true) or failed
     Applied(u64, Applied), // its fixes are done
@@ -799,8 +799,8 @@ impl Watch for Watcher {
         }
     }
 
-    fn failed(&self, file: &str, why: &str, help: Help) {
-        (self.tell)(Event::Failed(self.id, file.to_string(), why.to_string(), help));
+    fn failed(&self, file: &str, name: &str, why: &str, help: Help) {
+        (self.tell)(Event::Failed(self.id, file.to_string(), name.to_string(), why.to_string(), help));
     }
 
     fn stopped(&self) -> bool {
@@ -1040,6 +1040,9 @@ mod tests {
         q.get(id).unwrap().state = State::Runs;
         q.on(Event::Coming(id, vec![("x-2.jar".into(), "X".into(), 25, 100)]));
         assert_eq!(q.row(Path::new("/g"), &k), Some(Row::Coming(0.25)));
+        // One that failed before its first byte has its name too, not its file's.
+        q.on(Event::Failed(id, "y-1.jar".into(), "Y".into(), "no".into(), Help::Retry));
+        assert_eq!(q.get(id).unwrap().files.pop().map(|f| (f.file, f.name)), Some(("y-1.jar".into(), "Y".into())));
         q.on(Event::Tried(id, Box::new(q.tasks[0].fixes[0].clone()), true));
         assert_eq!(q.row(Path::new("/g"), &k), Some(Row::Went));
         assert!((q.get(id).unwrap().part() - 0.25).abs() < 1e-6);

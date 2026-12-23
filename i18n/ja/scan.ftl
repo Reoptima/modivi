@@ -45,7 +45,7 @@ scan-fix-download = 「{ $name }」をダウンロード
 scan-fix-replace = { $version } に入れかえる
 
 scan-library-off = ほかの Mod に必要な「{ $name }」がオフになっています。
-scan-library-choice = 「{ $id }」に必要な Mod を選べませんでした。一覧でオフの Mod を確認してください。
+scan-library-choice = 「{ $mod }」に必要な Mod を選べませんでした。一覧でオフの Mod を確認してください。
 scan-enable-changed = Mod をオンにできませんでした。ゲームとファイルをもう一度確認してください。
 scan-fix-enable = 「{ $name }」をオンにする
 scan-fix-off = 「{ $name }」をオフにする
@@ -81,7 +81,7 @@ scan-choose-game = 最後に遊んだバージョンがわかりません。MOD 
 scan-server-only = 「{ $name }」はサーバー専用です。ふつうのゲームでは何もしません。
 scan-client-only = 「{ $name }」はクライアント専用Modです。サーバーにはいらず、サーバーが起動しなくなることがあります。
 
-scan-dep-missing = 「{ $name }」には、もう1つModが必要です。「{ $id }」{ $count ->
+scan-dep-missing = 「{ $name }」には、もう1つModが必要です。「{ $mod }」{ $count ->
         [0] {""}
        *[other] {" "}（バージョン { $rule }）
     }ですが、入っていません。{ $search ->
