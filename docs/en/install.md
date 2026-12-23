@@ -42,10 +42,12 @@ macOS 27); nobody has used the Linux build for real yet. Please [report](../../.
   - the app is not signed with an Apple Developer ID and not notarized by Apple, so macOS stops it the first time it
     is opened. How to open it depends on the version of macOS:
     - **macOS 15 Sequoia and later:** Control-click → **Open** no longer gets past this check
-      ([Apple](https://developer.apple.com/news/?id=saqachfa)). Open Modivi once and close the warning. Then, within
-      about an hour, go to **System Settings → Privacy & Security**, scroll down to **Security**, click
-      **Open Anyway** next to the message about Modivi and confirm: the warning comes back with an **Open** button,
-      and macOS asks for your login password. From then on Modivi opens like any other app (Apple:
+      ([Apple](https://developer.apple.com/news/?id=saqachfa)). Open Modivi once and close the warning with **Done**.
+      Do not click **Move to Trash** (**Move to Bin** in British English): it is the highlighted button, and after it
+      you would have to copy the app again. Then, within about an hour, go to **System Settings → Privacy & Security**,
+      scroll down to **Security**, click **Open Anyway** next to the message about Modivi and confirm: the warning
+      comes back with an **Open** button, and macOS asks for your login password. From then on
+      Modivi opens like any other app (Apple:
       [Open a Mac app from an unknown developer](https://support.apple.com/guide/mac-help/mh40616/mac),
       [Safely open apps on your Mac](https://support.apple.com/en-us/102445));
     - **macOS 14 Sonoma and earlier:** in the Finder, Control-click Modivi, choose **Open**, then **Open** again
