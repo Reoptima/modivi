@@ -439,7 +439,8 @@ impl App {
         if self.setup.again
             && let Ok(exe) = std::env::current_exe()
         {
-            let _ = std::process::Command::new(exe).args(std::env::args_os().skip(1)).spawn();
+            crate::start::let_go();
+            let _ = std::process::Command::new(exe).args(crate::start::same_again()).spawn();
         }
     }
 

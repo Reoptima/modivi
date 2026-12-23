@@ -19,4 +19,7 @@ support-copy = Скопировать ссылку
 support-copied = Ссылка скопирована
 support-idea = Предложить идею
     .tip = Откроется форма на GitHub. Ты сам решаешь, что написать и отправить.
+# Opens the form for a report of an error; on the first page too, after Modivi closed because of one.
+support-bug = Сообщить об ошибке
+    .tip = Откроется форма на GitHub: версия Modivi, система и игра в ней уже вписаны. Ты сам решаешь, что написать и отправить.
 support-link-tip = Открыть страницу поддержки Modivi на { $name } в браузере.

@@ -11,4 +11,6 @@ support-copy = 링크 복사
 support-copied = 링크를 복사했습니다
 support-idea = 아이디어 제안
     .tip = GitHub 양식이 열립니다. 내용을 작성하고 보낼지 직접 결정할 수 있습니다.
+support-bug = 오류 신고
+    .tip = GitHub 양식이 열립니다. Modivi 버전, 시스템, 게임은 이미 입력되어 있어요. 내용을 작성하고 보낼지 직접 결정할 수 있습니다.
 support-link-tip = 브라우저에서 { $name }의 Modivi 후원 페이지를 엽니다.

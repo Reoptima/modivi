@@ -111,6 +111,19 @@
 ## Also
 
 - **Running game:** Modivi detects it and does not touch files until the game is closed.
+- **One window to a game folder.** A second start brings the open window forward and closes. Another game folder opens in
+  a window of its own. The open window holds `modivi/open.lock`, and the system lets go of that file with the program,
+  even after a failure. Where the file cannot be held (some network drives, a read-only folder), Modivi just opens.
+- **If Modivi fails.** An error inside Modivi closes it and leaves a report, `modivi/crash.txt`: the version, the system,
+  the graphics card, the place in the code and the words of the error. The home folder's path is written as `~`, the
+  game's as `<game folder>`. The next start says so in one line on the main page, once, with **Show the report** and
+  **Report a bug**. If the window had not been drawn yet, a system message says it at once. Modivi does not send the
+  report anywhere.
+- **Reporting a bug.** **More → Report a bug** opens the form on GitHub in the browser. The versions of Modivi, the system,
+  the game and its loader, and the launcher's name are filled in through the page's address. File paths and the names
+  of worlds and mods are not. Nothing is published until you send the form.
+- **Settings and lists in `modivi/`** are written to a temporary file that then takes the old one's place, so a power cut
+  in the middle does not leave half a file.
 - **Supporting Modivi.** Open **More → Support Modivi**, or search for Ko-fi or Patreon with Ctrl+K. You can open the
   repository to give it a star, copy the link or suggest an idea. You can support development on
   [Ko-fi](https://ko-fi.com/reoptima) or [Patreon](https://www.patreon.com/c/Reoptima). All features are free. Links open in your browser only when selected.

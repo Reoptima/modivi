@@ -84,7 +84,7 @@ pub(crate) fn json(ask: &dyn Fn() -> Result<ureq::http::Response<ureq::Body>, ur
     use std::io::Read;
     let mut again = true;
     loop {
-        let mut resp = ask().map_err(|e| e.to_string())?;
+        let mut resp = ask().map_err(|e| told(&e))?;
         let mut body = resp.body_mut().as_reader();
         let (mut bytes, mut buf) = (Vec::new(), vec![0u8; 16 << 10]);
         let read = loop {
@@ -149,6 +149,49 @@ pub enum Silence {
     Closed, // refused: this network or country is not let in (403, 451)
     Busy,   // too many questions from this address in a minute (429)
     Old,    // this version of Modrinth's API is switched off for good (410): a newer Modivi asks the new one
+    Clock,  // the site's certificate is not good on the date this computer shows: its clock is wrong
+    Swapped, // the certificate is not one this computer trusts: something on the way answers in the site's place
+}
+
+/// A failed request as text: ureq's words. Why a site is not trusted macOS says only in the player's language, so its
+/// code goes after that, as std writes one after the words of any system (`distrust` reads it).
+pub(crate) fn told(e: &ureq::Error) -> String {
+    if cfg!(target_os = "macos") && let ureq::Error::NativeTls(tls) = e {
+        let all = format!("{tls:?}"); // "Error { code: -67818, message: … }"
+        if let Some(code) = all.split_once("code: ").map(|(_, c)| c.split(|c: char| c != '-' && !c.is_ascii_digit()).next().unwrap_or_default()) {
+            return format!("{e} (os error {code})");
+        }
+    }
+    e.to_string()
+}
+
+/// Whether a site was not trusted, and why, from the failure's text. By the systems' codes, the same in every language:
+/// Windows (`winerror.h`) and macOS (`SecBase.h`, `SecureTransport.h`) name one; OpenSSL on Linux has only words, never
+/// translated.
+fn distrust(error: &str) -> Option<Silence> {
+    let error = error.strip_prefix("native-tls: ")?;
+    let code: Option<i32> = error.rsplit_once("(os error ").and_then(|(_, c)| c.split(')').next()?.parse().ok());
+    if let Some(code) = code {
+        return match (code as u32, code) {
+            // CERT_E_EXPIRED (not yet good, too), CERT_E_VALIDITYPERIODNESTING, SEC_E_CERT_EXPIRED.
+            (0x800B_0101 | 0x800B_0102 | 0x8009_0328, _) => Some(Silence::Clock),
+            // CERT_E_UNTRUSTEDROOT, _CHAINING, _CN_NO_MATCH, _UNTRUSTEDCA, TRUST_E_CERT_SIGNATURE, SEC_E_UNTRUSTED_ROOT, _WRONG_PRINCIPAL.
+            (0x800B_0109 | 0x800B_010A | 0x800B_010F | 0x800B_0112 | 0x8009_6004 | 0x8009_0325 | 0x8009_0322, _) => Some(Silence::Swapped),
+            // errSecCertificateExpired, errSecCertificateNotValidYet, errSSLCertExpired, errSSLCertNotYetValid.
+            (_, -67818 | -67819 | -9814 | -9815) => Some(Silence::Clock),
+            // errSecNotTrusted, errSecHostNameMismatch, errSSLXCertChainInvalid, errSSLUnknownRootCert, errSSLNoRootCert.
+            (_, -67843 | -67602 | -9807 | -9812 | -9813) => Some(Silence::Swapped),
+            _ => None,
+        };
+    }
+    let says = |words: &[&str]| words.iter().any(|w| error.contains(w));
+    if says(&["certificate has expired", "certificate is not yet valid"]) {
+        Some(Silence::Clock)
+    } else if says(&["self-signed certificate", "self signed certificate", "unable to get local issuer certificate", "unable to get issuer certificate", "unable to verify the first certificate", "hostname mismatch"]) {
+        Some(Silence::Swapped)
+    } else {
+        None
+    }
 }
 
 /// The kind of a failure from its text: ureq writes a refusal as "http status: 403".
@@ -158,7 +201,7 @@ pub fn silence(error: &str) -> Silence {
         Some(403 | 451) => Silence::Closed,
         Some(429) => Silence::Busy,
         Some(500..=599) => Silence::Down,
-        _ => Silence::Net,
+        _ => distrust(error).unwrap_or(Silence::Net),
     }
 }
 
@@ -180,7 +223,16 @@ pub fn say(error: &str, site: &str) -> String {
         Some(500..=599) => t!("net-say-down", site = site),
         Some(_) => t!("net-say-odd", site = site),
         None if error.starts_with(NOT_JSON) => t!("net-say-odd", site = site),
-        None if from_the_net(error) => t!("net-say-net", site = site),
+        None if from_the_net(error) => match distrust(error) {
+            Some(Silence::Clock) => {
+                // The computer's own date is named: the player sees at once whether it is right.
+                let now = crate::time::now();
+                let [year, month, day, ..] = crate::time::civil(now as i64 + crate::os::local_offset(now));
+                t!("net-say-clock", site = site, year = year.to_string(), month = format!("{month:02}"), day = format!("{day:02}"))
+            }
+            Some(_) => t!("net-say-swapped", site = site),
+            None => t!("net-say-net", site = site),
+        },
         None => crate::fault::told(error),
     }
 }
@@ -250,7 +302,7 @@ pub fn known_issues(l: &crate::game::crash::Lookup) -> Result<Vec<Known>, String
             let v: Value = match AGENT.get(&url).header("Accept", "application/vnd.github+json").call() {
                 Ok(mut resp) => resp.body_mut().read_json().map_err(|e| e.to_string())?,
                 Err(ureq::Error::StatusCode(403 | 429)) => return Err(t!("net-github-wait")),
-                Err(e) => return Err(e.to_string()),
+                Err(e) => return Err(told(&e)),
             };
             for it in v["items"].as_array().into_iter().flatten() {
                 let number = it["number"].as_u64().unwrap_or(0);
@@ -329,6 +381,49 @@ mod tests {
         assert_eq!(say(&os(112, 28), "GitHub"), t!("fault-full"));
         assert_eq!(say(&os(32, 26), "Modrinth"), t!("fault-held"));
         assert_eq!(say(&crate::fault::broken("invalid Zip archive: Could not find EOCD"), "Modrinth"), t!("fault-broken"));
+    }
+
+    /// Why a site was not trusted is told by the system's code, whatever its words are; anything else of the secure
+    /// connection stays "no connection".
+    #[test]
+    fn a_wrong_clock_and_a_swapped_site() {
+        crate::i18n::set("ru");
+        let windows = |code: u32| format!("native-tls: Срок действия сертификата истек или еще не наступил. (os error {})", code as i32);
+        let openssl = |why: &str| format!("native-tls: error:0A000086:SSL routines:tls_post_process_server_certificate:certificate verify failed:../ssl/statem/statem_clnt.c:1889: ({why})");
+        let [year, ..] = crate::time::civil(crate::time::now() as i64);
+        for error in [windows(0x800B_0101), windows(0x8009_0328), "native-tls: Zertifikat ist abgelaufen (os error -67818)".into(), openssl("certificate is not yet valid")] {
+            assert_eq!(silence(&error), Silence::Clock, "{error}");
+            assert!(say(&error, "Modrinth").contains(&year.to_string()), "{error}: names the computer's date");
+        }
+        for error in [windows(0x800B_0109), windows(0x800B_010F), "native-tls: … (os error -67843)".into(), openssl("self-signed certificate in certificate chain"), openssl("hostname mismatch")] {
+            assert_eq!(silence(&error), Silence::Swapped, "{error}");
+            assert_eq!(say(&error, "Modrinth"), t!("net-say-swapped", site = "Modrinth"));
+        }
+        // SEC_E_ILLEGAL_MESSAGE: a broken handshake. And a code of a socket or a file is no certificate's.
+        for error in [windows(0x8009_0326), "io: … (os error 10054)".into(), "native-tls: unexpected EOF".into()] {
+            assert_eq!((silence(&error), say(&error, "Modrinth")), (Silence::Net, t!("net-say-net", site = "Modrinth")), "{error}");
+        }
+    }
+
+    /// The same with real certificates, on this system: badssl.com keeps sites with spoilt ones for such tests. The
+    /// certificates go on being checked: each of these fails.
+    #[test]
+    #[ignore = "asks badssl.com"]
+    fn real_bad_certificates() {
+        let ask = |host: &str| {
+            let error = AGENT.get(format!("https://{host}.badssl.com/")).header("User-Agent", "certificate test").call().map(|_| ()).expect_err("must not be let through");
+            told(&error)
+        };
+        std::thread::scope(|s| {
+            for (host, kind) in [("expired", Silence::Clock), ("untrusted-root", Silence::Swapped), ("self-signed", Silence::Swapped), ("wrong.host", Silence::Swapped)] {
+                s.spawn(move || {
+                    // That site is slow at times, or breaks off: no certificate's fault.
+                    let error = (0..4).map(|_| ask(host)).find(|e| !e.starts_with("timeout: ") && !e.starts_with("io: ")).expect("it did not answer");
+                    println!("{host}: {error}");
+                    assert_eq!(silence(&error), kind, "{host}: {error}");
+                });
+            }
+        });
     }
 
     #[test]

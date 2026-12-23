@@ -99,6 +99,10 @@ net-say-down = { $site } сейчас не отвечает. Попробуй ч
 net-say-closed = { $site } не пускает из этой сети.
 net-say-busy = { $site } просит подождать минуту: слишком много запросов подряд.
 net-say-old = { $site } больше не отвечает этой версии Modivi. Обнови Modivi.
+# The site's certificate is not good on the date the computer shows: $year, $month and $day (two digits each).
+net-say-clock = не удаётся проверить, что это { $site }: похоже, часы компьютера показывают не то время. Сегодня на них { $day }.{ $month }.{ $year }. Проверь дату и время.
+# The site's certificate is not one the computer trusts.
+net-say-swapped = что-то между Modivi и { $site } подменяет соединение: чаще всего антивирус, школьная или рабочая сеть. Попробуй из другой сети.
 net-say-gone = на { $site } этого нет: может, его убрали.
 net-say-odd = { $site } ответил что-то непонятное. Попробуй ещё раз чуть позже.
 

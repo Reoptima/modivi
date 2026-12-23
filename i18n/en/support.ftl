@@ -11,4 +11,6 @@ support-copy = Copy link
 support-copied = Link copied
 support-idea = Suggest an idea
     .tip = Opens a new issue on GitHub. You decide what to write and send.
+support-bug = Report a bug
+    .tip = Opens a form on GitHub with Modivi's version, your system and the game already filled in. You decide what to write and send.
 support-link-tip = Open Modivi’s support page on { $name } in your browser.

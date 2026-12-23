@@ -333,12 +333,8 @@ fn load_pins(root: &Path) -> Vec<Pin> {
 }
 
 fn save_pins(root: &Path, list: &[Pin]) {
-    // Written next to it and then put in its place: a cut write must not lose every pin.
-    let tmp = prefs::home(root).join(".pins.json.part");
     let _ = fs::create_dir_all(prefs::home(root));
-    if fs::write(&tmp, serde_json::to_vec_pretty(list).unwrap_or_default()).is_ok() {
-        let _ = fs::rename(&tmp, pins_path(root));
-    }
+    let _ = prefs::write_whole(&pins_path(root), &serde_json::to_vec_pretty(list).unwrap_or_default());
 }
 
 /// Pins `it`, as a step of the batch that put it in (`changes::PIN_STEP`): «Вернуть» of that change takes the pin away

@@ -92,7 +92,7 @@ fn groups(official: bool) -> Vec<(String, Vec<Place>)> {
 }
 
 /// Width of the label, icon, padding and spacing of each button in a More row.
-pub(super) fn buttons_width<'a>(ui: &egui::Ui, labels: impl Iterator<Item = &'a str>) -> f32 {
+pub(crate) fn buttons_width<'a>(ui: &egui::Ui, labels: impl Iterator<Item = &'a str>) -> f32 {
     let font = egui::TextStyle::Button.resolve(ui.style());
     let padding = 2.0 * (ui.spacing().item_spacing.x + ui.spacing().button_padding.x) + 15.0;
     labels.map(|s| ui.painter().layout_no_wrap(s.to_owned(), font.clone(), egui::Color32::WHITE).size().x + padding).sum()

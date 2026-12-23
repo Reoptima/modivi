@@ -11,4 +11,6 @@ support-copy = 复制链接
 support-copied = 链接已复制
 support-idea = 提出建议
     .tip = 在 GitHub 上打开表单。由你决定填写和发送哪些内容。
+support-bug = 报告错误
+    .tip = 在 GitHub 上打开表单，Modivi 版本、系统和游戏已经填好。由你决定填写和发送哪些内容。
 support-link-tip = 在浏览器中打开 { $name } 上的 Modivi 支持页面。

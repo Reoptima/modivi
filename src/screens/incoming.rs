@@ -30,6 +30,7 @@ pub struct Incoming {
     want: Option<For>,  // a button asked in this frame: the system's window opens at its end, over the window
     open: bool,         // the system's window is open
     paste: Option<u64>, // the pass a picture was asked for by the button: it comes a pass or two later, or there is none
+    pub given: Vec<PathBuf>, // files Modivi was opened with (dropped onto its icon): taken in once the game is read
 }
 
 const PACKS: &[&str] = &["mrpack", "zip"];
@@ -117,6 +118,11 @@ impl App {
         let dropped: Vec<PathBuf> = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).collect());
         if !dropped.is_empty() {
             self.take_in(dropped);
+        }
+        // As if dropped, once there is a game to take them into and no window of the first start over the page.
+        if !self.incoming.given.is_empty() && self.report.is_some() && self.tour.is_none() && self.ask.open.is_none() && !self.access.welcoming() {
+            let given = std::mem::take(&mut self.incoming.given);
+            self.take_in(given);
         }
         // egui hands over a picture only when there is no text to paste.
         if let Some(shot) = ctx.input(|i| i.events.iter().find_map(|e| if let egui::Event::PasteImage(img) = e { Some(img.clone()) } else { None })) {

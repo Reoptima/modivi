@@ -71,6 +71,8 @@ Every module and what it does.
 | Path | What it does |
 |---|---|
 | `src/main.rs` | App state, the window's frame (side menu, page, what is drawn over it), putting changes in the queue and starting its tasks (`Msg`, `App::spawn` / `App::run`) |
+| `src/start.rs` | What the command line gives, one window to a game folder (`modivi/open.lock`), the message when the window does not open |
+| `src/own_crash/` | An error of Modivi itself: the report the panic hook writes (`mod.rs`) and the line about it on the first page (`view.rs`) |
 | `src/apply.rs` | Changes to the player's files: each `Fix` done, with what it takes to undo it; nothing is deleted. A batch in order (the loader first, mods six at a time), its journal after every fix. `Fix::Foreign`: a mod not from Modrinth, scanned by the antivirus before it reaches `mods` |
 | `src/queue.rs` | The queue of changes: tasks (a batch each) with the game they are for, one at a time; their files as they come, waiting for the game to close or for the internet, **Stop**; what is left from last time |
 | `src/screens/queue.rs`, `queueflow.rs` | The line above the page and **Details**: what is being done and how far, each file, what waits, what is done; a row's state in the lists; the question on closing; the card for work left from last time |

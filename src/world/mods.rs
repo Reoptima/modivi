@@ -88,7 +88,7 @@ pub fn read(root: &Path, items: &[Item]) -> Vec<World> {
         .collect();
     if now != before {
         let _ = fs::create_dir_all(crate::game::prefs::home(root));
-        let _ = fs::write(&memory, serde_json::to_vec(&now).unwrap_or_default());
+        let _ = crate::game::prefs::write_whole(&memory, &serde_json::to_vec(&now).unwrap_or_default());
     }
     out.sort_by(|a, b| b.played.cmp(&a.played).then_with(|| a.name.cmp(&b.name)));
     // The first page shows the last played four: their pictures are made small here, off the window's thread.

@@ -95,6 +95,8 @@ main-offline-down = Modrinth сейчас не работает — обновл
 main-offline-closed = Modrinth не пускает из этой сети — обновления не проверены
 main-offline-busy = Modrinth просит подождать минуту — обновления не проверены
 main-offline-old = Modrinth больше не отвечает этой версии Modivi — обнови Modivi
+main-offline-clock = Похоже, часы компьютера показывают не то время — обновления не проверены
+main-offline-swapped = Соединение с Modrinth что-то подменяет (антивирус, школьная или рабочая сеть) — обновления не проверены
 # The hint over the line above when the list shows what Modrinth said last time. $ago: how long ago (ui-ago-…).
 main-offline-remembered = Моды показаны так, как их знал Modrinth { $ago }.
 

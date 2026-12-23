@@ -75,6 +75,8 @@ main-offline-down = Modrinth 现在出故障了——没有检查更新
 main-offline-closed = Modrinth 不让这个网络连接——没有检查更新
 main-offline-busy = Modrinth 让你等一分钟——没有检查更新
 main-offline-old = Modrinth 不再回应这个版本的 Modivi——请更新 Modivi
+main-offline-clock = 电脑的时钟好像不对——没有检查更新
+main-offline-swapped = 有东西在替换与 Modrinth 的连接（杀毒软件、学校或公司的网络）——没有检查更新
 main-offline-remembered = 模组显示的是上次问 Modrinth 时（{ $ago }）的信息。
 
 main-nav-home = 我的游戏

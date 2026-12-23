@@ -81,7 +81,7 @@ pub fn check(betas: bool) -> Result<Option<Release>, String> {
         Err(ureq::Error::StatusCode(404)) => return Ok(None),
         // Without signing in GitHub answers 60 questions an hour from one address, shared by every program on it.
         Err(ureq::Error::StatusCode(403 | 429)) => return Err(t!("update-error-busy")),
-        Err(e) => return Err(e.to_string()),
+        Err(e) => return Err(net::told(&e)),
     };
     if betas { newest(&j, repo, ASSET, CURRENT) } else { latest(&j, repo, ASSET, CURRENT) }
 }
@@ -178,7 +178,7 @@ pub(super) fn side(exe: &Path, ext: &str) -> PathBuf {
 /// Gets the new version next to the running program (`<name>.new`) and checks it: its SHA-256 must be the one in
 /// the release's sums file, and the one GitHub keeps, if it keeps one. Err("") when stopped with «Отменить».
 pub(super) fn fetch(a: &Asset, exe: &Path, done: &AtomicU64, stop: &AtomicBool) -> Result<PathBuf, String> {
-    let sums = net::AGENT.get(&a.sums).call().and_then(|mut r| r.body_mut().with_config().limit(1 << 20).read_to_string()).map_err(|e| e.to_string())?;
+    let sums = net::AGENT.get(&a.sums).call().and_then(|mut r| r.body_mut().with_config().limit(1 << 20).read_to_string()).map_err(|e| net::told(&e))?;
     let want = sum_for(&sums, &a.name).ok_or_else(|| t!("update-error-sums"))?;
     if a.digest.is_some_and(|d| d != want) {
         return Err(t!("update-error-damaged")); // the release's two lists of sums disagree
@@ -212,7 +212,7 @@ pub(super) fn fetch(a: &Asset, exe: &Path, done: &AtomicU64, stop: &AtomicBool) 
 
 /// Downloads `url` into `out`, counting into `done`; ends when `stop` is set (Err("")). The file's SHA-256.
 fn download(url: &str, mut out: fs::File, done: &AtomicU64, stop: &AtomicBool) -> Result<[u8; 32], String> {
-    let mut answer = net::AGENT.get(url).call().map_err(|e| e.to_string())?;
+    let mut answer = net::AGENT.get(url).call().map_err(|e| net::told(&e))?;
     let mut body = answer.body_mut().with_config().limit(MOST).reader();
     let (mut hash, mut buf) = (Sha256::new(), vec![0; 64 * 1024]);
     loop {
@@ -340,8 +340,17 @@ fn in_folder(e: std::io::Error) -> String {
 /// the old program (`tidy`), and this one may close. If it closes before that, the old program is put back.
 pub(super) fn restart(exe: &Path) -> Result<(), String> {
     let mut new = std::process::Command::new(exe);
-    new.args(std::env::args_os().skip(1));
+    new.args(crate::start::same_again());
     restart_with(exe, new)
+}
+
+/// Whether the Modivi before this update still runs and waits for this one's first frame (`restart_with`). If this one
+/// fails it must go at once, with no message of its own: the one before takes its place back and says so.
+pub fn waited_for() -> bool {
+    let Ok(exe) = std::env::current_exe() else { return false };
+    let old = side(&exe, "old");
+    // Windows lets nobody write into a program that runs; elsewhere the file being there has to do.
+    if cfg!(windows) { fs::File::options().write(true).open(old).is_err_and(|e| crate::os::held(&e)) } else { old.exists() }
 }
 
 /// Starts a program just written. Linux will not start a file still open for writing ("Text file busy"), and a

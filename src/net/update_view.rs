@@ -80,7 +80,10 @@ impl App {
         } else {
             // The first frame was drawn: the graphics card chosen can.
             static DREW: std::sync::Once = std::sync::Once::new();
-            DREW.call_once(|| prefs::card_drew(&self.root));
+            DREW.call_once(|| {
+                crate::own_crash::drawn();
+                prefs::card_drew(&self.root);
+            });
             // And the new version runs: only now is the old program let go. Let go before, a new one that fell in its
             // first frame had nothing to go back to (`update::restart_with` gives the old one its name back).
             if !std::mem::replace(&mut self.update.let_go, true)
@@ -249,7 +252,15 @@ impl App {
     fn update_restart(&mut self) {
         let Ok(exe) = std::env::current_exe() else { return };
         self.update.stage = Stage::Restarting;
-        self.spawn(move || Msg::Update(Event::Restarted(restart(&exe))));
+        let root = prefs::main_root();
+        self.spawn(move || {
+            crate::start::let_go(); // the new one opens while this one runs
+            let started = restart(&exe);
+            if started.is_err() {
+                crate::start::hold_again(&root);
+            }
+            Msg::Update(Event::Restarted(started))
+        });
     }
 
     /// A quiet note at the bottom of the side menu while there is a newer version.

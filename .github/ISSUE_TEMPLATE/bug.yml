@@ -28,11 +28,12 @@ body:
       placeholder: 0.1.0
     validations:
       required: true
-  - type: dropdown
+  # Not a dropdown: "Report a bug" in Modivi fills it in through the address, and GitHub lets that fill in only text.
+  - type: input
     id: system
     attributes:
       label: System · Система
-      options: [Windows 11, Windows 10, macOS, Linux]
+      placeholder: Windows 11
     validations:
       required: true
   - type: input

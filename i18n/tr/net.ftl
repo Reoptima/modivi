@@ -89,6 +89,8 @@ net-say-down = { $site } şu an yanıt vermiyor. Birkaç dakika sonra yeniden de
 net-say-closed = { $site } bu ağdan girişe izin vermiyor.
 net-say-busy = { $site } bir dakika beklemeni istiyor: arka arkaya çok fazla istek.
 net-say-old = { $site } artık Modivi'nin bu sürümüne yanıt vermiyor. Modivi'yi güncelle.
+net-say-clock = bunun gerçekten { $site } olduğu doğrulanamıyor: bilgisayarın saati yanlış görünüyor. Bugün { $day }.{ $month }.{ $year } gösteriyor. Tarihi ve saati kontrol et.
+net-say-swapped = Modivi ile { $site } arasındaki bir şey bağlantıyı değiştiriyor: çoğu zaman antivirüs, okul veya iş ağı. Başka bir ağdan dene.
 net-say-gone = { $site } üzerinde bu yok: belki kaldırılmış.
 net-say-odd = { $site } anlaşılmayan bir yanıt verdi. Biraz sonra yeniden dene.
 

@@ -16,6 +16,11 @@ pub const NAME: &str = if cfg!(windows) {
 
 /// Opens a folder, a file or a web page the way the system does.
 pub fn open(target: impl AsRef<std::ffi::OsStr>) {
+    // Explorer reads its own marks in a command line (`=`, `,`): an address with values in it would open a folder.
+    #[cfg(windows)]
+    if target.as_ref().to_str().is_some_and(|t| t.starts_with("https://")) {
+        return browse(target.as_ref());
+    }
     let cmd = if cfg!(windows) {
         "explorer"
     } else if cfg!(target_os = "macos") {
@@ -24,6 +29,20 @@ pub fn open(target: impl AsRef<std::ffi::OsStr>) {
         "xdg-open"
     };
     let _ = std::process::Command::new(cmd).arg(target).spawn();
+}
+
+/// Opens a web page in the player's browser.
+#[cfg(windows)]
+fn browse(url: &std::ffi::OsStr) {
+    use std::os::windows::ffi::OsStrExt;
+    #[link(name = "shell32", kind = "raw-dylib")]
+    unsafe extern "system" {
+        fn ShellExecuteW(window: isize, verb: *const u16, file: *const u16, args: *const u16, dir: *const u16, show: i32) -> isize;
+    }
+    const SW_SHOWNORMAL: i32 = 1;
+    let (verb, url): (Vec<u16>, Vec<u16>) = ("open".encode_utf16().chain([0]).collect(), url.encode_wide().chain([0]).collect());
+    // SAFETY: two strings that end with a zero and live through the call; no window, arguments or folder are given.
+    unsafe { ShellExecuteW(0, verb.as_ptr(), url.as_ptr(), std::ptr::null(), std::ptr::null(), SW_SHOWNORMAL) };
 }
 
 /// Opens the folder with the file selected in it.
@@ -165,6 +184,165 @@ impl Picker {
     pub fn folder(self) -> Option<std::path::PathBuf> {
         self.0.pick_folder()
     }
+}
+
+// ---------- without a window ----------
+
+/// Tells something by the system's own message, where Modivi has no window to say it in, and waits until it is closed.
+/// From any thread, also one that has just fallen: the message gets a thread of its own, so that Windows does not bring
+/// it Modivi's other windows' events meanwhile.
+#[cfg(windows)]
+pub fn message(title: &str, text: &str) {
+    #[link(name = "user32", kind = "raw-dylib")]
+    unsafe extern "system" {
+        fn MessageBoxW(window: isize, text: *const u16, title: *const u16, kind: u32) -> i32;
+    }
+    const MB_ICONWARNING: u32 = 0x30;
+    const MB_SETFOREGROUND: u32 = 0x1_0000;
+    let wide = |s: &str| -> Vec<u16> { s.encode_utf16().filter(|&c| c != 0).chain([0]).collect() };
+    let (text, title) = (wide(text), wide(title));
+    // SAFETY: two strings that end with a zero and live through the call; no window owns the message.
+    let show = move || unsafe { MessageBoxW(0, text.as_ptr(), title.as_ptr(), MB_ICONWARNING | MB_SETFOREGROUND) };
+    if let Ok(shown) = std::thread::Builder::new().spawn(show) {
+        let _ = shown.join();
+    }
+}
+
+/// macOS by its own `osascript`, Linux by what its desktop has (GNOME and most others, KDE, plain X); what was said goes to
+/// the terminal too, the only place left where there is none of these.
+#[cfg(not(windows))]
+pub fn message(title: &str, text: &str) {
+    use std::io::Write;
+    let _ = writeln!(std::io::stderr(), "{title}: {text}"); // `eprintln!` would fall with no terminal to write to
+    let ways: &[(&str, &[&str])] = if cfg!(target_os = "macos") {
+        // The words come as arguments, never as a part of the script.
+        &[("osascript", &["-e", "on run argv", "-e", "display dialog (item 2 of argv) with title (item 1 of argv) buttons {\"OK\"} default button 1 with icon caution", "-e", "end run", title, text])]
+    } else if std::env::var_os("DISPLAY").is_some() || std::env::var_os("WAYLAND_DISPLAY").is_some() {
+        &[("zenity", &["--warning", "--no-markup", "--width=480", "--title", title, "--text", text]), ("kdialog", &["--title", title, "--sorry", text]), ("xmessage", &["-center", text])]
+    } else {
+        &[]
+    };
+    for (program, args) in ways {
+        let quiet = std::process::Stdio::null;
+        if std::process::Command::new(program).args(*args).stdin(quiet()).stdout(quiet()).stderr(quiet()).status().is_ok() {
+            return; // there is such a program: it showed the message
+        }
+    }
+}
+
+/// The system's name and version, as a report of an error gives them: "Windows 11 (26300)", "macOS 15.4", "Linux (Ubuntu
+/// 24.04.1 LTS)".
+#[cfg(windows)]
+pub fn version() -> String {
+    #[repr(C)]
+    struct Version {
+        size: u32,
+        major: u32,
+        minor: u32,
+        build: u32,
+        platform: u32,
+        pack: [u16; 128],
+    }
+    // Not GetVersionEx: that one tells every program without a manifest that it runs on Windows 8.
+    #[link(name = "ntdll", kind = "raw-dylib")]
+    unsafe extern "system" {
+        fn RtlGetVersion(v: *mut Version) -> i32;
+    }
+    let mut v = Version { size: size_of::<Version>() as u32, major: 0, minor: 0, build: 0, platform: 0, pack: [0; 128] };
+    // SAFETY: an OSVERSIONINFOW whose size is set, written into while the call lasts.
+    if unsafe { RtlGetVersion(&mut v) } != 0 {
+        return "Windows".into();
+    }
+    // Windows 11 still calls itself 10.0; its builds begin with 22000.
+    let name = if v.major == 10 && v.build >= 22000 { 11 } else { v.major };
+    format!("Windows {name} ({})", v.build)
+}
+
+#[cfg(not(windows))]
+pub fn version() -> String {
+    if let Some((major, minor)) = mac() {
+        return format!("macOS {major}.{minor}");
+    }
+    let text = std::fs::read_to_string("/etc/os-release").unwrap_or_default();
+    match text.lines().find_map(|l| l.strip_prefix("PRETTY_NAME=")) {
+        Some(name) => format!("Linux ({})", name.trim_matches('"')),
+        None => "Linux".into(),
+    }
+}
+
+/// Takes a file for this program alone until it is dropped or the program is gone, however it goes. None: another
+/// program has it. An error: it cannot be told (a disk of the network, a folder that cannot be written to).
+#[cfg(windows)]
+pub fn hold(path: &Path) -> std::io::Result<Option<std::fs::File>> {
+    use std::os::windows::fs::OpenOptionsExt;
+    // Others may read it, so that the game's folder can be copied meanwhile: a lock (`File::lock`) would stop that.
+    const FILE_SHARE_READ: u32 = 1;
+    match std::fs::File::options().write(true).create(true).truncate(false).share_mode(FILE_SHARE_READ).open(path) {
+        Ok(f) => Ok(Some(f)),
+        Err(e) if held(&e) => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
+#[cfg(not(windows))]
+pub fn hold(path: &Path) -> std::io::Result<Option<std::fs::File>> {
+    use std::fs::TryLockError;
+    let f = std::fs::File::options().write(true).create(true).truncate(false).open(path)?;
+    match f.try_lock() {
+        Ok(()) => Ok(Some(f)),
+        Err(TryLockError::WouldBlock) => Ok(None),
+        Err(TryLockError::Error(e)) => Err(e),
+    }
+}
+
+/// Brings the window of the program with this number in front of the others; false: it has none to be seen (yet).
+#[cfg(windows)]
+pub fn bring_forward(pid: u32) -> bool {
+    #[link(name = "user32", kind = "raw-dylib")]
+    unsafe extern "system" {
+        fn EnumWindows(each: unsafe extern "system" fn(isize, isize) -> i32, data: isize) -> i32;
+        fn GetWindowThreadProcessId(w: isize, pid: *mut u32) -> u32;
+        fn GetWindowTextLengthW(w: isize) -> i32;
+        fn GetWindow(w: isize, which: u32) -> isize;
+        fn GetLastActivePopup(w: isize) -> isize;
+        fn IsWindowVisible(w: isize) -> i32;
+        fn IsIconic(w: isize) -> i32;
+        fn ShowWindow(w: isize, how: i32) -> i32;
+        fn SetForegroundWindow(w: isize) -> i32;
+    }
+    const GW_OWNER: u32 = 4;
+    const SW_RESTORE: i32 = 9;
+    struct Look {
+        pid: u32,
+        found: isize,
+    }
+    unsafe extern "system" fn each(w: isize, data: isize) -> i32 {
+        // SAFETY: `data` is the `Look` below, alive and not used elsewhere until EnumWindows returns.
+        let look = unsafe { &mut *(data as *mut Look) };
+        let mut pid = 0;
+        // SAFETY: `w` comes from EnumWindows, and a window gone since then only answers with nothing; `pid` outlives the call.
+        let its = unsafe {
+            GetWindowThreadProcessId(w, &mut pid);
+            pid == look.pid && IsWindowVisible(w) != 0 && GetWindow(w, GW_OWNER) == 0 && GetWindowTextLengthW(w) > 0
+        };
+        if its {
+            look.found = w;
+        }
+        i32::from(!its)
+    }
+    let mut look = Look { pid, found: 0 };
+    // SAFETY: `each` gets `look`, which outlives the call. The rest are messages to a window, gone or not.
+    unsafe {
+        EnumWindows(each, (&raw mut look) as isize);
+        if look.found == 0 {
+            return false;
+        }
+        if IsIconic(look.found) != 0 {
+            ShowWindow(look.found, SW_RESTORE);
+        }
+        SetForegroundWindow(GetLastActivePopup(look.found)); // a window over it (picking a file) comes with it
+    }
+    true
 }
 
 // ---------- the game and the launcher ----------

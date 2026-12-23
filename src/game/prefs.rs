@@ -50,6 +50,8 @@ pub const PLAYFUL: &str = "playful";
 /// "trying" while it is not known yet whether it can (`main`).
 pub const CARD: &str = "card";
 pub const CARD_SEEN: &str = "card_seen";
+/// Which report of an error inside Modivi the player was told of (`own_crash`): when it was written, unix seconds.
+pub const OWN_CRASH_TOLD: &str = "own_crash_told";
 /// How the 3D view of a world's map shows the land (`world/view3d`): `{"side", "reach", "light", "moving"}`; no key: as
 /// usual.
 pub const MAP_3D: &str = "map_3d";
@@ -102,7 +104,40 @@ pub(crate) fn load_marks(root: &Path) -> HashMap<String, bool> {
     j[LIBRARY].as_object().into_iter().flatten().filter_map(|(k, v)| Some((k.clone(), v.as_bool()?))).collect()
 }
 
+/// Puts a file of Modivi in the place of the old one, whole: written beside it (`tmp`), then renamed. A write cut short
+/// (a full disk, a crash, the power gone) leaves the old one as it was: `fs::write` would have emptied it first. The bytes
+/// are on the disk before the rename: after a power cut the new name could otherwise hold only zeros.
+pub(crate) fn replace_by(tmp: &Path, path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut f = fs::File::create_new(tmp)?; // never through a link, nor over what is there
+    let wrote = f.write_all(bytes).and_then(|()| f.sync_all());
+    drop(f);
+    wrote.and_then(|()| fs::rename(tmp, path)).inspect_err(|_| {
+        let _ = fs::remove_file(tmp);
+    })
+}
+
+/// `replace_by` for the files Modivi keeps in its folder: what a cut write left beside it goes first, and a file held for a
+/// moment by another program (an antivirus, a backup) is tried again.
+pub(crate) fn write_whole(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let tmp = path.with_file_name(format!(".{}.part", super::changes::name(path)));
+    let mut tries = 0;
+    loop {
+        let _ = fs::remove_file(&tmp);
+        match replace_by(&tmp, path, bytes) {
+            Err(e) if tries < 4 && (crate::os::held(&e) || e.kind() == std::io::ErrorKind::PermissionDenied) => {
+                tries += 1;
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            other => return other,
+        }
+    }
+}
+
 fn edit_settings(root: &Path, edit: impl FnOnce(&mut Value)) {
+    // One at a time: two threads that read the same settings would each write them without the other's change.
+    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     let path = settings_path(root);
     let mut j = match fs::read(&path) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => serde_json::json!({}),
@@ -118,7 +153,9 @@ fn edit_settings(root: &Path, edit: impl FnOnce(&mut Value)) {
     };
     edit(&mut j);
     let _ = fs::create_dir_all(path.parent().unwrap_or(root));
-    let _ = fs::write(&path, serde_json::to_vec_pretty(&j).unwrap_or_default());
+    if let Ok(bytes) = serde_json::to_vec_pretty(&j) {
+        let _ = write_whole(&path, &bytes);
+    }
 }
 
 /// Saves "this is a library" (Some(true)), "this is a mod" (Some(false)), or "decide yourself" (None).
@@ -146,21 +183,24 @@ pub fn save_channel(root: &Path, channel: &str) {
     edit_settings(root, |j| j[CHANNEL] = channel.into());
 }
 
-/// The graphics card to ask for at this start: whether the fast one (`CARD`). One that has not drawn a window yet is marked,
-/// till it does (`card_drew`); found still marked, it could not: it is asked for no more.
+/// The graphics card to ask for at this start: whether the fast one (`CARD`). It is marked till it has drawn the window
+/// (`card_drew`); found still marked, it could not: it is asked for no more. Marked at every start, not only the first:
+/// a new driver can break a card that drew yesterday, and Modivi would never open again.
 pub fn card_to_ask(root: &Path) -> Option<bool> {
     let saved = |k: &str| setting(root, k).as_str().map(str::to_owned);
     let card = saved(CARD).filter(|c| c == "fast" || c == "light")?;
-    match saved(CARD_SEEN) {
-        Some(s) if s == card => {}
-        Some(s) if s == "trying" => {
-            save_setting(root, CARD, Value::Null);
-            save_setting(root, CARD_SEEN, Value::Null);
-            return None;
-        }
-        _ => save_setting(root, CARD_SEEN, "trying".into()),
+    if saved(CARD_SEEN).as_deref() == Some("trying") {
+        card_failed(root);
+        return None;
     }
+    save_setting(root, CARD_SEEN, "trying".into());
     Some(card == "fast")
+}
+
+/// The card asked for could not draw the window: the system chooses again.
+pub fn card_failed(root: &Path) {
+    save_setting(root, CARD, Value::Null);
+    save_setting(root, CARD_SEEN, Value::Null);
 }
 
 /// The card asked for drew the window: no mark any more.
@@ -183,6 +223,33 @@ pub fn save_setting(root: &Path, key: &str, value: Value) {
 mod tests {
     use super::*;
 
+    /// Settings saved from several threads at once: none is lost, and whoever reads the file meanwhile finds it whole.
+    #[test]
+    fn settings_are_never_cut() {
+        let root = crate::testkit::temp("prefs-whole");
+        save_setting(&root, "first", 1.into());
+        let done = std::sync::atomic::AtomicBool::new(false);
+        let cut = std::thread::scope(|s| {
+            let reader = s.spawn(|| {
+                let mut cut = 0;
+                while !done.load(std::sync::atomic::Ordering::Relaxed) {
+                    cut += fs::read(settings_path(&root)).is_ok_and(|b| serde_json::from_slice::<Value>(&b).is_err()) as u32;
+                }
+                cut
+            });
+            let writers: Vec<_> = (0..4).map(|t| (t, &root)).map(|(t, root)| s.spawn(move || (0..25).for_each(|i| save_setting(root, &format!("{t}-{i}"), i.into())))).collect();
+            writers.into_iter().for_each(|w| w.join().unwrap());
+            done.store(true, std::sync::atomic::Ordering::Relaxed);
+            reader.join().unwrap()
+        });
+        assert_eq!(cut, 0, "read half-written");
+        assert_eq!(setting(&root, "first"), 1);
+        assert_eq!(read_json::<Value>(&settings_path(&root)).unwrap().as_object().unwrap().len(), 101, "every setting is there");
+        assert!(!settings_path(&root).with_file_name("settings.bad.json").exists());
+        assert_eq!(fs::read_dir(home(&root)).unwrap().count(), 1, "nothing left beside it");
+        let _ = fs::remove_dir_all(&root);
+    }
+
     /// A graphics card chosen is asked for; one that never drew a window is let go at the next start.
     #[test]
     fn a_card_that_cannot_draw() {
@@ -194,6 +261,11 @@ mod tests {
         assert_eq!(card_to_ask(&root), Some(true));
         card_drew(&root);
         assert_eq!(card_to_ask(&root), Some(true), "it drew: asked for again");
+        assert_eq!(card_to_ask(&root), None, "it drew before, and does not now");
+        assert!(setting(&root, CARD).is_null() && setting(&root, CARD_SEEN).is_null());
+        save_setting(&root, CARD, "fast".into());
+        assert_eq!(card_to_ask(&root), Some(true));
+        card_drew(&root);
         save_setting(&root, CARD, "light".into());
         assert_eq!(card_to_ask(&root), Some(false), "another one: not known yet");
         assert_eq!(card_to_ask(&root), None, "it did not draw");

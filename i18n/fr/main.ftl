@@ -84,6 +84,8 @@ main-offline-down = Modrinth ne fonctionne pas en ce moment – les mises à jou
 main-offline-closed = Modrinth n'accepte pas ce réseau – les mises à jour n'ont pas été vérifiées
 main-offline-busy = Modrinth demande d'attendre une minute – les mises à jour n'ont pas été vérifiées
 main-offline-old = Modrinth ne répond plus à cette version de Modivi – mets Modivi à jour
+main-offline-clock = L'horloge de l'ordinateur semble fausse – les mises à jour n'ont pas été vérifiées
+main-offline-swapped = Quelque chose remplace la connexion à Modrinth (antivirus, réseau de l'école ou du travail) – les mises à jour n'ont pas été vérifiées
 main-offline-remembered = Les mods sont affichés tels que Modrinth les connaissait { $ago }.
 
 main-nav-home = Mon jeu

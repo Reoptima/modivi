@@ -89,6 +89,8 @@ net-say-down = { $site }가 지금 응답하지 않아요. 몇 분 뒤에 다시
 net-say-closed = { $site }가 이 네트워크의 접속을 막고 있어요.
 net-say-busy = { $site }가 1분만 기다려 달래요. 요청을 너무 많이 연달아 했어요.
 net-say-old = { $site }가 이 버전의 Modivi에는 더 이상 응답하지 않아요. Modivi를 업데이트하세요.
+net-say-clock = 정말 { $site }인지 확인할 수 없어요. 컴퓨터 시계가 맞지 않는 것 같아요. 오늘 날짜가 { $year }-{ $month }-{ $day }로 되어 있어요. 날짜와 시간을 확인하세요.
+net-say-swapped = Modivi와 { $site } 사이에서 무언가가 연결을 바꿔치기하고 있어요. 대부분 백신이나 학교, 회사 네트워크예요. 다른 네트워크에서 해 보세요.
 net-say-gone = { $site }에 없어요. 지워졌을 수도 있어요.
 net-say-odd = { $site }가 알 수 없는 답을 보냈어요. 조금 뒤에 다시 시도하세요.
 

@@ -75,6 +75,8 @@ main-offline-down = Modrinth가 지금 작동하지 않아요. 업데이트는 �
 main-offline-closed = Modrinth가 이 네트워크의 접속을 받아 주지 않아요. 업데이트는 확인하지 못했어요
 main-offline-busy = Modrinth가 1분만 기다려 달래요. 업데이트는 확인하지 못했어요
 main-offline-old = Modrinth가 이 버전의 Modivi에는 더 이상 응답하지 않아요. Modivi를 업데이트하세요
+main-offline-clock = 컴퓨터 시계가 맞지 않는 것 같아요. 업데이트는 확인하지 못했어요
+main-offline-swapped = 무언가가 Modrinth 연결을 바꿔치기하고 있어요(백신, 학교나 회사 네트워크). 업데이트는 확인하지 못했어요
 main-offline-remembered = 모드는 마지막으로 Modrinth에 확인했을 때({ $ago })의 정보로 보여 줘요.
 
 main-nav-home = 내 게임

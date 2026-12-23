@@ -159,7 +159,7 @@ fn yes() -> bool {
 impl Session {
     fn save(&self, dir: &Path) {
         let _ = std::fs::create_dir_all(dir);
-        let _ = std::fs::write(dir.join("session.json"), serde_json::to_vec_pretty(self).unwrap_or_default());
+        let _ = prefs::write_whole(&dir.join("session.json"), &serde_json::to_vec_pretty(self).unwrap_or_default());
     }
 
     fn progress(&self, dir: &Path) -> lan::Progress {
@@ -988,7 +988,7 @@ impl App {
         match got {
             Ok(s) => {
                 let _ = std::fs::create_dir_all(path.parent().unwrap_or(&path));
-                let _ = std::fs::write(&path, serde_json::to_vec(&Shared { code: offer.code.clone(), keep: keep.clone() }).unwrap_or_default());
+                let _ = prefs::write_whole(&path, &serde_json::to_vec(&Shared { code: offer.code.clone(), keep: keep.clone() }).unwrap_or_default());
                 let last = self.ctx.input(|i| i.time);
                 self.sharing.give = Some(Give { share: Some(s), offer, keep, served: (0, 0), last });
             }

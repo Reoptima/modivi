@@ -11,4 +11,6 @@ support-copy = リンクをコピー
 support-copied = リンクをコピーしました
 support-idea = アイデアを提案
     .tip = GitHubの入力フォームが開きます。内容を書いて送信するかどうかは自分で決められます。
+support-bug = エラーを報告
+    .tip = GitHubの入力フォームが開きます。Modiviのバージョン、システム、ゲームは入力済みです。内容を書いて送信するかどうかは自分で決められます。
 support-link-tip = ブラウザーで{ $name }のModivi支援ページを開きます。

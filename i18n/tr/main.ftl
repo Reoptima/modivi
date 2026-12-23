@@ -75,6 +75,8 @@ main-offline-down = Modrinth şu an çalışmıyor — güncellemeler kontrol ed
 main-offline-closed = Modrinth bu ağdan bağlanmaya izin vermiyor — güncellemeler kontrol edilmedi
 main-offline-busy = Modrinth bir dakika beklemeni istiyor — güncellemeler kontrol edilmedi
 main-offline-old = Modrinth artık Modivi'nin bu sürümüne yanıt vermiyor — Modivi'yi güncelle
+main-offline-clock = Bilgisayarın saati yanlış görünüyor — güncellemeler kontrol edilmedi
+main-offline-swapped = Bir şey Modrinth bağlantısını değiştiriyor (antivirüs, okul veya iş ağı) — güncellemeler kontrol edilmedi
 main-offline-remembered = Modlar, Modrinth'e en son bakıldığı andaki ({ $ago }) haliyle gösteriliyor.
 
 main-nav-home = Oyunum

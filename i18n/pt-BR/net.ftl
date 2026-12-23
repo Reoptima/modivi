@@ -62,6 +62,8 @@ net-say-down = { $site } não está respondendo agora. Tente de novo em alguns m
 net-say-closed = { $site } não deixa entrar a partir desta rede.
 net-say-busy = { $site } pede para esperar um minuto: pedidos demais seguidos.
 net-say-old = { $site } não responde mais a esta versão do Modivi. Atualize o Modivi.
+net-say-clock = não dá para confirmar que este é o { $site }: parece que o relógio do computador está errado. Hoje ele marca { $day }/{ $month }/{ $year }. Confira a data e a hora.
+net-say-swapped = algo entre o Modivi e o { $site } está trocando a conexão: quase sempre um antivírus ou a rede da escola ou do trabalho. Tente em outra rede.
 net-say-gone = { $site } não tem isso: talvez tenha sido tirado do ar.
 net-say-odd = { $site } respondeu algo sem sentido. Tente de novo daqui a pouco.
 

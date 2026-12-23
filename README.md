@@ -191,6 +191,7 @@ Modivi has no ads or telemetry. It does not require a Modivi account.
 | Fabric, even with a different loader | Listing Minecraft versions when switching versions. For versions before 1.14 or if Fabric is unavailable, Modivi uses Modrinth | A version list request |
 | GitHub issue search | Checking for similar crash reports | Error keywords and a method name, without local paths or usernames |
 | [GitHub Releases](https://github.com/Reoptima/modivi/releases) | An optional update check at most once a day. Downloads from GitHub and release-assets.githubusercontent.com start when you choose **Update** | A request for the latest release, or for the list of releases if you chose betas, with the user agent `modivi/<version>` |
+| GitHub's bug report form | When you select **Report a bug**: it opens in your browser | The versions of Modivi, the system, the game and its loader, and the launcher's name, in the page's address |
 | Servers in `servers.dat` or an address you enter | While **Check a server** is open | A status request with the server address and game protocol number. If no port is specified, a DNS SRV lookup may be needed |
 | Your local server (`127.0.0.1` or its `server-ip`) | Opening **My server**, checking again or preparing a change | A status request to the configured server |
 

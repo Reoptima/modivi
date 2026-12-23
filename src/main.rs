@@ -17,10 +17,12 @@ mod launcher;
 mod matching;
 mod net;
 mod os;
+mod own_crash;
 mod own_server;
 mod queue;
 mod screens;
 mod share;
+mod start;
 #[cfg(test)]
 mod testkit;
 mod time;
@@ -147,6 +149,7 @@ struct App {
     own: own_server::view::OwnServer, // «Свой сервер»: the server folders, the one shown with its mods and answer
     update: update_view::Update,    // Modivi's own new version
     support: support::Support,      // a quiet way to support Modivi: the card on «Ещё», a rare note
+    own_crash: own_crash::view::OwnCrash, // Modivi closed last time because of an error of its own: one line on the first page
     tour: Option<tour::Tour>,
     learning: tour::Learning,
     spots: HashMap<&'static str, egui::Rect>, // where things are on screen, for the tour to point at
@@ -178,16 +181,24 @@ impl Play {
 }
 
 fn main() -> eframe::Result {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    // "-psn_0_…": what macOS may add to a program opened from the Finder.
-    let root = args.iter().find(|a| !a.starts_with("--") && !a.starts_with("-psn_")).map(PathBuf::from).unwrap_or_else(game_dir);
+    let given = start::Given::read(std::env::args_os().skip(1));
+    let root = given.root.unwrap_or_else(game_dir);
     prefs::set_main(&root); // the settings are read from here, whichever game is shown
+    if !given.check {
+        own_crash::watch(&root);
+    }
     i18n::init(&root); // first: everything the program says is in the player's language
-    if args.iter().any(|a| a == "--check") {
+    if given.check {
         print_report(&root);
         return Ok(());
     }
-    if let Some(fast) = prefs::card_to_ask(&root) {
+    own_crash::words();
+    // Before the settings are touched: they are the open window's.
+    if !start::only(&root, &given.files) {
+        return Ok(());
+    }
+    let card = prefs::card_to_ask(&root);
+    if let Some(fast) = card {
         os::ask_card(fast); // before the window, whose OpenGL it is for
     }
     os::name_program();
@@ -204,7 +215,12 @@ fn main() -> eframe::Result {
         .with_min_inner_size([900.0, 560.0])
         .with_maximized(win["maximized"].as_bool().unwrap_or(false));
     let opts = eframe::NativeOptions { viewport, ..Default::default() };
-    eframe::run_native("Modivi", opts, Box::new(|cc| Ok(Box::new(App::new(cc, root)))))
+    let folder = root.clone();
+    let closed = eframe::run_native("Modivi", opts, Box::new(|cc| Ok(Box::new(App::new(cc, root, given.files)))));
+    if let Err(e) = &closed {
+        start::no_window(&folder, e, card.is_some());
+    }
+    closed
 }
 
 /// Where the official launcher keeps the game on each system.
@@ -499,9 +515,16 @@ fn change_line(r: &Report, root: &Path, f: &Fix) -> String {
 }
 
 impl App {
-    fn new(cc: &eframe::CreationContext, root: PathBuf) -> Self {
+    fn new(cc: &eframe::CreationContext, root: PathBuf, files: Vec<PathBuf>) -> Self {
         os::card_asked();
         os::catch_quit();
+        let ctx = cc.egui_ctx.clone();
+        start::listen(&root, move || {
+            for forward in [egui::ViewportCommand::Minimized(false), egui::ViewportCommand::Focus] {
+                ctx.send_viewport_cmd(forward);
+            }
+            ctx.request_repaint();
+        });
         let mut app = App::before_check(&cc.egui_ctx, root);
         // The launcher selected at startup can have its own options.txt.
         if app.game.is_some() {
@@ -512,6 +535,8 @@ impl App {
             }
         }
         app.setup.card = cc.gl.as_ref().map(|gl| os::card(gl)).unwrap_or_default();
+        own_crash::card(&app.setup.card);
+        app.incoming.given = files;
         if let (Some(gl), Some(get)) = (&cc.gl, &cc.get_proc_address) {
             os::find_clip_control(gl, &**get); // the 3D view's depth, exact far away
         }
@@ -537,6 +562,7 @@ impl App {
         let (tx, rx) = mpsc::channel();
         let ctx = egui_ctx.clone();
         let support = support::Support::start(&root);
+        let own_crash = own_crash::view::OwnCrash::start(&root);
         let learning = tour::Learning::load(&root);
         let tour = (prefs::setting(&root, prefs::TOUR).is_null() && !learning.paused()).then(tour::Tour::new); // opens by itself once
         let precheck = prefs::setting(&root, prefs::PRECHECK).as_bool().unwrap_or(true); // 0.1-1 MB a mod, a few MB for the biggest: worth it
@@ -597,6 +623,7 @@ impl App {
             access,
             known,
             support,
+            own_crash,
             tx,
             rx,
             ctx,
@@ -1354,6 +1381,8 @@ impl App {
                         net::Silence::Closed => t!("main-offline-closed"),
                         net::Silence::Busy => t!("main-offline-busy"),
                         net::Silence::Old => t!("main-offline-old"),
+                        net::Silence::Clock => t!("main-offline-clock"),
+                        net::Silence::Swapped => t!("main-offline-swapped"),
                     };
                     // The list shows what Modrinth said last time: when that was, then the error itself.
                     let tip = match r.remembered {

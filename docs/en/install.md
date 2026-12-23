@@ -9,6 +9,9 @@ is no installer.
 - **The first start.** The file has no digital signature yet, so Windows may stop it with the message "Windows protected
   your PC". If you downloaded it from this repository's releases, click **More info**, then **Run anyway**
   ([Microsoft](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)).
+- **If the window does not open**, a system message gives the reason and what to try. Modivi draws its window with
+  OpenGL 2.0 or later, which comes with the graphics driver: update the driver (Intel, AMD or NVIDIA). Over a remote
+  connection or in a virtual machine OpenGL may be missing, so open Modivi on the computer itself.
 - **Smart App Control in Windows 11**, when it is on, may block a program without a signature, and it has no exception
   for a single program
   ([Microsoft](https://support.microsoft.com/en-us/windows/smart-app-control-frequently-asked-questions-285ea03d-fa88-4d56-882e-6698afdb7003)).
@@ -73,4 +76,9 @@ settings.
 ```
 Modivi.exe --check                  # run all checks and print them as text, no window
 Modivi.exe "D:\Games\.minecraft"    # open another game folder (an instance's game folder works too)
+Modivi.exe "D:\Downloads\pack.mrpack"    # take a file in, as if it were dropped into the window
 ```
+
+The last one is also what dropping a file onto the icon of `Modivi.exe` and **Open with** do. The file is taken in once the
+window is ready, with the same questions as a file dropped into it. If Modivi is already open, a message asks to drag
+the file into its window.

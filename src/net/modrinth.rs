@@ -744,7 +744,7 @@ pub fn vanished(root: &Path, items: &[Item], p: &Profile) -> Vec<Gone> {
     }
     if now != old && !items.iter().any(|it| it.local.busy) {
         let _ = fs::create_dir_all(&home);
-        let _ = fs::write(&path, serde_json::to_vec(&now).unwrap_or_default());
+        let _ = crate::game::prefs::write_whole(&path, &serde_json::to_vec(&now).unwrap_or_default());
     }
     if lost.is_empty() {
         return Vec::new();
@@ -804,7 +804,7 @@ pub fn remember(root: &Path, items: &[Item]) {
         return;
     }
     let _ = fs::create_dir_all(crate::game::prefs::home(root));
-    let _ = fs::write(&path, serde_json::to_vec(&Said { at: now, files }).unwrap_or_default());
+    let _ = crate::game::prefs::write_whole(&path, &serde_json::to_vec(&Said { at: now, files }).unwrap_or_default());
 }
 
 /// When Modrinth did not answer: what it said about these files at the last lookup that worked. When that was, if

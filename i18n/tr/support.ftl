@@ -11,4 +11,6 @@ support-copy = Bağlantıyı kopyala
 support-copied = Bağlantı kopyalandı
 support-idea = Fikir öner
     .tip = GitHub’da bir form açılır. Ne yazıp göndereceğine sen karar verirsin.
+support-bug = Hata bildir
+    .tip = GitHub’da Modivi sürümü, sistem ve oyunun zaten yazılı olduğu bir form açılır. Ne yazıp göndereceğine sen karar verirsin.
 support-link-tip = Tarayıcıda { $name } üzerindeki Modivi destek sayfasını açar.

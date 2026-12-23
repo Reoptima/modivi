@@ -231,11 +231,7 @@ fn save(path: &Path, t: &Tree) {
         }
     }
     let _ = fs::create_dir_all(path.parent().unwrap_or(path));
-    // Next to it, then in its place: a cut-off write leaves the old one whole.
-    let tmp = path.with_extension("part");
-    if fs::write(&tmp, out).is_ok() && fs::rename(&tmp, path).is_err() {
-        let _ = fs::remove_file(&tmp);
-    }
+    let _ = crate::game::prefs::write_whole(path, out.as_bytes());
 }
 
 /// When the game in this folder last ran: its log is written all the time it is open.

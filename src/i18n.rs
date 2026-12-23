@@ -125,6 +125,12 @@ fn now() -> Arc<Chain> {
     NOW.read().ok().and_then(|r| r.clone()).unwrap_or_else(|| Arc::new(Chain { code: "ru", bundles: vec![bundle("ru")] }))
 }
 
+/// Holds the language as a thread in the middle of changing it does, for a test of what must not wait for it.
+#[cfg(test)]
+pub fn hold_for_test() -> impl Drop {
+    NOW.write().unwrap()
+}
+
 /// The language the window speaks now.
 pub fn current() -> &'static str {
     now().code
@@ -612,6 +618,7 @@ mod tests {
         ("net/loaders.rs", "net"),
         ("net/modrinth.rs", "net"),
         ("net/update_view.rs", "update"),
+        ("own_crash/view.rs", "own_crash"),
         ("own_server/pair.rs", "own_server"),
         ("own_server/plugins.rs", "own_server"),
         ("own_server/view.rs", "own_server"),

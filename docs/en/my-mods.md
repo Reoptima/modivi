@@ -96,7 +96,10 @@ the same way.
     Updates are not offered until Modrinth answers again.
   - The cause is named in words wherever a request fails (the main page, the catalog, a mod's page, Pick mods, the
     versions, Modivi's own update): no connection, the site down (5xx), this network refused (403/451), too many
-    requests (429), or a retired API version (410, which needs a newer Modivi). Every such failure has a **Try again**
+    requests (429), or a retired API version (410, which needs a newer Modivi). A site's certificate that is not valid
+    on the computer's date is reported as a wrong clock, together with the date the computer shows. A certificate the
+    system does not trust is reported as something replacing the connection: an antivirus, or a school or work network.
+    The certificate check itself cannot be switched off. Every such failure has a **Try again**
     button next to it that repeats that request: in the catalog, on a mod's page (its description, and what changed in
     an update), in Pick mods, in the versions list, in the move to another game version, in the check of what updates
     would break, and in Modivi's own update and its check. The error as it came is under **Details**, with **Copy**.

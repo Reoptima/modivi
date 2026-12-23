@@ -4,7 +4,7 @@
 use crate::ui::icons::{self, Icon};
 use crate::ui::*;
 use crate::{App, Tab};
-use crate::game::prefs;
+use crate::game::{model::Profile, prefs};
 use eframe::egui::{self, Button, RichText};
 
 /// A place to support Modivi with money: its name as it calls itself, and its page.
@@ -22,6 +22,36 @@ pub const LINKS: &[Link] = &[
 
 /// Modivi's page: where its star is, its issues and its translations.
 const PAGE: &str = env!("CARGO_PKG_REPOSITORY");
+
+/// The form for a report of an error, what it asks about this computer filled in: Modivi's version, the system, and the
+/// game shown with its loader and launcher. The player sees all of it before it is sent. Never a path or a name: what
+/// is not surely a version's number is left for the player to write (a version put together by hand is called anything).
+/// GitHub fills in text fields so, not lists to choose from: hence a text field for the system (`bug.yml`).
+fn bug_url(system: &str, game: Option<&Profile>) -> String {
+    let number = |v: &str| v.starts_with(|c: char| c.is_ascii_digit()) && v.len() <= 32
+        && v.split(['.', '-', '+', ' ']).all(|p| {
+            let word = p.trim_end_matches(|c: char| c.is_ascii_digit());
+            ["", "pre", "rc", "alpha", "beta", "snapshot", "release", "build", "mc"].contains(&word.to_lowercase().as_str())
+                // A weekly snapshot: 25w14a.
+                || (p.len() == 6 && p.as_bytes()[2] == b'w' && p.bytes().enumerate().all(|(i, b)| i == 2 || if i == 5 { b.is_ascii_lowercase() } else { b.is_ascii_digit() }))
+        });
+    let mut parts = Vec::new();
+    if let Some(p) = game {
+        if number(&p.mc) {
+            parts.push(p.mc.clone());
+        }
+        if ["fabric", "quilt", "forge", "neoforge"].contains(&p.loader.as_str()) {
+            let name = crate::game::model::loader_name(&p.loader);
+            parts.push(if number(&p.loader_ver) { format!("{name} {}", p.loader_ver) } else { name.into() });
+        }
+        parts.push(if p.official() { "Minecraft Launcher" } else { crate::launcher::others::title(&p.launcher) }.into());
+    }
+    let mut url = format!("{PAGE}/issues/new?template=bug.yml&version={}&system={}", env!("CARGO_PKG_VERSION"), crate::net::enc(system));
+    if !parts.is_empty() {
+        url += &format!("&game={}", crate::net::enc(&parts.join(", ")));
+    }
+    url
+}
 
 /// Keep only enough local state to answer "second launch, two real changes?".
 /// One queue task counts once, even if it updates a whole modpack.
@@ -100,6 +130,11 @@ impl App {
         self.support.seek = true;
     }
 
+    /// «Сообщить об ошибке»: the form opens in the browser; Modivi itself sends nothing.
+    pub(crate) fn tell_bug(&self) {
+        crate::os::open(bug_url(&crate::os::version(), self.profile()));
+    }
+
     /// Keep the actions together. Move them below the heading if the
     /// translated labels or the user's text size need more room.
     pub(crate) fn support_card(&mut self, ui: &mut egui::Ui) {
@@ -112,7 +147,8 @@ impl App {
         let copy = t!("support-copy");
         let done = t!("support-copied");
         let idea = t!("support-idea");
-        let mut labels = vec![star.as_str(), copy.as_str(), idea.as_str()];
+        let bug = t!("support-bug");
+        let mut labels = vec![star.as_str(), copy.as_str(), idea.as_str(), bug.as_str()];
         labels.extend(LINKS.iter().map(|l| l.name));
         let card = super::more::footer_row(ui, Icon::Heart, &t!("support-title"), &t!("support-about"), &labels, |ui| {
             let button = Button::new((icons::atom_white(Icon::Star, 15.0), RichText::new(&star).strong().color(egui::Color32::WHITE)));
@@ -128,6 +164,9 @@ impl App {
             }
             if ui.button((icons::atom(Icon::Message, 15.0), idea.as_str())).tip(t!("support-idea.tip")).clicked() {
                 crate::os::open(concat!(env!("CARGO_PKG_REPOSITORY"), "/issues/new"));
+            }
+            if ui.button((icons::atom(Icon::Alert, 15.0), bug.as_str())).tip(t!("support-bug.tip")).clicked() {
+                self.tell_bug();
             }
             // Keep the two platforms together if the last button would wrap alone.
             if ui.layout().main_wrap() && ui.available_size_before_wrap().x < super::more::buttons_width(ui, LINKS.iter().map(|link| link.name)) {
@@ -294,12 +333,40 @@ mod tests {
         assert!(next.due(next.shown + AGAIN));
         app.open_support();
         let tree = w.settle(&mut app);
-        for name in [t!("support-star"), t!("support-copy"), t!("support-idea"), "Ko-fi".to_owned(), "Patreon".to_owned()] {
+        for name in [t!("support-star"), t!("support-copy"), t!("support-idea"), t!("support-bug"), "Ko-fi".to_owned(), "Patreon".to_owned()] {
             assert!(testkit::node(&tree, &name).is_some(), "missing {name}");
         }
         assert_eq!(LINKS[0].url, "https://ko-fi.com/reoptima");
         assert_eq!(LINKS[1].url, "https://www.patreon.com/c/Reoptima");
         let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// The form gets what is surely a version's number and the names of launchers and loaders, and nothing else.
+    #[test]
+    fn a_bug_report_names_no_one() {
+        let game = |mc: &str, loader: &str, ver: &str, launcher: &str| Profile { mc: mc.into(), loader: loader.into(), loader_ver: ver.into(), launcher: launcher.into(), ..Default::default() };
+        let filled = |p: &Profile| {
+            let url = bug_url("Windows 11 (26300)", Some(p));
+            url.split_once("&game=").expect("the game").1.replace("%2C", ",").replace("%20", " ").replace("%2B", "+")
+        };
+        let mut p = crate::testkit::fabric_game();
+        (p.id, p.install, p.jar) = ("Сборка Васи".into(), "vasya".into(), Some("C:/Users/Vasya/a.jar".into()));
+        assert_eq!(
+            bug_url("Windows 11 (26300)", Some(&p)),
+            format!("{PAGE}/issues/new?template=bug.yml&version={}&system=Windows%2011%20%2826300%29&game=26.3%2C%20Fabric%200.20.1%2C%20Minecraft%20Launcher", env!("CARGO_PKG_VERSION"))
+        );
+        assert_eq!(filled(&game("1.21.1", "neoforge", "21.1.95-beta", crate::launcher::others::PRISM)), "1.21.1, NeoForge 21.1.95-beta, Prism Launcher");
+        for (mc, said) in [("25w14a", true), ("1.21-pre1", true), ("1.21.11-rc1", true), ("26.3-snapshot-2", true), ("1.14.2 Pre-Release 4", true), ("Мир Васи", false), ("1.20-vasya", false), ("2010vasya", false), ("", false)] {
+            assert_eq!(filled(&game(mc, "", "", "")).contains(','), said, "{mc}");
+        }
+        assert_eq!(filled(&game("1.20.1", "vasyaloader", "1", "")), "1.20.1, Minecraft Launcher");
+        assert_eq!(filled(&game("1.20.1", "forge", "47.vasya", "")), "1.20.1, Forge, Minecraft Launcher");
+        assert!(!bug_url("macOS 15.4", None).contains("game="));
+        // The form has fields by these names, and those GitHub fills in from the address.
+        let form = include_str!("../../.github/ISSUE_TEMPLATE/bug.yml").replace('\r', "");
+        for id in ["version", "system", "game"] {
+            assert!(form.contains(&format!("type: input\n    id: {id}\n")), "{id}");
+        }
     }
 
     /// The card's star and link lead to Modivi's own page on GitHub.

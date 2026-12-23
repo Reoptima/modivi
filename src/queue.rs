@@ -588,7 +588,7 @@ pub fn forget(l: &Left, profile: &str) {
     let path = crate::game::prefs::home(&l.root).join(SAVED);
     let mut kept: Vec<Saved> = crate::game::scan::read_json(&path).unwrap_or_default();
     kept.retain(|t| t.profile != profile);
-    let _ = if kept.is_empty() { std::fs::remove_file(&path) } else { std::fs::write(&path, serde_json::to_vec_pretty(&kept).unwrap_or_default()) };
+    let _ = if kept.is_empty() { std::fs::remove_file(&path) } else { crate::game::prefs::write_whole(&path, &serde_json::to_vec_pretty(&kept).unwrap_or_default()) };
 }
 
 /// Keeps the tasks not done (`tasks`: a game, a title and the fixes not tried yet), each game's in its own folder, to
@@ -611,7 +611,7 @@ pub fn keep(tasks: &[(Game, String, Vec<Fix>)]) {
                 kept.push(task);
             }
         }
-        let _ = std::fs::write(path, serde_json::to_vec_pretty(&kept).unwrap_or_default());
+        let _ = crate::game::prefs::write_whole(&path, &serde_json::to_vec_pretty(&kept).unwrap_or_default());
     }
 }
 

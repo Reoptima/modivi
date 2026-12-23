@@ -92,6 +92,8 @@ net-say-down = { $site } antwortet gerade nicht. Versuch es in ein paar Minuten 
 net-say-closed = { $site } lässt dieses Netzwerk nicht rein.
 net-say-busy = { $site } bittet, eine Minute zu warten: zu viele Anfragen hintereinander.
 net-say-old = { $site } antwortet dieser Modivi-Version nicht mehr. Aktualisiere Modivi.
+net-say-clock = es lässt sich nicht prüfen, ob das { $site } ist: Die Uhr des Computers geht wohl falsch. Heute ist dort der { $day }.{ $month }.{ $year }. Prüf Datum und Uhrzeit.
+net-say-swapped = etwas zwischen Modivi und { $site } ersetzt die Verbindung: meist ein Virenscanner oder das Netzwerk in der Schule oder bei der Arbeit. Versuch es in einem anderen Netzwerk.
 net-say-gone = bei { $site } gibt es das nicht: Vielleicht wurde es entfernt.
 net-say-odd = { $site } hat etwas Unverständliches geantwortet. Versuch es etwas später noch mal.
 

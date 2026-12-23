@@ -225,6 +225,7 @@ impl App {
             }
             return;
         }
+        self.own_crash_line(ui);
         self.learning_reminder(ui);
         let returned = self.replacement_success(ui);
         // Work Modivi did not finish last time (closed, or the computer off): finish it, or not.

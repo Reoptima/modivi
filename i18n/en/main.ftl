@@ -84,6 +84,8 @@ main-offline-down = Modrinth is not working right now, so updates were not check
 main-offline-closed = Modrinth does not let this network in, so updates were not checked
 main-offline-busy = Modrinth asks you to wait a minute, so updates were not checked
 main-offline-old = Modrinth no longer answers this version of Modivi. Update Modivi
+main-offline-clock = The computer's clock seems to be wrong, so updates were not checked
+main-offline-swapped = Something is replacing the connection to Modrinth (an antivirus, a school or work network), so updates were not checked
 main-offline-remembered = The mods are shown as Modrinth knew them { $ago }.
 
 main-nav-home = My game

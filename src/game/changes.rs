@@ -719,16 +719,8 @@ fn take(from: &Path, to: &Path) -> Result<(), String> {
 
 /// Publish only complete JSON. Never follow or truncate a leftover staging file.
 fn publish(path: &Path, value: &serde_json::Value) -> Result<(), String> {
-    use std::io::Write;
-    let tmp = path.with_extension("json.part");
-    let problem = |e| busy("journal.json", &e);
     let bytes = serde_json::to_vec_pretty(value).map_err(|e| e.to_string())?;
-    let mut f = fs::File::create_new(&tmp).map_err(problem)?;
-    let wrote = f.write_all(&bytes);
-    drop(f);
-    wrote.and_then(|_| fs::rename(&tmp, path)).inspect_err(|_| {
-        let _ = fs::remove_file(tmp);
-    }).map_err(problem)
+    super::prefs::replace_by(&path.with_extension("json.part"), path, &bytes).map_err(|e| busy("journal.json", &e))
 }
 
 // A write can fail after the game files changed (e.g. another program opened the
