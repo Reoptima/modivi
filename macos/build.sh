@@ -57,6 +57,12 @@ mkdir "$image"
 ditto --norsrc --noextattr "$app" "$image/Modivi.app"
 codesign --verify --deep --strict --verbose=2 "$image/Modivi.app"
 ln -s /Applications "$image/Applications"
+# How its window looks: an arrow from Modivi to Applications and the steps of the first start. The picture is
+# macos/dmg/background.html drawn at two scales in one .tiff, both 680 by 600 points. window.DS_Store was laid out once
+# in the Finder on an image of the same name; the Finder finds the picture by that name, Modivi, and the path below.
+mkdir "$image/.background"
+cp -X macos/dmg/background.tiff "$image/.background/"
+cp -X macos/dmg/window.DS_Store "$image/.DS_Store"
 # On GitHub's Macs hdiutil sometimes finds its own new disk busy: then it is tried again.
 for wait in 5 15 0; do
   hdiutil create -volname Modivi -srcfolder "$image" -fs HFS+ -format UDZO -ov dist/Modivi-macos.dmg && break
