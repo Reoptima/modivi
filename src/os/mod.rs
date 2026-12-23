@@ -1685,7 +1685,8 @@ mod any_system {
 #[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
 mod running {
     use super::*;
-    use std::process::{Child, Command};
+    use std::io::Read;
+    use std::process::{Child, Command, Stdio};
 
     /// A Java program working in the game folder is the game, as Prism Launcher starts it, whether it or Modivi went
     /// there through a link; so is one naming the folder through `..`. Java elsewhere, or another program in the folder,
@@ -1701,9 +1702,15 @@ mod running {
         let java = dir.join("bin/java");
         std::fs::create_dir_all(java.parent().unwrap()).unwrap();
         std::os::unix::fs::symlink("/bin/sh", &java).unwrap();
-        // The shell waits in a child, so it stays listed under its own name; what follows "-c …" it does not read.
+        // The shell says that it runs, then waits for its input to close; what follows "-c …" it does not read. Its word
+        // is waited for: macOS's /bin/sh starts bash in its own place, and for that moment has no command line to ask.
+        // It starts nothing in a child, which would be listed as java too, and for a moment outlive it.
         let start = |program: &Path, at: &Path, args: &[&str]| -> Child {
-            Command::new(program).args(["-c", "sleep 20; exit"]).args(args).current_dir(at).spawn().unwrap()
+            let mut shell = Command::new(program);
+            shell.args(["-c", "echo; read end"]).args(args).current_dir(at).stdin(Stdio::piped()).stdout(Stdio::piped());
+            let mut shell = shell.spawn().unwrap();
+            shell.stdout.as_mut().unwrap().read_exact(&mut [0]).unwrap();
+            shell
         };
         // Asked while the program runs, then it is stopped (before any assert, so none is left running).
         let look = |what: &str, mut program: Child, names: &[&Path]| -> Vec<(String, bool)> {
@@ -1719,16 +1726,16 @@ mod running {
             look("java naming the game through ..", start(&java, &dir, &["--gameDir", &through]), &[&root]),
         ]
         .concat();
-        let not = [
-            look("java above the game", start(&java, &dir.join("instances"), &[]), &[&root]),
-            look("a shell in the game", start(Path::new("/bin/sh"), &root, &[]), &[&root]),
-        ]
-        .concat();
+        let above = dir.join("instances");
+        let mut not = look("java above the game", start(&java, &above, &[]), &[&root, &above]);
+        let listed = not.pop().unwrap().1;
+        not.extend(look("a shell in the game", start(Path::new("/bin/sh"), &root, &[]), &[&root]));
         let _ = std::fs::remove_dir_all(&dir);
         assert!(!before, "nothing runs yet");
         for (what, seen) in open {
             assert!(seen, "{what}: the game is not seen");
         }
+        assert!(listed, "java above the game is listed, only not as this game");
         for (what, seen) in not {
             assert!(!seen, "{what}: taken for the game");
         }
