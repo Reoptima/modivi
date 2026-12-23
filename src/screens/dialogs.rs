@@ -20,6 +20,9 @@ pub(crate) struct Confirm {
     pub(crate) lines: Vec<(String, String)>, // (what happens, more text such as a changelog)
     pub(crate) faces: Vec<(String, Face)>,   // mods that go in, with their pictures and what they do, under a heading each
     pub(crate) choices: Vec<Choice>,
+    /// The updates that came unticked, being less than a day old (`version::fresh`), by their place in `choices`; with
+    /// the name of the ticked mod whose update needs one, once that has ticked it.
+    pub(crate) held: Vec<(usize, Option<String>)>,
     pub(crate) kept: Vec<String>, // what stays as it is, and why
     pub(crate) files: Vec<String>, // the files it touches, a line each, under a fold («Что именно»)
     pub(crate) fixes: Vec<Fix>,
@@ -411,6 +414,53 @@ pub(crate) fn switch_back(f: &Fix, items: &[Item]) -> Option<Fix> {
 }
 
 
+/// How long ago an update came out, while that is less than a day; `by`: the mod it is ticked for all the same.
+fn fresh_line(f: &Fix, by: Option<&str>) -> Option<String> {
+    let Fix::Update { new, .. } = f else { return None };
+    let ago = crate::ui::ago(crate::game::version::fresh(&new.date, crate::time::now())?);
+    Some(match by {
+        Some(name) => t!("windows-fresh-needed", ago = ago, name = name),
+        None => t!("windows-fresh", ago = ago),
+    })
+}
+
+/// Over the list: how many are without a tick for being so new, and why. Its room stays as they are ticked, or the list
+/// moved from under the pointer.
+fn fresh_note(ui: &mut egui::Ui, c: &Confirm) {
+    if c.held.is_empty() {
+        return;
+    }
+    let says = |n: usize| t!("windows-fresh-note", n = n, all = if n == c.choices.len() { "yes" } else { "no" });
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let wide = ui.available_width();
+    let room = (1..=c.held.len()).map(|n| ui.painter().layout(says(n), font.clone(), egui::Color32::WHITE, wide).size().y).fold(0.0, f32::max);
+    let left = c.held.iter().filter(|(k, _)| !c.choices[*k].on).count();
+    ui.vertical(|ui| {
+        ui.set_min_height(room);
+        if left > 0 {
+            hint(ui, &says(left));
+        }
+    });
+}
+
+/// A ticked update that breaks without another's new version: that one is ticked too, though it is less than a day old.
+/// Once for each: unticked by hand after that, it stays so. True when it ticked any.
+fn needed(choices: &mut [Choice], held: &mut [(usize, Option<String>)], after: &[(model::Issue, Option<usize>)]) -> bool {
+    let mut any = false;
+    for (issue, by) in after {
+        let Some((_, Fix::Update { old, .. })) = &issue.fix else { continue };
+        for (k, name) in held.iter_mut().filter(|(_, name)| name.is_none()) {
+            if !choices[*k].on && matches!(&choices[*k].fix, Fix::Update { old: o, .. } if o == old) {
+                // Two updates may need it only together: then the first ticked is named.
+                let Some(by) = by.or_else(|| choices.iter().position(|c| c.on)) else { continue };
+                *name = Some(choices[by].look.as_ref().map_or_else(|| choices[by].text.clone(), |l| l.name.clone()));
+                (choices[*k].on, any) = (true, true);
+            }
+        }
+    }
+    any
+}
+
 /// What was pressed under what the updates would break.
 enum PeekPress {
     Tick(usize, bool), // the other mod's update ticked too (true), or this one kept back (false)
@@ -462,7 +512,7 @@ fn peek_part(ui: &mut egui::Ui, c: &Confirm, report: Option<&crate::game::model:
             if !groups.is_empty() {
                 hint(ui, &t!("windows-peek-breaks"));
             }
-            egui::ScrollArea::vertical().id_salt("after").max_height(200.0).show(ui, |ui| {
+            egui::ScrollArea::vertical().id_salt("after").max_height(200.0).roomy(ui, |ui| {
                 for (by, issues) in &groups {
                     for i in issues {
                         point(ui, RED, RichText::new(t!("windows-peek-after", problem = &i.text)).color(RED));
@@ -786,13 +836,16 @@ impl App {
                 // Which update brings a problem: the one that brings it on its own (a few quick checks, no internet).
                 let alone: Vec<(usize, Vec<String>)> =
                     chosen.iter().map(|(k, f)| (*k, checks::after_update(r, std::slice::from_ref(*f)).into_iter().map(|i| i.text).collect())).collect();
-                let after = checks::after_update(r, &all)
+                let after: Vec<_> = checks::after_update(r, &all)
                     .into_iter()
                     .map(|i| {
                         let by = alone.iter().find(|(_, texts)| texts.contains(&i.text)).map(|(k, _)| *k);
                         (i, by)
                     })
                     .collect();
+                if needed(&mut c.choices, &mut c.held, &after) {
+                    ctx.request_repaint();
+                }
                 c.after = Some((ticks, after));
             }
         }
@@ -802,7 +855,7 @@ impl App {
         let mut tick = None;
         let (mut peek_again, mut news_again) = (false, None);
         let (mut answer, mut space) = (None, false);
-        let head = c.counted.map_or_else(|| c.title.clone(), |title| title(c.choices.iter().filter(|ch| ch.on).count())); // the body borrows all of `c`
+        let head = c.counted.map_or_else(|| c.title.clone(), |title| title(Some(c.choices.iter().filter(|ch| ch.on).count()).filter(|n| *n > 0).unwrap_or(c.choices.len()))); // the body borrows all of `c`
         let closed = dialog(ctx, "confirm", if plain { 760.0 } else { 640.0 }, None, &head, |ui| {
             let top = ui.min_rect().top(); // above the title
             if let Some(s) = c.switch.as_ref().filter(|s| !s.sub.is_empty()) {
@@ -842,6 +895,7 @@ impl App {
                     ui.add_space(4.0);
                     crate::world::copies_move::worlds_box(ui, w, &[]);
                 }
+                fresh_note(ui, c);
                 match peek_part(ui, c, report) {
                     Some(PeekPress::Tick(k, on)) => tick = Some((k, on)),
                     Some(PeekPress::Again) => peek_again = true,
@@ -859,7 +913,7 @@ impl App {
                 }
                 if !c.files.is_empty() {
                     egui::CollapsingHeader::new(RichText::new(t!("history-what-exactly", n = c.files.len())).weak()).id_salt("files").show(ui, |ui| {
-                        egui::ScrollArea::vertical().max_height(220.0).show(ui, |ui| {
+                        egui::ScrollArea::vertical().max_height(220.0).roomy(ui, |ui| {
                             for f in &c.files {
                                 ui.add(egui::Label::new(RichText::new(f).small()).wrap());
                             }
@@ -877,13 +931,23 @@ impl App {
                                 ui.add_space(6.0);
                                 ui.label(RichText::new(group).strong());
                             }
+                            let by = c.held.iter().find(|(k, _)| *k == n).and_then(|(_, by)| by.as_deref());
+                            let age = fresh_line(&ch.fix, by);
                             let from = |old: &PathBuf| report.and_then(|r| r.items.iter().find(|it| &it.path == old)?.current.as_ref()).map_or("", |c| c.date.as_str());
                             if let Some(look) = &ch.look {
                                 let (text, more) = (ch.text.clone(), ch.more.clone());
                                 ui.horizontal_top(|ui| {
                                     let t = crate::ui::tick(ui, &mut ch.on, "");
-                                    t.ctx.accesskit_node_builder(t.id, |n| n.set_label(text.as_str()));
+                                    t.ctx.accesskit_node_builder(t.id, |n| {
+                                        n.set_label(text.as_str());
+                                        if let Some(age) = &age {
+                                            n.set_description(crate::ui::term::plain(age));
+                                        }
+                                    });
                                     mod_face(ui, &face_of(look), 32.0, |ui| {
+                                        if let Some(age) = &age {
+                                            crate::ui::term::text(ui, age, |r| r.small().color(*ORANGE));
+                                        }
                                         let news = match &ch.fix {
                                             Fix::Update { kind, old, new } if new.date.as_str() > from(old) => Some((old.clone(), new.clone(), *kind)),
                                             _ => None,
@@ -960,7 +1024,7 @@ impl App {
             // The whole middle scrolls, so the title and the buttons always fit: with big text, in a small window, with a
             // long list. It has the screen less the title above and, below, the buttons, their hint and the margins.
             let room = screen - (ui.cursor().top() - top) - (4.0 * line + 90.0).max(150.0) - short;
-            let out = egui::ScrollArea::vertical().id_salt("whole").max_height(room.max(120.0)).show(ui, middle);
+            let out = egui::ScrollArea::vertical().id_salt("whole").max_height(room.max(120.0)).roomy(ui, middle);
             fade_below(ui, &out);
             ui.add_space(6.0);
             let own = c.way.as_ref().is_some_and(|w| w.own);
@@ -1193,7 +1257,7 @@ impl App {
         let answer = wait_ask(ctx, &mut ask, |ui| {
             ui.add(egui::Label::new(t!("windows-strange.text", n = names.len())).wrap());
             ui.add_space(6.0);
-            egui::ScrollArea::vertical().max_height(160.0).show(ui, |ui| {
+            egui::ScrollArea::vertical().max_height(160.0).roomy(ui, |ui| {
                 for n in &names {
                     point(ui, ORANGE, *n);
                 }
@@ -1351,6 +1415,83 @@ mod tests {
         let t = win.settle(&mut app);
         let why = t!("net-file-failed", name = "Sodium", why = crate::net::say("http status: 503", "Modrinth"));
         assert!(crate::testkit::node(&t, &t!("windows-peek-unread", errors = why)).is_some());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Versions less than a day old come unticked in a question about several, and say when they came out. Not the one the
+    /// player asked for by itself, nor one that mends a problem; one that another ticked mod needs is ticked by itself, once.
+    #[test]
+    fn versions_just_out_come_unticked() {
+        crate::i18n::set("ru");
+        let root = crate::testkit::game_folder("dialogs-fresh");
+        let ctx = egui::Context::default();
+        let mut app = App::before_check(&ctx, root.clone());
+        app.ask.precheck = false;
+        let ago = |hours: i64| {
+            let [y, mo, d, h, mi, s] = crate::time::civil(crate::time::now() as i64 - hours * 3600);
+            format!("{y}-{mo:02}-{d:02}T{h:02}:{mi:02}:{s:02}.5Z")
+        };
+        let (mut items, mut ups) = (Vec::new(), Vec::new());
+        for (id, hours) in [("sodium", 200), ("fabric-api", 2), ("jade", 5), ("lithium", -2), ("odd", -9000)] {
+            let mut it = crate::testkit::item(&format!("mods/{id}.jar"), crate::testkit::fabric(id, "1.0"));
+            it.current = Some(model::Remote { project: id.into(), version: "1.0".into(), date: "2020-01-01T00:00:00Z".into(), ..Default::default() });
+            let new = model::Remote { project: id.into(), version: "2.0".into(), date: ago(hours), ..Default::default() };
+            it.update = Some(new.clone());
+            app.page.news.insert(id.into(), Ok(Vec::new()));
+            ups.push(Fix::Update { kind: Kind::Mod, old: it.path.clone(), new });
+            items.push(it);
+        }
+        let on = |app: &App| app.ask.open.as_ref().unwrap().choices.iter().map(|c| c.on).collect::<Vec<_>>();
+        let report = model::Report { profile: crate::testkit::fabric_game(), items, online: Some(String::new()), ..Default::default() };
+        app.report = Some(report.clone());
+        app.request(ups.clone());
+        assert_eq!(on(&app), [true, false, false, false, true], "a day old and a clock set wrong are as any");
+        let mut win = crate::testkit::Window::new(&ctx, 1280.0, 820.0);
+        let t = win.settle(&mut app);
+        let has = |t: &egui::accesskit::TreeUpdate, s: &str| t.nodes.iter().any(|(_, n)| [n.label(), n.value(), n.description()].into_iter().flatten().any(|w| w.contains(s)));
+        assert!(has(&t, "Вышла 2 часа назад") && has(&t, "Вышла только что") && !has(&t, "8 дней"));
+        assert!(has(&t, "Ещё 3 обновления без галочек") && has(&t, "Обновить 2 файла?"));
+        // The line counts those without a tick now, and the list stays where it is as they are ticked by hand.
+        let row = |t: &egui::accesskit::TreeUpdate| t.nodes.iter().find(|(_, n)| n.role() == egui::accesskit::Role::CheckBox).and_then(|(_, n)| n.bounds()).expect("a tick").y0;
+        let at = row(&t);
+        for (k, says) in [(1, "Ещё 2 обновления без галочек"), (2, "Ещё 1 обновление без галочки"), (3, "")] {
+            app.ask.open.as_mut().unwrap().choices[k].on = true;
+            let t = win.settle(&mut app);
+            assert!(if says.is_empty() { !has(&t, "без галоч") } else { has(&t, says) }, "{k}");
+            assert_eq!(row(&t), at, "{k}");
+        }
+        (1..4).for_each(|k| app.ask.open.as_mut().unwrap().choices[k].on = false);
+
+        // «sodium» 2.0 needs «fabric-api» 2.0: that one is ticked too, and says why. Unticked by hand, it stays so.
+        let new = |id: &str, deps: &[(&str, &str)]| (PathBuf::from(format!("mods/{id}.jar")), crate::testkit::fabric_mod("x", id, "2.0", deps, &[]).local);
+        let found = vec![new("sodium", &[("fabric-api", ">=2.0")]), new("fabric-api", &[]), new("jade", &[]), new("lithium", &[]), new("odd", &[])];
+        app.ask.open.as_mut().unwrap().peek = Peek::Ready(found, Vec::new());
+        let t = win.settle(&mut app);
+        assert_eq!(on(&app), [true, true, false, false, true]);
+        assert!(has(&t, "но она нужна для «sodium»") && has(&t, "Ещё 2 обновления"));
+        app.ask.open.as_mut().unwrap().choices[1].on = false;
+        win.settle(&mut app);
+        assert!(!on(&app)[1], "unticked by hand");
+
+        // All of them just out: none is ticked, and the question says what one can do.
+        app.request(vec![ups[1].clone(), ups[2].clone()]);
+        assert_eq!(on(&app), [false, false]);
+        let t = win.settle(&mut app);
+        assert!(has(&t, "Все эти обновления вышли") && has(&t, "Обновить 2 файла?"));
+        let at = row(&t);
+        app.ask.open.as_mut().unwrap().choices[0].on = true;
+        let t = win.settle(&mut app);
+        assert!(!has(&t, "Все эти") && has(&t, "Ещё 1 обновление без галочки"));
+        assert_eq!(row(&t), at);
+        // One mod by its own button: ticked, with the line.
+        app.request(vec![ups[1].clone()]);
+        assert_eq!(on(&app), [true]);
+        assert!(has(&win.settle(&mut app), "Вышла 2 часа назад"));
+        // It mends a problem.
+        let issue = model::Issue { cause: None, level: model::Level::Error, text: String::new(), fix: Some((String::new(), ups[1].clone())), link: None, site: None, off: false };
+        app.report = Some(model::Report { issues: vec![issue], ..report });
+        app.request(ups);
+        assert_eq!(on(&app), [true, true, false, false, true]);
         let _ = std::fs::remove_dir_all(&root);
     }
 

@@ -9,7 +9,7 @@ use super::portal::{self, Opening, side};
 use super::portal_view::{COLOR, Planner, Portals, dim_of, fog, gem_spot, gem_under, height, picks, planning, read_ground, sight, word};
 use super::route_view::{self, Road};
 use super::{Tab, View, Win};
-use crate::ui::Tip;
+use crate::ui::{Roomy, Tip};
 use crate::world::chunk;
 use crate::world::cut::{self, Pos};
 use crate::world::marks::{Kind, NETHER, OVERWORLD};
@@ -472,7 +472,7 @@ pub(super) fn shortcuts(ui: &mut egui::Ui, salt: &str, put: Put, typed: &mut Opt
                 }
             }
             many => {
-                let list = egui::ComboBox::from_id_salt((salt, "players")).selected_text(t!("world_portal-player")).show_ui(ui, |ui| {
+                let list = egui::ComboBox::from_id_salt((salt, "players")).selected_text(t!("world_portal-player")).roomy(ui, |ui| {
                     for (name, at) in many {
                         if ui.selectable_label(false, name).clicked() {
                             out = Some(Chosen::At(*at, false));
@@ -483,7 +483,7 @@ pub(super) fn shortcuts(ui: &mut egui::Ui, salt: &str, put: Put, typed: &mut Opt
             }
         }
         if !picks.is_empty() {
-            let list = egui::ComboBox::from_id_salt((salt, "picks")).selected_text(t!("world_portal-pick")).width(190.0).show_ui(ui, |ui| {
+            let list = egui::ComboBox::from_id_salt((salt, "picks")).selected_text(t!("world_portal-pick")).width(190.0).roomy(ui, |ui| {
                 for &(x, z, n) in picks {
                     if ui.selectable_label(false, t!("world_portal-pick-row", x = x, z = z, n = n)).clicked() {
                         out = Some(Chosen::Pick([x, near[1], z]));

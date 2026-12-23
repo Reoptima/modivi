@@ -5,7 +5,7 @@
 
 use super::study::{self, Found, Frame};
 use super::{Win, on_screen};
-use crate::ui::Tip;
+use crate::ui::{Roomy, Tip};
 use crate::ui::icons::Icon;
 use crate::world::{item_name, map};
 use eframe::egui::{self, Color32, Pos2, Rect, RichText, Sense, Stroke, pos2, vec2};
@@ -394,7 +394,7 @@ pub(super) fn card(ui: &mut egui::Ui, w: &mut Win, area: Rect, right: f32, botto
         |s| pos2(right - s.x, top),
         |ui| {
             ui.set_width(WIDE);
-            egui::ScrollArea::vertical().id_salt("world-study").max_height(room).show(ui, |ui| inside(ui, w, now));
+            egui::ScrollArea::vertical().id_salt("world-study").max_height(room).roomy(ui, |ui| inside(ui, w, now));
         },
     );
 }

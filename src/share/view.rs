@@ -932,7 +932,7 @@ impl App {
         let (mut cancel, mut start) = (false, false);
         let closed = dismissible(ctx, "wifi-review", (ctx.content_rect().width() - 72.).min(620.), &packflow::confirm_title(), |ui| {
             hint(ui, &packflow::review());
-            egui::ScrollArea::vertical().max_height((ctx.content_rect().height() - 245.).clamp(96., 380.)).show(ui, |ui| {
+            egui::ScrollArea::vertical().max_height((ctx.content_rect().height() - 245.).clamp(96., 380.)).roomy(ui, |ui| {
                 for it in r.items.iter().filter(|it| preview.sent.contains(&it.path)) {
                     ui.horizontal_top(|ui| {
                         icon(ui, icon_of(it), it.name(), 24.);
@@ -1307,7 +1307,7 @@ impl App {
                 }
             } else {
                 hint(ui, &t!("sharing-take-found"));
-                egui::ScrollArea::vertical().max_height(420.0).show(ui, |ui| {
+                egui::ScrollArea::vertical().max_height(420.0).roomy(ui, |ui| {
                     for (addr, o) in &k.found {
                         card(ui, |ui| {
                             egui::Sides::new().show(
@@ -1532,7 +1532,7 @@ impl App {
             let find = self.sharing.export_filter.to_lowercase();
             // The list takes what the screen leaves, so the buttons below always fit.
             let room = (ctx.content_rect().height() - 310.0).clamp(95.0, 410.0);
-            egui::ScrollArea::vertical().max_height(room).auto_shrink([false, true]).show(ui, |ui| {
+            egui::ScrollArea::vertical().max_height(room).auto_shrink([false, true]).roomy(ui, |ui| {
                 for tab in [Tab::Mods, Tab::Libraries, Tab::Packs, Tab::Shaders] {
                     let mut list: Vec<&Item> = r
                         .items

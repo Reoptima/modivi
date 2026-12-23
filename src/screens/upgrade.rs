@@ -108,7 +108,7 @@ impl App {
                     self.upgrade.target = shown[0].0.clone();
                 }
                 ui.label(t!("upgrade-target"));
-                let list = egui::ComboBox::from_id_salt("target").width(170.0).selected_text(&self.upgrade.target).show_ui(ui, |ui| {
+                let list = egui::ComboBox::from_id_salt("target").width(170.0).selected_text(&self.upgrade.target).roomy(ui, |ui| {
                     for (v, _) in &shown {
                         ui.selectable_value(&mut self.upgrade.target, v.clone(), v.as_str());
                     }

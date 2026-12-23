@@ -8,6 +8,7 @@ use crate::game::version::pre_release;
 use crate::time::now;
 use crate::ui::icons::{self, Icon};
 use crate::ui::*;
+use crate::screens::setup::Part;
 use crate::{App, Msg};
 use eframe::egui::{self, Button, RichText};
 use std::cmp::Ordering;
@@ -50,6 +51,7 @@ pub struct Update {
     switched: bool,                   // a setting was changed, to be saved
     began: bool,                      // the first frame was begun
     let_go: bool,                     // the old program (after an update) was let go: once the first frame was drawn
+    seek: bool,                       // the settings' part is to be scrolled to: opened by the version (`App::open_updates`)
 }
 
 #[derive(Default)]
@@ -393,7 +395,9 @@ impl App {
         let mut press = None;
         let resp = egui::Modal::new(egui::Id::unique("update")).area(crate::ui::modal_area(ctx, "update", &title)).frame(frame).show(ctx, |ui| {
             ui.set_width(wide);
-            let scroll = egui::ScrollArea::vertical().max_height((tall - foot).max(160.0)).auto_shrink([false, true]).show(ui, |ui| {
+            // The article's own margin is room enough for the bar, and its cover goes from edge to edge.
+            ui.spacing_mut().scroll.floating_allocated_width = 0.0;
+            let scroll = egui::ScrollArea::vertical().max_height((tall - foot).max(160.0)).auto_shrink([false, true]).roomy(ui, |ui| {
                 crate::ui::markdown::show_article(ui, &mut reading.article, &mut reading.shelf, 32.0, &head);
                 if empty || reading.article.is_empty() {
                     egui::Frame::new().inner_margin(egui::Margin::symmetric(32, 12)).show(ui, |ui| hint(ui, &t!("update-news-none")));
@@ -603,27 +607,30 @@ fn cross(ui: &mut egui::Ui, on_cover: bool) -> bool {
 /// The settings' part about updating Modivi: the switch, «Проверить сейчас», what that found, and the article
 /// about this version.
 pub(crate) fn settings_part(ui: &mut egui::Ui, u: &mut Update) {
+    let seek = std::mem::take(&mut u.seek);
     if repo().is_none() {
         return;
     }
+    let mut check = None;
     // A card, as the other parts of «Настройки» are.
-    card(ui, |ui| {
+    let part = ui.scope(|ui| card(ui, |ui| {
         section(ui, Icon::Down, &t!("update-section"));
         u.switched |= tick(ui, &mut u.auto, t!("update-auto")).changed();
         hint(ui, &t!("update-auto-hint"));
         ui.add_space(4.0);
         u.switched |= tick(ui, &mut u.betas, t!("update-betas")).changed();
         hint(ui, &t!("update-betas-hint"));
-        let beta = pre_release(CURRENT);
-        if beta && !u.betas {
+        if is_beta(CURRENT) && !u.betas {
             hint(ui, &t!("update-betas-stays"));
             back_button(ui, u);
         }
         ui.add_space(4.0);
         ui.horizontal_wrapped(|ui| {
-            ui.label(t!("update-version", version = CURRENT, beta = beta as u8));
+            ui.label(t!("update-version", version = CURRENT, beta = is_beta(CURRENT) as u8));
             let free = matches!(u.stage, Stage::Idle | Stage::Failed(_));
-            u.asked |= ui.add_enabled(free, Button::new((icons::atom(Icon::Refresh, 15.0), t!("update-check")))).tip(t!("update-check.tip")).clicked();
+            let ask = ui.add_enabled(free, Button::new((icons::atom(Icon::Refresh, 15.0), t!("update-check")))).tip(t!("update-check.tip"));
+            u.asked |= ask.clicked();
+            check = Some(ask);
             if matches!(u.stage, Stage::Checking) {
                 crate::ui::spinner(ui);
             }
@@ -636,7 +643,7 @@ pub(crate) fn settings_part(ui: &mut egui::Ui, u: &mut Update) {
             }
             (None, Some(Ok(()))) => {
                 // A beta may have a newer one: only the finished versions were asked for.
-                let words = if beta && !u.betas { t!("update-latest-stable") } else { t!("update-latest") };
+                let words = if pre_release(CURRENT) && !u.betas { t!("update-latest-stable") } else { t!("update-latest") };
                 ui.label(RichText::new(words).color(GREEN));
             }
             (None, Some(Err(e))) => {
@@ -648,8 +655,46 @@ pub(crate) fn settings_part(ui: &mut egui::Ui, u: &mut Update) {
         if !built::VERSION.is_empty() && ui.link(t!("update-news-open", version = built::VERSION)).clicked() {
             u.open = Some(Showing::News);
         }
-    });
+    }));
+    if seek {
+        part.response.scroll_to_me(Some(egui::Align::Center));
+        check.inspect(|b| b.request_focus());
+    }
     ui.add_space(6.0);
+}
+
+/// Whether a version is called a beta. What is built between releases ("0.1.1-alpha") is none: its number alone says it.
+fn is_beta(version: &str) -> bool {
+    pre_release(version) && version.contains("beta")
+}
+
+/// This Modivi's version in words, for a button: "Версия Modivi: 0.1.1-beta.1 (бета)".
+fn version_line() -> String {
+    t!("update-line", version = CURRENT, beta = is_beta(CURRENT) as u8)
+}
+
+/// The version, quiet, among the buttons under the menu's name: the number alone, in words in its tip and for a screen
+/// reader. True when pressed.
+pub(crate) fn menu_version(ui: &mut egui::Ui) -> bool {
+    let line = version_line();
+    let number = Button::new(RichText::new(CURRENT).small().weak()).frame_when_inactive(false);
+    // At the right end of the row.
+    let b = ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.add(number)).inner;
+    name_for_reader(&b, || line.clone());
+    b.tip(format!("{line}\n{}", t!("update-line.tip"))).clicked()
+}
+
+/// The version at the end of «Ещё», where the compact menu has none. True when pressed.
+pub(crate) fn more_version(ui: &mut egui::Ui) -> bool {
+    ui.vertical_centered(|ui| ui.add(Button::new(RichText::new(version_line()).weak()).frame_when_inactive(false)).tip(t!("update-line.tip")).clicked()).inner
+}
+
+impl App {
+    /// Opens «Настройки» at «Обновления Modivi» (the version in the menu and in «Ещё», Ctrl+K).
+    pub(crate) fn open_updates(&mut self) {
+        self.open_settings_at(Part::Game);
+        self.update.seek = true;
+    }
 }
 
 /// For a beta with betas switched off: back to the stable version, never offered by itself. GitHub tells which one that
@@ -740,6 +785,31 @@ mod tests {
         assert!(!app.update.let_go, "the first frame is not drawn yet");
         app.update_frame();
         assert!(app.update.let_go, "drawn: let go");
+    }
+
+    /// The version is in the side menu, at the end of «Ещё» and in the search; each leads to «Обновления Modivi» in the
+    /// settings, in sight with the focus on it. A beta is called one.
+    #[test]
+    fn the_version_is_at_hand() {
+        use super::*;
+        crate::i18n::set("ru");
+        let root = crate::testkit::game_folder("version-at-hand");
+        let ctx = egui::Context::default();
+        let mut app = App::before_check(&ctx, root.clone());
+        app.report = Some(crate::game::model::Report { profile: crate::testkit::fabric_game(), online: Some(String::new()), ..Default::default() });
+        let mut win = crate::testkit::Window::new(&ctx, 1000.0, 640.0);
+        for tab in [crate::Tab::Home, crate::Tab::More] {
+            app.tab = tab;
+            win.press(&mut app, &version_line());
+            win.later(1.0);
+            let t = win.settle(&mut app);
+            assert!(app.tab == crate::Tab::Settings);
+            let b = crate::testkit::node(&t, &t!("update-check")).and_then(|n| n.bounds()).expect("«Проверить сейчас»");
+            assert!(b.y0 > 0.0 && b.y1 < 640.0 && ctx.memory(|m| m.focused()).is_some(), "in sight: {b:?}");
+        }
+        assert!(version_line().contains(CURRENT));
+        assert_eq!(["0.1.1-beta.1", "0.1.1-alpha", "0.1.1"].map(is_beta), [true, false, false]);
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     /// A first start: no article after the tour, even where the folder is read before the first frame (the tour then starts

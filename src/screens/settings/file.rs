@@ -328,7 +328,7 @@ fn control(ui: &mut egui::Ui, val: &Val, h: &Hints, enabled: bool, name: &str) -
             }
         }
         Val::Text(s) | Val::Num(s) if !h.allowed.is_empty() => {
-            egui::ComboBox::from_id_salt("pick").selected_text(s.as_str()).width(ui.available_width().min(190.0)).show_ui(ui, |ui| {
+            egui::ComboBox::from_id_salt("pick").selected_text(s.as_str()).width(ui.available_width().min(190.0)).roomy(ui, |ui| {
                 for a in &h.allowed {
                     if ui.selectable_label(a == s, a).clicked() {
                         out = Some(if matches!(val, Val::Num(_)) { Val::Num(a.clone()) } else { Val::Text(a.clone()) });

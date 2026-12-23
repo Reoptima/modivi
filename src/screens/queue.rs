@@ -251,8 +251,7 @@ impl App {
                 let current = self.queue.running().or_else(|| self.queue.held());
                 let last = self.queue.ended().next().filter(|_| current.is_none() && self.queue.deciding().next().is_none());
                 let max = (ctx.content_rect().bottom() - at.y - 186.0).max(90.0);
-                ui.spacing_mut().scroll = egui::style::ScrollStyle::solid(); // its bar beside the lines, not over their ends
-                egui::ScrollArea::vertical().max_height(max).min_scrolled_height(max.min(420.0)).auto_shrink([false, true]).show(ui, |ui| {
+                egui::ScrollArea::vertical().max_height(max).min_scrolled_height(max.min(420.0)).auto_shrink([false, true]).roomy(ui, |ui| {
                     if let Some(t) = current.or(last) {
                         ui.add(egui::Label::new(RichText::new(&t.game.name).weak()).wrap());
                     }

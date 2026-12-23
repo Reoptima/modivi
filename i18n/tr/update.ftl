@@ -102,6 +102,12 @@ update-version = { $beta ->
        *[other] Sende { $version } beta sürümü var.
     }
 
+# In the side menu (its name for a screen reader, and the tip) and at the end of «Ещё»: a button. $version: "0.1.1"; $beta: 1 for a beta.
+update-line = { $beta ->
+        [0] Modivi sürümü: { $version }
+       *[other] Modivi sürümü: { $version } (beta)
+    }
+    .tip = “{ update-section }” bölümünü aç
 update-check = Şimdi kontrol et
     .tip = GitHub'a yeni bir sürüm olup olmadığını sor
 

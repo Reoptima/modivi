@@ -10,7 +10,7 @@ use super::portal::{self, Area, Axis, Border, Change, Fix, Floor, Known, Leads, 
 use super::put_view::{self, Aim, Chosen, Put};
 use super::route_view::{self, Road};
 use super::{Map, Tab, View, Win, fair};
-use crate::ui::Tip;
+use crate::ui::{Roomy, Tip};
 use crate::world::chunk;
 use crate::world::cut::{self, Pos};
 use crate::world::marks::{Kind, NETHER, OVERWORLD};
@@ -959,7 +959,7 @@ pub(super) fn plan_card(ui: &mut egui::Ui, w: &mut Win, area: Rect, right: f32, 
         |s| pos2(x(s), top),
         |ui| {
             ui.set_width(WIDE);
-            egui::ScrollArea::vertical().id_salt("world-portal-plan").max_height(room).show(ui, |ui| inside(ui, w));
+            egui::ScrollArea::vertical().id_salt("world-portal-plan").max_height(room).roomy(ui, |ui| inside(ui, w));
         },
     );
 }
@@ -1260,7 +1260,7 @@ fn one(ui: &mut egui::Ui, w: &mut Win, shown: Option<bool>, after: &mut After) {
         put_view::put_note(ui, &how, here.as_deref());
     }
     if let Some(picks) = picks.filter(|p| !p.is_empty()) {
-        let list = egui::ComboBox::from_id_salt("world-portal-pick").selected_text(t!("world_portal-pick")).width(WIDE - 30.0).show_ui(ui, |ui| {
+        let list = egui::ComboBox::from_id_salt("world-portal-pick").selected_text(t!("world_portal-pick")).width(WIDE - 30.0).roomy(ui, |ui| {
             for (x, z, n) in picks {
                 if ui.selectable_label(false, t!("world_portal-pick-row", x = x, z = z, n = n)).clicked() {
                     pl.pick = Some((nether, [x, pl.plan.place.lo[1], z]));

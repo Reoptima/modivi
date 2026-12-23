@@ -163,7 +163,7 @@ impl App {
         let width = (ctx.content_rect().width() - 76.0).clamp(270.0, 654.0);
         let close = dismissible(ctx, if restoring { "trim-restore" } else { "trim-progress" }, width, &header, |ui| {
             let height = (ctx.content_rect().height() - 190.0).max(100.0);
-            egui::ScrollArea::vertical().id_salt("trim-state").max_height(height).auto_shrink([false, true]).show(ui, |ui| {
+            egui::ScrollArea::vertical().id_salt("trim-state").max_height(height).auto_shrink([false, true]).roomy(ui, |ui| {
                 let place = if f.dim.is_empty() { w.name.clone() } else { format!("{} · {}", w.name, dim_name(&f.dim)) };
                 ui.add(egui::Label::new(RichText::new(place).weak()).wrap());
                 ui.add_space(10.0);

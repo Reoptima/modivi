@@ -4,6 +4,7 @@
 
 use super::{GREEN, chosen_fill, grouped, letter, soft};
 use crate::matching::{self, AtWord, Mark};
+use super::Roomy;
 use eframe::egui::{self, Key, Modifiers, Rect, RichText, Sense, WidgetInfo, accesskit, vec2};
 use std::sync::Arc;
 
@@ -129,7 +130,7 @@ impl Suggest {
                 ui.set_width(width);
                 ui.spacing_mut().item_spacing.y = 2.0;
                 ui.label(RichText::new(t!("suggest-title")).size(12.5).weak());
-                egui::ScrollArea::vertical().max_height(SHOWN as f32 * LINE).show(ui, |ui| {
+                egui::ScrollArea::vertical().max_height(SHOWN as f32 * LINE).roomy(ui, |ui| {
                     ui.spacing_mut().item_spacing.y = 0.0;
                     for (k, o) in offers.iter().enumerate() {
                         if line(ui, o, k == row, moved, |p, r| paint(p, r, k)).clicked() {

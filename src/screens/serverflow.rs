@@ -152,7 +152,7 @@ pub(super) fn panel(ui: &mut egui::Ui, s: &Servers, p: &Profile, round: u64, fie
     let elapsed = kicked(ui.ctx(), signal_id, play(0.285)).map(|k| k * 0.285);
     let mut clicked = None;
     let mut list = |ui: &mut egui::Ui| {
-        egui::ScrollArea::vertical().id_salt("servers-list").max_height(list_h).auto_shrink([false, true]).show(ui, |ui| {
+        egui::ScrollArea::vertical().id_salt("servers-list").max_height(list_h).auto_shrink([false, true]).roomy(ui, |ui| {
             for k in 0..s.list.len() {
                 let b = row(ui, s, k, p, selected == k, elapsed.filter(|_| selected == k));
                 if b.clicked() {
@@ -172,7 +172,7 @@ pub(super) fn panel(ui: &mut egui::Ui, s: &Servers, p: &Profile, round: u64, fie
         let t = ease(kicked(ui.ctx(), id, anim(0.210)).unwrap_or(1.));
         let start = ui.painter().add(egui::Shape::Noop);
         ui.multiply_opacity(0.3 + 0.7 * t);
-        egui::ScrollArea::vertical().id_salt(("server-detail", round, k, s.requests[k])).max_height(h).auto_shrink([false, true]).show(
+        egui::ScrollArea::vertical().id_salt(("server-detail", round, k, s.requests[k])).max_height(h).auto_shrink([false, true]).roomy(
             ui,
             |ui| {
                 card(ui, |ui| {

@@ -410,7 +410,7 @@ impl App {
             if edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                 go = true;
             }
-            let sort = egui::ComboBox::from_id_salt("cat-sort").selected_text(sort_label(self.catalog.sort)).show_ui(ui, |ui| {
+            let sort = egui::ComboBox::from_id_salt("cat-sort").selected_text(sort_label(self.catalog.sort)).roomy(ui, |ui| {
                 for n in 0..SORTS.len() {
                     if ui.selectable_value(&mut self.catalog.sort, n, sort_label(n)).clicked() {
                         go = true;
@@ -461,7 +461,7 @@ impl App {
             let h = ui.available_height();
             ui.horizontal_top(|ui| {
                 ui.allocate_ui_with_layout(vec2(212.0, h), Layout::top_down(Align::Min), |ui| {
-                    egui::ScrollArea::vertical().id_salt("cat-filters").auto_shrink([false, false]).show(ui, |ui| {
+                    egui::ScrollArea::vertical().id_salt("cat-filters").auto_shrink([false, false]).roomy(ui, |ui| {
                         ui.set_width(200.0);
                         go |= self.filters(ui, &profile, true);
                     });
@@ -475,7 +475,7 @@ impl App {
             if self.catalog.filters_open {
                 // At most about half the height: the results stay in sight under the filters.
                 let room = (ui.available_height() * 0.45).max(120.0);
-                egui::ScrollArea::vertical().id_salt("cat-filters").max_height(room).show(ui, |ui| go |= self.filters(ui, &profile, false));
+                egui::ScrollArea::vertical().id_salt("cat-filters").max_height(room).roomy(ui, |ui| go |= self.filters(ui, &profile, false));
                 ui.add_space(6.0);
             }
             out = self.results(ui, hide);

@@ -498,7 +498,7 @@ impl App {
                         hint(ui, why);
                     }
                     let room = (screen - 260.0).max(160.0);
-                    egui::ScrollArea::vertical().max_height(room).show(ui, |ui| {
+                    egui::ScrollArea::vertical().max_height(room).roomy(ui, |ui| {
                         for d in &mut plan.files {
                             drop_card(ui, d, &game);
                         }

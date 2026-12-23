@@ -3,7 +3,7 @@ use crate::ui::*;
 use eframe::egui::{self, Button, RichText, Stroke, vec2};
 
 #[derive(Default, Clone, Copy, PartialEq, Debug)]
-pub(super) enum Part {
+pub(crate) enum Part {
     #[default]
     Mods,
     Look,

@@ -124,3 +124,14 @@ windows-way-close = { $launcher } açıksa kapat: Modivi yeni yüklemeyi onun li
 windows-way-will-their-ready = { $launcher } içinde { $loader } { $version } ile Minecraft { $mc } zaten var: yükleme hemen oynamaya hazır olur.
 
 windows-way-archive = Başlatıcı, Modrinth dışındaki modlar dahil tüm arşivi açacak. Modivi bunları antivirüsle taramayacak. Yalnızca güvendiğin paketleri aç.
+
+## Updates less than a day old
+# Under a mod in the question before updating, while its new version is less than a day old. $ago: "2 hours ago" (ui-ago-…).
+windows-fresh = [{ $ago } çıktı](term-fresh)
+# The same, ticked all the same: another ticked mod cannot go without it. $name: that mod.
+windows-fresh-needed = [{ $ago } çıktı](term-fresh), ama “{ $name }” için gerekli
+# Over the list: so new, they came unticked. $n: how many; $all: "yes" when it is every one of the list.
+windows-fresh-note = { $all ->
+        [yes] Bu güncellemelerin hepsi çıkalı bir gün olmadı, bu yüzden hiçbiri işaretli değil. Yarına kadar bekleyebilir ya da gerekeni işaretleyebilirsin.
+       *[no] { $n } güncelleme çıkalı bir gün olmadı, bu yüzden işaretli değil. Şimdi gerekiyorsa kendin işaretle.
+    }

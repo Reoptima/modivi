@@ -8,7 +8,7 @@ use super::stack::Stack;
 use super::thing_icons::Icons;
 use crate::matching;
 use crate::ui::suggest::{Offer, mod_icon};
-use crate::ui::{GREEN, Icon, Tip, chosen_fill, grouped, name_for_reader, tick};
+use crate::ui::{GREEN, Icon, Roomy, Tip, chosen_fill, grouped, name_for_reader, tick};
 use eframe::egui::{self, Pos2, Rect, RichText, Sense, WidgetInfo, accesskit, pos2, vec2};
 
 /// The picture of one of them: a mod's icon if the list of mods has loaded it, else its first letter; the game's, a grass
@@ -90,7 +90,7 @@ pub(super) fn ticks(ui: &egui::Ui, at: Pos2, text: &str, owners: &Owners, icons:
             if list.is_empty() {
                 crate::ui::hint(ui, &t!("world_find-none"));
             }
-            egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
+            egui::ScrollArea::vertical().max_height(320.0).roomy(ui, |ui| {
                 for &k in &list {
                     let one = &owners.list[k];
                     let mut on = kept.contains(&k);

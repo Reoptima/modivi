@@ -1,0 +1,5 @@
+# A button under the pointer grows by a point, and egui cuts what scrolls right at its edge (src/ui/edges.rs).
+disallowed-methods = [
+    { path = "egui::ScrollArea::show", reason = "cuts the frame of a button at its edge: use `ui::Roomy::roomy`" },
+    { path = "egui::ComboBox::show_ui", reason = "cuts the first and last line's frame: use `ui::Roomy::roomy`" },
+]

@@ -151,7 +151,7 @@ fn shader_cell(ui: &mut egui::Ui, s: &Shader, item: &shaders::Item, enabled: boo
                 |ui| {
                     let text = now.map_or_else(|| t!("settings-shader-own"), |n| p.profile_name(n));
                     ui.add_enabled_ui(enabled, |ui| {
-                        let list = egui::ComboBox::from_id_salt("profile").selected_text(text).show_ui(ui, |ui| {
+                        let list = egui::ComboBox::from_id_salt("profile").selected_text(text).roomy(ui, |ui| {
                             for (n, _) in &p.profiles {
                                 if ui.selectable_label(now == Some(n.as_str()), p.profile_name(n)).clicked() {
                                     set.extend(p.profile(n));
@@ -203,7 +203,7 @@ fn shader_cell(ui: &mut egui::Ui, s: &Shader, item: &shaders::Item, enabled: boo
                                     set.push((name.clone(), o.values[k].clone()));
                                 }
                             } else {
-                                egui::ComboBox::from_id_salt(name).selected_text(p.value_name(name, &v)).show_ui(ui, |ui| {
+                                egui::ComboBox::from_id_salt(name).selected_text(p.value_name(name, &v)).roomy(ui, |ui| {
                                     for x in &o.values {
                                         if ui.selectable_label(*x == v, p.value_name(name, x)).clicked() {
                                             set.push((name.clone(), x.clone()));

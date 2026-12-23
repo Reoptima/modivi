@@ -168,7 +168,7 @@ impl App {
                 if mode == Mode::Help && std::mem::take(&mut tour.desk.top) {
                     scroll = scroll.vertical_scroll_offset(0.0);
                 }
-                scroll.show(
+                scroll.roomy(
                     ui,
                     |ui| match mode {
                         Mode::Access => self.access_controls(ui),

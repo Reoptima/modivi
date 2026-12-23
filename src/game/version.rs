@@ -252,6 +252,15 @@ pub fn cmp_ver(a: &str, b: &str) -> Ordering {
     }
 }
 
+/// How long ago (seconds) a version came out, while that is less than a day: so new, few have tried it. `date` is
+/// Modrinth's (UTC), `now` this computer's clock, which may be wrong. Up to a day ahead of it (the clock is slow, or set
+/// for another time zone) is still just out; further ahead the clock says nothing, and the version passes for any other.
+pub fn fresh(date: &str, now: u64) -> Option<u64> {
+    const DAY: i64 = 86_400;
+    let age = now as i64 - crate::time::secs_of(date)?;
+    (-DAY < age && age < DAY).then_some(age.max(0) as u64)
+}
+
 /// One copy of a mod against another (`a` against `b`): by Modrinth's dates when both are known there, else by the
 /// numbers in the files. Each is (its version on Modrinth, its version as written); `free_names`: `a`'s written
 /// version is Modrinth's name for it, free text ("mc1.21-2.0") that cannot be held against a number from a jar.
@@ -281,6 +290,20 @@ mod tests {
 
     fn dep(r: &str) -> Dep {
         Dep { id: "x".into(), any: vec![r.into()] }
+    }
+
+    /// Less than a day old by this computer's clock; a clock a little slow does not hide it, one set to another year
+    /// says nothing.
+    #[test]
+    fn versions_less_than_a_day_old() {
+        let now = crate::time::secs_of("2026-12-23T12:00:00Z").unwrap() as u64;
+        let age = |date: &str| fresh(date, now);
+        assert_eq!(age("2026-12-23T10:00:00.123Z"), Some(7200));
+        assert_eq!(age("2026-12-22T12:00:01Z"), Some(86_399));
+        assert_eq!(age("2026-12-22T12:00:00Z"), None, "a day old");
+        assert_eq!(age("2026-12-23T15:00:00Z"), Some(0), "the clock is three hours slow: just now");
+        assert_eq!(age("2027-06-01T00:00:00Z"), None, "a clock set wrong");
+        assert_eq!((age(""), age("2026-12-23")), (None, None), "no time known");
     }
 
     #[test]

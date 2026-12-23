@@ -125,7 +125,7 @@ impl Tune {
         let mut back = None;
         let answer = wait_ask(ctx, &mut ask, |ui| {
             let height = (ctx.content_rect().height() - 150.0).clamp(95.0, 550.0);
-            egui::ScrollArea::vertical().max_height(height).auto_shrink([false, true]).show(ui, |ui| {
+            egui::ScrollArea::vertical().max_height(height).auto_shrink([false, true]).roomy(ui, |ui| {
                 ui.label(RichText::new(t!("settings-files-changed", n = files)).strong());
                 if files > 1 { hint(ui, &t!("settings-files-tip")); }
                 if loose { ui.colored_label(*ORANGE, t!("settings-not-sure")); }

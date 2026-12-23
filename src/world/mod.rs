@@ -87,7 +87,7 @@ pub mod structures;
 use crate::ui::icons::Icon;
 use marks::{Kind, Layer, Mark};
 use cut::{Area, Pos};
-use crate::ui::{Tip, chip_icon, size_text};
+use crate::ui::{Roomy, Tip, chip_icon, size_text};
 use draw::{Colors, Dim, Drawn, Kept, Readers};
 use crate::App;
 use eframe::egui::{self, Color32, RichText, vec2};
@@ -852,11 +852,11 @@ impl App {
             ui.add_space(8.0);
             match w.tab {
                 Tab::Copies => {
-                    let shown = egui::ScrollArea::vertical().id_salt("world-copies").auto_shrink(false).show(ui, |ui| copies_view::tab(ui, &mut w, job, running));
+                    let shown = egui::ScrollArea::vertical().id_salt("world-copies").auto_shrink(false).roomy(ui, |ui| copies_view::tab(ui, &mut w, job, running));
                     act = shown.inner;
                 }
                 Tab::Space => {
-                    egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| self.world_space_ui(ui, &w.dir, &mut w.space_checked));
+                    egui::ScrollArea::vertical().auto_shrink(false).roomy(ui, |ui| self.world_space_ui(ui, &w.dir, &mut w.space_checked));
                 }
                 // The map's tab is the map alone, its lists on a plate over it (`map::controls`); the trim's
                 // tab keeps its settings beside the map.
@@ -874,7 +874,7 @@ impl App {
                         ui.vertical(|ui| {
                             ui.set_width(side);
                             if room.y < w.trim.foot + 140.0 {
-                                egui::ScrollArea::vertical().id_salt("world-small").max_height(room.y).show(ui, |ui| {
+                                egui::ScrollArea::vertical().id_salt("world-small").max_height(room.y).roomy(ui, |ui| {
                                     trim::side(ui, &mut w, now);
                                     if trim::foot(ui, &mut w, running, self.queue.busy()) {
                                         w.trim.asking = Some(now);
@@ -884,7 +884,7 @@ impl App {
                             }
                             // The trim's summary and button stay under its settings, however far they are scrolled.
                             let scroll = egui::ScrollArea::vertical().id_salt("world-side").auto_shrink([false, false]).max_height((room.y - w.trim.foot).max(120.0));
-                            scroll.show(ui, |ui| trim::side(ui, &mut w, now));
+                            scroll.roomy(ui, |ui| trim::side(ui, &mut w, now));
                             let top = ui.cursor().top();
                             if trim::foot(ui, &mut w, running, self.queue.busy()) {
                                 w.trim.asking = Some(now);

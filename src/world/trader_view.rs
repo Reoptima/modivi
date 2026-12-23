@@ -87,8 +87,8 @@ pub(super) fn over_view(ui: &mut egui::Ui, w: &mut Win, rect: Rect) {
         (shut, go) = head(ui, w, &mob, t, &s);
         s.focus = false;
         let room = (rect.height() - 170.0).max(160.0);
-        egui::ScrollArea::vertical().id_salt("trader-offers").max_height(room).show(ui, |ui| {
-            ui.set_width(wide);
+        egui::ScrollArea::vertical().id_salt("trader-offers").max_height(room).roomy(ui, |ui| {
+            ui.set_width(ui.available_width());
             levels(ui, w, t, &mut s);
         });
     });
@@ -188,7 +188,7 @@ fn choices(ui: &mut egui::Ui, w: &Win, t: &Trader, s: &mut Shown) {
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(t!("world_trader_view-for")).weak());
         if w.layer.players.len() > 1 {
-            let list = egui::ComboBox::from_id_salt("trader-player").selected_text(name(s.player)).show_ui(ui, |ui| {
+            let list = egui::ComboBox::from_id_salt("trader-player").selected_text(name(s.player)).roomy(ui, |ui| {
                 for k in 0..w.layer.players.len().min(50) {
                     ui.selectable_value(&mut s.player, k, name(k));
                 }

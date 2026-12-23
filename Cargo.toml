@@ -1,6 +1,6 @@
 [package]
 name = "modivi"
-version = "0.1.0"
+version = "0.1.1-alpha"
 edition = "2024"
 description = "A mod and world manager for Minecraft: Java Edition: updates, problems, crashes, saved worlds in 3D and their copies, undo"
 license = "GPL-3.0-or-later"

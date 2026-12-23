@@ -185,7 +185,11 @@ impl App {
         ui.add_space(14.0);
         let tour = crate::screens::tour::more_row(ui); // the tour: the main things, more tips, what Modivi can do
         ui.add_space(14.0);
-        self.support_card(ui); // supporting Modivi: its own quiet card, the last thing on the page
+        self.support_card(ui); // supporting Modivi: its own quiet card
+        ui.add_space(8.0);
+        if crate::net::update_view::more_version(ui) {
+            self.open_updates();
+        }
         if self.tour.is_some() {
             // Room under the page while the tour's tips are on: in a low window the card about the last group may
             // need it to go under that group.

@@ -97,26 +97,36 @@ pub struct Window {
     frame: eframe::Frame,
     time: f64,
     size: eframe::egui::Vec2,
+    /// The display's scale (1.25: Windows' 125%).
+    pub scale: f32,
+    /// What the last frame painted.
+    pub shapes: Vec<eframe::egui::epaint::ClippedShape>,
 }
 
 impl Window {
     pub fn new(ctx: &eframe::egui::Context, width: f32, height: f32) -> Window {
         ctx.enable_accesskit();
-        Window { ctx: ctx.clone(), frame: eframe::Frame::_new_kittest(), time: 0.0, size: eframe::egui::vec2(width, height) }
+        Window { ctx: ctx.clone(), frame: eframe::Frame::_new_kittest(), time: 0.0, size: eframe::egui::vec2(width, height), scale: 1.0, shapes: Vec::new() }
     }
 
     /// One frame, with these events; what a screen reader is given.
     pub fn draw_with(&mut self, app: &mut crate::App, events: Vec<eframe::egui::Event>) -> eframe::egui::accesskit::TreeUpdate {
         self.time += 0.1;
         let screen = eframe::egui::Rect::from_min_size(eframe::egui::Pos2::ZERO, self.size);
-        let input = eframe::egui::RawInput { time: Some(self.time), screen_rect: Some(screen), events, ..Default::default() };
+        let mut input = eframe::egui::RawInput { time: Some(self.time), screen_rect: Some(screen), events, ..Default::default() };
+        input.viewports.entry(eframe::egui::ViewportId::ROOT).or_default().native_pixels_per_point = Some(self.scale);
         let mut out = self.ctx.run_ui(input, |ui| eframe::App::ui(app, ui, &mut self.frame));
         out.textures_delta.clear();
+        self.shapes = std::mem::take(&mut out.shapes);
         out.platform_output.accesskit_update.take().expect("AccessKit is on")
     }
 
     pub fn draw(&mut self, app: &mut crate::App) -> eframe::egui::accesskit::TreeUpdate {
         self.draw_with(app, Vec::new())
+    }
+
+    pub fn ctx(&self) -> &eframe::egui::Context {
+        &self.ctx
     }
 
     /// Time goes by without a frame (a message at the bottom grows older).

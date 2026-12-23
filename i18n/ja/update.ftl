@@ -102,6 +102,12 @@ update-version = { $beta ->
        *[other] 今のバージョンはベータ版{ $version }です。
     }
 
+# In the side menu (its name for a screen reader, and the tip) and at the end of «Ещё»: a button. $version: "0.1.1"; $beta: 1 for a beta.
+update-line = { $beta ->
+        [0] Modiviのバージョン：{ $version }
+       *[other] Modiviのバージョン：{ $version }（ベータ版）
+    }
+    .tip = 「{ update-section }」を開く
 update-check = 今すぐ確認
     .tip = 新しいバージョンがないかGitHubに聞く
 

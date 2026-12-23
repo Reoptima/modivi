@@ -6,7 +6,7 @@
 use super::Win;
 use super::chest::{self, Cell, Chest, Group, Inner, Of, ROW, Seen, What, outline_key, title};
 use super::chest_loot;
-use crate::ui::Tip;
+use crate::ui::{Roomy, Tip};
 use crate::ui::icons::Icon;
 use crate::world::item_icon::{SIDE, key};
 use crate::world::map;
@@ -54,7 +54,7 @@ pub(in crate::world) fn over_view(ui: &mut egui::Ui, w: &mut Win, rect: Rect) {
                 let room = (rect.height() - 150.0).max(160.0);
                 let groups = c.inner.last().map_or(&look.seen.groups, |i| &i.groups);
                 let salt = ("3d-chest-things", c.inner.len());
-                egui::ScrollArea::vertical().id_salt(salt).max_height(room).show(ui, |ui| {
+                egui::ScrollArea::vertical().id_salt(salt).max_height(room).roomy(ui, |ui| {
                     let coming = look.seen.coming.as_ref().filter(|_| c.inner.is_empty());
                     if let Some(coming) = coming {
                         asked = chest_loot::over(ui, coming, gate);

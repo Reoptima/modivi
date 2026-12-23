@@ -129,7 +129,7 @@ impl App {
             let fits = |r: &&Row| words.is_empty() || r.name.to_lowercase().contains(&words) || r.about.to_lowercase().contains(&words);
             let shown: Vec<&Row> = rows.iter().filter(fits).collect();
             let max = ctx.content_rect().height() * 0.55;
-            egui::ScrollArea::vertical().max_height(max).auto_shrink([false, true]).show(ui, |ui| {
+            egui::ScrollArea::vertical().max_height(max).auto_shrink([false, true]).roomy(ui, |ui| {
                 let mut group = "";
                 for r in &shown {
                     if r.group != group {

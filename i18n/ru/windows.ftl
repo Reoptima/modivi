@@ -148,3 +148,18 @@ windows-way-close = Закрой { $launcher }, если он открыт: Modi
 windows-way-will-their-ready = Minecraft { $mc } с { $loader } { $version } у { $launcher } уже стоит: установка будет сразу готова к игре.
 
 windows-way-archive = Лаунчер откроет весь архив, включая моды не с Modrinth. Modivi не проверит их антивирусом. Открывай только сборку, которой доверяешь.
+
+## Updates less than a day old
+# Under a mod in the question before updating, while its new version is less than a day old. $ago: "2 hours ago" (ui-ago-…).
+windows-fresh = [Вышла { $ago }](term-fresh)
+# The same, ticked all the same: another ticked mod cannot go without it. $name: that mod.
+windows-fresh-needed = [Вышла { $ago }](term-fresh), но она нужна для «{ $name }»
+# Over the list: so new, they came unticked. $n: how many; $all: "yes" when it is every one of the list.
+windows-fresh-note = { $all ->
+        [yes] Все эти обновления вышли меньше суток назад, поэтому галочек нет. Можно подождать до завтра или отметить нужное.
+       *[no] Ещё { $n } { $n ->
+            [one] обновление без галочки: оно вышло меньше суток назад. Нужно сейчас — отметь.
+            [few] обновления без галочек: они вышли меньше суток назад. Нужны сейчас — отметь.
+           *[many] обновлений без галочек: они вышли меньше суток назад. Нужны сейчас — отметь.
+        }
+    }

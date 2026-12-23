@@ -26,7 +26,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::time::{Duration, Instant};
 
 /// This program's version.
-pub(super) const CURRENT: &str = env!("CARGO_PKG_VERSION");
+pub(crate) const CURRENT: &str = env!("CARGO_PKG_VERSION");
 pub(super) const DAY: u64 = 24 * 3600;
 /// The release's file for this system, as `.github/workflows/build.yml` names it; None where it makes none.
 const ASSET: Option<&str> = if cfg!(all(windows, target_arch = "x86_64")) {
@@ -684,6 +684,20 @@ mod tests {
         let mut marked = listed("0.2.0");
         marked["prerelease"] = true.into();
         assert!(newest(&Value::Array(vec![marked]), "Reoptima/modivi", None, "0.1.0").unwrap().newer.unwrap().beta);
+    }
+
+    /// What is built between two releases ("0.1.1-alpha") is newer than the one before, older than the next one's betas:
+    /// it is never offered the old one, and gets both.
+    #[test]
+    fn a_build_between_releases() {
+        use crate::game::version::cmp_ver;
+        let order = ["0.1.0", "0.1.1-alpha", "0.1.1-beta.1", "0.1.1-beta.2", "0.1.1", "0.1.2-alpha"];
+        assert!(order.windows(2).all(|w| cmp_ver(w[0], w[1]).is_lt()));
+        let betas = |list: &[&str]| newest(&Value::Array(list.iter().map(|v| listed(v)).collect()), "Reoptima/modivi", None, "0.1.1-alpha").unwrap().newer.map(|r| r.version);
+        assert_eq!(betas(&["0.1.0"]), None);
+        assert_eq!(betas(&["0.1.1-beta.1", "0.1.0"]).as_deref(), Some("0.1.1-beta.1"));
+        let latest = |v: &str| latest(&listed(v), "Reoptima/modivi", None, "0.1.1-alpha").unwrap().newer.map(|r| r.version);
+        assert_eq!((latest("0.1.0"), latest("0.1.1").as_deref()), (None, Some("0.1.1")));
     }
 
     /// A beta's file is held to the same: this repository's release only, with the sums to check it by. Without a file

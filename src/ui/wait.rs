@@ -135,7 +135,7 @@ pub fn wait_ask(ctx: &egui::Context, a: &mut WaitAsk, body: impl FnOnce(&mut egu
             // Keep both answers and the optional checkbox outside the scrolling
             // content even when the title or the explanation wraps.
             let room = (ctx.content_rect().height() - if a.skip.is_some() { 150.0 } else { 110.0 }).max(80.0);
-            egui::ScrollArea::vertical().id_salt("question-body").max_height(room).auto_shrink([false, true]).show(ui, |ui| {
+            egui::ScrollArea::vertical().id_salt("question-body").max_height(room).auto_shrink([false, true]).roomy(ui, |ui| {
                 ui.horizontal(|ui| {
                     icons::show(ui, a.icon.0, 22.0, a.icon.1);
                     ui.add(egui::Label::new(RichText::new(a.title).size(19.0).strong()).wrap());

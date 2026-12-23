@@ -137,7 +137,7 @@ fn popup(ctx: &egui::Context, req: &mut Request, it: Option<&Item>, pinned: bool
     let closed = dismissible(ctx, "replacement", (screen.width()-76.0).clamp(180.0,640.0), &title, |ui| {
         ui.add_space(8.0);
         let room = (screen.height() - if ui.available_width() < 520.0 { 230.0 } else { 180.0 }).max(100.0);
-        let body = egui::ScrollArea::vertical().max_height(room).id_salt(("replacement-body",failure.is_some())).show(ui, |ui| {
+        let body = egui::ScrollArea::vertical().max_height(room).id_salt(("replacement-body",failure.is_some())).roomy(ui, |ui| {
             comparison(ui, req, it);
             ui.add_space(12.0);
             if let Some(error) = failure {

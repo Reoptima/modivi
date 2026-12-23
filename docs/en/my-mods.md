@@ -25,7 +25,11 @@ the same way.
   - a shader is chosen in Iris' settings.
 - **Updates**, one at a time or all at once:
   - the changelog of every version newer than yours is shown before updating;
-  - "Update all" skips disabled files and never moves a release to a beta.
+  - "Update all" skips disabled files and never moves a release to a beta;
+  - a version less than a day old comes unticked in a question about several updates, and the line under the mod says when
+    it came out: such versions have bugs more often. It is ticked when the update fixes a problem Modivi found, when
+    another ticked mod requires the new version (known when the pre-update check is on), and when the mod is updated by
+    itself. A version dated more than a day ahead of the computer's clock is treated as any other.
 - **Versions and variants.** **Install** follows the update channel from Settings (a beta only where there is no
   release); **Other versions** picks a version for this game before installing (pinned unless unticked). A version in
   several files (Sildur's Vibrant Shaders 2.02: Lite … Extreme) asks which; an update keeps the variant installed.

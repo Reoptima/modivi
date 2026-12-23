@@ -13,7 +13,7 @@ use super::{Map, Tab, View, Win, biome_name, card, days_ago, dim_name, minutes_t
 use crate::ui::icons::Icon;
 use crate::world::marks::Kind;
 use crate::world::cut::{self, Pos};
-use crate::ui::{Tip, chip, chip_icon};
+use crate::ui::{Roomy, Tip, chip, chip_icon};
 use crate::world::draw::{self, Job, Paint};
 use eframe::egui::{self, Color32, Key, Pos2, Rect, RichText, Vec2, pos2, vec2};
 
@@ -968,7 +968,9 @@ fn controls(ui: &mut egui::Ui, w: &mut Win, rect: Rect, line: Option<Vec<Part>>)
         |ui| {
             ui.set_max_width(room);
             ui.horizontal(|ui| {
-                flip = hints_square(ui, hints);
+                // The square keeps to the plate's bottom: with the hint on two lines the plate is a little taller than with
+                // one, and in its middle the square moved each time the pointer came over the map.
+                let (slot, _) = ui.allocate_exact_size(Vec2::splat(SQUARE), egui::Sense::hover());
                 match line {
                     // One line: what does not fit is cut short.
                     Some(parts) => {
@@ -996,6 +998,8 @@ fn controls(ui: &mut egui::Ui, w: &mut Win, rect: Rect, line: Option<Vec<Part>>)
                     }
                     None => {}
                 }
+                let slot = Rect::from_min_size(pos2(slot.left(), ui.min_rect().bottom() - SQUARE), slot.size());
+                flip = ui.scope_builder(egui::UiBuilder::new().max_rect(slot), |ui| hints_square(ui, hints)).inner;
             });
         },
     );
@@ -1072,6 +1076,15 @@ pub(super) fn top_left(ui: &mut egui::Ui, w: &mut Win, area: Rect) {
         super::things_view::card(ui, w, top, area);
         // The panels reach down to the line at the bottom left (its size the frame before), less their frame.
         let foot = plate_size(ui, if view3d::ready(w) { "3d-line" } else { "status" }).y.max(30.0);
+        // The line is higher or lower as the pointer comes over the map and goes: they keep to the highest it was, or
+        // their own foot went after it.
+        let line = ui.text_style_height(&egui::TextStyle::Body);
+        let key = egui::Id::unique(("world-foot", area.width() as i32, line as i32, w.hint_shown, view3d::ready(w)));
+        let foot = ui.data_mut(|d| {
+            let most = d.get_temp_mut_or_default::<f32>(key);
+            *most = most.max(foot);
+            *most
+        });
         let room = (area.bottom() - foot - 8.0 - (top.bottom() + 8.0) - 14.0).max(120.0);
         if view3d::panel_open(w) && !w.panel {
             plate(
@@ -1079,8 +1092,9 @@ pub(super) fn top_left(ui: &mut egui::Ui, w: &mut Win, area: Rect) {
                 "3d-looks",
                 |_| pos2(area.left(), top.bottom() + 8.0),
                 |ui| {
-                    egui::ScrollArea::vertical().id_salt("world-3d-looks").max_height(room).show(ui, |ui| {
-                        ui.set_width(view3d::PANEL);
+                    ui.set_width(view3d::PANEL);
+                    egui::ScrollArea::vertical().id_salt("world-3d-looks").max_height(room).roomy(ui, |ui| {
+                        ui.set_width(ui.available_width());
                         view3d::show_panel(ui, w);
                     });
                 },
@@ -1092,8 +1106,9 @@ pub(super) fn top_left(ui: &mut egui::Ui, w: &mut Win, area: Rect) {
                 "layers",
                 |_| pos2(area.left(), top.bottom() + 8.0),
                 |ui| {
-                    egui::ScrollArea::vertical().id_salt("world-layers").max_height(room).show(ui, |ui| {
-                        ui.set_width(300.0);
+                    ui.set_width(300.0);
+                    egui::ScrollArea::vertical().id_salt("world-layers").max_height(room).roomy(ui, |ui| {
+                        ui.set_width(ui.available_width());
                         layers::panel(ui, w);
                     });
                 },
@@ -1202,8 +1217,9 @@ pub(super) fn top_right(ui: &mut egui::Ui, w: &mut Win, area: Rect) -> Right {
             "lists",
             |s| if left { pos2(area.left(), below) } else { pos2(area.right() - s.x, right) },
             |ui| {
-                egui::ScrollArea::vertical().id_salt("world-lists").max_height(room).show(ui, |ui| {
-                    ui.set_width(300.0);
+                ui.set_width(300.0);
+                egui::ScrollArea::vertical().id_salt("world-lists").max_height(room).roomy(ui, |ui| {
+                    ui.set_width(ui.available_width());
                     side::map_side(ui, w);
                 });
             },
@@ -1552,10 +1568,8 @@ fn card(ui: &mut egui::Ui, w: &mut Win, rect: Rect, right: f32, foot: f32) {
     };
     let room = area.height() - 12.0; // the plate's own margins
     plate(ui, "card", place, |ui| {
-        egui::ScrollArea::vertical().id_salt("world-card").max_height(room).show(ui, |ui| {
-            ui.set_max_width(300.0);
-            card::show(ui, w, at);
-        });
+        ui.set_max_width(300.0);
+        egui::ScrollArea::vertical().id_salt("world-card").max_height(room).roomy(ui, |ui| card::show(ui, w, at));
     });
 }
 

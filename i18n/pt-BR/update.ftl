@@ -102,6 +102,12 @@ update-version = { $beta ->
        *[other] Você tem a versão beta { $version }.
     }
 
+# In the side menu (its name for a screen reader, and the tip) and at the end of «Ещё»: a button. $version: "0.1.1"; $beta: 1 for a beta.
+update-line = { $beta ->
+        [0] Versão do Modivi: { $version }
+       *[other] Versão do Modivi: { $version } (beta)
+    }
+    .tip = Abrir “{ update-section }”
 update-check = Verificar agora
     .tip = Perguntar ao GitHub se há uma nova versão
 

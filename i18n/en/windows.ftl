@@ -133,3 +133,23 @@ windows-way-close = Close { $launcher } if it's open: Modivi writes the new inst
 windows-way-will-their-ready = { $launcher } already has Minecraft { $mc } with { $loader } { $version }: the installation is ready to play at once.
 
 windows-way-archive = The launcher will open the whole archive, including mods from outside Modrinth. Modivi won’t scan them with an antivirus. Only open packs you trust.
+
+## Updates less than a day old
+# Under a mod in the question before updating, while its new version is less than a day old. $ago: "2 hours ago" (ui-ago-…).
+windows-fresh = [Came out { $ago }](term-fresh)
+# The same, ticked all the same: another ticked mod cannot go without it. $name: that mod.
+windows-fresh-needed = [Came out { $ago }](term-fresh), but “{ $name }” needs it
+# Over the list: so new, they came unticked. $n: how many; $all: "yes" when it is every one of the list.
+windows-fresh-note = { $all ->
+        [yes] All these updates are less than a day old, so none is ticked. You can wait until tomorrow or tick what you need.
+       *[no] { $n } { $n ->
+            [one] update is less than a day old, so it is
+           *[other] updates are less than a day old, so they are
+        } not ticked. Need { $n ->
+            [one] it
+           *[other] them
+        } now? Tick { $n ->
+            [one] it
+           *[other] them
+        } yourself.
+    }

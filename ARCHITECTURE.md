@@ -25,6 +25,7 @@ with Windows.
 - builds and tests on Windows, Linux and macOS; started by hand, on one of them if asked;
 - a `v*` tag creates a draft release with all three builds and their SHA-256 checksums; the tag must name the version in
   `Cargo.toml` (`v0.1.0` for 0.1.0), and one with a hyphen (`v0.1.1-beta.1`) makes a pre-release;
+  between releases `dev` has the next one's version with `-alpha` (`0.1.1-alpha`), changed before the tag;
 - on macOS runs `macos/build.sh`, the same script as on a Mac at hand: it builds for Apple silicon, puts `Modivi.app`
   together from `macos/` (`Info.plist`, and what macOS says when it asks about the network and folders, in every
   language) and the icon painted by `app_icon.rs`, signs it whole, ad hoc, and packs

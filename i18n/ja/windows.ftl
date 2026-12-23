@@ -109,3 +109,14 @@ windows-way-close = { $launcher } が開いていたら閉じてください。M
 windows-way-will-their-ready = { $launcher } には { $loader } { $version } 入りの Minecraft { $mc } がもうあります。起動構成はすぐに遊べます。
 
 windows-way-archive = ランチャーは Modrinth 以外の Mod も含めてアーカイブ全体を開きます。Modivi はウイルス検査を行いません。信頼できるパックだけを開いてください。
+
+## Updates less than a day old
+# Under a mod in the question before updating, while its new version is less than a day old. $ago: "2 hours ago" (ui-ago-…).
+windows-fresh = [公開：{ $ago }](term-fresh)
+# The same, ticked all the same: another ticked mod cannot go without it. $name: that mod.
+windows-fresh-needed = [公開：{ $ago }](term-fresh)。ただし「{ $name }」に必要です
+# Over the list: so new, they came unticked. $n: how many; $all: "yes" when it is every one of the list.
+windows-fresh-note = { $all ->
+        [yes] どのアップデートも公開から1日たっていないので、チェックを外してあります。明日まで待つか、必要なものにチェックを入れてください。
+       *[no] { $n }個のアップデートは公開から1日たっていないので、チェックを外してあります。今必要なら、自分でチェックを入れてください。
+    }

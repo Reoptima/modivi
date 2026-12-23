@@ -109,3 +109,14 @@ windows-way-close = { $launcher }이(가) 열려 있으면 닫아 주세요. Mod
 windows-way-will-their-ready = { $launcher }에 { $loader } { $version }가 들어간 Minecraft { $mc }이(가) 이미 있어요. 설치 설정은 바로 플레이할 수 있어요.
 
 windows-way-archive = 런처는 Modrinth 외부의 모드까지 포함한 전체 압축 파일을 열어요. Modivi는 백신 검사를 하지 않아요. 신뢰하는 팩만 여세요.
+
+## Updates less than a day old
+# Under a mod in the question before updating, while its new version is less than a day old. $ago: "2 hours ago" (ui-ago-…).
+windows-fresh = [{ $ago } 나옴](term-fresh)
+# The same, ticked all the same: another ticked mod cannot go without it. $name: that mod.
+windows-fresh-needed = [{ $ago } 나옴](term-fresh), 하지만 “{ $name }”에 필요해요
+# Over the list: so new, they came unticked. $n: how many; $all: "yes" when it is every one of the list.
+windows-fresh-note = { $all ->
+        [yes] 모두 나온 지 하루가 안 된 업데이트라서 체크하지 않았어요. 내일까지 기다리거나 필요한 것만 체크하세요.
+       *[no] 업데이트 { $n }개는 나온 지 하루가 안 돼서 체크하지 않았어요. 지금 필요하면 직접 체크하세요.
+    }

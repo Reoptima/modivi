@@ -519,7 +519,7 @@ impl App {
                     });
                     ui.add_space(6.0);
                     let reserve = ui.cursor().top() - ui.min_rect().top() + if warnings.is_empty() { 195.0 } else { 225.0 };
-                    egui::ScrollArea::vertical().id_salt("history-list").max_height((screen - reserve).clamp(90.0, 500.0)).min_scrolled_height(60.0).show(ui, |ui| {
+                    egui::ScrollArea::vertical().id_salt("history-list").max_height((screen - reserve).clamp(90.0, 500.0)).min_scrolled_height(60.0).roomy(ui, |ui| {
                         let origin = ui.cursor().top();
                         for (k, e) in list.iter().enumerate() {
                             let with = e.with.and_then(|j| list.get(j)).map(|o| o.when.as_str());

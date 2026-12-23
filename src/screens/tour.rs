@@ -727,7 +727,7 @@ impl App {
                         .max_height(room)
                         .min_scrolled_height(room)
                         .auto_shrink([false, true])
-                        .show(ui, |ui| {
+                        .roomy(ui, |ui| {
                             if step.art != Art::None && !short && (large || room >= 240.0) {
                                 let replay = !calm && (!first || playful());
                                 let h = if first {
@@ -917,7 +917,7 @@ fn language(ui: &mut egui::Ui, root: &std::path::Path, chosen: &mut Option<crate
         let list = egui::ComboBox::from_id_salt("tour-lang")
             .width(150.0)
             .selected_text(name)
-            .show_ui(ui, |ui| pick = crate::screens::setup::language_list(ui, root, chosen));
+            .roomy(ui, |ui| pick = crate::screens::setup::language_list(ui, root, chosen));
         name_for_reader(&list.response, || t!("tour-language"));
     });
     pick

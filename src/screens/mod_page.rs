@@ -584,7 +584,8 @@ impl App {
                 }
                 Some(Ok(l)) => {
                     if !l.info.gallery.is_empty() {
-                        egui::ScrollArea::horizontal().id_salt("gallery").show(ui, |ui| {
+                        ui.spacing_mut().scroll.floating_allocated_width = 0.0; // no words here to keep clear of its bar
+                        egui::ScrollArea::horizontal().id_salt("gallery").roomy(ui, |ui| {
                             ui.horizontal(|ui| {
                                 for (n, (url, title)) in l.info.gallery.iter().enumerate() {
                                     let url = format!("{url}#thumb");

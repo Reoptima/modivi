@@ -903,7 +903,7 @@ fn colors(ui: &mut egui::Ui, w: &mut Win, width: f32) {
     let paint = w.layers.paint;
     let (name, tip) = paint_words(paint);
     let shown = (egui::Atom::paint(vec2(26.0, 16.0), move |ui, a| swatch(ui.painter(), a.rect.center(), paint)), name);
-    let r = egui::ComboBox::from_id_salt("world-paint").width(width).height(400.0).truncate().selected_text(shown).show_ui(ui, |ui| {
+    let r = egui::ComboBox::from_id_salt("world-paint").width(width).height(400.0).truncate().selected_text(shown).roomy(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 0.0;
         for (p, _) in PAINTS {
             let (name, tip) = paint_words(p);

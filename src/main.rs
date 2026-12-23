@@ -1079,6 +1079,12 @@ impl App {
         // splits them).
         let back = !ups.is_empty()
             && ups.iter().all(|f| matches!(f, Fix::Update { old, new, .. } if find(old).and_then(|i| r.items[i].current.as_ref()).is_some_and(|c| new.date < c.date)));
+        // Versions less than a day old come unticked, to be ticked by hand: they break more often. Not where the player
+        // asked for this one update, nor where it mends a problem.
+        let alone = ups.len() == 1;
+        let mends = |f: &Fix| r.issues.iter().any(|i| i.level != Level::Info && matches!((&i.fix, f), (Some((_, Fix::Update { old: a, .. })), Fix::Update { old: b, .. }) if a == b));
+        let now = time::now();
+        let hold = |f: &Fix| !alone && !back && matches!(f, Fix::Update { new, .. } if game::version::fresh(&new.date, now).is_some()) && !mends(f);
         let choices: Vec<Choice> = ups
             .into_iter()
             .map(|f| {
@@ -1091,7 +1097,7 @@ impl App {
                 let to = if same.is_some() { new.file.clone() } else { format!("{}{}", new.version, tag(&new.channel)) };
                 let text = t!("main-update-line", name = name, from = from, to = &to);
                 let look = it.map(|it| model::Look::of(it, t!("common-ver-update", from = from, to = &to)));
-                Choice { look, group: "", text, more: new.changelog.clone(), on: true, fix: f }
+                Choice { look, group: "", text, more: new.changelog.clone(), on: !hold(&f), fix: f }
             })
             .collect();
         let backups = fixes.iter().filter(|f| matches!(f, Fix::Backup(_))).count();
@@ -1155,6 +1161,7 @@ impl App {
         };
         let danger = !warn.is_empty();
         let notes = if several && unfixed > 0 { vec![t!("main-changes-left", n = unfixed)] } else { Vec::new() };
+        let held = choices.iter().enumerate().filter(|(_, c)| !c.on && hold(&c.fix)).map(|(k, _)| (k, None)).collect();
         // Updates: what changed in them (always: a little text), and what they would break (if the setting is on).
         let updates: Vec<(PathBuf, model::Remote, Kind)> = choices
             .iter()
@@ -1169,11 +1176,11 @@ impl App {
         self.ask.open = Some(Confirm { title, counted: if several { Some(|n| t!("main-changes", n = n)) }
             else if back { Some(|n| t!("main-back-files", n = n)) }
             else if !choices.is_empty() { Some(|n| t!("main-update-files", n = n)) }
-            else { None }, ok, danger, warn, notes, lines, faces, choices, fixes, peek, at, ..Default::default() });
+            else { None }, ok, danger, warn, notes, lines, faces, choices, held, fixes, peek, at, ..Default::default() });
     }
 
     /// The side menu: the name, the language, search, help and settings buttons under it, and five rows (the light
-    /// behind the chosen one slides). The language button is a globe and the settings' a gear, so they are found even
+    /// behind the chosen one slides). Beside the buttons, quiet, the version. The language button is a globe and the settings' a gear, so they are found even
     /// in a language one cannot read. The compact menu (`ui::compact`) has no name, and the four buttons go under each
     /// other.
     fn sidebar(&mut self, ui: &mut egui::Ui) {
@@ -1219,6 +1226,9 @@ impl App {
             self.spots.insert("setup", gear.rect);
             if gear.clicked() {
                 self.open_settings();
+            }
+            if !narrow && net::update_view::menu_version(ui) {
+                self.open_updates();
             }
         };
         if narrow {
@@ -1913,12 +1923,16 @@ impl App {
             let mut card_now = card;
             if self.tour.is_none() && (self.tab != Tab::Home || self.page.shown.is_some()) && self.play.launcher.is_some() {
                 let pad = egui::Frame::new().inner_margin(egui::Margin { left: 0, right: 0, top: 8, bottom: if compact { 10 } else { 14 } });
-                let shown = egui::Panel::bottom("nav-play").frame(pad).show_separator_line(false).show(ui, |ui| self.play_card(ui));
+                let around = ui.clip_rect();
+                let shown = egui::Panel::bottom("nav-play").frame(pad).show_separator_line(false).show(ui, |ui| {
+                    ui::room(ui, around);
+                    self.play_card(ui)
+                });
                 card_now = shown.response.rect.height();
             }
             // No scroll bar here: it covered the menu. In a window too low even for the compact menu the wheel still
             // scrolls, and a soft fade at the bottom shows there is more below.
-            let out = egui::ScrollArea::vertical().id_salt("nav").scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(ui, |ui| self.sidebar(ui));
+            let out = egui::ScrollArea::vertical().id_salt("nav").scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).roomy(ui, |ui| self.sidebar(ui));
             if !compact && (out.content_size.y, card_now) != (menu, card) {
                 ui.ctx().data_mut(|d| d.insert_temp(tall, (out.content_size.y, card_now)));
                 ui.ctx().request_discard("the side menu's height"); // the compact one, if it does not fit, from this frame

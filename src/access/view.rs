@@ -257,7 +257,7 @@ impl App {
                 ui.add_space(4.0);
             }
             // The items scroll when the window is low (big text, many of them): the title and «Продолжить» stay in view.
-            let list = egui::ScrollArea::vertical().max_height((ctx.content_rect().height() - 330.0).max(140.0)).show(ui, |ui| {
+            let list = egui::ScrollArea::vertical().max_height((ctx.content_rect().height() - 330.0).max(140.0)).roomy(ui, |ui| {
                 for (found, on) in &mut w.found {
                     let (icon, name, about) = described(*found);
                     item(ui, icon, &name, &about, |ui| {

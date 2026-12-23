@@ -1001,7 +1001,7 @@ mod tests {
             let mut out = ctx.run_ui(input, |ui| {
                 ui.style_mut().scroll_animation = egui::style::ScrollAnimation::none();
                 above = Some(ui.button("above").id);
-                let s = egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| list(ui, &self.r, &ids, Tab::Mods, self.view, &[], &HashMap::new(), &mut self.fixes, &mut HashSet::new()));
+                let s = egui::ScrollArea::vertical().auto_shrink(false).roomy(ui, |ui| list(ui, &self.r, &ids, Tab::Mods, self.view, &[], &HashMap::new(), &mut self.fixes, &mut HashSet::new()));
                 (self.offset, self.tall, area) = (s.state.clamped_offset().y, s.content_size.y, s.inner_rect);
             });
             out.textures_delta.clear();

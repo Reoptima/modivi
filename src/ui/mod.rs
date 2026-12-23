@@ -2,6 +2,7 @@
 //! plus the words that turn data into plain Russian.
 
 pub mod app_icon;
+pub mod edges;
 pub mod emoji;
 pub mod festive;
 pub mod find_box;
@@ -14,6 +15,7 @@ pub mod suggest;
 pub mod term;
 pub mod wait;
 
+pub use edges::{Roomy, room};
 pub use icons::Icon;
 pub use wait::{WaitAsk, Waiting, Waits, wait_ask};
 pub use motion::{CHEER, NUDGE, POP, RISE, SPRING, TAP, along, changed, kick, kicked, lifted, play, playful, roll, slide, snap, spring, turning};
@@ -431,6 +433,7 @@ pub fn setup(ctx: &egui::Context) {
         scroll.foreground_color = false;
         scroll.bar_width = 7.0;
         scroll.floating_width = 3.0;
+        scroll.floating_allocated_width = 10.0; // the bar's own room: it lay over the ends of the lines
         scroll.dormant_handle_opacity = 0.7;
         scroll.active_handle_opacity = 0.85;
         scroll.interact_handle_opacity = 1.0;
@@ -1140,7 +1143,7 @@ pub fn page_scroll<R>(ui: &mut egui::Ui, key: impl std::hash::Hash + std::fmt::D
     let id = egui::Id::unique(("page", key));
     let id = if ui.is_enabled() { id } else { id.with("preview") };
     let mut area = ui.new_child(egui::UiBuilder::new().scope_id(id).max_rect(wide));
-    let out = egui::ScrollArea::vertical().auto_shrink(false).show(&mut area, |ui| {
+    let out = egui::ScrollArea::vertical().auto_shrink(false).roomy(&mut area, |ui| {
         ui.set_max_width(page.width());
         add(ui)
     });
@@ -2164,7 +2167,7 @@ mod tests {
             let screen = Rect::from_min_size(egui::Pos2::ZERO, vec2(600.0, 400.0));
             ctx.run_ui(egui::RawInput { time: Some(time), screen_rect: Some(screen), events, ..Default::default() }, |ui| {
                 egui::Modal::new(egui::Id::unique("list")).show(ui.ctx(), |ui| {
-                    egui::ScrollArea::vertical().max_height(150.0).show(ui, |ui| (0..30).for_each(|k| drop(ui.button(format!("row {k}")))));
+                    egui::ScrollArea::vertical().max_height(150.0).roomy(ui, |ui| (0..30).for_each(|k| drop(ui.button(format!("row {k}")))));
                 });
             })
             .textures_delta
@@ -2205,7 +2208,10 @@ mod tests {
                                     }
                                     ui.available_rect_before_wrap()
                                 });
-                                seen = Some((out.inner, out.inner_rect));
+                                // The bar has its own room, beside what scrolls.
+                                let bar = if rows > 100 { ui.spacing().scroll.allocated_width() } else { 0.0 };
+                                let area = out.inner_rect;
+                                seen = Some((out.inner, area.with_max_x(area.right() + bar)));
                             });
                         });
                     })

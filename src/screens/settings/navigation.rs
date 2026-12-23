@@ -103,13 +103,13 @@ impl Tune {
         if split {
             let left = rect.with_max_x(rect.left() + side);
             let mut tree = ui.new_child(egui::UiBuilder::new().id_salt(("file-tree", place)).max_rect(left));
-            egui::ScrollArea::vertical().auto_shrink(false).show(&mut tree, |ui| show_tree(ui, &mut choice));
+            egui::ScrollArea::vertical().auto_shrink(false).roomy(&mut tree, |ui| show_tree(ui, &mut choice));
             ui.painter().vline(left.right() + 7.0, rect.y_range(), ui.visuals().widgets.noninteractive.bg_stroke);
             right.min.x += side + 18.0;
         }
         let mut pane = ui.new_child(egui::UiBuilder::new().id_salt("editor").max_rect(right));
         if !split {
-            egui::ComboBox::from_id_salt("groups").selected_text(&files[nav.file].rel).width(width).show_ui(&mut pane, |ui| show_tree(ui, &mut choice));
+            egui::ComboBox::from_id_salt("groups").selected_text(&files[nav.file].rel).width(width).roomy(&mut pane, |ui| show_tree(ui, &mut choice));
         }
         if let Some((i, key)) = choice {
             (nav.file, nav.group, self.raw, self.pick) = (i, key, None, None);

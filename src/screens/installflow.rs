@@ -153,7 +153,7 @@ pub(super) fn show(ctx: &egui::Context, q: &mut Question, r: &Report, (hits, nam
             hint(ui, &r.profile.label());
             ui.add_space(8.0);
             let max = (screen.height() - 228.0).max(90.0);
-            egui::ScrollArea::vertical().id_salt(id).max_height(max).show(ui, |ui| {
+            egui::ScrollArea::vertical().id_salt(id).max_height(max).roomy(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 9.0;
                 if q.files.is_empty() && !q.set() {
                     let hit = hits.iter().find(|h| q.fixes.iter().any(|f| matches!(f, Fix::Install { project, .. } if &h.id == project)));

@@ -459,7 +459,7 @@ impl App {
                 }
             }
             ui.add_space(6.0);
-            let sort = egui::ComboBox::from_id_salt("sort").selected_text(self.lists.sort.label()).show_ui(ui, |ui| {
+            let sort = egui::ComboBox::from_id_salt("sort").selected_text(self.lists.sort.label()).roomy(ui, |ui| {
                 for s in [Sort::Problems, Sort::Name, Sort::Newest, Sort::Biggest] {
                     ui.selectable_value(&mut self.lists.sort, s, s.label());
                 }
@@ -468,7 +468,7 @@ impl App {
             if tab == Tab::Mods {
                 let names = [(View::List, t!("pages-view-list")), (View::Series, t!("pages-view-series")), (View::Authors, t!("pages-view-authors")), (View::Categories, t!("pages-view-categories"))];
                 let current = names.iter().find(|(v, _)| *v == self.lists.view).map_or(String::new(), |(_, n)| n.clone());
-                let view = egui::ComboBox::from_id_salt("view").selected_text(current).show_ui(ui, |ui| {
+                let view = egui::ComboBox::from_id_salt("view").selected_text(current).roomy(ui, |ui| {
                     for (v, label) in names {
                         ui.selectable_value(&mut self.lists.view, v, label);
                     }

@@ -24,6 +24,7 @@ use crate::ui::icons::{self, Icon};
 use crate::game::options::Screen;
 use crate::game::model::{Item, Kind, Report};
 use crate::screens::settings::Target;
+use crate::screens::setup::Part;
 use crate::ui::*;
 use crate::{App, Tab};
 use crate::screens::lists::Show;
@@ -235,7 +236,13 @@ fn make_index(sig: (u64, &'static str), raws: Vec<Raw>) -> Index {
                 fields.push((0.95, fold(title)));
                 fields.push((0.75, fold(words)));
             }
-            Entry { go: Go::Place(place), sub: place.spot().text(), title, fields }
+            let mut sub = place.spot().text();
+            if place == Place::Update {
+                // The version itself is what is asked for by «версия», and it is found by its number too.
+                fields.push((0.7, fold(crate::net::update::CURRENT)));
+                sub = format!("{sub} · {}", crate::net::update::CURRENT);
+            }
+            Entry { go: Go::Place(place), sub, title, fields }
         })
         .collect();
     let items = raws
@@ -955,7 +962,7 @@ impl App {
             });
             rule(ui);
             let tall = (screen.height() - top - 150.0).clamp(140.0, 470.0);
-            egui::ScrollArea::vertical().max_height(tall).auto_shrink([false, true]).show(ui, |ui| {
+            egui::ScrollArea::vertical().max_height(tall).auto_shrink([false, true]).roomy(ui, |ui| {
                 ui.add_space(6.0);
                 if f.index.is_none() {
                     waiting(ui, None);
@@ -1120,9 +1127,20 @@ impl App {
             Place::History => self.open_history(),
             Place::Cleaning => self.open_space(),
             Place::Access => self.open_access(),
-            Place::Settings | Place::Memory | Place::Language | Place::Update | Place::Playful | Place::Festive | Place::Card | Place::Parts | Place::Wait => {
+            Place::Settings | Place::Memory | Place::Language | Place::Playful | Place::Festive | Place::Card | Place::Parts | Place::Wait => {
                 self.finder_leave();
-                self.open_settings();
+                // On the part it is in: the page opens on the one shown last.
+                match p {
+                    Place::Memory => self.open_settings_at(Part::Game),
+                    Place::Language | Place::Playful | Place::Festive | Place::Card => self.open_settings_at(Part::Look),
+                    Place::Parts => self.open_settings_at(Part::Mods),
+                    Place::Wait => self.open_settings_at(Part::Safety),
+                    _ => self.open_settings(),
+                }
+            }
+            Place::Update => {
+                self.finder_leave();
+                self.open_updates();
             }
             Place::Folder => crate::os::open(&self.root),
             Place::Tune => {
@@ -1436,6 +1454,9 @@ mod tests {
         assert_eq!(find("отменить"), Some(Place::History));
         assert_eq!(find("клавиши"), Some(Place::Keys));
         assert_eq!(find("histroy"), Some(Place::History)); // a slip
+        for words in ["версия", "версия modivi", "modivi version", crate::net::update::CURRENT] {
+            assert_eq!(find(words), Some(Place::Update), "«{words}»");
+        }
         for words in ["специальные возможности", "доступность", "крупный текст", "контраст", "диктор", "accessibility"] {
             assert_eq!(find(words), Some(Place::Access), "«{words}»");
         }

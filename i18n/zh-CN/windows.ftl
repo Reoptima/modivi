@@ -109,3 +109,14 @@ windows-way-close = 如果 { $launcher } 开着，请关掉它：Modivi 会把�
 windows-way-will-their-ready = { $launcher } 里已经有带 { $loader } { $version } 的 Minecraft { $mc }：配置马上就能玩。
 
 windows-way-archive = 启动器会打开整个压缩包，包括来自 Modrinth 以外的模组。Modivi 不会对它们进行病毒扫描。请只打开可信的整合包。
+
+## Updates less than a day old
+# Under a mod in the question before updating, while its new version is less than a day old. $ago: "2 hours ago" (ui-ago-…).
+windows-fresh = [{ $ago }发布](term-fresh)
+# The same, ticked all the same: another ticked mod cannot go without it. $name: that mod.
+windows-fresh-needed = [{ $ago }发布](term-fresh)，但“{ $name }”需要它
+# Over the list: so new, they came unticked. $n: how many; $all: "yes" when it is every one of the list.
+windows-fresh-note = { $all ->
+        [yes] 这些更新发布都不到一天，所以都没有勾选。可以等到明天，或者勾选你需要的。
+       *[no] 有 { $n } 个更新发布还不到一天，所以没有勾选。现在就需要的话，请自己勾选。
+    }

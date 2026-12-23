@@ -83,6 +83,10 @@
 
 ## Updating Modivi
 
+- **Which version is installed.** The version number is in the side menu, to the right of the buttons under the name, and
+  at the bottom of More; Ctrl+K finds it by the word "version" too. Pressing it opens Settings → Game and Modivi at
+  "Modivi updates". A build from the source between releases is called `0.1.1-alpha`: newer than 0.1.0, older than the
+  betas and the release of 0.1.1.
 - Once a day at most, in the background, Modivi asks GitHub for the latest release of its repository and compares it
   with its own version. The check can be turned off in the settings, and run by hand there.
 - **Stable versions and betas.** Only stable versions are offered unless **Offer beta versions of Modivi too** is ticked

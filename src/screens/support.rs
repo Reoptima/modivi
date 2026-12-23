@@ -163,7 +163,7 @@ impl App {
                 ui.ctx().request_repaint();
             }
             if ui.button((icons::atom(Icon::Message, 15.0), idea.as_str())).tip(t!("support-idea.tip")).clicked() {
-                crate::os::open(concat!(env!("CARGO_PKG_REPOSITORY"), "/issues/new"));
+                crate::os::open(concat!(env!("CARGO_PKG_REPOSITORY"), "/issues/new?template=idea.yml"));
             }
             if ui.button((icons::atom(Icon::Alert, 15.0), bug.as_str())).tip(t!("support-bug.tip")).clicked() {
                 self.tell_bug();

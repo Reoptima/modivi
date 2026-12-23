@@ -157,7 +157,7 @@ impl Tune {
                 ui.label(&f.rel);
                 ui.label(if good { t!("settings-old-copy") } else { t!("settings-reset.tip") });
                 if let Some(copy) = f.good.as_ref().filter(|_| good) {
-                    egui::ScrollArea::vertical().max_height(175.0).show(ui, |ui| { snapshot(ui, &t!("settings-back-good"), copy); });
+                    egui::ScrollArea::vertical().max_height(175.0).roomy(ui, |ui| { snapshot(ui, &t!("settings-back-good"), copy); });
                 }
                 ui.horizontal_wrapped(|ui| {
                     done = primary(ui, can && !f.dirty() && !f.stale && f.readable(), &title, ACCENT).clicked();
@@ -178,7 +178,7 @@ impl Tune {
         let (mut disk, mut mine, mut cancel) = (false, false, false);
         let mut merge = false;
         let close = dialog(ctx, "tune-conflict", 610.0, Some((Icon::Alert, *ORANGE)), &t!("settings-compare"), |ui| {
-            egui::ScrollArea::vertical().max_height((ctx.content_rect().height() - 220.0).clamp(90.0, 380.0)).show(ui, |ui| {
+            egui::ScrollArea::vertical().max_height((ctx.content_rect().height() - 220.0).clamp(90.0, 380.0)).roomy(ui, |ui| {
                 match &self.state {
                     Some(Loaded::Mod(files, _)) => {
                         let f = &files[i];

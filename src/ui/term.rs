@@ -52,6 +52,11 @@ pub fn pieces(s: &str, known: impl Fn(&str) -> bool) -> Vec<Piece<'_>> {
     out
 }
 
+/// The text without its marks, for a name or a description a screen reader says.
+pub fn plain(s: &str) -> String {
+    pieces(s, known).iter().map(|p| p.text).collect()
+}
+
 /// A line of words, wrapped, its marked words explained. `look` styles every piece alike (`|r| r.weak()`).
 pub fn text(ui: &mut egui::Ui, s: &str, look: impl Fn(RichText) -> RichText) -> egui::Response {
     // Most texts have no marks: drawn as a plain label, nothing taken apart.

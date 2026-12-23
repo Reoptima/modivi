@@ -133,3 +133,17 @@ windows-way-close = Schließe { $launcher }, falls er offen ist: Modivi trägt d
 windows-way-will-their-ready = { $launcher } hat Minecraft { $mc } mit { $loader } { $version } schon: Die Installation ist sofort spielbereit.
 
 windows-way-archive = Der Launcher öffnet das ganze Archiv, auch Mods von außerhalb von Modrinth. Modivi prüft sie nicht auf Viren. Öffne nur Pakete, denen du vertraust.
+
+## Updates less than a day old
+# Under a mod in the question before updating, while its new version is less than a day old. $ago: "2 hours ago" (ui-ago-…).
+windows-fresh = [Erschienen { $ago }](term-fresh)
+# The same, ticked all the same: another ticked mod cannot go without it. $name: that mod.
+windows-fresh-needed = [Erschienen { $ago }](term-fresh), aber „{ $name }“ braucht sie
+# Over the list: so new, they came unticked. $n: how many; $all: "yes" when it is every one of the list.
+windows-fresh-note = { $all ->
+        [yes] Alle diese Aktualisierungen sind keinen Tag alt und deshalb ohne Häkchen. Du kannst bis morgen warten oder ankreuzen, was du brauchst.
+       *[no] { $n } { $n ->
+            [one] Aktualisierung ist
+           *[other] Aktualisierungen sind
+        } keinen Tag alt und deshalb ohne Häkchen. Brauchst du sie jetzt, setz es selbst.
+    }

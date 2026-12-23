@@ -2,7 +2,8 @@
 //! updates to offer, the check before them, the wait before deleting, Modivi's own updates, the game's memory and the
 //! tour. The text's size is in «Специальные возможности» only; a line here leads there.
 
-use super::setupflow::{self, Part};
+pub(crate) use super::setupflow::Part;
+use super::setupflow;
 use crate::apply::Fix;
 use crate::game::prefs;
 use crate::ui::*;
@@ -193,6 +194,12 @@ impl App {
         self.sub_page(Tab::Settings);
     }
 
+    /// The same with one of its parts on top.
+    pub(crate) fn open_settings_at(&mut self, part: Part) {
+        self.open_settings();
+        self.setup.part = part;
+    }
+
     /// The page: a card for each part, as in «Специальные возможности».
     pub(crate) fn settings_page(&mut self, ui: &mut egui::Ui, fixes: &mut Vec<Fix>) {
         if sub_page_head(ui, Icon::Gear, &t!("setup-title"), &t!("setup-about")) {
@@ -305,7 +312,7 @@ impl App {
                 section_card(ui, Icon::Globe, &t!("setup-lang-title"), &t!("setup-lang-hint"), |ui| {
                     let (saved, auto_text) = self.setup.chosen.get_or_insert_with(|| saved_language(&self.root)).clone();
                     let shown = saved.map_or(auto_text, |l| l.name.to_string());
-                    let list = egui::ComboBox::from_id_salt("lang").width(300.0).selected_text(shown).show_ui(ui, |ui| asked.lang = language_list(ui, &self.root, &mut self.setup.chosen));
+                    let list = egui::ComboBox::from_id_salt("lang").width(300.0).selected_text(shown).roomy(ui, |ui| asked.lang = language_list(ui, &self.root, &mut self.setup.chosen));
                     name_for_reader(&list.response, || t!("setup-lang-title"));
                 });
                 self.card_part(ui, &mut asked);
@@ -364,8 +371,7 @@ impl App {
 
     #[cfg(test)]
     pub(crate) fn open_setup_game(&mut self) {
-        self.open_settings();
-        self.setup.part = Part::Game;
+        self.open_settings_at(Part::Game);
     }
 
     pub(crate) fn memory_read(&mut self, (round, now, pc): MemoryRead) {

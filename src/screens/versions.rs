@@ -219,7 +219,7 @@ fn side_ui(ui: &mut egui::Ui, side: &Side, news: Option<&Result<Vec<News>, Strin
     ui.add_space(4.0);
     let several = side.group.len() > 1;
     let room = height - if side.rollback { 40.0 } else { 96.0 } - if several { 34.0 + 26.0 * side.group.len() as f32 } else { 0.0 };
-    egui::ScrollArea::vertical().id_salt(("versions-news", &v.version)).max_height(room.max(80.0)).auto_shrink([false, true]).show(ui, |ui| {
+    egui::ScrollArea::vertical().id_salt(("versions-news", &v.version)).max_height(room.max(80.0)).auto_shrink([false, true]).roomy(ui, |ui| {
         // Never a failure here: the window's own list is the news (`versions_came`), so there is nothing to ask again.
         if side.rollback {
             hint(ui, &t!("versions-author"));
@@ -499,14 +499,14 @@ impl App {
                     // Long titles and variant lists must leave room for the actions below.
                     let used = ui.cursor().top() - ui.min_rect().top();
                     let available = (screen.height() - used - 124.0).max(80.0);
-                    egui::ScrollArea::vertical().id_salt(("versions-body", w.round, at)).max_height(available).auto_shrink([false, true]).show(ui, |ui| {
+                    egui::ScrollArea::vertical().id_salt(("versions-body", w.round, at)).max_height(available).auto_shrink([false, true]).roomy(ui, |ui| {
                         if two {
                             ui.horizontal_top(|ui| {
                                 let side_w = (ui.available_width()*0.33).min(320.0);
                                 ui.allocate_ui_with_layout(vec2(side_w, room), egui::Layout::top_down(egui::Align::Min), |ui| {
                                     ui.set_width(side_w);
                                     if installed { hint(ui, &r.profile.label()); }
-                                    egui::ScrollArea::vertical().id_salt("versions-list").max_height(room).show(ui, |ui| clicked = list_ui(ui, &reps, &more, &s, at, show, installed));
+                                    egui::ScrollArea::vertical().id_salt("versions-list").max_height(room).roomy(ui, |ui| clicked = list_ui(ui, &reps, &more, &s, at, show, installed));
                                 });
                                 let start = ui.cursor().min + vec2(5.0, 0.0);
                                 ui.painter().line_segment([start, start + vec2(0.0, ui.min_rect().height().min(room))], ui.visuals().widgets.noninteractive.bg_stroke);
@@ -516,7 +516,7 @@ impl App {
                         } else {
                             // Narrow: the list above, what the version picked brings under it.
                             let list = (room * 0.4).max(120.0);
-                            egui::ScrollArea::vertical().id_salt("versions-list").max_height(list).show(ui, |ui| clicked = list_ui(ui, &reps, &more, &s, at, show, installed));
+                            egui::ScrollArea::vertical().id_salt("versions-list").max_height(list).roomy(ui, |ui| clicked = list_ui(ui, &reps, &more, &s, at, show, installed));
                             ui.separator();
                             pressed = side_ui(ui, &side, notes, &mut w.pin, can, room - list);
                         }

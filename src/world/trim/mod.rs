@@ -250,7 +250,7 @@ pub(super) fn over_map(ui: &mut egui::Ui, w: &mut Win, rect: Rect, space: Rect) 
             ui.set_max_width((space.width() - 14.0).clamp(150.0, 255.0));
             // All of it scrolls in its space where that is lower than it (a low window, big text, long words).
             let height = (space.height() - 14.0).max(20.0);
-            egui::ScrollArea::vertical().id_salt("trim-legend").min_scrolled_height(0.0).max_height(height).show(ui, |ui| {
+            egui::ScrollArea::vertical().id_salt("trim-legend").min_scrolled_height(0.0).max_height(height).roomy(ui, |ui| {
                 press = undo_buttons(ui, t);
                 ui.spacing_mut().item_spacing.y = 4.0;
                 for (code, text) in keys {
