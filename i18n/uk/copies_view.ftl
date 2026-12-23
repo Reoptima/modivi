@@ -45,7 +45,10 @@ copies_view-folder = Показати файл копії
 copies_view-folder-name = Показати файл копії: { $when }
 copies_view-back = Повернути…
 copies_view-back-name = Повернути світ із копії: { $when }
-copies_view-note = Modivi копії сам не видаляє. Зайву можна видалити в її теці: її відкриє значок праворуч.
+copies_view-drop = Видалити копію
+copies_view-drop-name = Видалити копію: { $when }
+copies_view-note = Видалити одразу кілька копій, зокрема й інших світів, можна в загальному списку.
+    .link = Відкрити список
 
 ## The question before the world is put back. $when: "20 декабря, 14:20"
 copies_view-ask = Повернути світ «{ $world }» із копії?
@@ -66,6 +69,12 @@ copies_view-ask-as = { $days ->
 copies_view-ask-lost = Усе, що зроблено у світі після { $when }, з нього пропаде: нові будівлі, речі, відкрита земля.
 copies_view-ask-same = Світ відтоді не змінювався: він і зараз такий самий, як у копії.
 copies_view-ask-backup = Нинішній світ цілком ляже в резервну копію Modivi. Передумаєш — поверни його в «{ history-title }».
+# In place of when it was last played: the game has no such world.
+copies_view-ask-gone = Світу немає в грі
+copies_view-ask-appears = Світ знову з’явиться у списку світів гри. Передумаєш — скасуй повернення в «{ history-title }».
+# $mc: the version the copy is from; $now: the game's. The first: $mc is the newer one.
+copies_view-ask-newer = Копія з Minecraft { $mc }, а зараз гра { $now }. Відкривай цей світ у { $mc }: у старішій версії він відкриється із втратами або не відкриється зовсім.
+copies_view-ask-older = Копія з Minecraft { $mc }, а зараз гра { $now }. Коли відкриєш світ, гра переробить його під { $now }. Сама копія не зміниться.
 copies_view-ask-stays = Копія залишиться на місці, її можна взяти ще раз.
 copies_view-ask-room = На диску потрібно { $need }, вільно { $free }.
 copies_view-ask-close = Перед цим закрий гру.

@@ -19,7 +19,10 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 /// What a copy is called until it is whole and checked.
-const PART: &str = ".modivi.part";
+pub(super) const PART: &str = ".modivi.part";
+
+/// The comment of a zip Modivi made: by its name and place it is as the game's.
+pub(super) const MADE_BY: &str = "Modivi";
 
 /// Textile Backup's own file beside the world's in its zip.
 const TEXTILE: &str = "textile_status.data";
@@ -28,7 +31,7 @@ const TEXTILE: &str = "textile_status.data";
 const ASK_EVERY: Duration = if cfg!(test) { Duration::ZERO } else { Duration::from_secs(3) };
 
 /// No level.dat is near this big unpacked.
-const LEVEL: u64 = 64 << 20;
+pub(super) const LEVEL: u64 = 64 << 20;
 
 /// Who made a copy: the game (and Modivi, the same way), or a mod.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -54,7 +57,7 @@ impl Maker {
 }
 
 /// A copy of a world on the disk.
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Found {
     pub world: String, // the world's folder
     pub path: PathBuf,
@@ -65,7 +68,7 @@ pub struct Found {
 }
 
 /// What is in a copy.
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Inside {
     pub version: Option<String>, // the game's, as the world keeps it
     pub unpacked: u64,           // how much room the world takes out of the zip
@@ -97,7 +100,7 @@ fn zips_in(dir: &Path) -> impl Iterator<Item = PathBuf> {
 type Files = Vec<(String, PathBuf, u64)>;
 
 /// The copy in zip `path`, when it is of one of `worlds`.
-fn look(root: &Path, path: PathBuf, maker: Maker, worlds: &[String], now: &mut HashMap<String, Option<Files>>) -> Option<Found> {
+pub(super) fn look(root: &Path, path: PathBuf, maker: Maker, worlds: &[String], now: &mut HashMap<String, Option<Files>>) -> Option<Found> {
     let size = fs::metadata(&path).ok()?.len();
     let dated = if maker == Maker::Simple { path.parent()? } else { &path };
     let time = time_in(&changes::name(dated)).unwrap_or_else(|| {
@@ -153,7 +156,7 @@ fn world_in(names: &[String], maker: Maker, worlds: &[String]) -> Option<(String
 }
 
 /// Where the world's files are inside a copy.
-fn prefix(maker: Maker, world: &str) -> String {
+pub(super) fn prefix(maker: Maker, world: &str) -> String {
     match maker {
         Maker::Game | Maker::Simple => format!("{world}/"),
         Maker::Ftb2 | Maker::Ftb3 => format!("saves/{world}/"),
@@ -233,7 +236,7 @@ pub fn after_move(root: &Path, b: &changes::Batch) -> Vec<Save> {
 
 /// The date and time a copy's name begins with: "2026-12-20_14-20-11_Остров.zip", FTB Backups' "2026-1-5_9-3-7.zip",
 /// Textile Backup's "2026.12.20_14-20-11#comment.zip".
-fn time_in(name: &str) -> Option<i64> {
+pub(super) fn time_in(name: &str) -> Option<i64> {
     let mut rest = name;
     let mut n = [0i64; 6];
     for (i, v) in n.iter_mut().enumerate() {
@@ -391,6 +394,7 @@ fn write(part: &Path, (world, name): (&str, &str), from: &Path, files: &Files, g
     let file = File::options().read(true).write(true).create_new(true).open(part).map_err(err)?;
     file.try_lock().map_err(err)?; // until it is whole: `sweep` of another Modivi leaves it alone
     let mut zip = zip::ZipWriter::new(BufWriter::with_capacity(1 << 20, file));
+    zip.set_comment(MADE_BY).map_err(err)?;
     let plain = zip::write::SimpleFileOptions::default();
     let mut buf = copy_buf();
     for (rel, at, size) in files {

@@ -12,20 +12,22 @@ use std::path::Path;
 pub enum Waiting {
     Copies, // deleting the copy of a change in «Что менял Modivi», for good
     Space,  // deleting what «Место на диске» frees, for good
+    Worlds, // deleting copies of worlds, for good
     Trim,   // a world's chunks trimmed away (into a copy: the trim can be undone)
     Hints,  // a hint the game does not give (`world/hint.rs`): finding a block all over a world
 }
 
 impl Waiting {
-    pub const ALL: [Waiting; 4] = [Waiting::Copies, Waiting::Space, Waiting::Trim, Waiting::Hints];
+    pub const ALL: [Waiting; 5] = [Waiting::Copies, Waiting::Space, Waiting::Worlds, Waiting::Trim, Waiting::Hints];
     /// The kinds of deleting: their card in «Настройки».
-    pub const DELETING: [Waiting; 3] = [Waiting::Copies, Waiting::Space, Waiting::Trim];
+    pub const DELETING: [Waiting; 4] = [Waiting::Copies, Waiting::Space, Waiting::Worlds, Waiting::Trim];
 
     /// Its key in the settings (`prefs::NO_WAIT`).
     fn key(self) -> &'static str {
         match self {
             Waiting::Copies => "copies",
             Waiting::Space => "space",
+            Waiting::Worlds => "worlds",
             Waiting::Trim => "trim",
             Waiting::Hints => "hints",
         }
@@ -34,7 +36,7 @@ impl Waiting {
 
 /// Which kinds wait: every one, unless switched off. The settings keep only the kinds that do not.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Waits([bool; 4]); // by `Waiting`: true when it waits no more
+pub struct Waits([bool; 5]); // by `Waiting`: true when it waits no more
 
 impl Waits {
     pub fn load(root: &Path) -> Waits {
@@ -310,7 +312,7 @@ mod tests {
         let (id, ticked) = skip(&t).expect("«Больше не ждать» under the button");
         assert_eq!(ticked, Some(Toggled::False));
         frame(&mut a, vec![egui::Event::AccessKitActionRequest(ActionRequest { action: Action::Click, target_tree: TreeId::ROOT, target_node: id, data: None })]);
-        assert_eq!(a.skip, Some((Waiting::Copies, Waits([true, false, false, false]))), "its kind waits no more; the caller keeps that");
+        assert_eq!(a.skip, Some((Waiting::Copies, Waits([true, false, false, false, false]))), "its kind waits no more; the caller keeps that");
         let t = frame(&mut a, Vec::new());
         assert_eq!(go(&t), Some(true), "the button opens at once, with the same question");
         assert_eq!(skip(&t).map(|s| s.1), Some(Some(Toggled::True)));

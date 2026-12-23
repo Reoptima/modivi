@@ -45,7 +45,10 @@ copies_view-folder = Показать файл копии
 copies_view-folder-name = Показать файл копии: { $when }
 copies_view-back = Вернуть…
 copies_view-back-name = Вернуть мир из копии: { $when }
-copies_view-note = Modivi копии сам не удаляет. Лишнюю можно удалить в её папке: её откроет значок справа.
+copies_view-drop = Удалить копию
+copies_view-drop-name = Удалить копию: { $when }
+copies_view-note = Удалить сразу несколько копий, в том числе других миров, можно в общем списке.
+    .link = Открыть список
 
 ## The question before the world is put back. $when: "20 декабря, 14:20"
 copies_view-ask = Вернуть мир «{ $world }» из копии?
@@ -66,6 +69,12 @@ copies_view-ask-as = { $days ->
 copies_view-ask-lost = Всё, что сделано в мире после { $when }, из него пропадёт: новые постройки, вещи, открытая земля.
 copies_view-ask-same = Мир с тех пор не менялся: он и сейчас такой же, как в копии.
 copies_view-ask-backup = Нынешний мир целиком уйдёт в бэкап. Передумаешь — верни его в «{ history-title }».
+# In place of when it was last played: the game has no such world.
+copies_view-ask-gone = Мира нет в игре
+copies_view-ask-appears = Мир снова появится в списке миров игры. Передумаешь — отмени возврат в «{ history-title }».
+# $mc: the version the copy is from; $now: the game's. The first: $mc is the newer one.
+copies_view-ask-newer = Копия из Minecraft { $mc }, а сейчас игра { $now }. Открывай этот мир в { $mc }: в более старой версии он откроется с потерями или не откроется совсем.
+copies_view-ask-older = Копия из Minecraft { $mc }, а сейчас игра { $now }. Когда откроешь мир, игра переделает его под { $now }. Сама копия не изменится.
 copies_view-ask-stays = Копия останется на месте, её можно взять ещё раз.
 copies_view-ask-room = На диске нужно { $need }, свободно { $free }.
 copies_view-ask-close = Перед этим закрой игру.

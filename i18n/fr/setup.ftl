@@ -71,6 +71,8 @@ setup-wait-copies = Copies dans « { history-title } »
 setup-wait-space = { space-title }
     .text = Ce qui est coché dans « { space-free-title } » est supprimé pour de bon : caches des mods, anciens journaux du jeu et rapports de plantage, anciennes copies.
 
+setup-wait-worlds = { space-what-world-backups }
+    .text = Elles sont supprimées pour de bon. On ne peut plus remettre un monde à partir d'une copie supprimée.
 setup-wait-trim = { world_trim-title }
     .text = Les parties du monde retirées vont dans la sauvegarde : l'élagage peut être annulé dans « { history-title } ».
 

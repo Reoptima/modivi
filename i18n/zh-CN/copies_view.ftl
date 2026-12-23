@@ -45,7 +45,10 @@ copies_view-folder = 显示副本文件
 copies_view-folder-name = 显示副本文件：{ $when }
 copies_view-back = 恢复…
 copies_view-back-name = 用副本恢复世界：{ $when }
-copies_view-note = Modivi 不会自己删除副本。多余的副本可以在它的文件夹里删除：右边的图标会打开文件夹。
+copies_view-drop = 删除副本
+copies_view-drop-name = 删除副本：{ $when }
+copies_view-note = 想一次删除几个副本，包括别的世界的，可以用总列表。
+    .link = 打开列表
 
 ## The question before the world is put back. $when: "20 декабря, 14:20"
 copies_view-ask = 要用副本恢复世界“{ $world }”吗？
@@ -66,6 +69,12 @@ copies_view-ask-as = { $days ->
 copies_view-ask-lost = { $when } 之后在这个世界里做的一切都会消失：新的建筑、物品、探索过的土地。
 copies_view-ask-same = 世界从那以后没有变过：现在和副本里一样。
 copies_view-ask-backup = 现在的世界会整个放进备份。如果改变主意，可以在“{ history-title }”里恢复它。
+# In place of when it was last played: the game has no such world.
+copies_view-ask-gone = 游戏里没有这个世界
+copies_view-ask-appears = 这个世界会重新出现在游戏的世界列表里。如果改变主意，可以在“{ history-title }”里撤销。
+# $mc: the version the copy is from; $now: the game's. The first: $mc is the newer one.
+copies_view-ask-newer = 副本来自 Minecraft { $mc }，而现在的游戏是 { $now }。请在 { $mc } 里打开这个世界：更旧的版本打开它会丢失内容，或者根本打不开。
+copies_view-ask-older = 副本来自 Minecraft { $mc }，而现在的游戏是 { $now }。打开世界时，游戏会把它转换成 { $now } 的。副本本身不会变。
 copies_view-ask-stays = 副本会留在原处，还可以再用。
 copies_view-ask-room = 磁盘上需要 { $need }，还剩 { $free }。
 copies_view-ask-close = 在这之前请关闭游戏。

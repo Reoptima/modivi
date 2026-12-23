@@ -18,6 +18,8 @@ copies_move-of = { $when } 的副本
 copies_move-back-short = 还缺 { $lack }。取消勾选某个世界，或者腾出空间。
 copies_move-back-lost = 换版本之后在勾选的世界里做的一切都会消失。
 copies_move-back-kept = 现在的世界会放进备份：它们也可以在“{ history-title }”里恢复。
+# Its copy, made before the move, is deleted.
+copies_move-back-gone = 世界“{ $world }”会保持现在的样子：换版本之前做的副本已经没有了。
 copies_move-back-alone = 这样撤回换到 { $mc } 的改动时，世界不会用副本恢复。想把世界也恢复，请单独撤回那次改动。
 
 copies_move-not = 还没有开始换到 { $mc }

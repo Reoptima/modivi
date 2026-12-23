@@ -71,6 +71,8 @@ setup-wait-copies = ‘{ history-title }’의 사본
 setup-wait-space = { space-title }
     .text = ‘{ space-free-title }’에서 체크한 것이 완전히 지워져요: 모드 캐시, 오래된 게임 로그와 튕김 보고서, 오래된 사본.
 
+setup-wait-worlds = { space-what-world-backups }
+    .text = 완전히 지워져요. 지운 사본으로는 세계를 더는 되돌릴 수 없어요.
 setup-wait-trim = { world_trim-title }
     .text = 다듬어 낸 월드 부분은 백업으로 가요. ‘{ history-title }’에서 되돌릴 수 있어요.
 

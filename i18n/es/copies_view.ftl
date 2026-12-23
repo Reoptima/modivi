@@ -45,7 +45,10 @@ copies_view-folder = Mostrar el archivo de la copia
 copies_view-folder-name = Mostrar el archivo de la copia: { $when }
 copies_view-back = Recuperar…
 copies_view-back-name = Recuperar el mundo desde la copia: { $when }
-copies_view-note = Modivi no borra copias por su cuenta. Puedes borrar la que sobre en su carpeta: la abre el icono de la derecha.
+copies_view-drop = Borrar la copia
+copies_view-drop-name = Borrar la copia: { $when }
+copies_view-note = Para borrar varias copias a la vez, también de otros mundos, usa la lista de todas las copias.
+    .link = Abrir la lista
 
 ## The question before the world is put back. $when: "20 декабря, 14:20"
 copies_view-ask = ¿Recuperar el mundo “{ $world }” desde la copia?
@@ -66,6 +69,12 @@ copies_view-ask-as = { $days ->
 copies_view-ask-lost = Todo lo hecho en el mundo después del { $when } desaparecerá de él: construcciones nuevas, objetos, tierra explorada.
 copies_view-ask-same = El mundo no ha cambiado desde entonces: ahora está igual que en la copia.
 copies_view-ask-backup = El mundo actual va entero a la copia de seguridad de Modivi. Si cambias de idea, recupéralo en “{ history-title }”.
+# In place of when it was last played: the game has no such world.
+copies_view-ask-gone = El mundo no está en el juego
+copies_view-ask-appears = El mundo volverá a aparecer en la lista de mundos del juego. Si cambias de idea, deshazlo en “{ history-title }”.
+# $mc: the version the copy is from; $now: the game's. The first: $mc is the newer one.
+copies_view-ask-newer = La copia es de Minecraft { $mc } y el juego ahora es { $now }. Abre este mundo en { $mc }: una versión más antigua lo abrirá con pérdidas o no lo abrirá.
+copies_view-ask-older = La copia es de Minecraft { $mc } y el juego ahora es { $now }. Cuando abras el mundo, el juego lo convertirá para { $now }. La copia no cambiará.
 copies_view-ask-stays = La copia se queda en su sitio y se puede usar otra vez.
 copies_view-ask-room = Hacen falta { $need } en el disco, hay { $free } libres.
 copies_view-ask-close = Antes, cierra el juego.

@@ -18,6 +18,8 @@ copies_move-of = copia del { $when }
 copies_move-back-short = Faltan { $lack }. Quita la marca de algún mundo o libera espacio.
 copies_move-back-lost = Lo que se hizo en los mundos marcados después del cambio desaparecerá de ellos.
 copies_move-back-kept = Los mundos actuales van a la copia de seguridad de Modivi: también se pueden recuperar en “{ history-title }”.
+# Its copy, made before the move, is deleted.
+copies_move-back-gone = El mundo “{ $world }” se quedará como está ahora: su copia de antes del cambio ya no existe.
 copies_move-back-alone = Así, al deshacer el paso a { $mc }, los mundos no volverán desde sus copias. Para recuperarlos también, deshaz ese paso por separado.
 
 copies_move-not = El paso a { $mc } no ha empezado

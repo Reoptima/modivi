@@ -71,6 +71,8 @@ setup-wait-copies = Copies in “{ history-title }”
 setup-wait-space = { space-title }
     .text = What's ticked in “{ space-free-title }” is deleted for good: mods' caches, old game logs and crash reports, old copies.
 
+setup-wait-worlds = { space-what-world-backups }
+    .text = They are deleted for good. A world can't be put back from a deleted copy any more.
 setup-wait-trim = { world_trim-title }
     .text = The parts of the world trimmed away go to the backup: the trim can be undone in “{ history-title }”.
 

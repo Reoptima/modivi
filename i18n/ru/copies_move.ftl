@@ -29,6 +29,8 @@ copies_move-of = копия от { $when }
 copies_move-back-short = Не хватает { $lack }. Сними галочку с какого-нибудь мира или освободи место.
 copies_move-back-lost = То, что сделано в отмеченных мирах после перехода, из них пропадёт.
 copies_move-back-kept = Нынешние миры уйдут в бэкап: их тоже можно вернуть в «{ history-title }».
+# Its copy, made before the move, is deleted.
+copies_move-back-gone = Мир «{ $world }» останется таким, как сейчас: его копии, сделанной до перехода, уже нет.
 # Several entries of «Что менял Modivi» picked to undo at once, a move among them.
 copies_move-back-alone = Вместе с переходом на { $mc } миры из копий отсюда не вернутся. Чтобы вернуть и их, верни этот переход отдельно.
 

@@ -45,7 +45,10 @@ copies_view-folder = Mostrar o arquivo da cópia
 copies_view-folder-name = Mostrar o arquivo da cópia: { $when }
 copies_view-back = Trazer de volta…
 copies_view-back-name = Trazer o mundo de volta da cópia: { $when }
-copies_view-note = O Modivi não apaga cópias sozinho. Dá para apagar a que sobrar na pasta dela: o ícone à direita abre a pasta.
+copies_view-drop = Apagar a cópia
+copies_view-drop-name = Apagar a cópia: { $when }
+copies_view-note = Para apagar várias cópias de uma vez, inclusive de outros mundos, use a lista de todas as cópias.
+    .link = Abrir a lista
 
 ## The question before the world is put back. $when: "20 декабря, 14:20"
 copies_view-ask = Trazer o mundo “{ $world }” de volta da cópia?
@@ -66,6 +69,12 @@ copies_view-ask-as = { $days ->
 copies_view-ask-lost = Tudo o que foi feito no mundo depois de { $when } vai sumir dele: construções novas, itens, terra explorada.
 copies_view-ask-same = O mundo não mudou desde então: agora está igual ao da cópia.
 copies_view-ask-backup = O mundo atual vai inteiro para o backup. Se mudar de ideia, traga-o de volta em “{ history-title }”.
+# In place of when it was last played: the game has no such world.
+copies_view-ask-gone = O mundo não está no jogo
+copies_view-ask-appears = O mundo vai aparecer de novo na lista de mundos do jogo. Se mudar de ideia, desfaça isso em “{ history-title }”.
+# $mc: the version the copy is from; $now: the game's. The first: $mc is the newer one.
+copies_view-ask-newer = A cópia é do Minecraft { $mc }, e o jogo agora é { $now }. Abra este mundo no { $mc }: uma versão mais antiga vai abri-lo com perdas ou nem vai abrir.
+copies_view-ask-older = A cópia é do Minecraft { $mc }, e o jogo agora é { $now }. Quando você abrir o mundo, o jogo vai convertê-lo para { $now }. A cópia em si não muda.
 copies_view-ask-stays = A cópia fica no lugar e dá para usar de novo.
 copies_view-ask-room = São necessários { $need } no disco, há { $free } livres.
 copies_view-ask-close = Antes disso, feche o jogo.

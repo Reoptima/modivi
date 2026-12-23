@@ -71,6 +71,8 @@ setup-wait-copies = “{ history-title }”里的副本
 setup-wait-space = { space-title }
     .text = 永久删除“{ space-free-title }”里勾选的内容：模组缓存、旧的游戏日志和崩溃报告、旧副本。
 
+setup-wait-worlds = { space-what-world-backups }
+    .text = 会永久删除。删除的副本不能再用来恢复世界。
 setup-wait-trim = { world_trim-title }
     .text = 修剪掉的世界部分会放进备份：可以在“{ history-title }”里恢复。
 

@@ -88,6 +88,8 @@ setup-wait-copies = Копии в «{ history-title }»
     .text = Удаляются навсегда: вернуть эти изменения будет уже нельзя.
 setup-wait-space = { space-title }
     .text = Навсегда удаляется отмеченное в «{ space-free-title }»: кэши модов, старые журналы игры и отчёты о вылетах, старые копии.
+setup-wait-worlds = { space-what-world-backups }
+    .text = Удаляются навсегда. Вернуть мир из удалённой копии будет уже нельзя.
 setup-wait-trim = { world_trim-title }
     .text = Убранные части мира лягут в резервную копию: обрезку можно отменить в окне «{ history-title }».
 # For a screen reader: a tick with its section. $card: the section's title; $what: the tick's words.

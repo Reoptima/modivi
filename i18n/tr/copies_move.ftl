@@ -18,6 +18,8 @@ copies_move-of = kopya: { $when }
 copies_move-back-short = { $lack } yer eksik. Bir dünyanın işaretini kaldır ya da yer aç.
 copies_move-back-lost = Geçişten sonra işaretli dünyalarda yapılanlar kaybolur.
 copies_move-back-kept = Şimdiki dünyalar yedeğe gider: onları da “{ history-title }” bölümünden geri getirebilirsin.
+# Its copy, made before the move, is deleted.
+copies_move-back-gone = “{ $world }” dünyası şimdiki gibi kalır: geçişten önce yapılan kopyası artık yok.
 copies_move-back-alone = Böyle yapılırsa { $mc } sürümüne geçiş geri alınırken dünyalar kopyalardan geri gelmez. Onları da geri getirmek için o geçişi tek başına geri al.
 
 copies_move-not = { $mc } sürümüne geçiş başlamadı

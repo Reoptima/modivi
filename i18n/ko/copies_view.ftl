@@ -45,7 +45,10 @@ copies_view-folder = 사본 파일 보기
 copies_view-folder-name = 사본 파일 보기: { $when }
 copies_view-back = 되돌리기…
 copies_view-back-name = 사본으로 세계 되돌리기: { $when }
-copies_view-note = Modivi는 사본을 스스로 지우지 않아요. 필요 없는 사본은 폴더에서 지울 수 있어요. 오른쪽 아이콘이 폴더를 열어요.
+copies_view-drop = 사본 지우기
+copies_view-drop-name = 사본 지우기: { $when }
+copies_view-note = 다른 세계의 것까지 사본 여러 개를 한 번에 지우려면 전체 목록을 쓰세요.
+    .link = 목록 열기
 
 ## The question before the world is put back. $when: "20 декабря, 14:20"
 copies_view-ask = 세계 ‘{ $world }’을(를) 사본으로 되돌릴까요?
@@ -66,6 +69,12 @@ copies_view-ask-as = { $days ->
 copies_view-ask-lost = { $when } 이후에 세계에서 한 일은 모두 사라져요. 새 건물, 아이템, 탐험한 땅 같은 것들이에요.
 copies_view-ask-same = 세계는 그 뒤로 바뀌지 않았어요. 지금도 사본과 같아요.
 copies_view-ask-backup = 지금 세계는 통째로 백업으로 가요. 마음이 바뀌면 ‘{ history-title }’에서 되돌리세요.
+# In place of when it was last played: the game has no such world.
+copies_view-ask-gone = 게임에 없는 세계
+copies_view-ask-appears = 세계가 게임의 세계 목록에 다시 나타나요. 마음이 바뀌면 ‘{ history-title }’에서 취소하세요.
+# $mc: the version the copy is from; $now: the game's. The first: $mc is the newer one.
+copies_view-ask-newer = 사본은 Minecraft { $mc } 버전의 것이고, 지금 게임은 { $now }이에요. 이 세계는 { $mc }에서 여세요. 더 오래된 버전에서는 일부가 사라지거나 아예 열리지 않아요.
+copies_view-ask-older = 사본은 Minecraft { $mc } 버전의 것이고, 지금 게임은 { $now }이에요. 세계를 열면 게임이 { $now }에 맞게 바꿔요. 사본 자체는 바뀌지 않아요.
 copies_view-ask-stays = 사본은 그대로 남아서 다시 쓸 수 있어요.
 copies_view-ask-room = 디스크에 { $need }가 필요하고, { $free } 비어 있어요.
 copies_view-ask-close = 그 전에 게임을 닫으세요.

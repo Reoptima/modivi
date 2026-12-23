@@ -30,7 +30,7 @@ space-label-leftover = silinmiş bir moddan kalan
 space-label-old = eski
     .tip = Artık kullanılmayan eski dosyalar.
 space-label-yours = senin
-    .tip = Dünyalar, ekran görüntüleri ve haritalar. Kendiliğinden geri gelmezler, bu yüzden Modivi onları silmeyi hiç önermez.
+    .tip = Dünyalar, ekran görüntüleri ve haritalar. Kendiliğinden geri gelmezler, bu yüzden “{ space-free-title }” içinde yoklar.
 
 space-what-world =
     .tip = Mod önbellekleri olmadan dünya: arazi, oyuncular, eşyalar. İçinde ne olduğunu görmek için “Ayrıntılar”a tıkla.
@@ -112,7 +112,7 @@ space-what-replay-cache = ReplayMod: izlemek için dosyalar
     .tip = ReplayMod kayıtları izlemek için burada hazırlar ve bir hafta sonra kendisi kaldırır.
     .after = Bir kaydı açtığında ReplayMod onları yeniden hazırlar.
 space-what-world-backups = Dünya kopyaları
-    .tip = Oyunun ya da kopya modunun yaptığı dünya kopyaları. Bir dünyaya bir şey olursa, kopyadan geri getirilebilir. Modivi onları hiç silmez.
+    .tip = Oyunun ya da kopya modunun yaptığı dünya kopyaları. Bir dünyaya bir şey olursa, kopyadan geri getirilebilir. Gereksizleri silinebilir.
 space-what-web-map = { $name }: tarayıcı için harita
     .tip = Modun, dünyanın haritasını tarayıcıda görmek için çizdiği resimler. Mod onları kendisi yeniden çizer, ama saatler sürebilir, bu yüzden Modivi onları silmeyi önermez.
 space-what-voxelmap = VoxelMap haritası

@@ -249,6 +249,12 @@ impl crate::App {
         (w.read, w.free) = (Some(came.saves.into_iter().map(row).collect()), came.free);
     }
 
+    /// The worlds the undo asked about cannot put back, as their copies are deleted.
+    pub(crate) fn move_lost_came(&mut self, id: u64, worlds: Vec<String>) {
+        let Some(c) = self.ask.open.as_mut().filter(|c| c.worlds.as_ref().is_some_and(|w| w.id == id)) else { return };
+        c.warn.extend(worlds.into_iter().map(|w| t!("copies_move-back-gone", world = w)));
+    }
+
     /// Asks about an undo (`fixes`) in the folder of the game shown (`game`: where it goes; none: the one shown) that
     /// takes the game back to the version before a move, offering the worlds too. False: it does not.
     pub(crate) fn moved_back(&mut self, game: Option<&crate::queue::Game>, fixes: &[Fix]) -> bool {
@@ -267,6 +273,8 @@ impl crate::App {
         let Some(crate::game::changes::Move { from, to, .. }) = b.moved.clone() else { return };
         let (root, of) = (self.root.clone(), b.clone());
         let id = self.read_worlds(move || copies::after_move(&root, &of));
+        let (root, of) = (self.root.clone(), b.clone());
+        self.spawn(move || crate::Msg::MoveLost(id, crate::world::copies_all::lost(&root, &of)));
         let now = crate::time::now();
         let wall = |t: u64| t as i64 + crate::os::local_offset(t);
         let (days, time, day) = when(wall(b.time), wall(now));
@@ -492,8 +500,18 @@ mod tests {
         let (mut app, mut win) = app(&root, worlds);
         assert!(!app.moved_back(None, &[Fix::Restore(dir.join("other"))]) && app.ask.open.is_none());
         let undo = Fix::Restore(dir.join("move"));
+        // Its copy deleted since: the game goes back all the same, and it is said that the world does not.
+        let (copy, aside) = (root.join(&of.copies.iter().find(|c| c.0 == "Остров").unwrap().1), root.join("aside.zip"));
+        std::fs::rename(&copy, &aside).unwrap();
+        let gone = t!("copies_move-back-gone", world = "Остров");
+        app.undo_in(None, vec![undo.clone()]);
+        let t = win.until(&mut app, 10.0, |t| node(t, &gone).is_some());
+        assert!(node(&t, &gone).is_some() && !off(&t, &t!("windows-undo")));
+        app.ask.open = None;
+        std::fs::rename(&aside, &copy).unwrap();
         app.undo_in(None, vec![Fix::Restore(dir.join("other")), undo.clone()]);
         let t = wait(&mut app, &mut win);
+        assert!(node(&t, &gone).is_none());
         for text in [t!("copies_move-undo", mc = "26.4"), t!("copies_move-back-title"), t!("copies_move-back-lost")] {
             assert!(node(&t, &text).is_some(), "{text}");
         }

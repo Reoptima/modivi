@@ -71,6 +71,8 @@ setup-wait-copies = Cópias em “{ history-title }”
 setup-wait-space = { space-title }
     .text = O que está marcado em “{ space-free-title }” é apagado para sempre: caches de mods, logs antigos do jogo e relatórios de travamentos, cópias antigas.
 
+setup-wait-worlds = { space-what-world-backups }
+    .text = São apagadas para sempre. Não dá mais para trazer um mundo de volta de uma cópia apagada.
 setup-wait-trim = { world_trim-title }
     .text = As partes do mundo aparadas vão para o backup: dá para desfazer em “{ history-title }”.
 

@@ -68,6 +68,7 @@ enum Msg {
     Friends(server::Event),                 // a friend's server answered; a world being given
     World(world::Msg),                      // the world's window: a world read, a region drawn, a trim done
     MoveWorlds(world::copies_move::Came),   // the worlds for the question before a move of the game, or its undo
+    MoveLost(u64, Vec<String>),             // the worlds that undo cannot put back: their copies are deleted
     Tune(u64, settings::Target, Option<settings::Loaded>), // a mod's or a shader pack's settings, read
     Options(options::Msg),                            // options.txt read (the keys), mods for speed found
     Memory(setup::MemoryRead), // how much the launcher lets the game take, and the computer has
@@ -1686,6 +1687,7 @@ impl App {
             Msg::Friends(e) => self.friends_event(e),
             Msg::World(m) => self.world_msg(m),
             Msg::MoveWorlds(came) => self.move_worlds_came(came),
+            Msg::MoveLost(id, worlds) => self.move_lost_came(id, worlds),
             Msg::Tune(round, target, loaded) => self.tune_answer(round, target, loaded),
             Msg::Options(m) => self.options_msg(m),
             Msg::Memory(m) => self.memory_read(m),

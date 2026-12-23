@@ -71,6 +71,8 @@ setup-wait-copies = Копії в «{ history-title }»
 setup-wait-space = { space-title }
     .text = Назавжди видаляється позначене в «{ space-free-title }»: кеші модів, старі журнали гри й звіти про вильоти, старі копії.
 
+setup-wait-worlds = { space-what-world-backups }
+    .text = Видаляються назавжди. Повернути світ із видаленої копії вже не можна.
 setup-wait-trim = { world_trim-title }
     .text = Прибрані частини світу ляжуть у резервну копію: обрізання можна скасувати у вікні «{ history-title }».
 

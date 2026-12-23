@@ -17,6 +17,8 @@
 //! - `world/copies.rs` — copies of the whole world, as the game makes them, and the world put back from one;
 //!   `world/copies_view.rs` — their tab and the question; `world/copies_move.rs` — the worlds copied before the game
 //!   moves to another version and offered back when that is undone;
+//! - `world/copies_all.rs` — the copies of all worlds, and which of them may be deleted; `world/copies_all_view.rs` — their
+//!   list on «Место на диске» and the question before they go;
 //! - `world/mob/` — what lives and lies in a square, in 3D: read from the world, in the shapes the player's own game and mods
 //!   give it.
 //! - `world/portal.rs` — the Nether portals and where each leads, as the game works it out; `world/portal_view.rs` draws
@@ -28,6 +30,7 @@ mod blocks_view;
 mod card;
 mod census;
 pub(crate) mod copies_move;
+pub(crate) mod copies_all_view;
 mod copies_view;
 mod entity;
 mod fair;
@@ -75,6 +78,7 @@ mod view3d;
 pub mod cache;
 pub mod chunk;
 pub mod copies;
+pub mod copies_all;
 pub mod cut;
 pub mod draw;
 pub mod extra;

@@ -18,6 +18,8 @@ copies_move-of = { $when } のコピー
 copies_move-back-short = { $lack } 足りません。どれかのワールドのチェックをはずすか、空きを作ってください。
 copies_move-back-lost = 切りかえたあとにチェックしたワールドでしたことは、なくなります。
 copies_move-back-kept = いまのワールドはバックアップに入ります。これも「{ history-title }」でもどせます。
+# Its copy, made before the move, is deleted.
+copies_move-back-gone = ワールド「{ $world }」はいまのままになります。切りかえる前に作ったコピーがもうありません。
 copies_move-back-alone = このやり方では、{ $mc } への切りかえをもどしても、ワールドはコピーからもどりません。ワールドももどすには、その切りかえだけを別にもどしてください。
 
 copies_move-not = { $mc } への切りかえは始まっていません

@@ -30,7 +30,7 @@ space-label-leftover = resztki usuniętego moda
 space-label-old = stare
     .tip = Dawne pliki, które nie są już używane.
 space-label-yours = twoje
-    .tip = Światy, zrzuty ekranu i mapy. Same się nie odtworzą, dlatego Modivi nigdy nie proponuje ich usunąć.
+    .tip = Światy, zrzuty ekranu i mapy. Same się nie odtworzą, dlatego nie ma ich w „{ space-free-title }”.
 
 space-what-world =
     .tip = Świat bez pamięci podręcznej modów: teren, gracze, przedmioty. Kliknij „Szczegóły”, żeby zobaczyć, co w nim jest.
@@ -112,7 +112,7 @@ space-what-replay-cache = ReplayMod: pliki do oglądania
     .tip = ReplayMod przygotowuje tu nagrania do oglądania i sam je usuwa po tygodniu.
     .after = ReplayMod przygotuje je ponownie, gdy otworzysz nagranie.
 space-what-world-backups = Kopie światów
-    .tip = Kopie światów zrobione przez grę lub przez mod do kopii. Jeśli coś stanie się ze światem, można go przywrócić z kopii. Modivi nigdy ich nie usuwa.
+    .tip = Kopie światów zrobione przez grę lub przez mod do kopii. Jeśli coś stanie się ze światem, można go przywrócić z kopii. Zbędne można usunąć.
 space-what-web-map = { $name }: mapa do przeglądarki
     .tip = Obrazki mapy świata, które mod rysuje, żeby można było ją oglądać w przeglądarce. Mod sam narysuje je ponownie, ale to może trwać godzinami, dlatego Modivi nie proponuje ich usunąć.
 space-what-voxelmap = Mapa VoxelMap

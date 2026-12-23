@@ -18,6 +18,8 @@ copies_move-of = kopia: { $when }
 copies_move-back-short = Brakuje { $lack }. Odznacz któryś świat albo zwolnij miejsce.
 copies_move-back-lost = To, co zrobiono w zaznaczonych światach po przejściu, zniknie z nich.
 copies_move-back-kept = Obecne światy trafią do kopii zapasowej Modivi: je też można przywrócić w oknie „{ history-title }”.
+# Its copy, made before the move, is deleted.
+copies_move-back-gone = Świat „{ $world }” zostanie taki, jaki jest teraz: jego kopii sprzed przejścia już nie ma.
 copies_move-back-alone = W ten sposób razem z przejściem na { $mc } światy nie wrócą z kopii. Aby przywrócić też światy, cofnij to przejście osobno.
 
 copies_move-not = Przejście na { $mc } się nie zaczęło

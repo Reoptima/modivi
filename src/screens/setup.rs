@@ -323,6 +323,7 @@ impl App {
                     for (k, (name, text)) in Waiting::DELETING.into_iter().zip([
                         (t!("setup-wait-copies"), t!("setup-wait-copies.text")),
                         (t!("setup-wait-space"), t!("setup-wait-space.text")),
+                        (t!("setup-wait-worlds"), t!("setup-wait-worlds.text")),
                         (t!("setup-wait-trim"), t!("setup-wait-trim.text")),
                     ]) {
                         asked.waits |= self.wait_tick(ui, k, (&name, &text), &t!("setup-wait-title"));

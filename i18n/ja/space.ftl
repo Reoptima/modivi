@@ -30,7 +30,7 @@ space-label-leftover = 消したModの残り
 space-label-old = 古い
     .tip = もう使われていない古いファイルです。
 space-label-yours = あなたのもの
-    .tip = ワールド、スクリーンショット、地図。自動ではもどらないので、Modiviは消すことを決してすすめません。
+    .tip = ワールド、スクリーンショット、地図。自動ではもどらないので、「{ space-free-title }」には入っていません。
 
 space-what-world =
     .tip = Modのキャッシュをのぞいたワールド：地形、プレイヤー、アイテム。「くわしく」を押すと、中身が見られます。
@@ -112,7 +112,7 @@ space-what-replay-cache = ReplayMod：見るためのファイル
     .tip = ReplayModは、録画を見られるようにここで準備して、1週間たつと自分で片づけます。
     .after = 録画を開くと、ReplayModがまた準備します。
 space-what-world-backups = ワールドのコピー
-    .tip = ゲームやコピー用のModが作ったワールドのコピーです。ワールドに何かあっても、コピーからもどせます。Modiviは決して消しません。
+    .tip = ゲームやコピー用のModが作ったワールドのコピーです。ワールドに何かあっても、コピーからもどせます。いらないものは消せます。
 space-what-web-map = { $name }：ブラウザ用の地図
     .tip = ブラウザで見るために、Modが描くワールドの地図の画像です。Modが自分でまた描きますが、数時間かかることがあるので、Modiviは消すことをすすめません。
 space-what-voxelmap = VoxelMapの地図

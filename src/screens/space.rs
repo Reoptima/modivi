@@ -5,6 +5,7 @@ use crate::apply::Fix;
 use crate::game::space::*;
 use crate::game::{model, prefs};
 use crate::ui::*;
+use crate::world::copies_all_view::{Came, Copies};
 use crate::{App, Msg, Tab};
 use eframe::egui::{self, Button, Color32, RichText, vec2};
 use std::collections::HashMap;
@@ -20,11 +21,12 @@ pub struct Space {
     counting: bool,
     pending: Option<bool>, // a request during a count, true if the cache must be bypassed
     asked: f64,   // when the last count was started (the window's seconds)
-    again: bool,  // count again when the batch running now is done
+    pub(crate) again: bool, // count again when the batch running now is done
     ticks: HashMap<PathBuf, bool>, // the player's own ticks in «Можно освободить»
     ask: Option<Ask>,
     picks: HashMap<Knob, Option<u64>>, // a value picked for a mod's setting, not written yet
     leave: bool,                       // the world's window closes: the mod's settings were opened from it
+    pub(crate) copies: Copies,         // «Копии миров», unfolded
 }
 
 impl Space {
@@ -35,7 +37,7 @@ impl Space {
 
     /// Whether a window of this screen is open (the tour waits for it).
     pub fn asking(&self) -> bool {
-        self.ask.is_some()
+        self.ask.is_some() || self.copies.asking()
     }
 
     /// What the question open now would do.
@@ -56,17 +58,20 @@ impl Space {
 
 pub enum Event {
     Counted(Box<Counted>),
+    Copies(Box<Came>),
 }
 
 /// A question before something is done, whose button waits a few seconds.
 struct Ask {
     title: String,
     text: String,
+    warn: Vec<(String, String)>, // read before the rest: a headline, if any, and what it says
     rows: Vec<(String, String, u64)>, // what, what happens after, bytes
     fixes: Vec<Fix>,
     ok: String,
     deleting: Option<Waiting>, // deleting for good, which the game must be closed for, and its kind (whose wait can be
                                 // switched off); None: a setting written
+    always: bool, // it waits whatever was switched off
     opened: f64,
     at: Option<crate::own_server::Server>, // a server's folder («Свой сервер»), not the game
 }
@@ -260,12 +265,23 @@ fn label_pill(ui: &mut egui::Ui, words: Option<(String, String, Color32)>) {
     r.tip(tip);
 }
 
-/// A group under the bar: its dot, name and size as one piece, so a line breaks before it and never inside it.
+/// The heading of a group's card. It wraps: a long one in large letters would push every card under it wider.
+fn group_head(ui: &mut egui::Ui, color: Color32, name: &str, size: &str) {
+    ui.horizontal_wrapped(|ui| {
+        dot(ui, color);
+        caption(ui, name);
+        ui.label(RichText::new(size).weak());
+    });
+}
+
+/// A group under the bar: its dot, name and size as one piece, so a line breaks before it and not inside it. Only a
+/// name wider than the whole line (German, in large letters) takes several lines, instead of pushing the page wider.
 fn legend_item(ui: &mut egui::Ui, color: Color32, name: &str, size: &str) {
     let font = egui::TextStyle::Body.resolve(ui.style());
-    let name = ui.painter().layout_no_wrap(name.to_string(), font.clone(), ui.visuals().text_color());
-    let size = ui.painter().layout_no_wrap(size.to_string(), font, ui.visuals().weak_text_color());
     let gap = 6.0;
+    let size = ui.painter().layout_no_wrap(size.to_string(), font.clone(), ui.visuals().weak_text_color());
+    let room = ui.max_rect().width() - 10.0 - gap - gap - size.size().x;
+    let name = ui.painter().layout(name.to_string(), font, ui.visuals().text_color(), room.max(40.0));
     let high = name.size().y.max(size.size().y);
     let (rect, _) = ui.allocate_exact_size(vec2(10.0 + gap + name.size().x + gap + size.size().x, high), egui::Sense::hover());
     let p = ui.painter();
@@ -276,7 +292,7 @@ fn legend_item(ui: &mut egui::Ui, color: Color32, name: &str, size: &str) {
 }
 
 /// How wide a line of text is, without wrapping.
-fn text_width(ui: &egui::Ui, text: &str, font: egui::FontId) -> f32 {
+pub(crate) fn text_width(ui: &egui::Ui, text: &str, font: egui::FontId) -> f32 {
     ui.fonts_mut(|f| f.layout_no_wrap(text.to_string(), font, Color32::WHITE).size().x)
 }
 
@@ -323,6 +339,56 @@ struct RowAct {
     reveal: Option<PathBuf>,
     world: Option<PathBuf>,
     tick: Option<(PathBuf, bool)>,
+    copies: bool, // «Копии миров»: unfold it, or fold it
+}
+
+/// «Копии миров» among the parts: its button unfolds the list under it (`copies_all_view`).
+fn copies_row(ui: &mut egui::Ui, p: &Part, open: bool, act: &mut RowAct) -> egui::Response {
+    let small = egui::FontId::proportional(12.5);
+    let body = egui::TextStyle::Body.resolve(ui.style());
+    let words = label_words(p.label);
+    let gap = ui.spacing().item_spacing.x;
+    let name = 10.0 + gap + text_width(ui, &title(p), body.clone()) + gap;
+    let mark = words.as_ref().map_or(0.0, |(t, ..)| text_width(ui, t, small.clone()) + 14.0 + gap);
+    let button = text_width(ui, &crate::world::copies_all_view::fold_words(open), body) + 2.0 * ui.spacing().button_padding.x + 13.0 + gap;
+    let size = text_width(ui, &size_text(p.size.bytes), egui::TextStyle::Monospace.resolve(ui.style()));
+    let end = size + gap + button + gap + 24.0;
+    let room = ui.available_width() - end;
+    let head = |ui: &mut egui::Ui, room: f32, marked: bool| {
+        dot(ui, group_color(p.what.group()));
+        name_line(ui, &title(p), "", room).tip(about(p));
+        if marked {
+            label_pill(ui, words);
+        }
+    };
+    let mut tail = |ui: &mut egui::Ui| {
+        let b = crate::world::copies_all_view::fold(ui, open);
+        act.copies |= b.clicked();
+        ui.label(RichText::new(size_text(p.size.bytes)).monospace()).tip(files(p.size.files as usize));
+        b
+    };
+    let mut reveal = |ui: &mut egui::Ui| {
+        if ui.add(Button::new(crate::ui::icons::atom(Icon::Folder, 15.0)).frame(false)).tip(t!("space-reveal")).clicked() {
+            act.reveal = Some(p.path.clone());
+        }
+    };
+    // Narrow, or in large letters: the name keeps its whole line, the mark is left out, the rest goes under it.
+    if room < name {
+        ui.horizontal(|ui| {
+            let room = ui.available_width() - 10.0 - gap;
+            head(ui, room, false);
+        });
+        return ui.horizontal_wrapped(|ui| {
+            let b = tail(ui);
+            reveal(ui);
+            b
+        }).inner;
+    }
+    let marked = room >= name + mark;
+    egui::Sides::new().shrink_left().show(ui, |ui| head(ui, room, marked), |ui| {
+        reveal(ui);
+        tail(ui)
+    }).1
 }
 
 /// One part in a list: a dot of its group, its name (and its world, unless the list is the world's own), its mark,
@@ -348,10 +414,14 @@ fn part_row(ui: &mut egui::Ui, p: &Part, tick: Option<bool>, world_button: bool,
                     tip = format!("{tip}\n\n{then}");
                 }
                 let place = if !in_world && !p.world.is_empty() && p.what.group() == Group::Caches { t!("space-in-world", name = &p.world) } else { String::new() };
-                // The mark keeps its room; the name and its world are cut instead.
-                let words = label_words(p.label);
+                // The mark keeps its room; the name and its world are cut instead. In a narrow window, where only a letter
+                // of the name would be left, there is no mark.
+                let mut words = label_words(p.label);
                 let mark = words.as_ref().map_or(0.0, |(t, ..)| text_width(ui, t, egui::FontId::proportional(12.5)) + 14.0 + ui.spacing().item_spacing.x);
-                let room = ui.available_width() - mark;
+                let mut room = ui.available_width() - mark;
+                if room < text_width(ui, &title(p), egui::TextStyle::Body.resolve(ui.style())).min(100.0) {
+                    (room, words) = (room + mark, None);
+                }
                 name_line(ui, &title(p), &place, room).tip(tip);
                 label_pill(ui, words);
             },
@@ -683,12 +753,14 @@ impl App {
                     self.space_count(false);
                 }
             }
+            Event::Copies(came) => self.space.copies.arrived(*came),
         }
     }
 
     /// After a check of the game: the first of a session counts the disk for the main page's line (in the
     /// background, mostly only looking at folders); after a cleaning, or another game shown, it counts again.
     pub(crate) fn space_scanned(&mut self) {
+        self.copies_changed();
         if std::mem::take(&mut self.space.again) || self.space.pending.is_some() || self.space.of(&self.root).is_none() {
             self.space_count(false);
         }
@@ -768,6 +840,7 @@ impl App {
         let mut act = RowAct::default();
         self.space_overview(ui, &c);
         self.space_free(ui, &c.parts, &mut act, false);
+        self.copies_line(ui, c.parts.iter().filter(|p| p.what == What::WorldBackups).map(|p| p.size.bytes).sum());
         if !c.hints.is_empty() && c.far.any() {
             ui.add_space(14.0);
             caption(ui, &t!("space-far-title"));
@@ -782,16 +855,29 @@ impl App {
             }
             let sum: u64 = list.iter().map(|p| p.size.bytes).sum();
             ui.add_space(14.0);
-            ui.horizontal(|ui| {
-                dot(ui, group_color(g));
-                caption(ui, &group_name(g));
-                ui.label(RichText::new(size_text(sum)).weak());
-            });
+            group_head(ui, group_color(g), &group_name(g), &size_text(sum));
             card(ui, |ui| {
                 for p in list {
-                    part_row(ui, p, None, p.what == What::World, false, &mut act);
+                    if p.what != What::WorldBackups {
+                        part_row(ui, p, None, p.what == What::World, false, &mut act);
+                        continue;
+                    }
+                    let row = copies_row(ui, p, self.space.copies.is_open(), &mut act);
+                    if self.space.copies.take_show() {
+                        row.scroll_to_me(Some(egui::Align::Min));
+                    }
+                    if self.space.copies.is_open() {
+                        self.copies_list(ui);
+                    }
+                }
+                // The last ones are gone, and their row with them.
+                if g == Group::Worlds && self.space.copies.is_open() && !c.parts.iter().any(|p| p.what == What::WorldBackups) {
+                    hint(ui, &t!("copies_all_view-none"));
                 }
             });
+        }
+        if act.copies {
+            self.space.copies.toggle();
         }
         self.space_biggest(ui);
         self.space_others(ui, &c.others);
@@ -904,7 +990,14 @@ impl App {
 
     pub(crate) fn space_ask(&mut self, title: String, text: String, rows: Vec<(String, String, u64)>, fixes: Vec<Fix>, ok: String, deleting: Option<Waiting>) {
         let opened = self.ctx.input(|i| i.time);
-        self.space.ask = Some(Ask { title, text, rows, fixes, ok, deleting, opened, at: None });
+        self.space.ask = Some(Ask { title, text, warn: Vec::new(), rows, fixes, ok, deleting, always: false, opened, at: None });
+    }
+
+    /// The question just asked warns of this too; `always`: its wait cannot be switched off.
+    pub(crate) fn space_ask_warn(&mut self, warn: Vec<(String, String)>, always: bool) {
+        if let Some(a) = &mut self.space.ask {
+            (a.warn, a.always) = (warn, always);
+        }
     }
 
     /// The question just asked is about a server's folder: what it deletes is there.
@@ -1140,11 +1233,13 @@ impl App {
 
     /// The question before deleting or changing a setting: its button opens after a few seconds.
     pub(crate) fn space_window(&mut self, ctx: &egui::Context) {
+        self.copies_back_window(ctx);
         let Some(a) = &self.space.ask else { return };
         let now = ctx.input(|i| i.time);
         // Not an animation: the wait stays when the system's animations are off. A kind of deleting whose wait was
         // switched off opens at once.
-        let left = if a.deleting.is_some_and(|k| !self.waits.on(k)) { 0.0 } else { (WAIT - (now - a.opened)).max(0.0) };
+        let skip = a.deleting.filter(|_| !a.always);
+        let left = if skip.is_some_and(|k| !self.waits.on(k)) { 0.0 } else { (WAIT - (now - a.opened)).max(0.0) };
         let forever = a.deleting.is_some();
         // What may go while the game is open (a backup, old logs) does not wait for it, as `App::run` does not.
         let blocked = forever && self.play.running && !a.fixes.iter().all(|f| matches!(f, Fix::Clean(c) if c.anytime()));
@@ -1160,11 +1255,26 @@ impl App {
             wait: WAIT,
             why: &why,
             back: (&cancel, None),
-            skip: a.deleting.map(|k| (k, self.waits)),
+            skip: skip.map(|k| (k, self.waits)),
         };
         let answer = wait_ask(ctx, &mut ask, |ui| {
-            ui.add(egui::Label::new(a.text.as_str()).wrap());
-            ui.add_space(6.0);
+            if !a.text.is_empty() {
+                ui.add(egui::Label::new(a.text.as_str()).wrap());
+                ui.add_space(6.0);
+            }
+            for (head, text) in &a.warn {
+                if head.is_empty() {
+                    tinted(ui, *ORANGE, |ui| {
+                        ui.horizontal_top(|ui| {
+                            crate::ui::icons::show(ui, Icon::Alert, 17.0, *ORANGE);
+                            ui.add(egui::Label::new(text).wrap());
+                        });
+                    });
+                } else {
+                    banner(ui, *ORANGE, head, text);
+                }
+                ui.add_space(6.0);
+            }
             ui.vertical(|ui| {
                 for (what, then, bytes) in &a.rows {
                     ui.horizontal_top(|ui| {
@@ -1208,6 +1318,17 @@ impl App {
 }
 
 
+#[cfg(test)]
+impl App {
+    /// «Место на диске» with the game folder counted at once, without the other launchers' ones.
+    pub(crate) fn space_counted(&mut self) {
+        let job = Job { root: self.root.clone(), cache: self.root.join("modivi/space.tsv"), mods: Default::default(), others: Vec::new(), fresh: true };
+        self.space.counted = Some(Box::new(count(&job)));
+        self.space.asked = self.ctx.input(|i| i.time);
+        self.tab = Tab::Space;
+    }
+}
+
 /// A part's name with its world, for the question.
 fn where_title(p: &Part) -> String {
     if p.world.is_empty() || p.what.group() != Group::Caches { title(p) } else { t!("space-in-world-full", what = title(p), name = &p.world) }
@@ -1239,4 +1360,50 @@ fn a_missing_world_does_not_restart_counts_each_minute() {
         assert_eq!(app.space.pending.take(), (now == 70.0).then_some(false));
     }
     let _ = std::fs::remove_dir_all(root);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A long group's name in a narrow window goes on the next line, not past the card's edge: in the legend and in the
+    /// heading of its card.
+    #[test]
+    fn the_legend_fits_a_narrow_window() {
+        let ctx = egui::Context::default();
+        let mut right: f32 = 0.0;
+        let mut out = ctx.run_ui(Default::default(), |ui| {
+            ui.set_max_width(220.0);
+            let edge = ui.max_rect().right(); // it moves with what is too wide
+            ui.horizontal_wrapped(|ui| {
+                legend_item(ui, Color32::WHITE, "Welten", "3,9 GB");
+                legend_item(ui, Color32::WHITE, "Mods, Ressourcenpakete und Einstellungen", "210 MB");
+            });
+            group_head(ui, Color32::WHITE, "Mods, Ressourcenpakete und Einstellungen", "210 MB");
+            right = ui.min_rect().right() - edge;
+        });
+        out.textures_delta.clear();
+        assert!(right <= 0.5, "{right} points too wide");
+    }
+
+    /// The row of the copies keeps inside the card at any width, folded or not.
+    #[test]
+    fn the_row_of_copies_fits() {
+        crate::i18n::set("ru");
+        let ctx = egui::Context::default();
+        let part = Part { what: What::WorldBackups, path: "backups".into(), size: Size { bytes: 14 << 30, files: 9, newest: 0 }, label: Label::Yours, name: String::new(), world: String::new(), dim: String::new(), clean: None };
+        for wide in [230.0, 300.0, 380.0, 460.0, 700.0] {
+            for open in [false, true] {
+                let mut over = 0.0;
+                let mut out = ctx.run_ui(Default::default(), |ui| {
+                    ui.set_max_width(wide);
+                    let edge = ui.max_rect();
+                    copies_row(ui, &part, open, &mut RowAct::default());
+                    over = (ui.min_rect().right() - edge.right()).max(edge.left() - ui.min_rect().left());
+                });
+                out.textures_delta.clear();
+                assert!(over <= 0.5, "{over} points too wide in {wide}");
+            }
+        }
+    }
 }

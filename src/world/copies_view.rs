@@ -5,12 +5,13 @@ use crate::apply::Fix;
 use crate::game::changes;
 use crate::queue::{Sort, State, Task, Wait};
 use crate::ui::icons::{self, Icon};
-use crate::ui::{ACCENT, BLUE, GRAY, GREEN, ORANGE, Tip, card, dialog, green_button, hint, icon_button, in_order, name_for_reader, pill, point, primary, size_text, tinted, turning, undo_icon};
+use crate::ui::{ACCENT, BLUE, GRAY, GREEN, ORANGE, Tip, card, dialog, green_button, hint, icon_button, in_order, link_button, name_for_reader, pill, point, primary, size_text, tinted, turning, undo_icon};
 use crate::world::copies::{self, Found, Here, Inside};
+use crate::world::copies_all::{self, Group};
 use eframe::egui::{self, Button, Color32, RichText, vec2};
 use std::path::{Path, PathBuf};
 
-const DAY: i64 = 86_400;
+pub(super) const DAY: i64 = 86_400;
 
 /// The tab's own state.
 #[derive(Default)]
@@ -26,7 +27,9 @@ pub(super) struct Copies {
 /// The world, its copies and the room for one more, as read in the background.
 pub struct Read {
     here: Here,
+    gone: bool, // the game has no such world: only its copies are left
     found: Vec<Found>,
+    kept: Option<Group>, // the same copies, those that can be deleted here
     free: Option<u64>,
     now: i64, // when, by the clock on the wall
 }
@@ -37,7 +40,9 @@ impl Read {
         let root = world.parent().and_then(Path::parent).unwrap_or(world);
         let now = crate::time::now();
         Read {
+            gone: !world.join("level.dat").is_file(),
             here: copies::here(root, &name),
+            kept: copies_all::read(root).groups.into_iter().find(|g| g.world == name),
             found: copies::list(root, &[name]),
             free: crate::os::free_space(root),
             now: now as i64 + crate::os::local_offset(now),
@@ -92,6 +97,8 @@ pub(super) enum Job {
 pub(super) enum Act {
     Copy,
     Back(PathBuf),
+    Drop(Group, PathBuf, i64), // delete this copy of the group for good; when they were read
+    List,          // the list of all worlds' copies
     Stop,
     Space, // «Место на диске»
 }
@@ -123,12 +130,18 @@ pub(super) fn tab(ui: &mut egui::Ui, w: &mut Win, job: Option<Job>, running: boo
         return act;
     }
     for f in &read.found {
-        if row(ui, f, read.now, job.is_none()) {
-            w.copies.ask = Some(f.path.clone());
+        match row(ui, f, read, job.is_none()) {
+            Some(Act::Back(copy)) => w.copies.ask = Some(copy),
+            other => act = other.or(act),
         }
     }
     ui.add_space(4.0);
-    hint(ui, &t!("copies_view-note"));
+    ui.horizontal_wrapped(|ui| {
+        hint(ui, &t!("copies_view-note"));
+        if link_button(ui, t!("copies_view-note.link")).clicked() {
+            act = Some(Act::List);
+        }
+    });
     act
 }
 
@@ -160,6 +173,11 @@ impl crate::App {
         match act {
             Some(Act::Copy) => self.run_at(None, vec![Fix::CopyWorld { world: name }]),
             Some(Act::Back(copy)) => self.run_at(None, vec![Fix::WorldBack { copy, world: name }]),
+            Some(Act::Drop(group, copy, now)) => self.copies_ask(&[group], &[copy].into(), now),
+            Some(Act::List) => {
+                self.open_copies();
+                return true;
+            }
             Some(Act::Stop) => {
                 if let Some(id) = self.world_task(world).map(|(t, _)| t.id) {
                     self.queue.stop(id);
@@ -282,10 +300,10 @@ fn facts(version: Option<&str>, size: Option<u64>) -> String {
     [version.map(|v| format!("Minecraft {v}")), size.map(size_text)].into_iter().flatten().collect::<Vec<_>>().join(" · ")
 }
 
-/// A copy in the list. True: «Вернуть…» was pressed.
-fn row(ui: &mut egui::Ui, f: &Found, now: i64, free: bool) -> bool {
-    let mut back = false;
-    let (days, time, date) = when(f.time, now);
+/// A copy in the list, and what was pressed in it.
+fn row(ui: &mut egui::Ui, f: &Found, read: &Read, free: bool) -> Option<Act> {
+    let mut act = None;
+    let (days, time, date) = when(f.time, read.now);
     let title = t!("copies_view-when", days = days, time = time, when = &date);
     egui::Frame::new().fill(ui.visuals().faint_bg_color).corner_radius(12.0).inner_margin(egui::Margin::symmetric(14, 9)).show(ui, |ui| {
         ui.set_width(ui.available_width());
@@ -322,31 +340,34 @@ fn row(ui: &mut egui::Ui, f: &Found, now: i64, free: bool) -> bool {
                     if folder.clicked() {
                         crate::os::reveal(&f.path);
                     }
+                    // A zip the player keeps there under a name of its own is not deleted here.
+                    if let Some((g, c)) = read.kept.as_ref().and_then(|g| Some((g, g.copies.iter().find(|c| c.found.path == f.path)?))) {
+                        let can = g.may_go(c, &Default::default());
+                        let bin = ui.add_enabled_ui(can, |ui| icon_button(ui, Icon::Trash)).inner;
+                        name_for_reader(&bin, || t!("copies_view-drop-name", when = &date));
+                        let bin = if can { bin.tip(t!("copies_view-drop")) } else { bin.on_disabled_hover_text(if g.stuck(c) { t!("copies_all_view-sealed") } else { t!("copies_all_view-grows") }) };
+                        if bin.clicked() {
+                            act = Some(Act::Drop(g.clone(), c.goes.clone(), read.now));
+                        }
+                    }
                     if f.inside.is_some() {
                         let b = turning(ui, |ui, k| ui.add_enabled(free, Button::new((undo_icon(15.0, k), t!("copies_view-back"))).min_size(vec2(0.0, 32.0))));
                         name_for_reader(&b, || t!("copies_view-back-name", when = &date));
-                        back = b.clicked();
+                        if b.clicked() {
+                            act = Some(Act::Back(f.path.clone()));
+                        }
                     }
                 });
             },
         );
     });
-    back
+    act
 }
 
 /// The question before the world goes back to the copy picked, over the world's window.
 pub(super) fn ask(ctx: &egui::Context, w: &mut Win, running: bool) -> Option<Act> {
-    let path = w.copies.ask.as_ref()?;
-    let found = w.copies.read.as_ref().and_then(|r| Some((r, r.found.iter().find(|f| &f.path == path)?)));
-    let Some((read, f, inside)) = found.and_then(|(r, f)| Some((r, f, f.inside.as_ref()?))) else {
-        w.copies.ask = None; // deleted meanwhile
-        return None;
-    };
-    let mut answer = None;
-    let closed = dialog(ctx, "world-back", 620.0, None, &t!("copies_view-ask", world = &w.name), |ui| {
-        question(ui, read, f, inside, running, &mut answer);
-    });
-    match answer.or(closed.then_some(false))? {
+    let (path, read) = (w.copies.ask.as_ref()?, w.copies.read.as_ref()?);
+    match back_window(ctx, &w.name, Some(read), path, "", running)? {
         true => w.copies.ask.take().map(Act::Back),
         false => {
             w.copies.ask = None;
@@ -355,21 +376,58 @@ pub(super) fn ask(ctx: &egui::Context, w: &mut Win, running: bool) -> Option<Act
     }
 }
 
-fn question(ui: &mut egui::Ui, read: &Read, f: &Found, inside: &Inside, running: bool, answer: &mut Option<bool>) {
+/// That question about the copy at `path` of the world called `name`; no `read` yet: it is being read. `mc`: the game's
+/// version, said beside another one of a world the game has no more. The answer; «no» too when the copy is gone.
+pub(super) fn back_window(ctx: &egui::Context, name: &str, read: Option<&Read>, path: &Path, mc: &str, running: bool) -> Option<bool> {
+    let found = read.map(|r| Some((r, r.found.iter().find(|f| f.path == path)?))).map(|x| x.and_then(|(r, f)| Some((r, f, f.inside.as_ref()?))));
+    if found.as_ref().is_some_and(|f| f.is_none()) {
+        return Some(false); // deleted meanwhile
+    }
+    let mut answer = None;
+    let closed = dialog(ctx, "world-back", 620.0, None, &t!("copies_view-ask", world = name), |ui| match found.flatten() {
+        Some((read, f, inside)) => question(ui, read, f, inside, mc, running, &mut answer),
+        None => crate::ui::waiting(ui, &t!("copies_view-reading")),
+    });
+    answer.or(closed.then_some(false))
+}
+
+/// What is to know of a world that comes back into the game `mc` from a copy the game `was` made. Only finished versions
+/// are told apart by their numbers.
+fn other_version(was: Option<&str>, mc: &str) -> Option<(bool, String)> {
+    let was = was.filter(|w| [*w, mc].iter().all(|v| v.starts_with(|c: char| c.is_ascii_digit()) && v.chars().all(|c| c == '.' || c.is_ascii_digit())))?;
+    match crate::game::version::cmp_ver(was, mc) {
+        std::cmp::Ordering::Greater => Some((true, t!("copies_view-ask-newer", mc = was, now = mc))),
+        std::cmp::Ordering::Less => Some((false, t!("copies_view-ask-older", mc = was, now = mc))),
+        std::cmp::Ordering::Equal => None,
+    }
+}
+
+fn question(ui: &mut egui::Ui, read: &Read, f: &Found, inside: &Inside, mc: &str, running: bool, answer: &mut Option<bool>) {
     let (days, time, date) = when(f.time, read.now);
     ui.columns(2, |c| {
         let h = &read.here;
         let (played, clock, day) = when(h.time, read.now);
-        side(&mut c[0], &t!("copies_view-ask-now"), &t!("copies_view-ask-played", days = played, time = clock, when = day), &facts(h.version.as_deref(), h.size.as_ref().ok().copied()), *GRAY);
+        if read.gone {
+            side(&mut c[0], &t!("copies_view-ask-now"), &t!("copies_view-ask-gone"), "", *GRAY);
+        } else {
+            side(&mut c[0], &t!("copies_view-ask-now"), &t!("copies_view-ask-played", days = played, time = clock, when = day), &facts(h.version.as_deref(), h.size.as_ref().ok().copied()), *GRAY);
+        }
         side(&mut c[1], &t!("copies_view-ask-then"), &t!("copies_view-ask-as", days = days, time = time, when = &date), &facts(inside.version.as_deref(), Some(inside.unpacked)), *GREEN);
     });
     ui.add_space(8.0);
-    if inside.same {
-        point(ui, *GRAY, t!("copies_view-ask-same"));
+    if read.gone {
+        if let Some((newer, text)) = other_version(inside.version.as_deref(), mc) {
+            point(ui, if newer { *ORANGE } else { *GRAY }, text);
+        }
+        point(ui, *GREEN, t!("copies_view-ask-appears"));
     } else {
-        point(ui, *ORANGE, t!("copies_view-ask-lost", when = &date));
+        if inside.same {
+            point(ui, *GRAY, t!("copies_view-ask-same"));
+        } else {
+            point(ui, *ORANGE, t!("copies_view-ask-lost", when = &date));
+        }
+        point(ui, *GREEN, t!("copies_view-ask-backup"));
     }
-    point(ui, *GREEN, t!("copies_view-ask-backup"));
     point(ui, *GRAY, t!("copies_view-ask-stays"));
     let lack = read.lack(inside.unpacked);
     if let Some(free) = read.free {
@@ -415,6 +473,15 @@ mod tests {
     use egui::accesskit::{Action, ActionRequest, TreeId, TreeUpdate};
     use std::fs;
 
+    /// Another version is told of only when both are finished ones, and by the direction.
+    #[test]
+    fn a_copy_of_another_version() {
+        crate::i18n::set("ru");
+        let is = |was, mc| other_version(Some(was), mc).map(|v| v.0);
+        assert_eq!([is("26.4", "26.3"), is("1.21.4", "26.3"), is("26.3", "26.3"), is("26w14a", "26.3"), is("26.4", "")], [Some(true), Some(false), None, None, None]);
+        assert!(other_version(None, "26.3").is_none());
+    }
+
     /// Presses the button a screen reader knows by `name`.
     fn press(w: &mut Window, app: &mut crate::App, t: &TreeUpdate, name: &str) -> TreeUpdate {
         let id = t.nodes.iter().find(|(_, n)| n.label() == Some(name)).unwrap_or_else(|| panic!("no «{name}»")).0;
@@ -427,7 +494,7 @@ mod tests {
     #[test]
     fn when_the_copies_are_read() {
         let mut c = Copies::default();
-        let read = || Read { here: Here { version: None, time: 0, size: Ok(0) }, found: vec![], free: None, now: 0 };
+        let read = || Read { here: Here { version: None, time: 0, size: Ok(0) }, found: vec![], kept: None, free: None, now: 0, gone: false };
         assert!(c.wants(true, false) && !c.wants(true, false), "one reading at a time");
         c.arrived(read());
         assert!(!c.wants(true, false) && !c.wants(true, true), "a copy began");

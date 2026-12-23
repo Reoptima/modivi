@@ -71,6 +71,8 @@ setup-wait-copies = 「{ history-title }」のコピー
 setup-wait-space = { space-title }
     .text = 「{ space-free-title }」でチェックしたものが完全に消えます：Modのキャッシュ、古いゲームのログやクラッシュレポート、古いコピー。
 
+setup-wait-worlds = { space-what-world-backups }
+    .text = 完全に消えます。消したコピーからは、もうワールドをもどせません。
 setup-wait-trim = { world_trim-title }
     .text = 刈り込んだワールドの部分はバックアップに入ります。「{ history-title }」で元にもどせます。
 

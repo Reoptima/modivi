@@ -350,7 +350,7 @@ fn game_parts(t: &Tree, root: &Path, has: &dyn Fn(&str) -> bool, kept: Option<Ke
             // Copies of worlds: the game's own and FTB Backups 2's `backups`, Advanced Backups' `backups/<world>`,
             // FTB Backups 3's `ftbbackups3`, Simple Backups' `simplebackups`, Textile Backup's `backup`.
             "backups" | "ftbbackups3" | "simplebackups" => put(&mut parts, simple(What::WorldBackups)),
-            "backup" if has("textile_backup") => put(&mut parts, simple(What::WorldBackups)),
+            "backup" if has("textile_backup") || crate::world::copies_all::textile(root) => put(&mut parts, simple(What::WorldBackups)),
             // Maps drawn for the browser, by the world's server (BlueMap, squaremap, Dynmap: their `web` folders).
             "bluemap" => put(&mut parts, Part { name: "BlueMap".into(), ..simple(What::WebMap) }),
             "squaremap" => put(&mut parts, Part { name: "squaremap".into(), ..simple(What::WebMap) }),
@@ -616,6 +616,7 @@ mod tests {
         file(&root.join("replay_videos/a.mp4"), 50);
         file(&root.join(".replay_cache/a.cache"), 40);
         file(&root.join("backups/2026-11-16_Дом.zip"), 300);
+        file(&root.join("backup/Дом/2026.11.17_10-00-00.zip"), 30); // Textile Backup's, the mod itself gone
         file(&root.join("bluemap/web/maps/world/tiles/1/x0/z0.prbm"), 60);
         file(&root.join("schematics/house.litematic"), 20);
         file(&w.join("ledger.sqlite"), 70);
@@ -623,6 +624,7 @@ mod tests {
         let c = count(&job(&root, &["replaymod"], true));
         let rec = part(&c, What::Recordings);
         assert_eq!((rec.name.as_str(), rec.size.bytes, rec.label, rec.clean.is_none()), ("ReplayMod", 150, Label::Yours, true), "two folders, one row");
+        assert_eq!(part(&c, What::WorldBackups).size.bytes, 330);
         assert_eq!((part(&c, What::WorldBackups).label, part(&c, What::WorldBackups).clean.is_none()), (Label::Yours, true));
         assert_eq!((part(&c, What::WebMap).label, part(&c, What::WebMap).clean.is_none()), (Label::Regen, true), "drawn again, but hours of work");
         assert!(part(&c, What::ReplayCache).freeable() && may_remove(&root, &root.join(".replay_cache")));

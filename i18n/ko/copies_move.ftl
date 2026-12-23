@@ -18,6 +18,8 @@ copies_move-of = { $when } 사본
 copies_move-back-short = { $lack } 모자라요. 세계 하나의 체크를 풀거나 공간을 비워 주세요.
 copies_move-back-lost = 넘어간 뒤에 체크한 세계에서 한 일은 사라져요.
 copies_move-back-kept = 지금 세계는 백업으로 가요. 그것도 ‘{ history-title }’에서 되돌릴 수 있어요.
+# Its copy, made before the move, is deleted.
+copies_move-back-gone = 세계 ‘{ $world }’은(는) 지금 그대로 남아요. 넘어가기 전에 만든 사본이 이제 없어요.
 copies_move-back-alone = 이렇게 하면 { $mc }로 넘어간 것을 되돌려도 세계는 사본으로 돌아오지 않아요. 세계도 되돌리려면 그 변경만 따로 되돌리세요.
 
 copies_move-not = { $mc }로 넘어가기를 시작하지 않았어요

@@ -94,13 +94,16 @@ pub enum Clean {
     Icons,               // the icon cache: icons come back from the internet when needed
     Downloads,           // pieces of downloads that broke off (`downloads`): a later try would carry on from them
     Paths(Vec<PathBuf>), // mods' caches that come back by themselves, and removed mods' leftovers (`space::may_remove`)
+    /// A copy of a world, as it was when it was shown: how big, when changed, whether it could be read
+    /// (`world::copies_all::remove`).
+    WorldCopy { path: PathBuf, size: u64, time: u64, whole: bool },
 }
 
 impl Clean {
     /// Whether it may be done while the game is open: the game holds its own caches open, and a cache half
     /// deleted under a running mod could be spoilt.
     pub fn anytime(&self) -> bool {
-        !matches!(self, Clean::Paths(_))
+        !matches!(self, Clean::Paths(_) | Clean::WorldCopy { .. })
     }
 }
 
@@ -285,6 +288,10 @@ pub fn apply(fix: &Fix, root: &Path, p: &Profile, stamp: &str, shared: &Shared) 
         Fix::NewInstall { key, name, version, from } => crate::launcher::official::new_install(root, p, key, name, version, from.as_deref(), stamp),
         Fix::Settings { pack, entries } => crate::share::pack::put_settings(root, pack, entries, stamp),
         Fix::Unmake { key, dir } => crate::launcher::starter::closed().and_then(|()| crate::launcher::official::unmake(root, key, dir, stamp)),
+        Fix::Clean(Clean::WorldCopy { path, size, time, whole }) => {
+            let freed = crate::world::copies_all::remove(root, p, path, (*size, *time), *whole)?;
+            Ok(Done { log: crate::game::space::freed(freed), steps: Vec::new(), freed })
+        }
         Fix::Clean(what) => {
             let freed = crate::game::space::clean(root, what)?;
             Ok(Done { log: crate::game::space::freed(freed), steps: Vec::new(), freed })
@@ -762,8 +769,9 @@ pub fn run(job: &Job, shared: &Shared, told: &(dyn Fn(&Fix, Result<String, Strin
     let (failed, freed, dangers) = (AtomicUsize::new(0), AtomicU64::new(0), Mutex::new(Vec::new()));
     let one = |&i: &usize| {
         let f = &plan.fixes[i];
-        // Modivi's own files (copies, the icon cache) are not the game's to hold.
-        if !matches!(f, Fix::Clean(c) if c.anytime()) {
+        // Modivi's own files (copies, the icon cache) are not the game's to hold. A world's copy does not wait for the game
+        // to close either: it refuses, as nobody would remember an hour later that it was to go for good.
+        if !matches!(f, Fix::Clean(c) if c.anytime() || matches!(c, Clean::WorldCopy { .. })) {
             watch.hold();
         }
         if watch.stopped() {

@@ -45,7 +45,10 @@ copies_view-folder = Show the copy's file
 copies_view-folder-name = Show the copy's file: { $when }
 copies_view-back = Put back…
 copies_view-back-name = Put the world back from the copy: { $when }
-copies_view-note = Modivi never deletes copies itself. You can delete one you don't need in its folder: the icon on the right opens it.
+copies_view-drop = Delete the copy
+copies_view-drop-name = Delete the copy: { $when }
+copies_view-note = To delete several copies at once, other worlds' too, use the list of all copies.
+    .link = Open the list
 
 ## The question before the world is put back. $when: "20 декабря, 14:20"
 copies_view-ask = Put the world “{ $world }” back from the copy?
@@ -66,6 +69,12 @@ copies_view-ask-as = { $days ->
 copies_view-ask-lost = Everything done in the world after { $when } will be gone from it: new builds, items, explored land.
 copies_view-ask-same = The world hasn't changed since: it's the same now as in the copy.
 copies_view-ask-backup = The whole present world goes to the backup. If you change your mind, bring it back in “{ history-title }”.
+# In place of when it was last played: the game has no such world.
+copies_view-ask-gone = The world isn't in the game
+copies_view-ask-appears = The world will appear in the game's list of worlds again. If you change your mind, undo this in “{ history-title }”.
+# $mc: the version the copy is from; $now: the game's. The first: $mc is the newer one.
+copies_view-ask-newer = The copy is from Minecraft { $mc }, and the game is { $now } now. Open this world in { $mc }: an older version opens it with losses or not at all.
+copies_view-ask-older = The copy is from Minecraft { $mc }, and the game is { $now } now. When you open the world, the game converts it for { $now }. The copy itself won't change.
 copies_view-ask-stays = The copy stays where it is and can be used again.
 copies_view-ask-room = It needs { $need } on the disk, { $free } is free.
 copies_view-ask-close = Close the game first.

@@ -71,6 +71,8 @@ setup-wait-copies = “{ history-title }” içindeki kopyalar
 setup-wait-space = { space-title }
     .text = “{ space-free-title }” içinde işaretli olanlar kalıcı olarak silinir: mod önbellekleri, eski oyun kayıtları ve çökme raporları, eski kopyalar.
 
+setup-wait-worlds = { space-what-world-backups }
+    .text = Kalıcı olarak silinirler. Silinen bir kopyadan dünya artık geri getirilemez.
 setup-wait-trim = { world_trim-title }
     .text = Budanan dünya parçaları yedeğe gider: budama “{ history-title }” içinden geri alınabilir.
 

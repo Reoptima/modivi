@@ -71,6 +71,8 @@ setup-wait-copies = Kopie w „{ history-title }”
 setup-wait-space = { space-title }
     .text = Na zawsze usuwa się to, co zaznaczone w „{ space-free-title }”: pamięć podręczna modów, stare logi gry i raporty o crashach, stare kopie.
 
+setup-wait-worlds = { space-what-world-backups }
+    .text = Usuwane są na zawsze. Z usuniętej kopii nie da się już przywrócić świata.
 setup-wait-trim = { world_trim-title }
     .text = Wycięte części świata trafiają do kopii zapasowej: przycinanie można cofnąć w oknie „{ history-title }”.
 

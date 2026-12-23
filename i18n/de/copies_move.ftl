@@ -18,6 +18,8 @@ copies_move-of = Kopie vom { $when }
 copies_move-back-short = Es fehlen { $lack }. Nimm das Häkchen bei einer der Welten weg oder mach Platz frei.
 copies_move-back-lost = Was nach dem Wechsel in den angehakten Welten gemacht wurde, verschwindet daraus.
 copies_move-back-kept = Die jetzigen Welten kommen ins Backup: Auch sie kannst du unter „{ history-title }“ zurückholen.
+# Its copy, made before the move, is deleted.
+copies_move-back-gone = Die Welt „{ $world }“ bleibt so, wie sie jetzt ist: Ihre Kopie von vor dem Wechsel gibt es nicht mehr.
 copies_move-back-alone = So kommen die Welten nicht aus ihren Kopien mit zurück, wenn der Wechsel auf { $mc } rückgängig gemacht wird. Sollen auch sie zurück, mach diesen Wechsel einzeln rückgängig.
 
 copies_move-not = Der Wechsel auf { $mc } hat nicht begonnen

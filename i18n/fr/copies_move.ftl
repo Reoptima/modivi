@@ -18,6 +18,8 @@ copies_move-of = copie du { $when }
 copies_move-back-short = Il manque { $lack }. Décoche l'un des mondes, ou libère de la place.
 copies_move-back-lost = Ce qui a été fait dans les mondes cochés après le passage en disparaîtra.
 copies_move-back-kept = Les mondes actuels vont dans la sauvegarde : tu peux aussi les récupérer dans « { history-title } ».
+# Its copy, made before the move, is deleted.
+copies_move-back-gone = Le monde « { $world } » restera comme il est maintenant : sa copie d'avant le passage n'existe plus.
 copies_move-back-alone = De cette façon, les mondes ne reviendront pas de leurs copies quand le passage à { $mc } sera annulé. Pour les récupérer aussi, annule ce passage tout seul.
 
 copies_move-not = Le passage à { $mc } n'a pas commencé

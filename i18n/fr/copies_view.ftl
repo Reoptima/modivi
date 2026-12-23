@@ -45,7 +45,10 @@ copies_view-folder = Montrer le fichier de la copie
 copies_view-folder-name = Montrer le fichier de la copie : { $when }
 copies_view-back = Remettre…
 copies_view-back-name = Remettre le monde à partir de la copie : { $when }
-copies_view-note = Modivi ne supprime pas de copies lui-même. Tu peux supprimer celle qui est en trop dans son dossier : l'icône de droite l'ouvre.
+copies_view-drop = Supprimer la copie
+copies_view-drop-name = Supprimer la copie : { $when }
+copies_view-note = Pour supprimer plusieurs copies à la fois, y compris d'autres mondes, utilise la liste commune.
+    .link = Ouvrir la liste
 
 ## The question before the world is put back. $when: "20 декабря, 14:20"
 copies_view-ask = Remettre le monde « { $world } » à partir de la copie ?
@@ -66,6 +69,12 @@ copies_view-ask-as = { $days ->
 copies_view-ask-lost = Tout ce qui a été fait dans le monde après le { $when } en disparaîtra : nouvelles constructions, objets, terres explorées.
 copies_view-ask-same = Le monde n'a pas changé depuis : il est le même que dans la copie.
 copies_view-ask-backup = Le monde actuel va en entier dans la sauvegarde. Si tu changes d'avis, récupère-le dans « { history-title } ».
+# In place of when it was last played: the game has no such world.
+copies_view-ask-gone = Le monde n'est pas dans le jeu
+copies_view-ask-appears = Le monde réapparaîtra dans la liste des mondes du jeu. Si tu changes d'avis, annule cela dans « { history-title } ».
+# $mc: the version the copy is from; $now: the game's. The first: $mc is the newer one.
+copies_view-ask-newer = La copie vient de Minecraft { $mc }, et le jeu est maintenant en { $now }. Ouvre ce monde dans { $mc } : une version plus ancienne l'ouvrira avec des pertes ou pas du tout.
+copies_view-ask-older = La copie vient de Minecraft { $mc }, et le jeu est maintenant en { $now }. Quand tu ouvriras le monde, le jeu le convertira pour { $now }. La copie elle-même ne changera pas.
 copies_view-ask-stays = La copie reste à sa place et peut resservir.
 copies_view-ask-room = Il faut { $need } sur le disque, il y a { $free } de libre.
 copies_view-ask-close = Avant cela, ferme le jeu.

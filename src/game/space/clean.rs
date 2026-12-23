@@ -59,7 +59,8 @@ pub fn clean(root: &Path, what: &Clean) -> Result<u64, String> {
         Clean::Batch(dir) if is_batch(root, dir) => remove(dir),
         Clean::Batch(dir) if dir.parent() == Some(crate::game::changes::backup_dir(root).as_path())
             && matches!(fs::symlink_metadata(dir), Err(e) if e.kind() == std::io::ErrorKind::NotFound) => return Err(t!("common-backup-missing")),
-        Clean::Batch(_) => return Err(t!("space-not-batch")),
+        // A world's copy has rules of its own (`world::copies_all::remove`).
+        Clean::Batch(_) | Clean::WorldCopy { .. } => return Err(t!("space-not-batch")),
         Clean::OldCrashes => {
             let mut files: Vec<PathBuf> = fs::read_dir(root.join("crash-reports")).into_iter().flatten().flatten().map(|e| e.path()).collect();
             files.sort(); // the names carry the date

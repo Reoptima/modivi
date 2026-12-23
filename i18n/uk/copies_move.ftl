@@ -18,6 +18,8 @@ copies_move-of = копія від { $when }
 copies_move-back-short = Бракує { $lack }. Зніми позначку з якогось світу або звільни місце.
 copies_move-back-lost = Те, що зроблено в позначених світах після переходу, з них пропаде.
 copies_move-back-kept = Нинішні світи ляжуть у резервну копію Modivi: їх теж можна повернути в «{ history-title }».
+# Its copy, made before the move, is deleted.
+copies_move-back-gone = Світ «{ $world }» залишиться таким, як зараз: його копії, зробленої до переходу, уже немає.
 copies_move-back-alone = Так разом із переходом на { $mc } світи з копій не повернуться. Щоб повернути і їх, поверни цей перехід окремо.
 
 copies_move-not = Перехід на { $mc } не почався

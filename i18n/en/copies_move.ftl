@@ -18,6 +18,8 @@ copies_move-of = copy from { $when }
 copies_move-back-short = { $lack } is lacking. Untick one of the worlds, or free up some space.
 copies_move-back-lost = What was done in the ticked worlds after the switch will be gone from them.
 copies_move-back-kept = The present worlds go to the backup: you can bring them back too in “{ history-title }”.
+# Its copy, made before the move, is deleted.
+copies_move-back-gone = The world “{ $world }” will stay as it is now: its copy made before the switch is gone.
 copies_move-back-alone = This way the worlds will not come back from their copies with the switch to { $mc }. To bring them back too, undo that switch on its own.
 
 copies_move-not = The switch to { $mc } has not started

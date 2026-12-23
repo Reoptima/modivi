@@ -30,7 +30,7 @@ space-label-leftover = 지운 모드의 남은 것
 space-label-old = 오래됨
     .tip = 더 이상 쓰지 않는 오래된 파일이에요.
 space-label-yours = 내 것
-    .tip = 세계, 스크린샷, 지도예요. 저절로 돌아오지 않아서 Modivi는 절대 지우자고 하지 않아요.
+    .tip = 세계, 스크린샷, 지도예요. 저절로 돌아오지 않아서 ‘{ space-free-title }’에는 없어요.
 
 space-what-world =
     .tip = 모드 캐시를 뺀 세계: 지형, 플레이어, 아이템. ‘자세히’를 누르면 안에 무엇이 있는지 보여요.
@@ -112,7 +112,7 @@ space-what-replay-cache = ReplayMod: 보기 위한 파일
     .tip = ReplayMod가 녹화를 볼 수 있게 여기에 준비해 두고, 일주일 뒤에 스스로 치워요.
     .after = 녹화를 열면 ReplayMod가 다시 준비해요.
 space-what-world-backups = 세계 사본
-    .tip = 게임이나 사본 모드가 만든 세계의 사본이에요. 세계에 무슨 일이 생기면 사본에서 되돌릴 수 있어요. Modivi는 절대 지우지 않아요.
+    .tip = 게임이나 사본 모드가 만든 세계의 사본이에요. 세계에 무슨 일이 생기면 사본에서 되돌릴 수 있어요. 필요 없는 것은 지울 수 있어요.
 space-what-web-map = { $name }: 브라우저용 지도
     .tip = 브라우저에서 볼 수 있게 모드가 그리는 세계 지도 그림이에요. 모드가 스스로 다시 그리지만 몇 시간이 걸릴 수 있어서 Modivi는 지우자고 하지 않아요.
 space-what-voxelmap = VoxelMap 지도

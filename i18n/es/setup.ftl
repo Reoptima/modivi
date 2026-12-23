@@ -71,6 +71,8 @@ setup-wait-copies = Copias en “{ history-title }”
 setup-wait-space = { space-title }
     .text = Se borra para siempre lo marcado en “{ space-free-title }”: cachés de mods, registros viejos del juego e informes de cierres, copias viejas.
 
+setup-wait-worlds = { space-what-world-backups }
+    .text = Se borran para siempre. Ya no se podrá recuperar un mundo desde una copia borrada.
 setup-wait-trim = { world_trim-title }
     .text = Las partes del mundo recortadas van a la copia de seguridad: el recorte se puede deshacer en “{ history-title }”.
 

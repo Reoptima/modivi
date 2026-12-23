@@ -45,7 +45,10 @@ copies_view-folder = コピーのファイルを見せる
 copies_view-folder-name = コピーのファイルを見せる：{ $when }
 copies_view-back = もどす…
 copies_view-back-name = コピーからワールドをもどす：{ $when }
-copies_view-note = Modivi がコピーを消すことはありません。いらないコピーはフォルダーの中で消せます。右のアイコンで開きます。
+copies_view-drop = コピーを消す
+copies_view-drop-name = コピーを消す：{ $when }
+copies_view-note = ほかのワールドの分もふくめて、いくつかのコピーをまとめて消すには、全体のリストを使います。
+    .link = リストを開く
 
 ## The question before the world is put back. $when: "20 декабря, 14:20"
 copies_view-ask = ワールド「{ $world }」をコピーからもどしますか？
@@ -66,6 +69,12 @@ copies_view-ask-as = { $days ->
 copies_view-ask-lost = { $when } よりあとにワールドでしたことは、すべてなくなります。新しい建物、アイテム、見つけた土地などです。
 copies_view-ask-same = ワールドはそのときから変わっていません。いまもコピーと同じです。
 copies_view-ask-backup = いまのワールドは丸ごとバックアップに入ります。気が変わったら「{ history-title }」でもどせます。
+# In place of when it was last played: the game has no such world.
+copies_view-ask-gone = ゲームにありません
+copies_view-ask-appears = ワールドがゲームのワールド一覧にまた出てきます。気が変わったら「{ history-title }」で取り消せます。
+# $mc: the version the copy is from; $now: the game's. The first: $mc is the newer one.
+copies_view-ask-newer = コピーは Minecraft { $mc } のもので、いまのゲームは { $now } です。このワールドは { $mc } で開いてください。古いバージョンでは、一部がなくなるか、まったく開けません。
+copies_view-ask-older = コピーは Minecraft { $mc } のもので、いまのゲームは { $now } です。ワールドを開くと、ゲームが { $now } 用に作りかえます。コピーそのものは変わりません。
 copies_view-ask-stays = コピーはそのまま残り、また使えます。
 copies_view-ask-room = ディスクに { $need } 必要です。空きは { $free } です。
 copies_view-ask-close = その前にゲームを閉じてください。

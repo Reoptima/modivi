@@ -45,7 +45,10 @@ copies_view-folder = Kopyanın dosyasını göster
 copies_view-folder-name = Kopyanın dosyasını göster: { $when }
 copies_view-back = Geri getir…
 copies_view-back-name = Dünyayı kopyadan geri getir: { $when }
-copies_view-note = Modivi kopyaları kendisi silmez. Gereksiz olanı klasöründen silebilirsin: sağdaki simge klasörü açar.
+copies_view-drop = Kopyayı sil
+copies_view-drop-name = Kopyayı sil: { $when }
+copies_view-note = Başka dünyalarınkiler de içinde, birkaç kopyayı birden ortak listeden silebilirsin.
+    .link = Listeyi aç
 
 ## The question before the world is put back. $when: "20 декабря, 14:20"
 copies_view-ask = “{ $world }” dünyası kopyadan geri getirilsin mi?
@@ -66,6 +69,12 @@ copies_view-ask-as = { $days ->
 copies_view-ask-lost = Dünyada { $when } sonrasında yapılan her şey kaybolur: yeni yapılar, eşyalar, keşfedilen yerler.
 copies_view-ask-same = Dünya o zamandan beri değişmedi: şimdi de kopyadakiyle aynı.
 copies_view-ask-backup = Şimdiki dünya bütün olarak yedeğe gider. Fikrini değiştirirsen onu “{ history-title }” bölümünden geri getir.
+# In place of when it was last played: the game has no such world.
+copies_view-ask-gone = Dünya oyunda yok
+copies_view-ask-appears = Dünya, oyunun dünya listesinde yeniden görünür. Fikrini değiştirirsen bunu “{ history-title }” bölümünden geri al.
+# $mc: the version the copy is from; $now: the game's. The first: $mc is the newer one.
+copies_view-ask-newer = Kopya Minecraft { $mc } sürümünden, oyun ise şimdi { $now }. Bu dünyayı { $mc } sürümünde aç: daha eski bir sürüm onu kayıplarla açar ya da hiç açmaz.
+copies_view-ask-older = Kopya Minecraft { $mc } sürümünden, oyun ise şimdi { $now }. Dünyayı açtığında oyun onu { $now } sürümüne dönüştürür. Kopyanın kendisi değişmez.
 copies_view-ask-stays = Kopya yerinde kalır, bir daha kullanılabilir.
 copies_view-ask-room = Diskte { $need } gerekiyor, { $free } boş.
 copies_view-ask-close = Bundan önce oyunu kapat.

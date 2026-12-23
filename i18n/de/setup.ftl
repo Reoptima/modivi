@@ -71,6 +71,8 @@ setup-wait-copies = Kopien in „{ history-title }“
 setup-wait-space = { space-title }
     .text = Endgültig gelöscht wird, was unter „{ space-free-title }“ angehakt ist: Caches von Mods, alte Spiel-Logs und Absturzberichte, alte Kopien.
 
+setup-wait-worlds = { space-what-world-backups }
+    .text = Sie werden endgültig gelöscht. Aus einer gelöschten Kopie lässt sich eine Welt nicht mehr zurückholen.
 setup-wait-trim = { world_trim-title }
     .text = Die weggeschnittenen Teile der Welt kommen ins Backup: Das Zuschneiden lässt sich unter „{ history-title }“ rückgängig machen.
 

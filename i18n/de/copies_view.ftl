@@ -45,7 +45,10 @@ copies_view-folder = Datei der Kopie zeigen
 copies_view-folder-name = Datei der Kopie zeigen: { $when }
 copies_view-back = Zurückholen …
 copies_view-back-name = Welt aus der Kopie zurückholen: { $when }
-copies_view-note = Modivi löscht Kopien nicht von selbst. Eine überflüssige kannst du in ihrem Ordner löschen: Das Symbol rechts öffnet ihn.
+copies_view-drop = Kopie löschen
+copies_view-drop-name = Kopie löschen: { $when }
+copies_view-note = Mehrere Kopien auf einmal, auch von anderen Welten, löschst du in der gemeinsamen Liste.
+    .link = Liste öffnen
 
 ## The question before the world is put back. $when: "20 декабря, 14:20"
 copies_view-ask = Welt „{ $world }“ aus der Kopie zurückholen?
@@ -66,6 +69,12 @@ copies_view-ask-as = { $days ->
 copies_view-ask-lost = Alles, was nach dem { $when } in der Welt gemacht wurde, verschwindet daraus: neue Bauten, Gegenstände, erkundetes Land.
 copies_view-ask-same = Die Welt hat sich seitdem nicht geändert: Sie ist jetzt genauso wie in der Kopie.
 copies_view-ask-backup = Die jetzige Welt kommt als Ganzes ins Backup. Wenn du es dir anders überlegst, hol sie unter „{ history-title }“ zurück.
+# In place of when it was last played: the game has no such world.
+copies_view-ask-gone = Die Welt ist nicht im Spiel
+copies_view-ask-appears = Die Welt erscheint wieder in der Weltenliste des Spiels. Wenn du es dir anders überlegst, mach das unter „{ history-title }“ rückgängig.
+# $mc: the version the copy is from; $now: the game's. The first: $mc is the newer one.
+copies_view-ask-newer = Die Kopie stammt aus Minecraft { $mc }, das Spiel ist jetzt { $now }. Öffne diese Welt in { $mc }: Eine ältere Version öffnet sie mit Verlusten oder gar nicht.
+copies_view-ask-older = Die Kopie stammt aus Minecraft { $mc }, das Spiel ist jetzt { $now }. Wenn du die Welt öffnest, wandelt das Spiel sie für { $now } um. Die Kopie selbst ändert sich nicht.
 copies_view-ask-stays = Die Kopie bleibt, wo sie ist, und lässt sich noch einmal verwenden.
 copies_view-ask-room = Auf der Festplatte werden { $need } gebraucht, { $free } sind frei.
 copies_view-ask-close = Schließe vorher das Spiel.

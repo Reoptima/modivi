@@ -27,9 +27,10 @@ history entry. When the file becomes available, retry the remaining steps of the
 without a journal can restore only the mods, resource packs and shaders still in them. Restoring files does not
 recreate a removed installation entry in the Modrinth App database.
 
-- **Permanent deletion** happens only on the Disk space screen and at the entries of What Modivi changed (those
-  entries' backups only), after a confirmation whose button opens after three seconds. The confirmation is always
-  there; the wait can be switched off for each kind of deletion, under its button or in Settings.
+- **Permanent deletion** happens only on the Disk space screen, at a copy on a world's Copies tab and at the entries of
+  What Modivi changed (those entries' backups only), after a confirmation whose button opens after three seconds. The
+  confirmation is always there; the wait can be switched off for each kind of deletion, under its button or in Settings,
+  except for the last copy of a world that is no longer in the game.
 - **Confirmation first** for:
   - updates (with the changelog);
   - a mod that others depend on;

@@ -176,7 +176,11 @@ pub fn world(root: &Path, name: &str, version: &str, played: u64, size: usize) -
     let w = root.join("saves").join(name);
     fs::create_dir_all(w.join("region")).unwrap();
     let data = V::C(vec![("LastPlayed", V::L(played as i64 * 1000)), ("Version", V::C(vec![("Name", V::S(version))]))]);
-    fs::write(w.join("level.dat"), gzip(&file(V::C(vec![("Data", data)])))).unwrap();
+    let level = w.join("level.dat");
+    fs::write(&level, gzip(&file(V::C(vec![("Data", data)])))).unwrap();
+    // The order of the worlds goes by the file's own time: written one by one, they would lie on both sides of a second.
+    let at = std::time::UNIX_EPOCH + std::time::Duration::from_secs(played);
+    fs::File::options().write(true).open(&level).unwrap().set_modified(at).unwrap();
     fs::write(w.join("region/r.0.0.mca"), vec![7; size]).unwrap();
     crate::world::mods::face(&w).unwrap()
 }

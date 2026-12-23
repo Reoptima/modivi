@@ -41,7 +41,7 @@ impl World {
 }
 
 /// A world's name in the game, from its level.dat (unpacked): `Data.LevelName`.
-fn level_name(b: &[u8]) -> Option<String> {
+pub(super) fn level_name(b: &[u8]) -> Option<String> {
     let root = nbt::read_some(b, |n| n == b"Data" || n == b"LevelName")?;
     root.get("Data")?.get("LevelName")?.text().map(|t| t.into_owned())
 }
