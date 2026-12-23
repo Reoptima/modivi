@@ -18,6 +18,8 @@ After editing the Markdown guides or bundled news, run `node site/build-pages.cj
 
 The home page has a file for each language, `index.html` and `ru.html`: messengers and search engines read a page without running its scripts, so its title, description and preview picture must be written in it. Edit the page in `index.html` and those words in `front.js`; `build-pages.cjs` writes them into `index.html` and makes `ru.html` from it. An older link, https://modivi.me/?lang=ru, still opens the page in Russian, and the address changes to https://modivi.me/ru.html. A messenger shows the English preview for the older link.
 
+The published home page already has its text in it, for search engines and visitors without scripts: `publish.cjs` draws the page and writes it into `_site/index.html` and `_site/ru.html`. The scripts leave it in place. In the repository the page stays empty until the scripts run.
+
 `assets/og.jpg` and `assets/og-ru.jpg` (1200×630) are the pictures in link previews, made from `docs/readme/cover-en.webp`.
 
 ## Setting up the publishing

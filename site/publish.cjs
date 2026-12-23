@@ -66,7 +66,8 @@ function follow(ref,file){
  if(!target.endsWith('.js'))for(const next of references(text,target))follow(next,target)
 }
 
-// The home page is drawn by its scripts. Run them on a stand-in document, press every button and return the markup.
+// The home page is drawn by its scripts. Run them on a stand-in document, press every button and return the markup:
+// the page itself first, then what the buttons show.
 function draw(lang,file,search=''){
  const markup=[],listeners=[],pressed=new Set(['lang'])
  const node=new Proxy(function(){},{
@@ -78,9 +79,9 @@ function draw(lang,file,search=''){
   },
   apply:()=>node,construct:()=>node
  })
- const document={hidden:true,documentElement:{lang:written.get(file).match(/<html lang="(\w+)">/)[1],classList:node},body:node,head:node,querySelector:()=>node,getElementById:()=>node,
+ const document={hidden:true,documentElement:{lang:written.get(file).match(/<html lang="(\w+)">/)[1],classList:node,dataset:{}},body:node,head:node,querySelector:()=>node,getElementById:()=>node,
   createElement:()=>node,addEventListener:(type,listener)=>{if(type==='click')listeners.push(listener)}}
- const page={document,URL,location:{href:home+(file==='index.html'?'':file)+search,hash:''},navigator:{userAgent:'',platform:'Win32',clipboard:node},
+ const page={document,URL,location:{href:home+(file==='index.html'?'':file)+search,hash:''},navigator:{clipboard:node},
   matchMedia:()=>node,history:{replaceState:(state,title,url)=>{address=String(url)}},IntersectionObserver:node,VTTCue:node,scrollY:0,innerHeight:800,
   addEventListener(){},scrollTo(){},requestAnimationFrame(){},setTimeout(){},clearTimeout(){}}
  let address=home+(file==='index.html'?'':file)
@@ -96,12 +97,12 @@ function draw(lang,file,search=''){
    for(const listener of listeners)listener({target})
   }
  }
- return markup.join('\n')
+ return markup
 }
 
 fs.rmSync(out,{recursive:true,force:true})
 for(const page of pages)follow('/'+page,page)
-const drawn=draw('en','index.html')+draw('ru',front.ru.file)
+const drawnHome={en:draw('en','index.html'),ru:draw('ru',front.ru.file)},drawn=[...drawnHome.en,...drawnHome.ru].join('\n')
 // The links given out before the Russian page had its own address.
 for(const lang of ['en','ru'])draw(lang,'index.html','?lang='+lang)
 for(const ref of references(drawn,'index.html'))follow(ref,'index.html')
@@ -113,6 +114,15 @@ for(const [lang,{file,title}] of Object.entries(front)){
  const text=written.get(file)
  if(!text.includes(`<html lang="${lang}">`)||!text.includes(`<meta property="og:title" content="${title}">`))throw Error(`${file}: run node site/build-pages.cjs after changing front.js or index.html`)
  if(text.split('<link rel="icon"')[1]!==written.get('index.html').split('<link rel="icon"')[1])throw Error(`${file}: run node site/build-pages.cjs after changing index.html`)
+}
+// The home page's content goes into the page: a robot or a visitor without scripts reads it, and the scripts find it in
+// place. It is only here, not in the repository.
+for(const [lang,{file}] of Object.entries(front)){
+ const empty='<div id="root"></div>',page=drawnHome[lang][0],text=written.get(file)
+ if(text.split(empty).length!==2)throw Error(`${file}: no place for the content`)
+ if(page.split('<h1>').length!==2||!page.includes(`href="guides/${lang}-worlds.html"`))throw Error(`${file}: the content is not the home page`)
+ written.set(file,text.replace(empty,()=>`<div id="root" data-lang="${lang}">${page}</div>`))
+ fs.writeFileSync(path.join(out,file),written.get(file))
 }
 const addresses=[home]
 for(const page of pages.filter(name=>name!=='index.html'&&name!=='404.html')){

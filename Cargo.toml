@@ -2,7 +2,7 @@
 name = "modivi"
 version = "0.1.0"
 edition = "2024"
-description = "Keeps the mods, resource packs and shaders of a regular Minecraft in order: problems, updates, crashes, undo"
+description = "A mod and world manager for Minecraft: Java Edition: updates, problems, crashes, saved worlds in 3D and their copies, undo"
 license = "GPL-3.0-or-later"
 # The project's page. It is also sent to Modrinth in the program's User-Agent, as Modrinth asks.
 repository = "https://github.com/Reoptima/modivi"

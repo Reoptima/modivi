@@ -29,7 +29,7 @@ function head(lang,title,text,pages){
 <meta property="og:image" content="${url}assets/${ru?'og-ru':'og'}.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="${ru?'Modivi — менеджер модов для Minecraft: Java Edition':'Modivi, a mod manager for Minecraft: Java Edition'}">
+<meta property="og:image:alt" content="${ru?'Modivi — менеджер модов и миров для Minecraft: Java Edition':'Modivi, a mod and world manager for Minecraft: Java Edition'}">
 <meta name="twitter:card" content="summary_large_image">
 `
 }

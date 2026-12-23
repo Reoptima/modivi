@@ -5,18 +5,18 @@ const stopped=new Set()
 let watchers
 function downloadButton(){
  const text=icon('save',19)+T('Download Modivi','Скачать Modivi'),note='aria-describedby="release-note"'
- return release.version&&windows?exeLink(text,note):act('get',text,'btn primary download',note)
+ const ask=act('get',text,'btn primary download',note)
+ return byOs(release.version?exeLink(text,note):ask,ask)
 }
 function releaseNote(){
  if(!release.version)return T('First release in preparation','Первый выпуск готовится')+' <i>·</i> Windows 10 / 11 <i>·</i> 64-bit'
- if(!windows)return 'Windows 10 / 11 <i>·</i> Linux <i>·</i> macOS'
- return `Windows 10 / 11 <i>·</i> 64-bit <i>·</i> ${act('get',otherSystems(),'ref')}<span>${T('The executable is currently unsigned. Windows may ask you to confirm.','Файл пока не подписан. Windows может спросить подтверждение.')}</span>`
+ return byOs(`Windows 10 / 11 <i>·</i> 64-bit <i>·</i> ${act('get',otherSystems(),'ref')}<span class="unsigned">${T('The executable is currently unsigned. Windows may ask you to confirm.','Файл пока не подписан. Windows может спросить подтверждение.')}</span>`,'Windows 10 / 11 <i>·</i> Linux <i>·</i> macOS')
 }
 function revisedHome(){
  return `<section class="stage"><div class="wrap intro">
  <div class="pitch"><div class="overline"><span class="dot"></span>${T('Free & open source','Бесплатно · Открытый код')}</div>
- <h1>${T('A mod manager<br>for <em>Minecraft</em>','Менеджер модов<br>для <em>Minecraft</em>')}</h1>
- <p>${T('Update mods, spot conflicts and explore saved worlds in 3D. Keep the launcher you already use for Java Edition.','Обновляй моды, находи конфликты и открывай миры в 3D. Modivi работает с твоим лаунчером Java Edition.')}</p>
+ <h1>${T('A mod and world manager<br>for <em>Minecraft</em>','Менеджер модов и миров<br>для <em>Minecraft</em>')}</h1>
+ <p>${T('Update mods, spot conflicts, explore saved worlds in 3D and back them up. Keep the launcher you already use for Java Edition.','Обновляй моды, находи конфликты, открывай миры в 3D и делай их копии. Modivi работает с твоим лаунчером Java Edition.')}</p>
  <div class="actions">${downloadButton()}${trailer()}</div>
  <small id="release-note">${releaseNote()}</small></div>
  <div class="collage">

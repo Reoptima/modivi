@@ -4,7 +4,7 @@ main-help-tip = Як користуватися програмою: коротк
 
 main-lang-tip = Мова вікна
 
-main-tagline = лад у модах Minecraft
+main-tagline = лад у модах і світах Minecraft
 
 main-game = Гра
     .none = не знайдено

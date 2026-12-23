@@ -4,7 +4,7 @@ main-help-tip = 怎么使用这个程序：简短的新手教程
 
 main-lang-tip = 窗口语言
 
-main-tagline = 让 Minecraft 模组井井有条
+main-tagline = 让 Minecraft 模组和世界井井有条
 
 main-game = 游戏
     .none = 没找到

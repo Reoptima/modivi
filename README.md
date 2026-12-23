@@ -2,7 +2,7 @@
 <a href="https://modivi.me/docs/readme/trailer.mp4">
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/cover-en.webp">
-  <img src="docs/readme/cover-en.gif" width="1080" alt="Modivi, a mod manager for Minecraft: Java Edition. A village in 3D, the map, installed mods, a zoom setting and a modpack picture.">
+  <img src="docs/readme/cover-en.gif" width="1080" alt="Modivi, a mod and world manager for Minecraft: Java Edition. A village in 3D, the map, installed mods, a zoom setting and a modpack picture.">
 </picture>
 </a>
 </h1>
@@ -17,7 +17,7 @@
   <a href="https://github.com/Reoptima/modivi/actions/workflows/build.yml"><img src="https://github.com/Reoptima/modivi/actions/workflows/build.yml/badge.svg" alt="Build status"></a>
 </p>
 
-**Modivi is a mod manager for Minecraft: Java Edition.** Update mods, check your setup before launch and explore saved worlds in 3D. Modivi works with your existing launcher and game folders. No Modivi account required.
+**Modivi is a mod and world manager for Minecraft: Java Edition.** It updates mods and finds what stops the game from starting. It opens saved worlds in 3D, backs them up and makes them smaller. It works with your existing launcher and game folders. No Modivi account required.
 
 **Mod loaders** &nbsp; Fabric · Quilt · NeoForge · Forge &nbsp; · &nbsp; [Supported launchers](#installation)
 
@@ -79,6 +79,8 @@ The map shows where players spent time. Red marks the chunks selected for remova
 **Check the red area for builds you want to keep.** Minecraft regenerates removed chunks when you revisit them. The original files stay in a backup that also uses disk space.
 
 [Trim settings](docs/en/worlds.md) · [Restore a backup](docs/en/history.md)
+
+Modivi can also copy a whole world into the same kind of zip that the game’s Make Backup button creates, and put the world back from one. The present world goes to the backup first. [Copies of a world](docs/en/worlds.md#a-worlds-window-map-trimming-and-copies)
 
 <details>
 <summary><strong>See a world restored from history</strong></summary>

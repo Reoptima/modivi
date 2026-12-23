@@ -8,10 +8,9 @@ let system=0
 const T=(en,rus)=>ru?rus:en
 const lang=()=>T('en','ru')
 const quiet=()=>calm||motion.matches
-// Only a computer with Windows gets Modivi.exe from the button. A phone or a tablet keeps the link for the computer.
-const platform=navigator.userAgentData?.platform||navigator.platform||''
-const handheld=/android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent)||(platform==='MacIntel'&&navigator.maxTouchPoints>1)
-const windows=!handheld&&/^win/i.test(platform)
+const handheld=document.documentElement.dataset.on==='phone' // set by index.html before the page is painted
+// The page has the words for every system, and live.css shows those for this one: the published page is drawn beforehand.
+const byOs=(windows,other)=>`<span class="onWindows">${windows}</span><span class="elsewhere">${other}</span>`
 const act=(k,text,cls='',extra='')=>`<button type="button" class="${cls}" data-do="${k}" ${extra}>${text}</button>`
 const ico=(key,name,label,cls='')=>act(key,icon(name),'ic '+cls,`aria-label="${label}" title="${label}"`)
 const ext=(link,text,cls='')=>`<a href="${link}" class="${cls}" target="_blank" rel="noopener noreferrer">${text}</a>`
@@ -30,10 +29,11 @@ function header(){
  ${build('btn primary get')+ico('menu','menu',T('Menu','Меню'),'hamb')}</div></div></header>`
 }
 function foot(){
+ const builds=act('get',T('View builds','Посмотреть сборки')+icon('next'),'btn primary')
  return `<section class="getSection"><div class="wrap endcap">
  <div><div class="overline">${icon('screen',18)} ${T('Desktop app','Для компьютера')}</div><h2>${release.version?T('Download Modivi','Скачать Modivi'):T('The first release is in progress','Готовим первый выпуск')}</h2>
  <p>${T('Windows 10 and 11 (64-bit). Linux and macOS builds are experimental.','Windows 10 и 11 (64 бита). Сборки для Linux и macOS экспериментальные.')}</p></div>
- <div class="endBtns">${release.version&&windows?exeLink(icon('save',19)+release.files[0])+act('get',otherSystems(),'btn ghost'):act('get',T('View builds','Посмотреть сборки')+icon('next'),'btn primary')}${versionLink()}</div></div></section>
+ <div class="endBtns">${byOs(release.version?exeLink(icon('save',19)+release.files[0])+act('get',otherSystems(),'btn ghost'):builds,builds)}${versionLink()}</div></div></section>
  ${supportBlock()}
  <footer class="wrap"><div class="footbar"><a href="#top" aria-label="Modivi">${logo()}</a>
  ${act('docs',guides())}${gh()}${ext('../LICENSE','GPL-3.0-or-later')}
@@ -65,6 +65,8 @@ function sprite(k){
  const map={k:'#191827',w:'#fff6d2',s:'#a7b8c3',t:'#874529',y:'#ffdb69',o:'#ed972c',l:'#a2ff90',g:'#17da82',d:'#0d7655',a:'#413150',v:'#ae54ff',p:'#781ae2'}
  return '<svg class="sprite" viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges">'+paths.map((r,y)=>r.replace(' ','').split('').map((v,x)=>v==='.'?'':'<rect x="'+(x+(12-r.trim().replace(' ','').length)/2)+'" y="'+y+'" width="1.04" height="1.04" fill="'+map[v]+'"/>').join('')).join('')+'</svg>'
 }
+// The published page comes with its content, marked with its language (publish.cjs). It is left in place: nothing blinks.
+let rendered=false
 function render(){
  document.documentElement.lang=lang()
  document.documentElement.id='top'
@@ -73,7 +75,9 @@ function render(){
  document.title=front[lang()].title
  $('meta[name=description]').content=front[lang()].text
  $('link[rel=canonical]').href='https://modivi.me/'+T('',front.ru.file)
- root.innerHTML=header()+'<main id="main">'+revisedHome()+'</main>'+foot()+'<div class="toast" role="status"></div>'
+ if(rendered||root.dataset.lang!==lang())root.innerHTML=header()+'<main id="main">'+revisedHome()+'</main>'+foot()+'<div class="toast" role="status"></div>'
+ rendered=true
+ delete document.documentElement.dataset.wait
  bindStory()
 }
 function announce(str,visible=false){

@@ -4,7 +4,7 @@ main-help-tip = Programı nasıl kullanacağın: kısa bir tur
 
 main-lang-tip = Pencere dili
 
-main-tagline = Minecraft modlarında düzen
+main-tagline = Minecraft mod ve dünyalarında düzen
 
 main-game = Oyun
     .none = bulunamadı

@@ -4,7 +4,7 @@ main-help-tip = 사용법: 짧은 안내
 
 main-lang-tip = 창 언어
 
-main-tagline = Minecraft 모드를 깔끔하게 정리해요
+main-tagline = Minecraft 모드와 세계를 깔끔하게 정리해요
 
 main-game = 게임
     .none = 찾지 못했어요

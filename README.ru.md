@@ -2,7 +2,7 @@
 <a href="https://modivi.me/docs/readme/trailer.mp4">
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/cover-en.webp">
-  <img src="docs/readme/cover-en.gif" width="1080" alt="Modivi — менеджер модов для Minecraft: Java Edition. Деревня в 3D, карта, список модов, настройка зума и картинка сборки.">
+  <img src="docs/readme/cover-en.gif" width="1080" alt="Modivi — менеджер модов и миров для Minecraft: Java Edition. Деревня в 3D, карта, список модов, настройка зума и картинка сборки.">
 </picture>
 </a>
 </h1>
@@ -17,7 +17,7 @@
   <a href="https://github.com/Reoptima/modivi/actions/workflows/build.yml"><img src="https://github.com/Reoptima/modivi/actions/workflows/build.yml/badge.svg" alt="Статус сборки"></a>
 </p>
 
-**Modivi — менеджер модов для Minecraft: Java Edition.** Обновляйте моды, проверяйте сборку перед запуском и открывайте миры в 3D. Modivi работает с папками вашего лаунчера. Переносить игру и заводить аккаунт не нужно.
+**Modivi — менеджер модов и миров для Minecraft: Java Edition.** Он обновляет моды и находит, что мешает запуску игры. Ещё он открывает сохранённые миры в 3D, делает их копии и уменьшает размер. Modivi работает с папками вашего лаунчера. Переносить игру и заводить аккаунт не нужно.
 
 **Загрузчики** &nbsp; Fabric · Quilt · NeoForge · Forge &nbsp; · &nbsp; [Совместимые лаунчеры](#установка)
 
@@ -79,6 +79,8 @@
 **Проверьте, что в красную область не попали постройки.** При следующем посещении игра создаст эти участки заново. Исходные файлы останутся в резервной копии, которая тоже занимает место.
 
 [Правила обрезки](docs/ru/worlds.md) · [Возврат из копии](docs/ru/history.md)
+
+Modivi умеет и копировать мир целиком: в такой же zip, какой делает сама игра кнопкой «Создать резервную копию». Из копии мир можно вернуть. Нынешний мир при этом не пропадёт: он останется в «Что менял Modivi». [Копии мира](docs/ru/worlds.md#окно-мира-карта-обрезка-и-копии)
 
 <details>
 <summary><strong>Как выглядит возврат мира из истории</strong></summary>

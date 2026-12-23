@@ -4,7 +4,7 @@ main-help-tip = 使い方を見る（短い案内）
 
 main-lang-tip = ウィンドウの言葉
 
-main-tagline = MinecraftのModをきちんと整理
+main-tagline = MinecraftのModとワールドをきちんと整理
 
 main-game = ゲーム
     .none = 見つかりません

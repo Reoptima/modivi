@@ -150,7 +150,7 @@ fn version() -> Vec<u8> {
     let license = format!("Copyright (C) 2026 Reoptima. License: {}", var("CARGO_PKG_LICENSE"));
     let strings: Vec<u8> = [
         ("CompanyName", "Reoptima"),
-        ("FileDescription", "Modivi, a mod manager for Minecraft"), // the Task Manager shows it as the name
+        ("FileDescription", "Modivi, a mod and world manager for Minecraft"), // the Task Manager shows it as the name
         ("FileVersion", &words),
         ("InternalName", "modivi"),
         ("LegalCopyright", &license),

@@ -4,7 +4,7 @@ main-help-tip = How to use the program: a short tour
 
 main-lang-tip = Language
 
-main-tagline = keeps your Minecraft mods in order
+main-tagline = keeps Minecraft mods and worlds in order
 
 main-game = Game
     .none = not found

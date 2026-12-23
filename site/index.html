@@ -4,25 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
-<title>Modivi · Mod manager for Minecraft</title>
-<meta name="description" content="Modivi is a mod manager for Minecraft: Java Edition. Update mods, spot conflicts and explore saved worlds in 3D. Keep the launcher you already use.">
+<title>Modivi · Minecraft mod and world manager</title>
+<meta name="description" content="Minecraft mod manager and world tools in one app. Update mods, spot conflicts, view saved worlds in 3D and back them up. Keep the launcher you already use.">
 <link rel="canonical" href="https://modivi.me/">
 <link rel="alternate" hreflang="en" href="https://modivi.me/">
 <link rel="alternate" hreflang="ru" href="https://modivi.me/ru.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Modivi">
-<meta property="og:title" content="Modivi · Mod manager for Minecraft">
-<meta property="og:description" content="Modivi is a mod manager for Minecraft: Java Edition. Update mods, spot conflicts and explore saved worlds in 3D. Keep the launcher you already use.">
+<meta property="og:title" content="Modivi · Minecraft mod and world manager">
+<meta property="og:description" content="Minecraft mod manager and world tools in one app. Update mods, spot conflicts, view saved worlds in 3D and back them up. Keep the launcher you already use.">
 <meta property="og:url" content="https://modivi.me/">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="ru_RU">
 <meta property="og:image" content="https://modivi.me/assets/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Modivi, a mod manager for Minecraft: Java Edition">
+<meta property="og:image:alt" content="Modivi, a mod and world manager for Minecraft: Java Edition">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="alternate" hreflang="x-default" href="https://modivi.me/">
 <link rel="icon" href="assets/m.svg">
+<script>
+// Before the page is painted. Only a computer with Windows gets Modivi.exe from the button. A phone or a tablet keeps
+// the link for the computer. An address with choices of its own waits for the scripts: they may draw another page.
+{const n=navigator,p=n.userAgentData?.platform||n.platform||'',page=document.documentElement.dataset
+if(/android|iphone|ipad|ipod|mobile/i.test(n.userAgent)||(p==='MacIntel'&&n.maxTouchPoints>1))page.on='phone'
+else if(/^win/i.test(p))page.on='windows'
+if(/[?&](lang|still|contrast)=/.test(location.search))page.wait=''}
+</script>
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="views.css">
 <script defer src="assets/captions.js"></script>
@@ -36,10 +44,11 @@
 <script defer src="story.js"></script>
 <script defer src="support.js"></script>
 <script defer src="app.js"></script>
+<noscript><style>button[data-do]:not(.scene),.scene span,.playline,.waypoints,.worldCaption{display:none!important}.scene{pointer-events:none}video::-webkit-media-controls{display:none}.plain{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 26px;padding:12px 20px;background:#1a2126}.plain a{color:#95ec80}</style></noscript>
 </head>
 <body class="overview" data-live data-story>
+<noscript><nav class="plain"><a href="https://github.com/Reoptima/modivi/releases/latest">Download · Скачать</a> <a href="guides/en.html">Guides</a> <a lang="ru" href="guides/ru.html">Справка</a> <a href="index.html">English</a> <a lang="ru" href="ru.html">Русский</a> <a href="https://github.com/Reoptima/modivi">GitHub</a></nav></noscript>
 <div id="root"></div>
 <dialog aria-labelledby="modal-title"></dialog>
-<noscript>Modivi · Minecraft Java Edition · <a href="../README.md">English guide</a> · <a href="../README.ru.md">Русское руководство</a> · <a href="https://github.com/Reoptima/modivi">GitHub</a><p>Enable JavaScript for the interactive preview. Для интерактивного просмотра включите JavaScript.</p></noscript>
 </body>
 </html>

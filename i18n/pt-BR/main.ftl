@@ -1,7 +1,7 @@
 main-logo-tip = Modivi — do latim modus vivendi, “jeito de conviver”: para que os mods convivam bem uns com os outros
 main-help-tip = Como usar o programa: um tutorial curtinho
 main-lang-tip = Idioma
-main-tagline = ordem nos mods do Minecraft
+main-tagline = ordem nos mods e mundos do Minecraft
 main-game = Jogo
     .none = não encontrado
     .tip = A instalação cujos mods o Modivi verifica. Normalmente a última em que você jogou.

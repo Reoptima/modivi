@@ -4,7 +4,7 @@ main-help-tip = Jak korzystać z programu: krótki samouczek
 
 main-lang-tip = Język
 
-main-tagline = porządek w modach Minecraft
+main-tagline = porządek w modach i światach Minecraft
 
 main-game = Gra
     .none = nie znaleziono

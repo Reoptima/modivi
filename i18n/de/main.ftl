@@ -4,7 +4,7 @@ main-help-tip = So benutzt du das Programm: eine kurze Einführung
 
 main-lang-tip = Sprache
 
-main-tagline = Ordnung in den Minecraft-Mods
+main-tagline = Ordnung in Minecraft-Mods und -Welten
 
 main-game = Spiel
     .none = nicht gefunden

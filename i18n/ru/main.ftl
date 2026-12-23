@@ -8,7 +8,7 @@ main-help-tip = Как пользоваться программой: корот
 # Hover text of the globe button next to it, which opens the list of languages.
 main-lang-tip = Язык окна
 # Small line under the logo.
-main-tagline = порядок в модах Minecraft
+main-tagline = порядок в модах и мирах Minecraft
 # The game list on the first page. .none: no game found; .tip: hover text of the list; .tip-others: the same
 # when the list also has games of other launchers (Prism Launcher, Modrinth App, CurseForge App, ATLauncher).
 main-game = Игра
