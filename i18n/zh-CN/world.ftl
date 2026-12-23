@@ -7,6 +7,8 @@ world-head-land = 世界的地形占用 { $size }
 world-open-folder = 打开世界文件夹
 world-tab-map = 地图
 world-tab-trim = 修剪
+world-tab-copies = 副本
+world-copies-about = 有了副本，就能把世界恢复成当时的样子。在游戏里或用备份模组做的副本也会显示在这里。
 world-tab-space = { space-title }
 
 ## Dimensions, named as the game names them in this language

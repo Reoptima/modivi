@@ -7,6 +7,8 @@ world-head-land = Dünyanın arazisi { $size } yer kaplıyor
 world-open-folder = Dünya klasörünü aç
 world-tab-map = Harita
 world-tab-trim = Budama
+world-tab-copies = Kopyalar
+world-copies-about = Bir kopyadan dünya eski hâline döndürülebilir. Oyunun kendisinde ya da yedekleme modlarıyla yapılan kopyalar da burada görünür.
 world-tab-space = { space-title }
 
 ## Dimensions, named as the game names them in this language

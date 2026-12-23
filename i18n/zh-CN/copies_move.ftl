@@ -1,0 +1,30 @@
+copies_move-title = 先复制世界
+copies_move-about = 在 { $mc } 里打开过的世界，在 { $from } 里就没法正常打开了。有了副本，就能把它恢复成现在的样子。
+copies_move-reading = 正在查看世界和它们的副本……
+copies_move-more = 再显示 { $n } 个
+copies_move-room = 副本最多占用 { $need }，磁盘还剩 { $free }
+copies_move-there = 已经有副本了，{ $when }做的
+copies_move-short = 还缺 { $lack }。取消勾选一个丢了也不可惜的世界，或者腾出空间。
+
+copies_move-undo = 恢复到换到 { $mc } 之前的样子？
+copies_move-undo-as = { $days ->
+        [0] 模组、加载器和启动器里的配置会变回今天 { $time } 时的样子。
+        [1] 模组、加载器和启动器里的配置会变回昨天 { $time } 时的样子。
+       *[other] 模组、加载器和启动器里的配置会变回{ $when } 时的样子。
+    }
+copies_move-back-title = 世界也用副本恢复
+copies_move-back-about = 这些世界已经在 { $mc } 里打开过，旧游戏没法正常打开它们。换版本之前我给它们做了副本。
+copies_move-of = { $when } 的副本
+copies_move-back-short = 还缺 { $lack }。取消勾选某个世界，或者腾出空间。
+copies_move-back-lost = 换版本之后在勾选的世界里做的一切都会消失。
+copies_move-back-kept = 现在的世界会放进备份：它们也可以在“{ history-title }”里恢复。
+copies_move-back-alone = 这样撤回换到 { $mc } 的改动时，世界不会用副本恢复。想把世界也恢复，请单独撤回那次改动。
+
+copies_move-not = 还没有开始换到 { $mc }
+copies_move-not-copied = 没能复制世界“{ $world }”
+copies_move-not-changed = 什么都没变：游戏、模组和世界都和原来一样。
+copies_move-not-ready = { $n ->
+       *[other] 世界{ $names }的副本已经做好，不会再做一次。
+    }
+copies_move-not-again = 再试一次
+copies_move-not-leave = 不换了

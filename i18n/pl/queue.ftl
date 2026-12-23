@@ -84,3 +84,9 @@ queue-line-stopped = Zatrzymano: { $task }
 queue-line-server = Zatrzymaj serwer, a dokończę: { $task }
 
 queue-journal-error = Wprowadzono zmiany, ale nie udało się zapisać zwykłego dziennika. Sprawdź kopię w historii.
+
+queue-line-copying = Kopiuję świat „{ $world }” · { $mb }
+queue-line-copying-first = { $task }: kopiuję „{ $world }” · { $mb }
+queue-line-putting = Przywracam świat „{ $world }” · { $mb }
+queue-copies-first = Loader i mody zacznę zmieniać dopiero, gdy wszystkie kopie będą gotowe i sprawdzone.
+queue-pause-copies = Gotowe kopie zostaną, a niedokończoną zacznę potem od nowa.

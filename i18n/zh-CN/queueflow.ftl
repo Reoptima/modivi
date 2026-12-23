@@ -6,3 +6,9 @@ queueflow-files = 已下载文件 · { $done } / { $total }
 queueflow-received = 已下载
 queueflow-result = 已完成操作 · { $done } / { $total }
 queueflow-only = 只会重试失败的操作。
+
+queueflow-copies = 做好的副本：{ $done } / { $total }
+queueflow-backs = 已恢复的世界：{ $done } / { $total }
+queueflow-checked = 已做好并检查过
+queueflow-put-back = 已恢复
+queueflow-waits = 等待中 · { $size }

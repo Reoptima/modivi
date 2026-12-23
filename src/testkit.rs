@@ -138,6 +138,14 @@ impl Window {
         }
     }
 
+    /// Presses the button of this name, once the window has settled.
+    pub fn press(&mut self, app: &mut crate::App, name: &str) {
+        use eframe::egui::{Event, accesskit::{Action, ActionRequest, Role, TreeId}};
+        let t = self.settle(app);
+        let target_node = t.nodes.iter().find(|(_, n)| n.role() == Role::Button && n.label() == Some(name)).unwrap_or_else(|| panic!("no «{name}»")).0;
+        self.draw_with(app, vec![Event::AccessKitActionRequest(ActionRequest { action: Action::Click, target_tree: TreeId::ROOT, target_node, data: None })]);
+    }
+
     /// A few frames (what moves settles), the last one's tree.
     pub fn settle(&mut self, app: &mut crate::App) -> eframe::egui::accesskit::TreeUpdate {
         for _ in 0..6 {
@@ -150,6 +158,17 @@ impl Window {
 /// The node a screen reader hears by this name (a label, or a label's words).
 pub fn node<'a>(t: &'a eframe::egui::accesskit::TreeUpdate, name: &str) -> Option<&'a eframe::egui::accesskit::Node> {
     t.nodes.iter().map(|(_, n)| n).find(|n| n.label() == Some(name) || n.value() == Some(name))
+}
+
+/// A world of `game_folder`, last played in game `version` at `played` (seconds), with a region of `size` bytes.
+pub fn world(root: &Path, name: &str, version: &str, played: u64, size: usize) -> crate::world::mods::World {
+    use crate::world::nbt::write::{V, file, gzip};
+    let w = root.join("saves").join(name);
+    fs::create_dir_all(w.join("region")).unwrap();
+    let data = V::C(vec![("LastPlayed", V::L(played as i64 * 1000)), ("Version", V::C(vec![("Name", V::S(version))]))]);
+    fs::write(w.join("level.dat"), gzip(&file(V::C(vec![("Data", data)])))).unwrap();
+    fs::write(w.join("region/r.0.0.mca"), vec![7; size]).unwrap();
+    crate::world::mods::face(&w).unwrap()
 }
 
 /// A test game folder with Modivi's settings as a test wants them: never another launcher's game, no tour, no

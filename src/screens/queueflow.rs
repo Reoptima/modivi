@@ -2,8 +2,8 @@
 use super::*;
 
 pub(super) fn totals(t: &Task) -> (u64, u64) {
-    let got = t.files.iter().map(|f| if f.size == 0 { f.got } else { f.got.min(f.size) }).fold(0_u64, u64::saturating_add);
-    let size = if t.files.iter().any(|f| f.size == 0) { 0 } else { t.files.iter().map(|f| f.size).fold(0_u64, u64::saturating_add) };
+    let got = t.at_hand().map(|f| if f.size == 0 { f.got } else { f.got.min(f.size) }).fold(0_u64, u64::saturating_add);
+    let size = if t.at_hand().any(|f| f.size == 0) { 0 } else { t.at_hand().map(|f| f.size).fold(0_u64, u64::saturating_add) };
     (got, size)
 }
 
@@ -15,6 +15,7 @@ pub(super) fn retry_label(t: &Task) -> Option<String> {
     let file = match fixes.as_slice() {
         [Fix::Get { new, .. } | Fix::Update { new, .. }] => Some(&new.file),
         [Fix::Rollback(req)] => Some(&req.new.file),
+        [Fix::CopyWorld { world } | Fix::WorldBack { world, .. }] => Some(world),
         _ => None,
     };
     if let Some(file) = file.filter(|file| !file.is_empty()) {
@@ -30,7 +31,19 @@ pub(super) fn file_error(file: &queue::File) -> String {
 
 pub(super) fn fold() -> String { t!("queueflow-fold") }
 
-fn progress(ui: &mut egui::Ui, id: egui::Id, value: f32, color: Color32, label: &str, paused: bool) {
+impl Sort {
+    /// Its sign while it goes.
+    pub(super) fn icon(self) -> Icon {
+        match self {
+            Self::File => Icon::Down,
+            Self::Copy => Icon::Copy,
+            Self::Back => Icon::Undo,
+        }
+    }
+}
+
+/// A bar `value` full, from 0 to 1; `label` names it for a screen reader.
+pub(crate) fn progress(ui: &mut egui::Ui, id: egui::Id, value: f32, color: Color32, label: &str, paused: bool) {
     let value = value.clamp(0.0, 1.0);
     let (rect, b) = ui.allocate_exact_size(vec2(ui.available_width(), 8.0), egui::Sense::hover());
     b.widget_info(|| {
@@ -52,34 +65,50 @@ pub(super) fn transfers(app: &App, ui: &mut egui::Ui, t: &Task, paused: bool, ep
     let mut act = None;
     let id = egui::Id::unique(("transfers", t.id, epoch.to_bits()));
     let (got, size) = totals(t);
-    let whole = t.files.iter().filter(|f| f.whole()).count();
-    let bad = t.files.iter().any(|f| f.why.is_some()) || t.failed() > 0;
-    let color = if paused { *GRAY } else if bad { *ORANGE } else if whole == t.files.len() { *GREEN } else { *BLUE };
+    let (whole, total) = (t.at_hand().filter(|f| f.whole()).count(), t.at_hand().count());
+    let bad = t.at_hand().any(|f| f.why.is_some()) || t.failed() > 0;
+    let color = if paused { *GRAY } else if bad { *ORANGE } else if whole == total { *GREEN } else { *BLUE };
     let panel = egui::Frame::new().corner_radius(10).inner_margin(13);
     panel.fill(ui.visuals().panel_fill).show(ui, |ui| {
         ui.set_width(ui.available_width());
         let bytes = if size > 0 { t!("queue-line-mb", got = size_fine(got, size), size = size_fine(size, size)) }
             else { t!("queueflow-unknown", got = size_text(got)) };
-        let count = t!("queueflow-files", done = whole, total = t.files.len());
+        let count = match t.at_hand().next().map(|f| f.sort) {
+            Some(Sort::Copy) => t!("queueflow-copies", done = whole, total = total),
+            Some(Sort::Back) => t!("queueflow-backs", done = whole, total = total),
+            _ => t!("queueflow-files", done = whole, total = total),
+        };
         egui::Sides::new().shrink_left().show(ui, |ui| {
             ui.add(egui::Label::new(RichText::new(&bytes).strong().size(21.0)).wrap());
         }, |ui| { ui.label(RichText::new(count).weak()); });
         if size > 0 { progress(ui, id.with("total"), got as f32 / size as f32, color, &bytes, paused); }
     });
     ui.add_space(4.0);
-    for f in &t.files {
-        let row = id.with(&f.file);
-        let title = name(if f.name.is_empty() { &f.file } else { &f.name });
+    for f in t.at_hand() {
+        let row = id.with((f.sort as u8, &f.file));
+        let title = match f.sort {
+            Sort::File => name(if f.name.is_empty() { &f.file } else { &f.name }).to_string(),
+            Sort::Copy => t!("main-task-copy-world", name = &f.name),
+            Sort::Back => t!("main-task-world-back", name = &f.name),
+        };
+        let title = title.as_str();
         let state = (f.why.is_some(), f.whole());
         if changed(ui.ctx(), row, &state).is_some() && (state.0 || state.1) { kick(ui.ctx(), row); }
         let pulse = kicked(ui.ctx(), row, anim(0.38)).map_or(0.0, |k| 1.0 - ease(k));
         let (mark, hue, status) = if let Some((why, _)) = &f.why {
             (Icon::Alert, *ORANGE, why.clone())
         } else if f.whole() {
-            (Icon::Check, *GREEN, t!("queueflow-received"))
+            let status = match f.sort {
+                Sort::File => t!("queueflow-received"),
+                Sort::Copy => t!("queueflow-checked"),
+                Sort::Back => t!("queueflow-put-back"),
+            };
+            (Icon::Check, *GREEN, status)
+        } else if f.sort != Sort::File && f.got == 0 {
+            (Icon::Clock, *GRAY, t!("queueflow-waits", size = size_text(f.size))) // the worlds go one after another
         } else {
             let status = if f.size > 0 { t!("queue-line-mb", got = size_fine(f.got, f.size), size = size_fine(f.size, f.size)) } else { size_text(f.got) };
-            (if paused { Icon::Pause } else { Icon::Down }, if paused { *GRAY } else { *BLUE }, status)
+            (if paused { Icon::Pause } else { f.sort.icon() }, if paused { *GRAY } else { *BLUE }, status)
         };
         let bg = ui.visuals().faint_bg_color;
         panel.fill(mix(bg, hue, pulse * 0.16)).stroke(egui::Stroke::new(1.0, mix(bg, hue, pulse))).show(ui, |ui| {
@@ -102,7 +131,7 @@ pub(super) fn transfers(app: &App, ui: &mut egui::Ui, t: &Task, paused: bool, ep
                     ui.set_width(ui.available_width());
                     let caption = |ui: &mut egui::Ui| {
                         ui.add(egui::Label::new(RichText::new(title).strong()).wrap());
-                        if title != f.file && !f.file.is_empty() {
+                        if f.sort == Sort::File && title != f.file && !f.file.is_empty() {
                             ui.add(egui::Label::new(RichText::new(&f.file).weak().small()).wrap());
                         }
                     };

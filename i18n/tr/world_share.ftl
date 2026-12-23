@@ -33,10 +33,11 @@ world_share-failed = Dünya kaydedilemedi: { $error }
 
 world_share-open = { $os ->
     [windows] şu an oyunda açık. Ana menüye çık ve tekrar dene.
-   *[other] oyun şu an açık ve dünya değişiyor olabilir. Oyunu kapat ve tekrar dene.
+   *[other] { copies-game-open }
 }
 
 world_share-gone = bu dünya artık oyun klasöründe yok.
+world_share-link = dünyanın klasöründe başka bir yere bağlantı var: “{ $name }”. Böyle bir dünya bütün olarak alınamaz.
 
 world_share-file = Dünya { $world } { $time }
 

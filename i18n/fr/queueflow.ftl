@@ -6,3 +6,9 @@ queueflow-files = Fichiers téléchargés · { $done } sur { $total }
 queueflow-received = Téléchargé
 queueflow-result = Actions terminées · { $done } sur { $total }
 queueflow-only = Seules les actions en échec seront relancées.
+
+queueflow-copies = Copies prêtes : { $done } sur { $total }
+queueflow-backs = Mondes remis : { $done } sur { $total }
+queueflow-checked = Prête et vérifiée
+queueflow-put-back = Remis
+queueflow-waits = en attente · { $size }

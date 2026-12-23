@@ -7,6 +7,8 @@ world-head-land = 세계의 땅이 차지하는 크기: { $size }
 world-open-folder = 세계 폴더 열기
 world-tab-map = 지도
 world-tab-trim = 다듬기
+world-tab-copies = 사본
+world-copies-about = 사본이 있으면 세계를 예전 모습으로 되돌릴 수 있어요. 게임 안에서나 백업 모드로 만든 사본도 여기에 나와요.
 world-tab-space = { space-title }
 
 ## Dimensions, named as the game names them in this language

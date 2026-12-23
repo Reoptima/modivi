@@ -6,3 +6,9 @@ queueflow-files = ダウンロード済み · { $done } / { $total } ファイ�
 queueflow-received = ダウンロード済み
 queueflow-result = 完了した操作 · { $done } / { $total } 件
 queueflow-only = 失敗した操作だけを再試行します。
+
+queueflow-copies = できたコピー：{ $done } / { $total }
+queueflow-backs = もどしたワールド：{ $done } / { $total }
+queueflow-checked = できあがり、確認ずみ
+queueflow-put-back = もどしました
+queueflow-waits = 待っています · { $size }

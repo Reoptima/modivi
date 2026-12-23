@@ -73,7 +73,7 @@ history-launcher = Изменена установка игры в лаунче�
 history-world = { $act ->
         [added] Добавлен мир «{ $name }»
         [removed] Убран мир «{ $name }»
-       *[changed] Изменён мир «{ $name }»
+       *[changed] Мир «{ $name }» возвращён из копии
     }
 # Files of several parts of the game. $n: how many files; $parts: the parts (history-part-…, joined).
 history-mixed = Изменено { $n } { $n ->

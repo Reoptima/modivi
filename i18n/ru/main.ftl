@@ -282,3 +282,12 @@ main-why-undo-before = Изменение перед этим не вернул�
 main-task-key = Изменить клавишу
 
 main-task-distance = Изменить дальность прорисовки и симуляции
+
+## Worlds copied and put back. $mc: a game version; $name: the world's name
+# What the task is called in «Ход работы».
+main-task-move = Переход на Minecraft { $mc }
+# Also the row of the copy there.
+main-task-copy-world = Копия мира «{ $name }»
+main-task-world-back = Мир «{ $name }» из копии
+# Log line: the undo of a move to another game version did not go, so the worlds stay as they are.
+main-worlds-stopped = Миры из копий не возвращал: сначала нужно вернуть саму игру

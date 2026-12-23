@@ -9,6 +9,8 @@ world-head-land = Земля мира занимает { $size }
 world-open-folder = Открыть папку мира
 world-tab-map = Карта
 world-tab-trim = Обрезка
+world-tab-copies = Копии
+world-copies-about = Из копии мир можно вернуть таким, каким он был. Здесь видны и копии, сделанные в самой игре или модами для бэкапов.
 # The screen «Место на диске» in «Ещё»: its own title.
 world-tab-space = { space-title }
 

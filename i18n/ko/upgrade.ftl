@@ -72,7 +72,6 @@ upgrade-ready-unknown = 몰라요
 
 upgrade-switch = Minecraft { $mc } 버전으로 넘어갈까요?
     .ok = { $mc } 버전으로 넘어가기
-    .note = 새 버전에서 연 세계는 이전 버전에서 제대로 열리지 않아요. 아끼는 세계는 미리 백업해 두세요. 게임에서 세계를 고르고 ‘편집’을 누른 다음 ‘백업 만들기’를 누르세요.
 
 upgrade-switch-test = 이건 게임의 시험용 버전이에요. 오류가 많고, 이 버전용 모드는 드물어요.
 
@@ -95,6 +94,10 @@ upgrade-switch-off = 끄기
 
 upgrade-switch-kept = { $name } — { $why }
 
+upgrade-step-worlds =
+    세계를
+    복사해요
+    .tip = 넘어가기 전에 체크한 세계의 사본을 만들어요. 하나라도 실패하면 넘어가지 않아요.
 upgrade-step-loader =
     { $name } { $loader }
     { $mc }용
@@ -113,13 +116,12 @@ upgrade-step-play =
 upgrade-step-undo =
     마음이 바뀌면
     ‘되돌리기’
-    .tip = ‘{ history-title }’에서 버튼 하나로 모두 돌아와요. 새 버전에서 이미 연 세계만 빼고요.
+    .tip = ‘{ history-title }’에서 버튼 하나로 모두 돌아와요. 새 버전에서 이미 연 세계는 넘어가기 전에 만든 사본으로 돌아와요.
 
 upgrade-window-how = 이렇게 해요
 
 upgrade-window-mods = 모드는 어떻게 될까요
 
-upgrade-window-worlds = 세계
 
 upgrade-window-tick-all = { windows-tick-all }
 

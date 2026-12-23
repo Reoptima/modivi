@@ -7,6 +7,8 @@ world-head-land = ワールドの地形は { $size } あります
 world-open-folder = ワールドのフォルダーを開く
 world-tab-map = マップ
 world-tab-trim = 刈り込み
+world-tab-copies = コピー
+world-copies-about = コピーがあれば、ワールドを前の姿にもどせます。ゲームの中やバックアップ用Modで作ったコピーもここに出ます。
 world-tab-space = { space-title }
 
 ## Dimensions, named as the game names them in this language

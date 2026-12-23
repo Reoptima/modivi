@@ -67,6 +67,7 @@ enum Msg {
     Sharing(share::view::Msg), // a pack to take, the window's picture, Wi-Fi news
     Friends(server::Event),                 // a friend's server answered; a world being given
     World(world::Msg),                      // the world's window: a world read, a region drawn, a trim done
+    MoveWorlds(world::copies_move::Came),   // the worlds for the question before a move of the game, or its undo
     Tune(u64, settings::Target, Option<settings::Loaded>), // a mod's or a shader pack's settings, read
     Options(options::Msg),                            // options.txt read (the keys), mods for speed found
     Memory(setup::MemoryRead), // how much the launcher lets the game take, and the computer has
@@ -398,7 +399,10 @@ fn said_of(r: &Report, root: &Path, f: &Fix, keys: Option<&crate::game::keys::Fo
             let name = r.items.iter().find_map(|it| it.current.as_ref().filter(|c| &c.project == project).map(|_| it.name().to_string())).unwrap_or_default();
             (!name.is_empty()).then(|| said(name, String::new(), String::new())).into_iter().collect()
         }
-        Fix::Loader { version, .. } => vec![said(model::loader_title(&r.profile.loader), r.profile.loader_ver.clone(), version.clone())],
+        Fix::Loader { version, mc } => {
+            let game = (*mc != r.profile.mc).then(|| said("Minecraft".into(), r.profile.mc.clone(), mc.clone()));
+            game.into_iter().chain([said(model::loader_title(&r.profile.loader), r.profile.loader_ver.clone(), version.clone())]).collect()
+        }
         Fix::Memory { gb, .. } => {
             let from = launcher::official::memory(root, &r.profile).map(|mb| (mb / 1024).to_string()).unwrap_or_default();
             vec![said(String::new(), from, gb.to_string())]
@@ -460,6 +464,9 @@ impl queue::Title {
             Self::Config(file) => t!("main-change-config", file = file),
             Self::Install(name) => t!("main-task-install", name = name),
             Self::NewGame(name) => t!("main-task-new-install", name = name),
+            Self::Move(mc) => t!("main-task-move", mc = mc),
+            Self::CopyWorld(name) => t!("main-task-copy-world", name = name),
+            Self::WorldBack(name) => t!("main-task-world-back", name = name),
             Self::Installs(n) => t!("main-task-installs", n = *n),
             Self::Updates(n) => t!("main-task-updates", n = *n),
             Self::Changes(n) => t!("main-task-changes", n = *n),
@@ -492,6 +499,8 @@ fn change_title(r: &Report, root: &Path, f: &Fix) -> queue::Title {
         Fix::Update { old, new, .. } => Title::Update(name(old), new.version.clone(), new.channel.clone()),
         Fix::Options(values) => Title::Options(values.iter().any(|(k, _)| matches!(k.as_str(), "renderDistance" | "simulationDistance"))),
         Fix::Write { path, .. } => Title::Config(path.strip_prefix(root).unwrap_or(path).to_string_lossy().replace('\\', "/")),
+        Fix::CopyWorld { world } => Title::CopyWorld(world_name(r, world)),
+        Fix::WorldBack { world, .. } => Title::WorldBack(world_name(r, world)),
         _ => {
             let fallback = match f {
                 Fix::Install { kind, .. } => unnamed(*kind),
@@ -503,6 +512,11 @@ fn change_title(r: &Report, root: &Path, f: &Fix) -> queue::Title {
             }
         }
     }
+}
+
+/// The world in folder `dir` of `saves`, by its name in the game.
+fn world_name(r: &Report, dir: &str) -> String {
+    r.worlds.iter().find(|w| w.name == dir).map_or(dir, |w| w.shown()).to_string()
 }
 
 /// An install whose project has no name here: never Modrinth's id for it.
@@ -815,6 +829,8 @@ impl App {
         if queue::gone(&t.game, &t.fixes, profiles) {
             match profiles.iter().find(|p| p.mc == t.game.p.mc && p.loader == t.game.p.loader) {
                 Some(p) => t.game.p = p.clone(),
+                // A world is copied or put back the same in any version: only which game may be open is another one.
+                None if queue::worlds_only(&t.fixes) && let Some(p) = profiles.iter().find(|p| p.loader == t.game.p.loader).or(profiles.get(shown)) => t.game.p = p.clone(),
                 None => {
                     let now = profiles.iter().find(|p| p.loader == t.game.p.loader).or(profiles.get(shown)).map_or_else(String::new, |p| p.mc.clone());
                     if let [Fix::Restore(path)] = t.fixes.as_slice() {
@@ -897,7 +913,8 @@ impl App {
             };
             let ran = crate::apply::run(&job, &shared, &told);
             if !ran.held.is_empty() {
-                send(Msg::Log(t!("main-switch-stopped")));
+                let worlds = matches!(ran.held[..], [Fix::WorldBack { .. }, ..]);
+                send(Msg::Log(if worlds { t!("main-worlds-stopped") } else { t!("main-switch-stopped") }));
                 // Not done either: «Не получилось» counts them, and «Повторить» tries them again with the loader.
                 for f in &ran.held {
                     send(Msg::Queue(queue::Event::Tried(id, Box::new(f.clone()), false)));
@@ -908,6 +925,9 @@ impl App {
                 let lines: Vec<changes::Said> = said.iter().filter(|(f, _)| went.contains(f)).map(|(_, s)| s.clone()).collect();
                 if !lines.is_empty() {
                     changes::add_said(b, &lines);
+                }
+                if let Some(to) = went.iter().find_map(|f| if let Fix::Loader { mc, .. } = f { Some(mc).filter(|mc| **mc != job.p.mc) } else { None }) {
+                    changes::add_move(b, &changes::Move { from: job.p.mc.clone(), to: to.clone(), copies: world::copies::as_now(&root) });
                 }
             }
             if ran.journal_failed {
@@ -963,8 +983,9 @@ impl App {
         use queue::Title;
         let all = |f: fn(&Fix) -> bool| fixes.iter().all(f);
         match fixes {
-            _ if all(|f| matches!(f, Fix::Restore(_))) => Title::Undo,
+            _ if fixes.iter().any(|f| matches!(f, Fix::Restore(_))) => Title::Undo, // with it, what switches back and the worlds
             [Fix::NewInstall { name, .. }, ..] => Title::NewGame(name.clone()),
+            _ if let Some(mc) = r.and_then(|r| fixes.iter().find_map(|f| if let Fix::Loader { mc, .. } = f { Some(mc).filter(|mc| **mc != r.profile.mc) } else { None })) => Title::Move(mc.clone()),
             [one @ Fix::Install { project, kind, .. }] => self.catalog.name_of(project)
                 .map(Title::Install)
                 .or_else(|| r.map(|r| change_title(r, root, one)).filter(|t| !matches!(t, Title::Other)))
@@ -1647,6 +1668,7 @@ impl App {
             Msg::Sharing(m) => self.sharing_msg(m),
             Msg::Friends(e) => self.friends_event(e),
             Msg::World(m) => self.world_msg(m),
+            Msg::MoveWorlds(came) => self.move_worlds_came(came),
             Msg::Tune(round, target, loaded) => self.tune_answer(round, target, loaded),
             Msg::Options(m) => self.options_msg(m),
             Msg::Memory(m) => self.memory_read(m),
@@ -1752,6 +1774,7 @@ impl App {
     fn task_applied(&mut self, id: u64, batch: Option<PathBuf>, failed: usize, dangers: Vec<String>, freed: u64) {
         let Some(t) = self.queue.tasks.iter().find(|t| t.id == id) else { return };
         let (game, total, undo, holds) = (t.game.clone(), t.fixes.len(), t.undo.clone(), t.holds());
+        let stopped = t.stopped();
         let rollback = match t.fixes.as_slice() {
             [Fix::Rollback(req)] if game.root == self.root && self.profile() == Some(&req.profile) => Some(req.clone()),
             _ => None,
@@ -1788,7 +1811,10 @@ impl App {
                 return;
             }
         }
-        if !holds {
+        if self.move_not_started(id) {
+            // Its window says more than the message would.
+            (self.toast.raw, self.toast.seen) = (None, self.log.len());
+        } else if !holds && !(stopped && batch.is_none()) {
             self.done_toast(batch, failed, total, undo, game, freed);
         }
     }

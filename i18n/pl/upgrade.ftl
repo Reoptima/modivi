@@ -79,7 +79,6 @@ upgrade-ready-unknown = nieznane
 
 upgrade-switch = Przejść na Minecraft { $mc }?
     .ok = Przejdź na { $mc }
-    .note = Świat otwarty w nowej wersji nie będzie już dobrze działał w starej. Skopiuj ulubiony świat wcześniej: w grze wybierz go, naciśnij „Edytuj”, a potem „Utwórz kopię zapasową”.
 
 upgrade-switch-test = To testowa wersja gry: bywają w niej błędy, a mody do niej wychodzą rzadko.
 
@@ -102,6 +101,10 @@ upgrade-switch-off = Wyłączę
 
 upgrade-switch-kept = { $name } — { $why }
 
+upgrade-step-worlds =
+    Skopiuję
+    światy
+    .tip = Przed przejściem zrobię kopie zaznaczonych światów. Jeśli choć jedna się nie uda, przejście się nie zacznie.
 upgrade-step-loader =
     { $name } { $loader }
     dla { $mc }
@@ -120,13 +123,12 @@ upgrade-step-play =
 upgrade-step-undo =
     Zmienisz zdanie —
     „Przywróć”
-    .tip = Wszystko wróci jednym przyciskiem w oknie „{ history-title }” — oprócz światów już otwartych w nowej wersji.
+    .tip = Wszystko wróci jednym przyciskiem w oknie „{ history-title }”. Światy już otwarte w nowej wersji wrócą z kopii zrobionych przed przejściem.
 
 upgrade-window-how = JAK TO BĘDZIE
 
 upgrade-window-mods = CO SIĘ STANIE Z MODAMI
 
-upgrade-window-worlds = Światy
 
 upgrade-window-tick-all = { windows-tick-all }
 

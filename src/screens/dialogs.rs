@@ -27,6 +27,7 @@ pub(crate) struct Confirm {
     #[allow(clippy::type_complexity)] // spelled out, with what each part is beside it: an alias would only hide them
     pub(crate) after: Option<(Vec<bool>, Vec<(model::Issue, Option<usize>)>)>, // for these ticks: what would break, and which choice brings it
     pub(crate) switch: Option<crate::screens::upgrade::Switch>, // a move to another game version: its own middle, no count on the button
+    pub(crate) worlds: Option<crate::world::copies_move::Worlds>, // the worlds to copy before that move, or to put back when it is undone
     pub(crate) lan: Option<crate::share::view::LanCtx>, // a pack from a friend over Wi-Fi: its files come first, then the fixes run
     pub(crate) at: Option<crate::own_server::Server>, // the fixes are for this server's folder («Свой сервер»), not the game
     pub(crate) game: Option<crate::queue::Game>, // the fixes are for this game, which may not be the one shown (an undo)
@@ -338,6 +339,7 @@ pub(crate) enum Peek {
 pub(crate) struct Ask {
     pub(crate) open: Option<Confirm>,
     pub(crate) danger: Vec<String>, // mods the antivirus kept out of the last batch: their window, until it is closed
+    pub(crate) not_moved: Option<crate::world::copies_move::NotMoved>, // a move that did not start: its window, until it is answered
     pub(crate) precheck: bool,
     pub(crate) seq: u64,
 }
@@ -721,7 +723,11 @@ impl App {
         }
         if undo {
             let Some(t) = self.toast.now.take() else { return };
-            if t.lines.len() > 1 {
+            if self.moved_back(t.game.as_ref(), &t.undo) {
+                if let Some(c) = &mut self.ask.open {
+                    c.from = Asker::Toast(Box::new(t));
+                }
+            } else if t.lines.len() > 1 {
                 // Several files at once: ask, as everywhere. «Отмена» brings the message back, «Вернуть» and all.
                 self.ask.open = Some(Confirm {
                     title: t!("windows-undo-title"),
@@ -756,6 +762,7 @@ impl App {
         self.catalog_window(ctx); // what a mod from the catalog would break
         if self.replacing() { self.replacement_window(ctx); } else { self.confirm_window(ctx); }
         self.danger_window(ctx);
+        self.not_moved_window(ctx);
         self.sharing_windows(ctx);
         self.welcome_window(ctx); // over everything: on a first start it comes before the rest
     }
@@ -794,7 +801,7 @@ impl App {
         let screen = ctx.content_rect().height();
         let mut tick = None;
         let (mut peek_again, mut news_again) = (false, None);
-        let mut answer = None;
+        let (mut answer, mut space) = (None, false);
         let head = c.counted.map_or_else(|| c.title.clone(), |title| title(c.choices.iter().filter(|ch| ch.on).count())); // the body borrows all of `c`
         let closed = dialog(ctx, "confirm", if plain { 760.0 } else { 640.0 }, None, &head, |ui| {
             let top = ui.min_rect().top(); // above the title
@@ -802,6 +809,8 @@ impl App {
                 ui.add(egui::Label::new(RichText::new(s.sub.as_str()).color(ORANGE)).wrap());
             }
             let now = ctx.input(|i| i.time);
+            let line = ui.text_style_height(&egui::TextStyle::Body);
+            let short = if c.worlds.as_ref().is_some_and(|w| w.short()) { 1.5 * line + 8.0 } else { 0.0 }; // `short_line` may take two rows
             let middle = |ui: &mut egui::Ui| {
                 if plain {
                     return crate::screens::upgrade::switch_body(ui, c, now);
@@ -828,6 +837,10 @@ impl App {
                 }
                 for n in c.notes.iter().filter(|_| !theirs) {
                     crate::ui::term::text(ui, n, |r| r);
+                }
+                if let Some(w) = &mut c.worlds {
+                    ui.add_space(4.0);
+                    crate::world::copies_move::worlds_box(ui, w, &[]);
                 }
                 match peek_part(ui, c, report) {
                     Some(PeekPress::Tick(k, on)) => tick = Some((k, on)),
@@ -946,14 +959,16 @@ impl App {
             };
             // The whole middle scrolls, so the title and the buttons always fit: with big text, in a small window, with a
             // long list. It has the screen less the title above and, below, the buttons, their hint and the margins.
-            let line = ui.text_style_height(&egui::TextStyle::Body);
-            let room = screen - (ui.cursor().top() - top) - (4.0 * line + 90.0).max(150.0);
+            let room = screen - (ui.cursor().top() - top) - (4.0 * line + 90.0).max(150.0) - short;
             let out = egui::ScrollArea::vertical().id_salt("whole").max_height(room.max(120.0)).show(ui, middle);
             fade_below(ui, &out);
             ui.add_space(6.0);
             let own = c.way.as_ref().is_some_and(|w| w.own);
-            let close = if plain {
-                t!("windows-close-launcher")
+            let short = c.worlds.as_ref().filter(|w| w.short());
+            let close = if short.is_some() {
+                String::new()
+            } else if plain || c.worlds.is_some() {
+                t!("windows-close-launcher") // its list of installations changes
             } else if let Some(w) = c.way.as_ref().filter(|w| w.own && w.at.is_some()) {
                 // Modrinth App keeps its list in memory: closed, it reads the new one. Prism finds a new folder itself.
                 match w.at.filter(|l| *l == crate::launcher::others::MODRINTH && w.handed().is_none()) {
@@ -972,10 +987,14 @@ impl App {
             if !close.is_empty() {
                 hint(ui, &close);
             }
+            if let Some(w) = short {
+                space = crate::world::copies_move::short_line(ui, w);
+            }
             ui.add_space(6.0);
             let picked = c.choices.iter().filter(|ch| ch.on).count();
             let named = c.way.as_ref().is_none_or(|w| !w.own || w.handed().is_some() || !w.name.trim().is_empty());
-            let can = (!c.fixes.is_empty() || picked > 0 || own) && named;
+            let known = c.worlds.as_ref().is_none_or(|w| w.known());
+            let can = (!c.fixes.is_empty() || picked > 0 || own) && named && known && short.is_none();
             let theirs = c.way.as_ref().filter(|w| w.own).and_then(Way::handed);
             let ok = if let Some(l) = theirs {
                 t!("windows-way-open", launcher = crate::launcher::others::title(l))
@@ -990,11 +1009,15 @@ impl App {
                 if primary(ui, can, &ok, if c.danger || breaks { *RED } else { ACCENT }).clicked() {
                     answer = Some(true);
                 }
-                if ui.button(if can { t!("common-cancel") } else { t!("common-close") }).clicked() {
+                if ui.button(if can || !known { t!("common-cancel") } else { t!("common-close") }).clicked() {
                     answer = Some(false);
                 }
             });
         });
+        if space {
+            self.ask.open = None;
+            return self.open_space();
+        }
         if let Some((k, on)) = tick {
             c.choices[k].on = on;
         }
@@ -1063,6 +1086,7 @@ impl App {
         }
         let mut fixes = c.fixes;
         fixes.extend(c.choices.into_iter().filter(|ch| ch.on).map(|ch| ch.fix));
+        fixes.extend(c.worlds.into_iter().flat_map(|w| w.fixes())); // copies go first all the same (`apply::run`)
         if matches!(c.from, Asker::Pack) && c.lan.is_none() {
             crate::share::view::enable_packs(&mut fixes);
         }
@@ -1140,6 +1164,9 @@ impl App {
     /// «Вернуть» on a message of a task: asked about as any change in the game shown (or its server); in another game
     /// (it was switched meanwhile), it goes straight into the queue.
     pub(crate) fn undo_in(&mut self, game: Option<crate::queue::Game>, undo: Vec<Fix>) {
+        if self.moved_back(game.as_ref(), &undo) {
+            return;
+        }
         match game {
             Some(g) if g.at.is_none() && !self.shows(&g.root, &g.p.id) => self.enqueue(g, undo),
             g => self.request_at(g.and_then(|g| g.at), undo),

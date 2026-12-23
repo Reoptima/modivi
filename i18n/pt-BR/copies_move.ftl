@@ -1,0 +1,31 @@
+copies_move-title = Primeiro copio os mundos
+copies_move-about = Um mundo que você abrir no { $mc } não vai mais abrir direito no { $from }. Com a cópia, dá para trazê-lo de volta como está agora.
+copies_move-reading = Vendo os mundos e as cópias deles…
+copies_move-more = Mostrar mais { $n }
+copies_move-room = As cópias vão ocupar até { $need }; o disco tem { $free } livres
+copies_move-there = já existe uma cópia, feita { $when }
+copies_move-short = Faltam { $lack }. Desmarque um mundo que não faça falta ou libere espaço.
+
+copies_move-undo = Voltar a como era antes da passagem para { $mc }?
+copies_move-undo-as = { $days ->
+        [0] Os mods, o loader e a instalação no launcher vão ficar como hoje às { $time }.
+        [1] Os mods, o loader e a instalação no launcher vão ficar como ontem às { $time }.
+       *[other] Os mods, o loader e a instalação no launcher vão ficar como em { $when }.
+    }
+copies_move-back-title = Trazer também os mundos das cópias
+copies_move-back-about = Estes mundos já foram abertos no { $mc }, e o jogo antigo não vai abri-los direito. Antes da passagem eu fiz cópias deles.
+copies_move-of = cópia de { $when }
+copies_move-back-short = Faltam { $lack }. Desmarque algum mundo ou libere espaço.
+copies_move-back-lost = O que foi feito nos mundos marcados depois da passagem vai sumir deles.
+copies_move-back-kept = Os mundos atuais vão para o backup: eles também podem voltar em “{ history-title }”.
+copies_move-back-alone = Deste jeito, os mundos não voltam das cópias junto com a passagem para { $mc }. Para trazer os mundos também, desfaça essa passagem sozinha.
+
+copies_move-not = A passagem para { $mc } não começou
+copies_move-not-copied = Não deu para copiar o mundo “{ $world }”
+copies_move-not-changed = Nada mudou: o jogo, os mods e os mundos estão como antes.
+copies_move-not-ready = { $n ->
+        [1] A cópia do mundo { $names } está pronta, não vou fazer de novo.
+       *[other] As cópias dos mundos { $names } estão prontas, não vou fazer de novo.
+    }
+copies_move-not-again = Tentar de novo
+copies_move-not-leave = Não passar

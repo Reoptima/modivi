@@ -56,7 +56,7 @@ history-launcher = 修改了启动器里的安装
 history-world = { $act ->
         [added] 添加了世界“{ $name }”
         [removed] 移除了世界“{ $name }”
-       *[changed] 修改了世界“{ $name }”
+       *[changed] 用副本恢复了世界“{ $name }”
     }
 
 history-mixed = 修改了 { $n } 个文件：{ $parts }

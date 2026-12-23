@@ -251,3 +251,8 @@ main-why-undo-before = Зміна перед цією не повернулас�
 main-task-key = Змінити клавішу
 
 main-task-distance = Змінити дальність промальовування та симуляції
+
+main-task-move = Перехід на Minecraft { $mc }
+main-task-copy-world = Копія світу «{ $name }»
+main-task-world-back = Світ «{ $name }» із копії
+main-worlds-stopped = Світів із копій не повертав: спершу треба повернути саму гру

@@ -56,7 +56,7 @@ history-launcher = ランチャーのインストールを変更
 history-world = { $act ->
         [added] ワールド「{ $name }」を追加
         [removed] ワールド「{ $name }」をはずした
-       *[changed] ワールド「{ $name }」を変更
+       *[changed] ワールド「{ $name }」をコピーからもどした
     }
 
 history-mixed = { $n }個のファイルを変更：{ $parts }

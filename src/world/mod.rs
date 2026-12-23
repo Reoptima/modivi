@@ -14,6 +14,9 @@
 //! - `world/find.rs` — finding things in the world (players, marks, kinds of structures, biomes, coordinates) and
 //!   lighting all of a kind on the map; `world/kinds.rs` makes the kinds of structures and names them;
 //! - `world/trim/` — trimming the land: its ways and «Настроить» (`ways.rs`), marking by hand with Ctrl+Z (`hand.rs`);
+//! - `world/copies.rs` — copies of the whole world, as the game makes them, and the world put back from one;
+//!   `world/copies_view.rs` — their tab and the question; `world/copies_move.rs` — the worlds copied before the game
+//!   moves to another version and offered back when that is undone;
 //! - `world/mob/` — what lives and lies in a square, in 3D: read from the world, in the shapes the player's own game and mods
 //!   give it.
 //! - `world/portal.rs` — the Nether portals and where each leads, as the game works it out; `world/portal_view.rs` draws
@@ -24,6 +27,8 @@ mod blocks;
 mod blocks_view;
 mod card;
 mod census;
+pub(crate) mod copies_move;
+mod copies_view;
 mod entity;
 mod fair;
 mod far;
@@ -69,6 +74,7 @@ mod view3d;
 
 pub mod cache;
 pub mod chunk;
+pub mod copies;
 pub mod cut;
 pub mod draw;
 pub mod extra;
@@ -113,6 +119,7 @@ pub enum Msg {
     Foresee(PathBuf, Box<foresee::Book>),                         // what its traders will offer
     Loot(PathBuf, Box<things::LootMade>),                         // what the game will put in containers nobody opened yet
     Cut(PathBuf, things_view::Cut),                               // where the map is cut to show a place found
+    Copies(PathBuf, Box<copies_view::Read>),                      // the world's copies on the disk
 }
 
 /// What a dimension's map knows at once: the regions kept from the last time (`worldcache`), and which chunks every
@@ -212,6 +219,7 @@ impl WorldWin {
 enum Tab {
     Map,
     Trim,
+    Copies,
     Space,
 }
 
@@ -256,6 +264,7 @@ struct Win {
     find: find::Find,       // finding things
     space_checked: bool,
     trim: trim::Trim,       // the trim's rules, its plan, marking by hand
+    copies: copies_view::Copies,
     portals: portal_view::Portals,
     fair: fair::Fair, // fair play: what a survival player could know themselves (`world/fair.rs`)
     solid: view3d::Solid, // the map in 3D
@@ -440,6 +449,7 @@ impl App {
             find: Default::default(),
             space_checked: false,
             trim: Default::default(),
+            copies: Default::default(),
             portals: Default::default(),
             fair: Default::default(),
             solid: view3d::Solid::new(&self.root),
@@ -538,6 +548,11 @@ impl App {
                 self.world_summary();
             }
             Msg::Ready(dim, r) => self.world_ready(&dim, *r, now),
+            Msg::Copies(dir, read) => {
+                if let Some(w) = self.world.win.as_mut().filter(|w| w.dir == dir) {
+                    w.copies.arrived(*read);
+                }
+            }
             Msg::Solid(made) => {
                 if let Some(w) = self.world.win.as_mut() {
                     view3d::arrived(w, *made);
@@ -807,16 +822,18 @@ impl App {
         let mut close = false;
         let running = self.play.running;
         w.live.game = running;
+        let (job, mut act) = (self.world_job(&w.dir), None);
         let resp = egui::Modal::new(egui::Id::unique("world")).area(crate::ui::modal_area(ctx, "world", &w.name)).frame(frame).show(ctx, |ui| {
             ui.set_width(size.x - 36.0);
             ui.set_height(size.y - 36.0);
             close = head(ui, &w);
             ui.add_space(6.0);
             ui.horizontal(|ui| {
-                for (tab, icon, text) in [(Tab::Map, Icon::Map, t!("world-tab-map")), (Tab::Trim, Icon::Trash, t!("world-tab-trim")), (Tab::Space, Icon::Folder, t!("world-tab-space"))] {
+                for (tab, icon, text) in [(Tab::Map, Icon::Map, t!("world-tab-map")), (Tab::Trim, Icon::Trash, t!("world-tab-trim")), (Tab::Copies, Icon::Copy, t!("world-tab-copies")), (Tab::Space, Icon::Folder, t!("world-tab-space"))] {
                     let info = match tab {
                         Tab::Map => t!("tour-worlds.text"),
                         Tab::Trim => format!("{}\n\n{}", t!("tour-maphelp"), t!("world_trim-ask-backup")),
+                        Tab::Copies => t!("world-copies-about"),
                         Tab::Space => t!("space-about"),
                     };
                     let button = chip_icon(ui, w.tab == tab, Some(icon), text).tip(info.clone());
@@ -824,6 +841,7 @@ impl App {
                     if button.clicked() && w.tab != tab {
                         w.trim.cancel_frame();
                         w.tab = tab;
+                        w.copies.look_again();
                         view3d::leave(&mut w); // 3D is the map tab's
                         if let Some(m) = w.map.as_mut() {
                             (m.dirty, m.requeue) = (true, true); // the trim's colours come and go with its tab
@@ -833,6 +851,10 @@ impl App {
             });
             ui.add_space(8.0);
             match w.tab {
+                Tab::Copies => {
+                    let shown = egui::ScrollArea::vertical().id_salt("world-copies").auto_shrink(false).show(ui, |ui| copies_view::tab(ui, &mut w, job, running));
+                    act = shown.inner;
+                }
                 Tab::Space => {
                     egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| self.world_space_ui(ui, &w.dir, &mut w.space_checked));
                 }
@@ -873,7 +895,18 @@ impl App {
                 }
             }
         });
-        let asking = w.trim.asking.is_some() || w.hints.asking.is_some();
+        let asking = w.trim.asking.is_some() || w.hints.asking.is_some() || w.copies.asking();
+        if w.tab == Tab::Copies {
+            act = copies_view::ask(ctx, &mut w, running).or(act);
+            if w.own && w.copies.wants(ctx.input(|i| i.focused), job.is_some()) {
+                let dir = w.dir.clone();
+                self.spawn(move || {
+                    let read = Box::new(copies_view::Read::of(&dir));
+                    crate::Msg::World(Msg::Copies(dir, read))
+                });
+            }
+        }
+        close |= self.world_copies(&w.dir, act);
         if let Some(since) = w.trim.asking {
             let was = self.waits;
             let answer = trim::ask(ctx, &mut w, now - since, &mut self.waits);

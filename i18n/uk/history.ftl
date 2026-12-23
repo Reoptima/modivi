@@ -64,7 +64,7 @@ history-launcher = Змінено інсталяцію гри в лаунчер�
 history-world = { $act ->
         [added] Додано світ «{ $name }»
         [removed] Прибрано світ «{ $name }»
-       *[changed] Змінено світ «{ $name }»
+       *[changed] Світ «{ $name }» повернуто з копії
     }
 
 history-mixed = Змінено { $n } { $n ->

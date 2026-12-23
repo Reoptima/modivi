@@ -30,6 +30,7 @@ recreate a removed installation entry in the Modrinth App database.
   - a loader install, and the first start with mods;
   - the game's memory;
   - installing a pack, a world or what a server needs;
+  - a world put back from its copy, and a move to another game version (with copies of the worlds);
   - mod files added from disk;
   - saving mod or shader settings (every changed value is listed).
 - **Work goes into a queue.** Buttons stay active while Modivi works: each press (after its question, if it needs
@@ -41,7 +42,7 @@ recreate a removed installation entry in the Modrinth App database.
   retry after a failure repeats only the actions that failed.
 - **Pause.** **Pause** in that line holds the whole queue: the running task stops before its next change (a file half
   downloaded is kept), and no other starts. **Resume** goes on from there: the task's plan is worked out again against the
-  game as it is now, and the files continue where they stopped. **Cancel the rest** (in Details) keeps what was done; a
+  game as it is now, the files continue where they stopped, and a world's unfinished copy starts anew. **Cancel the rest** (in Details) keeps what was done; a
   task stopped that way can still be resumed or undone. Closing Modivi while everything is paused asks nothing: the work
   is offered the next time. While paused, **Play** opens the game at once: old versions stay until new ones have come
   whole.

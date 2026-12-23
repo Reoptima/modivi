@@ -81,3 +81,9 @@ queue-line-stopped = Detenido: { $task }
 queue-line-server = Detén el servidor y terminaré: { $task }
 
 queue-journal-error = Se aplicaron cambios, pero no se pudo guardar el registro habitual. Comprueba la copia en el historial.
+
+queue-line-copying = Copiando el mundo “{ $world }” · { $mb }
+queue-line-copying-first = { $task }: copiando “{ $world }” · { $mb }
+queue-line-putting = Recuperando el mundo “{ $world }” · { $mb }
+queue-copies-first = Empezaré a cambiar el cargador y los mods solo cuando todas las copias estén listas y comprobadas.
+queue-pause-copies = Las copias terminadas se guardan; la que está a medias empezará de cero.

@@ -297,8 +297,13 @@ impl<'a> Reader<'a> {
 
 /// A gzipped NBT file (player files, level.dat), unpacked; at most `limit` bytes.
 pub fn gunzip_file(path: &Path, limit: u64) -> Option<Vec<u8>> {
+    gunzip(std::fs::File::open(path).ok()?, limit)
+}
+
+/// The same from anywhere: a file inside a zip.
+pub fn gunzip(from: impl std::io::Read, limit: u64) -> Option<Vec<u8>> {
     let mut out = Vec::new();
-    flate2::read::GzDecoder::new(std::fs::File::open(path).ok()?).take(limit + 1).read_to_end(&mut out).ok()?;
+    flate2::read::GzDecoder::new(from).take(limit + 1).read_to_end(&mut out).ok()?;
     (out.len() as u64 <= limit).then_some(out)
 }
 

@@ -8,7 +8,7 @@ use crate::share::pack::{can_share, copy, copy_buf, downloads_dir, err, finish, 
 use crate::game::prefs;
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
-use std::io::BufReader;
+use std::io::{BufReader, Read, Seek};
 use std::path::{Path, PathBuf};
 
 /// Puts world `folder` from a pack into `saves`: under its own name, or, when a world there has it, under a free
@@ -42,20 +42,35 @@ pub fn put_world(root: &Path, pack: &Path, folder: &str) -> Result<crate::apply:
 }
 
 /// Unpacks world `folder` of a pack (`overrides/saves/<folder>/`, or where a map's archive keeps it: `world_roots`) into
-/// `to`, but for the programs in it: how many were left out. Every part of every path must be a plain name, and no more
-/// comes out than the pack says it holds.
+/// `to`: `unpack`.
 fn unpack_world(pack: &Path, folder: &str, to: &Path) -> Result<usize, String> {
     let mut zip = zip::ZipArchive::new(BufReader::new(File::open(pack).map_err(err)?)).map_err(crate::fault::zip)?;
     let roots = crate::share::pack::world_roots(&mut zip, &crate::share::pack::stem_of(pack));
     let prefix = roots.into_iter().find(|(f, _)| f == folder).ok_or_else(|| t!("world_share-odd"))?.1;
-    let mut room: u64 = (0..zip.len()).filter_map(|k| zip.by_index_raw(k).ok().filter(|f| f.name().is_ok_and(|n| n.starts_with(&prefix))).map(|f| f.size())).sum();
+    unpack(&mut zip, &prefix, to, &mut |_| Ok(()))
+}
+
+/// The names in a zip, by their numbers, with '/' between the folders. A mod in Java on Windows may part them with '\'
+/// (FTB Backups): so it is where no name has a '/' at all.
+pub(crate) fn entry_names<R: Read + Seek>(zip: &zip::ZipArchive<R>) -> Vec<String> {
+    let mut names: Vec<String> = zip.file_names().map(|n| n.map(|n| n.into_owned()).unwrap_or_default()).collect();
+    if !names.iter().any(|n| n.contains('/')) {
+        names.iter_mut().for_each(|n| *n = n.replace('\\', "/"));
+    }
+    names
+}
+
+/// Unpacks the world under `prefix` in a zip into `to`, but for the programs in it: how many were left out. Every part
+/// of every path must be a plain name, a link in it comes out as a plain file, and no more comes out than the zip says it
+/// holds. `step` hears of the bytes, and may stop it.
+pub(crate) fn unpack<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, prefix: &str, to: &Path, step: &mut dyn FnMut(u64) -> Result<(), String>) -> Result<usize, String> {
+    // The names first, without unpacking: the zip's other files are none of this.
+    let names = entry_names(zip);
+    let mine = || names.iter().enumerate().filter_map(|(k, n)| Some((k, n.strip_prefix(prefix)?)));
+    let mut room: u64 = mine().filter_map(|(k, _)| zip.by_index_data(k).ok()).map(|f| f.size()).sum();
     let (mut buf, mut skipped) = (copy_buf(), 0);
-    for k in 0..zip.len() {
-        // The name first, without unpacking: the pack's other files are none of this.
-        let Some(name) = zip.by_index_raw(k).ok().and_then(|f| f.name().ok().map(|n| n.into_owned())) else { continue };
-        let Some(rest) = name.strip_prefix(&prefix) else { continue };
-        let mut f = zip.by_index(k).map_err(crate::fault::zip)?;
-        if f.is_dir() || rest.is_empty() || rest == "session.lock" || rest.split('/').any(|p| p == "__MACOSX" || p.starts_with("._")) {
+    for (k, rest) in mine() {
+        if rest.is_empty() || rest.ends_with('/') || rest == "session.lock" || rest.split('/').any(|p| p == "__MACOSX" || p.starts_with("._")) {
             continue;
         }
         let parts: Vec<&str> = rest.split('/').collect();
@@ -66,12 +81,13 @@ fn unpack_world(pack: &Path, folder: &str, to: &Path) -> Result<usize, String> {
             skipped += 1;
             continue;
         }
+        let mut f = zip.by_index(k).map_err(crate::fault::zip)?;
         let out = parts.iter().fold(to.to_path_buf(), |path, p| path.join(p));
         fs::create_dir_all(out.parent().unwrap_or(to)).map_err(err)?;
         let mut file = File::create(&out).map_err(err)?;
         copy(&mut f, &mut file, &mut buf, &mut |n| {
             room = room.checked_sub(n).ok_or_else(|| t!("world_share-odd"))?;
-            Ok(())
+            step(n)
         })?;
     }
     Ok(skipped)
@@ -102,24 +118,28 @@ pub fn world_mods(r: &Report, world: &str, all: bool) -> (HashSet<PathBuf>, Vec<
     (keep, lacking)
 }
 
-/// Every file of a world but its lock: (its path inside the world, with '/'; where it is; how big).
-fn world_files(dir: &Path) -> Vec<(String, PathBuf, u64)> {
+/// Every file of a world but its lock: (its path inside the world, with '/'; where it is; how big). A folder that cannot
+/// be read, or a link to somewhere else, is an error: the world would go out, or into a copy, without a part of it.
+pub(crate) fn world_files(dir: &Path) -> Result<Vec<(String, PathBuf, u64)>, String> {
     let mut out = Vec::new();
     let mut todo = vec![(dir.to_path_buf(), String::new())];
     while let Some((at, inside)) = todo.pop() {
-        for e in fs::read_dir(&at).into_iter().flatten().flatten() {
-            let Ok(kind) = e.file_type() else { continue };
+        for e in fs::read_dir(&at).map_err(err)? {
+            let e = e.map_err(err)?;
+            let kind = e.file_type().map_err(err)?;
             let name = e.file_name().to_string_lossy().into_owned();
             let rel = if inside.is_empty() { name } else { format!("{inside}/{name}") };
             if kind.is_dir() {
                 todo.push((e.path(), rel));
             } else if kind.is_file() && rel != "session.lock" {
-                out.push((rel, e.path(), e.metadata().map_or(0, |m| m.len())));
+                out.push((rel, e.path(), e.metadata().map_err(err)?.len()));
+            } else if kind.is_symlink() {
+                return Err(t!("world_share-link", name = rel));
             }
         }
     }
     out.sort_by(|a, b| a.0.cmp(&b.0));
-    out
+    Ok(out)
 }
 
 /// Is the world open in the game right now? The game locks the world's `session.lock` while it plays it, and Windows
@@ -145,7 +165,10 @@ pub fn export_world(r: &Report, root: &Path, world: &str, keep: &HashSet<PathBuf
     if world_open(&from) {
         return Err(Some(t!("world_share-open", os = crate::os::NAME)));
     }
-    let files = world_files(&from);
+    if !from.is_dir() {
+        return Err(Some(t!("world_share-gone")));
+    }
+    let files = world_files(&from).map_err(Some)?;
     if !files.iter().any(|f| f.0 == "level.dat") {
         return Err(Some(t!("world_share-gone")));
     }

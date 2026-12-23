@@ -62,7 +62,7 @@ history-launcher = Instalación del juego en el launcher cambiada
 history-world = { $act ->
         [added] Mundo “{ $name }” añadido
         [removed] Mundo “{ $name }” quitado
-       *[changed] Mundo “{ $name }” cambiado
+       *[changed] Mundo “{ $name }” recuperado desde una copia
     }
 
 history-mixed = { $n } { $n ->

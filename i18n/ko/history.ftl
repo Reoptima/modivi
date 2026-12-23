@@ -56,7 +56,7 @@ history-launcher = 런처의 설치 변경
 history-world = { $act ->
         [added] 세계 ‘{ $name }’ 추가
         [removed] 세계 ‘{ $name }’ 뺌
-       *[changed] 세계 ‘{ $name }’ 변경
+       *[changed] 세계 ‘{ $name }’을(를) 사본으로 되돌림
     }
 
 history-mixed = 파일 { $n }개 변경: { $parts }

@@ -193,3 +193,8 @@ main-why-undo-before = El cambio anterior no se deshizo del todo, así que no to
 main-task-key = Cambiar una tecla
 
 main-task-distance = Cambiar las distancias de renderizado y simulación
+
+main-task-move = Paso a Minecraft { $mc }
+main-task-copy-world = Copia del mundo “{ $name }”
+main-task-world-back = Mundo “{ $name }” desde la copia
+main-worlds-stopped = No recuperé los mundos desde sus copias: primero tiene que volver el propio juego

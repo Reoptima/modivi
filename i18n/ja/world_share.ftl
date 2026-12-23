@@ -33,10 +33,11 @@ world_share-failed = ワールドを保存できませんでした：{ $error }
 
 world_share-open = { $os ->
     [windows] いまゲームで開いています。タイトル画面にもどってから、もう一度ためしてください。
-   *[other] いまゲームが開いていて、ワールドが変わるかもしれません。ゲームをとじてから、もう一度ためしてください。
+   *[other] { copies-game-open }
 }
 
 world_share-gone = このワールドはもうゲームのフォルダーにありません。
+world_share-link = ワールドのフォルダーに、別の場所へのリンクがあります：「{ $name }」。このようなワールドは丸ごと取り出せません。
 
 world_share-file = ワールド { $world } { $time }
 

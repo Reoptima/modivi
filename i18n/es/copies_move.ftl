@@ -1,0 +1,31 @@
+copies_move-title = Primero copiaré los mundos
+copies_move-about = Un mundo que abras en { $mc } ya no se abrirá bien en { $from }. Desde la copia podrás recuperarlo tal como está ahora.
+copies_move-reading = Miro los mundos y sus copias…
+copies_move-more = Mostrar { $n } más
+copies_move-room = Las copias ocuparán hasta { $need }; en el disco hay { $free } libres
+copies_move-there = ya hay una copia, hecha { $when }
+copies_move-short = Faltan { $lack }. Quita la marca de un mundo que no te importe perder o libera espacio.
+
+copies_move-undo = ¿Volver a como estaba antes de pasar a { $mc }?
+copies_move-undo-as = { $days ->
+        [0] Los mods, el cargador y la instalación del launcher volverán a estar como hoy a las { $time }.
+        [1] Los mods, el cargador y la instalación del launcher volverán a estar como ayer a las { $time }.
+       *[other] Los mods, el cargador y la instalación del launcher volverán a estar como el { $when }.
+    }
+copies_move-back-title = Recuperar también los mundos desde sus copias
+copies_move-back-about = Estos mundos ya se abrieron en { $mc } y el juego antiguo no los abrirá bien. Antes del cambio hice copias de ellos.
+copies_move-of = copia del { $when }
+copies_move-back-short = Faltan { $lack }. Quita la marca de algún mundo o libera espacio.
+copies_move-back-lost = Lo que se hizo en los mundos marcados después del cambio desaparecerá de ellos.
+copies_move-back-kept = Los mundos actuales van a la copia de seguridad de Modivi: también se pueden recuperar en “{ history-title }”.
+copies_move-back-alone = Así, al deshacer el paso a { $mc }, los mundos no volverán desde sus copias. Para recuperarlos también, deshaz ese paso por separado.
+
+copies_move-not = El paso a { $mc } no ha empezado
+copies_move-not-copied = No se pudo copiar el mundo “{ $world }”
+copies_move-not-changed = Nada ha cambiado: el juego, los mods y los mundos están como estaban.
+copies_move-not-ready = { $n ->
+        [1] La copia del mundo { $names } está lista, no la haré otra vez.
+       *[other] Las copias de los mundos { $names } están listas, no las haré otra vez.
+    }
+copies_move-not-again = Intentarlo otra vez
+copies_move-not-leave = No pasar

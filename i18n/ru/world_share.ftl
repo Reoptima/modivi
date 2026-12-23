@@ -42,9 +42,11 @@ world_share-failed = Не получилось сохранить мир: { $err
 # on the world tells it is open; elsewhere only whether the game runs can be seen.
 world_share-open = { $os ->
     [windows] он сейчас открыт в игре. Выйди из него в главное меню и попробуй снова.
-   *[other] игра сейчас открыта, и мир может меняться. Закрой игру и попробуй снова.
+   *[other] { copies-game-open }
 }
 world_share-gone = этого мира больше нет в папке игры.
+# $name: a link (a shortcut of the system to another folder) inside the world's folder.
+world_share-link = в папке мира есть ссылка на другое место: «{ $name }». Такой мир целиком не взять.
 # The file's name, without ".mrpack": no / \ : * ? " < > | in it. $world: the world's folder; $time: date and time.
 world_share-file = Мир { $world } { $time }
 # What the file says it is, to whoever opens it (Prism and the Modrinth App show it too). $world: the world.

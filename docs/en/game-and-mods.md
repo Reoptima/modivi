@@ -151,6 +151,14 @@ lets you give one of them another key.
   - installs the loader for the new version and switches the launcher profile, keeping its memory setting;
   - updates what has a new build;
   - disables what declares it will not run there.
+- **Worlds are copied first.** A world opened in a newer version no longer opens properly in the old one. The question
+  before the migration lists this game's worlds with ticks, their sizes and the free space; a world unchanged since its
+  last copy is not ticked. The loader and the mods change only once every ticked copy is ready and checked. If a world
+  cannot be copied, the migration does not start: a window names the world and the reason, and trying again does not
+  repeat the copies already made. When there is not enough room, the window says so beforehand and cannot be confirmed.
+- **Undo with the worlds.** Undoing the migration offers to put back, from those copies, the worlds opened since in
+  another version. The present worlds go to the backup, so this undo can be undone too. With several entries of What
+  Modivi changed chosen at once the worlds stay as they are, and the window warns about it.
 - A version whose name is not the one the Fabric or Quilt installer gives is not migrated: its own JVM arguments and
   libraries would be lost.
 - A game without a mod loader needs no migration: the page says to choose the new version in the launcher itself.

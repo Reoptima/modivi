@@ -7,6 +7,8 @@ world-head-land = Земля світу займає { $size }
 world-open-folder = Відкрити теку світу
 world-tab-map = Мапа
 world-tab-trim = Обрізання
+world-tab-copies = Копії
+world-copies-about = З копії світ можна повернути таким, яким він був. Тут видно й копії, зроблені в самій грі або модами для резервних копій.
 world-tab-space = { space-title }
 
 ## Dimensions, named as the game names them in this language

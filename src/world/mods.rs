@@ -46,6 +46,13 @@ fn level_name(b: &[u8]) -> Option<String> {
     root.get("Data")?.get("LevelName")?.text().map(|t| t.into_owned())
 }
 
+/// The world in folder `dir` for a question about it: its names, when it was played, its picture; not its mods.
+pub fn face(dir: &Path) -> Option<World> {
+    let played = crate::time::modified(&dir.join("level.dat"))?;
+    let title = nbt::gunzip_file(&dir.join("level.dat"), LIMIT).as_deref().and_then(level_name).unwrap_or_default();
+    Some(World { name: crate::game::changes::name(dir), title, played, picture: picture(&dir.join("icon.png")), ..Default::default() })
+}
+
 /// A world's picture on the first page is painted as squares of colour, like blocks: no texture needed, and a
 /// texture of its own would cost the video driver about a megabyte.
 pub const BLOCKS: usize = 18;

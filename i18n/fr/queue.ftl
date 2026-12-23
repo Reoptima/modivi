@@ -81,3 +81,9 @@ queue-line-stopped = Arrêté : { $task }
 queue-line-server = Arrête le serveur et je termine : { $task }
 
 queue-journal-error = Les changements sont faits, mais le journal habituel n’a pas pu être enregistré. Vérifie la copie dans l’historique.
+
+queue-line-copying = Copie du monde « { $world } » · { $mb }
+queue-line-copying-first = { $task } : copie de « { $world } » · { $mb }
+queue-line-putting = Je remets le monde « { $world } » · { $mb }
+queue-copies-first = Je ne commencerai à changer le loader et les mods que quand toutes les copies seront prêtes et vérifiées.
+queue-pause-copies = Les copies terminées sont gardées ; celle qui est en cours reprendra du début.

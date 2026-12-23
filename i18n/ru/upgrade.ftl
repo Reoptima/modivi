@@ -69,7 +69,6 @@ upgrade-shaders = Шейдеры: новые версии вышли для { $o
 ## Moving to another game version. $mc: the new game version (such as 1.21.5).
 upgrade-switch = Перейти на Minecraft { $mc }?
     .ok = Перейти на { $mc }
-    .note = Мир, открытый в новой версии, в старой уже не откроется как надо. Любимый мир скопируй заранее: в игре выбери его, нажми «Настроить», а потом «Создать резервную копию».
 # An orange line under the title for a snapshot.
 upgrade-switch-test = Это тестовая версия игры: в ней бывают ошибки, а моды под неё выходят редко.
 # $place: which worlds, as the worlds file gives it ("мире «Остров»").
@@ -90,7 +89,11 @@ upgrade-switch-off = Выключу
     .about = Новых версий пока нет, а старые в новой игре не запустятся. Файлы останутся: включишь, когда выйдут. Если снять галочку, мод останется включённым — и игра с ним скорее всего не запустится.
 # A mod that stays as it is. $why: the reason, from the scan.
 upgrade-switch-kept = { $name } — { $why }
-# Four steps, how it will go: two short lines each under a picture; .tip: on hover.
+# The steps, how it will go: two short lines each under a picture; .tip: on hover.
+upgrade-step-worlds =
+    Скопирую
+    миры
+    .tip = Перед переходом сделаю копии отмеченных миров. Не получится хоть одна — переход не начну.
 # $name: Fabric or Quilt; $loader: the version of its loader.
 upgrade-step-loader =
     { $name } { $loader }
@@ -107,7 +110,7 @@ upgrade-step-play =
 upgrade-step-undo =
     Передумаешь —
     «Вернуть»
-    .tip = Всё вернётся одной кнопкой в окне «{ history-title }» — кроме миров, которые уже открывал в новой версии.
+    .tip = Всё вернётся одной кнопкой в окне «{ history-title }». Миры, которые уже открывал в новой версии, вернутся из копий, сделанных перед переходом.
 
 ## How ready the mods are for the new version: a card's words (.sub: the line under its number), and
 ## .about: what it means (hover text, and the heading over its mods).
@@ -129,7 +132,6 @@ upgrade-ready-unknown = неизвестно
 upgrade-window-how = КАК ЭТО БУДЕТ
 upgrade-window-mods = ЧТО БУДЕТ С МОДАМИ
 # The title of the box about the worlds.
-upgrade-window-worlds = Миры
 # Small buttons over one card's list of ticks.
 upgrade-window-tick-all = { windows-tick-all }
 upgrade-window-untick-all = { windows-untick-all }

@@ -33,10 +33,11 @@ world_share-failed = Couldn't save the world: { $error }
 
 world_share-open = { $os ->
     [windows] it's open in the game right now. Go out to the main menu and try again.
-   *[other] the game is open right now, and the world may be changing. Close the game and try again.
+   *[other] { copies-game-open }
 }
 
 world_share-gone = this world is no longer in the game folder.
+world_share-link = there's a link to another place in the world's folder: “{ $name }”. Such a world can't be taken whole.
 
 world_share-file = World { $world } { $time }
 

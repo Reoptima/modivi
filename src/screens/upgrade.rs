@@ -257,10 +257,11 @@ impl App {
     }
 
     /// The question before moving to game version `mc`: Fabric or Quilt Loader `loader` for it, the launcher switched,
-    /// files with a version for it updated, mods that will not run there switched off. All in one batch, so
-    /// "История изменений" brings everything back at once. Drawn as a story: how it will go (four steps),
+    /// files with a version for it updated, mods that will not run there switched off, the worlds copied before all that.
+    /// All in one batch, so «Что менял Modivi» brings everything back at once. Drawn as a story: how it will go (steps),
     /// the worlds, and three cards — what will run and what will not — each opening its list.
     fn switch_question(&mut self, mc: &str, loader: &str) {
+        let copied = self.worlds_to_copy(mc);
         let (Some(r), Some((_, found, _))) = (&self.report, &self.upgrade.ready) else { return };
         let plan = checks::plan_move(r, mc, found);
         let release = self.upgrade.versions.as_ref().and_then(|v| v.as_ref().ok()).is_none_or(|v| v.iter().any(|(x, rel)| x == mc && *rel));
@@ -318,23 +319,26 @@ impl App {
                 keeps: false,
             },
         ];
-        let steps = vec![
+        let mut steps = vec![
             (Icon::Gear, t!("upgrade-step-loader", name = model::loader_name(&r.profile.loader), loader = loader, mc = mc), t!("upgrade-step-loader.tip")),
             (Icon::Cube, t!("upgrade-step-mods"), t!("upgrade-step-mods.tip")),
             (Icon::Play, t!("upgrade-step-play"), t!("upgrade-step-play.tip", mc = mc)),
             (Icon::Clock, t!("upgrade-step-undo"), t!("upgrade-step-undo.tip")),
         ];
+        if copied.is_some() {
+            steps.insert(0, (Icon::Copy, t!("upgrade-step-worlds"), t!("upgrade-step-worlds.tip")));
+        }
         let opened = self.ctx.input(|i| i.time);
         self.ask.open = Some(Confirm {
             title: t!("upgrade-switch", mc = mc),
             ok: t!("upgrade-switch.ok", mc = mc),
             danger: !warn.is_empty(),
             warn,
-            notes: vec![t!("upgrade-switch.note")],
             choices,
             kept,
             fixes: vec![Fix::Loader { version: loader.to_string(), mc: mc.to_string() }],
             switch: Some(Switch { sub, steps, lots, opened }),
+            worlds: copied,
             ..Default::default()
         });
     }
@@ -441,33 +445,16 @@ fn ready_bar(ui: &mut egui::Ui, parts: &[(usize, Color32)], grow: f32) -> egui::
 /// opens its list. `t`: seconds since the window opened — the steps light up one after another and the
 /// numbers count up, then everything stands still (no more repainting).
 pub(crate) fn switch_body(ui: &mut egui::Ui, c: &mut Confirm, now: f64) {
-    let Confirm { switch: Some(s), warn, notes, kept, choices, .. } = c else { return };
+    let Confirm { switch: Some(s), worlds, warn, kept, choices, .. } = c else { return };
     let t = (now - s.opened) as f32;
     if t < 2.0 {
         ui.ctx().request_repaint();
     }
     nav_caption(ui, &t!("upgrade-window-how"));
     steps_strip(ui, &s.steps, t);
-    // The worlds: what could be lost, and how to keep a favourite one safe.
-    let risk = !warn.is_empty();
-    let color = if risk { ORANGE } else { BLUE };
-    egui::Frame::new()
-        .fill(color.gamma_multiply(0.1))
-        .stroke(egui::Stroke::new(1.0, color.gamma_multiply(if risk { 0.55 } else { 0.3 })))
-        .corner_radius(12.0)
-        .inner_margin(egui::Margin::symmetric(14, 10))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.horizontal_top(|ui| {
-                crate::ui::icons::show(ui, Icon::Globe, 22.0, color);
-                ui.vertical(|ui| {
-                    ui.label(RichText::new(t!("upgrade-window-worlds")).strong().color(color));
-                    for line in warn.iter().chain(notes.iter()) {
-                        ui.add(egui::Label::new(line.as_str()).wrap());
-                    }
-                });
-            });
-        });
+    if let Some(w) = worlds {
+        world::copies_move::worlds_box(ui, w, warn);
+    }
     nav_caption(ui, &t!("upgrade-window-mods"));
     let size: Vec<usize> = s.lots.iter().map(|l| if l.keeps { kept.len() } else { choices.iter().filter(|ch| ch.group == l.name).count() }).collect();
     let shown: Vec<usize> = (0..s.lots.len()).filter(|&k| size[k] > 0).collect();
@@ -514,8 +501,19 @@ pub(crate) fn switch_body(ui: &mut egui::Ui, c: &mut Confirm, now: f64) {
 /// hover. They light up one after another (`t`: seconds since shown), each with a small pop.
 fn steps_strip(ui: &mut egui::Ui, steps: &[(Icon, String, String)], t: f32) {
     let n = steps.len().max(1);
-    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 98.0), egui::Sense::hover());
-    let col = rect.width() / n as f32;
+    let col = ui.available_width() / n as f32;
+    // Words too long for their step go on below: in some languages the lines of two steps would run into each other.
+    let words: Vec<_> = steps
+        .iter()
+        .map(|(_, words, _)| {
+            let mut job = egui::text::LayoutJob::simple(words.clone(), egui::FontId::proportional(14.5), egui::Color32::PLACEHOLDER, col - 8.0);
+            job.halign = egui::Align::Center;
+            job.sections.iter_mut().for_each(|s| s.format.line_height = Some(19.0));
+            ui.painter().layout_job(job)
+        })
+        .collect();
+    let tall = words.iter().map(|g| g.size().y).fold(38.0, f32::max);
+    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 60.0 + tall), egui::Sense::hover());
     let center = |k: usize| egui::pos2(rect.left() + col * (k as f32 + 0.5), rect.top() + 26.0);
     let lit = |k: usize| ease((t - 0.1 - k as f32 * 0.3) / 0.35);
     let (weak, text) = (ui.visuals().weak_text_color(), ui.visuals().text_color());
@@ -528,17 +526,14 @@ fn steps_strip(ui: &mut egui::Ui, steps: &[(Icon, String, String)], t: f32) {
             p.line_segment([a, a + (b - a) * fill], egui::Stroke::new(2.0, ACCENT));
         }
     }
-    for (k, (icon, words, tip)) in steps.iter().enumerate() {
+    for (k, ((icon, _, tip), words)) in steps.iter().zip(words).enumerate() {
         let (at, on) = (center(k), lit(k));
         let ring = weak.lerp_to_gamma(ACCENT, on);
         let r = 21.0 + (on * std::f32::consts::PI).sin() * 3.0;
         p.circle_filled(at, r, ACCENT.gamma_multiply(0.06 + 0.12 * on));
         p.circle_stroke(at, r, egui::Stroke::new(1.5, ring));
         crate::ui::icons::paint(p, egui::Rect::from_center_size(at, vec2(20.0, 20.0)), *icon, ring);
-        for (j, line) in words.lines().enumerate() {
-            let pos = egui::pos2(at.x, rect.top() + 56.0 + j as f32 * 19.0);
-            p.text(pos, egui::Align2::CENTER_TOP, line, egui::FontId::proportional(14.5), weak.lerp_to_gamma(text, on));
-        }
+        p.galley(egui::pos2(at.x, rect.top() + 56.0), words, weak.lerp_to_gamma(text, on));
         let cell = egui::Rect::from_center_size(egui::pos2(at.x, rect.center().y), vec2(col, rect.height()));
         ui.interact(cell, egui::Id::unique(("switch-step", k)), egui::Sense::hover()).tip(tip.as_str());
     }

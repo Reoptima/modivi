@@ -1,0 +1,31 @@
+copies_move-title = I'll copy the worlds first
+copies_move-about = A world you open in { $mc } won't open properly in { $from } any more. From its copy you can bring it back as it is now.
+copies_move-reading = Looking at the worlds and their copies…
+copies_move-more = Show { $n } more
+copies_move-room = The copies take up to { $need }, the disk has { $free } free
+copies_move-there = there is a copy already, made { $when }
+copies_move-short = { $lack } is lacking. Untick a world you don't mind losing, or free up some space.
+
+copies_move-undo = Go back to how it was before the switch to { $mc }?
+copies_move-undo-as = { $days ->
+        [0] The mods, the loader and the installation in the launcher will be as they were today at { $time }.
+        [1] The mods, the loader and the installation in the launcher will be as they were yesterday at { $time }.
+       *[other] The mods, the loader and the installation in the launcher will be as they were { $when }.
+    }
+copies_move-back-title = Bring the worlds back from their copies too
+copies_move-back-about = These worlds were already opened in { $mc }, and the old game won't open them properly. I copied them before the switch.
+copies_move-of = copy from { $when }
+copies_move-back-short = { $lack } is lacking. Untick one of the worlds, or free up some space.
+copies_move-back-lost = What was done in the ticked worlds after the switch will be gone from them.
+copies_move-back-kept = The present worlds go to the backup: you can bring them back too in “{ history-title }”.
+copies_move-back-alone = This way the worlds will not come back from their copies with the switch to { $mc }. To bring them back too, undo that switch on its own.
+
+copies_move-not = The switch to { $mc } has not started
+copies_move-not-copied = Couldn't copy the world “{ $world }”
+copies_move-not-changed = Nothing changed: the game, the mods and the worlds are as they were.
+copies_move-not-ready = { $n ->
+        [1] The copy of the world { $names } is ready, I won't make it again.
+       *[other] The copies of the worlds { $names } are ready, I won't make them again.
+    }
+copies_move-not-again = Try again
+copies_move-not-leave = Don't switch

@@ -56,7 +56,7 @@ history-launcher = Başlatıcıdaki kurulum değişti
 history-world = { $act ->
         [added] “{ $name }” dünyası eklendi
         [removed] “{ $name }” dünyası kaldırıldı
-       *[changed] “{ $name }” dünyası değişti
+       *[changed] “{ $name }” dünyası kopyadan geri getirildi
     }
 
 history-mixed = { $n } dosya değişti: { $parts }

@@ -81,3 +81,9 @@ queue-line-stopped = Angehalten: { $task }
 queue-line-server = Halte den Server an, dann mache ich weiter: { $task }
 
 queue-journal-error = Änderungen wurden vorgenommen, aber das normale Protokoll konnte nicht gespeichert werden. Prüfe die Kopie im Verlauf.
+
+queue-line-copying = Kopiere die Welt „{ $world }“ · { $mb }
+queue-line-copying-first = { $task }: kopiere „{ $world }“ · { $mb }
+queue-line-putting = Hole die Welt „{ $world }“ zurück · { $mb }
+queue-copies-first = Den Loader und die Mods ändere ich erst, wenn alle Kopien fertig und geprüft sind.
+queue-pause-copies = Fertige Kopien bleiben, die unfertige beginne ich später von vorn.

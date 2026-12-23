@@ -201,3 +201,8 @@ main-why-undo-before = Bundan önceki değişiklik sonuna kadar geri alınamadı
 main-task-key = Tuş atamasını değiştir
 
 main-task-distance = Görüş ve simülasyon mesafesini değiştir
+
+main-task-move = Minecraft { $mc } sürümüne geçiş
+main-task-copy-world = “{ $name }” dünyasının kopyası
+main-task-world-back = Kopyadan “{ $name }” dünyası
+main-worlds-stopped = Dünyaları kopyalardan geri getirmedim: önce oyunun kendisi geri dönmeli

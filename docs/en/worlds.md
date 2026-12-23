@@ -18,10 +18,10 @@ stays blank paper, and structures appear only where players went.
 
 ![Fair play on the map of the example world Journey: blank paper over the land nobody came near, the land the players could see shown with its structures](../screenshots/en-fair-play.webp)
 
-## A world's window: map and trimming
+## A world's window: map, trimming and copies
 
-A world's window opens from the world's card on the main page. It has three tabs: the map, the trim and the world's
-disk space.
+A world's window opens from the world's card on the main page. It has four tabs: the map, the trim, the
+world's copies and its disk space.
 
 - **Map**, drawn from the world's region files as seen from above, in every dimension (mods' ones too):
   - the colour of each block comes from its top texture in the game's jar and the mods' jars; relief is shaded;
@@ -231,6 +231,19 @@ disk space.
     anew, read back and compared chunk by chunk with the old one; before a file is replaced, the old one goes to the
     backup and the journal is updated. What Modivi changed undoes the trim, one entry per dimension; the space is
     freed once that backup is deleted.
+- **Copies**: a copy of the whole world, and the world put back from one.
+  - **Make a copy** writes the zip the game itself makes with its **Make Backup** button: the same name and layout, in
+    the game folder's `backups/`. Region files are stored as they are (their chunks are compressed already), so a copy
+    takes about as much as the world. The room on the disk is checked first. The copy is written under a temporary
+    name, read back and compared, and only then gets its own name: a stopped or failed one leaves nothing behind.
+  - The list has this world's copies made by Modivi, by the game, and by FTB Backups 2 and 3, Simple Backups (full
+    ones) and Textile Backup, each with its date, size and game version. A file that is damaged or cut short is marked
+    and cannot be used.
+  - **Put back** asks first and names what will be lost. The copy is unpacked beside the world and checked, then the two
+    change places: the present world goes whole to the backup, and What Modivi changed brings it back. The copy stays.
+    Paths that lead out of the world, links and programs in a copy are not unpacked.
+  - Both only while the game is closed; opening it stops them. Both can be stopped, and then the world is as it was.
+  - Modivi never deletes copies: the button in each row opens the folder.
 - **Disk space**: the world's size by parts and its mods' caches, as on the Disk space screen.
 
 Region files are read in the background: by several threads while the game is closed, by one at background priority

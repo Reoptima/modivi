@@ -81,3 +81,9 @@ queue-line-stopped = Stopped: { $task }
 queue-line-server = Stop the server and I'll finish: { $task }
 
 queue-journal-error = Changes were made, but the usual journal could not be saved. Check the backup in history.
+
+queue-line-copying = Copying the world “{ $world }” · { $mb }
+queue-line-copying-first = { $task }: copying “{ $world }” · { $mb }
+queue-line-putting = Putting the world “{ $world }” back · { $mb }
+queue-copies-first = I'll start changing the loader and the mods only once all the copies are ready and checked.
+queue-pause-copies = Finished copies are kept; the unfinished one will start over.

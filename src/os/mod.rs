@@ -689,6 +689,37 @@ pub fn locked(path: &Path) -> bool {
     cfg!(windows) && std::fs::read(path).is_err_and(|e| held(&e))
 }
 
+/// How much room is left for this player on the disk where folder `dir` is, in bytes; None when the system does not say.
+#[cfg(windows)]
+pub fn free_space(dir: &Path) -> Option<u64> {
+    use std::os::windows::ffi::OsStrExt;
+    #[link(name = "kernel32", kind = "raw-dylib")]
+    unsafe extern "system" {
+        fn GetDiskFreeSpaceExW(dir: *const u16, mine: *mut u64, all: *mut u64, free: *mut u64) -> i32;
+    }
+    let wide: Vec<u16> = dir.as_os_str().encode_wide().chain([0]).collect();
+    let mut mine = 0;
+    // SAFETY: the name ends with a zero and lives through the call, as does the place for the answer; the two answers not
+    // asked for may be null.
+    let ok = unsafe { GetDiskFreeSpaceExW(wide.as_ptr(), &mut mine, std::ptr::null_mut(), std::ptr::null_mut()) };
+    (ok != 0).then_some(mine)
+}
+
+/// Linux and macOS: what `df` says, in the form POSIX gives it: "… <used> <available> <NN%> …", in KB.
+#[cfg(not(windows))]
+pub fn free_space(dir: &Path) -> Option<u64> {
+    let out = std::process::Command::new("df").arg("-Pk").arg(dir).output().ok()?;
+    df_free(&String::from_utf8_lossy(&out.stdout))
+}
+
+/// The names of a disk and of its folder may have spaces, so the number is found by the percents after it.
+#[cfg(any(test, not(windows)))]
+fn df_free(said: &str) -> Option<u64> {
+    let words: Vec<&str> = said.lines().nth(1)?.split_whitespace().collect();
+    let at = words.windows(3).position(|w| w[0].parse::<u64>().is_ok() && w[1].parse::<u64>().is_ok() && w[2].ends_with('%'))?;
+    words[at + 1].parse::<u64>().ok()?.checked_mul(1024)
+}
+
 /// Keep the file actually displaced by a launcher update, including a
 /// replacement made between the caller's last check and the system call.
 #[cfg(windows)]
@@ -1923,6 +1954,16 @@ mod running {
 #[cfg(all(test, windows))] // its tests are of what comes with Windows: SQLite, the window for picking files, the antivirus
 mod tests {
     use super::*;
+    /// The room left on a disk: this system tells it, and what `df` says is read past any names with spaces.
+    #[test]
+    fn room_on_the_disk() {
+        assert!(free_space(&std::env::temp_dir()).is_some_and(|n| n > 0));
+        assert_eq!(free_space(Path::new("no/such/folder/anywhere")), None);
+        let said = "Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/my disk 2 1000 400 600 40% /Volumes/My 5 6 7%\n";
+        assert_eq!(df_free(said), Some(600 << 10));
+        assert_eq!(df_free("df: x: No such file or directory\n"), None);
+    }
+
 
     /// The libraries a program (a PE file) needs to start, by name, as its import tables have them: those loaded with it
     /// and those it asks for later. A name is 32 bits into the file as it lies in memory: `at` finds it in the file.

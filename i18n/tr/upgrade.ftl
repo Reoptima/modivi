@@ -72,7 +72,6 @@ upgrade-ready-unknown = bilinmiyor
 
 upgrade-switch = Minecraft { $mc } sürümüne geçilsin mi?
     .ok = { $mc } sürümüne geç
-    .note = Yeni sürümde açılan bir dünya eski sürümde düzgün açılmaz. Sevdiğin dünyayı önceden kopyala: oyunda dünyayı seç, “Düzenle”ye bas, sonra “Yedek Oluştur”a.
 
 upgrade-switch-test = Bu oyunun deneme sürümü: hataları olabilir, modları da nadir çıkar.
 
@@ -95,6 +94,10 @@ upgrade-switch-off = Kapatılacak
 
 upgrade-switch-kept = { $name } — { $why }
 
+upgrade-step-worlds =
+    Dünyaları
+    kopyalarım
+    .tip = Geçişten önce işaretli dünyaların kopyalarını yaparım. Biri bile olmazsa geçişe başlamam.
 upgrade-step-loader =
     { $name } { $loader }
     { $mc } için
@@ -113,13 +116,12 @@ upgrade-step-play =
 upgrade-step-undo =
     Vazgeçersen —
     “Eski haline döndür”
-    .tip = Her şey “{ history-title }”nde tek düğmeyle geri gelir — yeni sürümde açtığın dünyalar hariç.
+    .tip = Her şey “{ history-title }”nde tek düğmeyle geri gelir. Yeni sürümde açtığın dünyalar, geçişten önce yapılan kopyalardan geri gelir.
 
 upgrade-window-how = NASIL OLACAK
 
 upgrade-window-mods = MODLARA NE OLACAK
 
-upgrade-window-worlds = Dünyalar
 
 upgrade-window-tick-all = { windows-tick-all }
 

@@ -3,7 +3,7 @@
 //! state in a list while its fix is in the queue, the question when Modivi is closed before the work is done, and the
 //! card for work left from last time.
 
-use crate::queue::{self, Close, Row, State, Task, Wait};
+use crate::queue::{self, Close, Row, Sort, State, Task, Title, Wait};
 use crate::ui::icons::{self, Icon};
 use crate::ui::*;
 use crate::App;
@@ -15,6 +15,7 @@ const PANEL: f32 = 598.0;
 
 #[path = "queueflow.rs"]
 mod queueflow;
+pub(crate) use queueflow::progress;
 
 /// How wide the bar of the line is.
 const BAR: f32 = 140.0;
@@ -57,7 +58,7 @@ impl App {
             let (sign, words) = if paused { (Icon::Play, t!("queue-go-on")) } else { (Icon::Pause, t!("common-pause")) };
             let narrow = rect.width() < 760.0;
             let b = if narrow { Button::new(icons::atom(sign, 12.0)) } else { Button::new((icons::atom(sign, 12.0), words.as_str())) };
-            let tip = if paused { t!("queue-go-on.tip") } else { t!("queue-pause-tip") };
+            let tip = if paused { t!("queue-go-on.tip") } else { pause_tip(self.queue.running()) };
             let r = ui.add(b.small()).tip(tip.as_str());
             r.ctx.accesskit_node_builder(r.id, |n| {
                 n.set_label(words.as_str());
@@ -179,17 +180,24 @@ impl App {
                 (_, Wait::Game) => Line { words: in_game(t!("queue-line-game", task = t.title.text())), icon: Some((Icon::Clock, *ORANGE)), pause: Some(false), ..Line::new(Some(waiting)) },
                 (_, Wait::Internet) => Line { words: t!("queue-line-offline"), icon: Some((Icon::Clock, gray)), part: Some(t.part()), paused: true, pause: Some(false), ..Line::new(Some(waiting)) },
                 _ => {
-                    let coming: Vec<&queue::File> = t.files.iter().filter(|f| f.why.is_none() && !f.whole()).collect();
+                    let coming: Vec<&queue::File> = t.at_hand().filter(|f| f.why.is_none() && !f.whole()).collect();
+                    // Worlds go one after another: the one that is copied or put back now, not all there are.
+                    let world = coming.iter().find(|f| f.got > 0).or(coming.first()).filter(|f| f.sort != Sort::File);
                     let (got, size) = queueflow::totals(t);
                     let mb = (size > 0).then(|| t!("queue-line-mb", got = size_fine(got, size), size = size_fine(size, size)));
                     let words = match (coming.as_slice(), mb) {
                         ([], _) | (_, None) => t!("queue-line-doing", task = t.title.text()),
+                        (_, Some(mb)) if let Some(w) = world => match (w.sort, &t.title) {
+                            (Sort::Back, _) => t!("queue-line-putting", world = &w.name, mb = mb),
+                            (_, Title::CopyWorld(_)) => t!("queue-line-copying", world = &w.name, mb = mb),
+                            _ => t!("queue-line-copying-first", task = t.title.text(), world = &w.name, mb = mb),
+                        },
                         ([one], Some(mb)) => t!("queue-line-getting", first = name(&one.name), mb = mb),
                         ([a, b], Some(mb)) => t!("queue-line-getting-two", first = name(&a.name), second = name(&b.name), mb = mb),
                         ([a, rest @ ..], Some(mb)) => t!("queue-line-getting-more", first = name(&a.name), n = rest.len(), mb = mb),
                     };
-                    let icon = (!coming.is_empty()).then_some((Icon::Down, *BLUE));
-                    let parts = !coming.is_empty() && crate::net::parts();
+                    let icon = coming.first().map(|f| (f.sort.icon(), *BLUE));
+                    let parts = coming.iter().any(|f| f.sort == Sort::File) && crate::net::parts();
                     let announcement = (!coming.is_empty() && size > 0).then(|| in_game(t!("queue-line-doing", task = t.title.text())));
                     Line { words: in_game(words), announcement, icon, part: (size > 0 || t.files.is_empty()).then(|| t.part()), parts, pause: Some(false), ..Line::new(Some(waiting)) }
                 }
@@ -285,6 +293,10 @@ impl App {
                     let mut fixes = t.undo.0.clone();
                     fixes.extend(t.batches().into_iter().map(Fix::Restore));
                     let game = t.game.clone();
+                    if self.moved_back(Some(&game), &fixes) {
+                        return;
+                    }
+                    let Some(t) = self.queue.tasks.iter().find(|t| t.id == id) else { return };
                     if t.done.iter().filter(|(_, ok)| *ok).count() > 1 || fixes.len() > 1 {
                         self.ask.open = Some(crate::screens::dialogs::Confirm {
                             title: t!("windows-undo-title"), ok: t!("windows-undo"),
@@ -346,8 +358,11 @@ impl App {
             if t.files.is_empty() {
                 ui.label(RichText::new(t!("queue-steps", done = t.previous_ok + t.done.iter().filter(|(_, ok)| *ok).count(), total = t.previous_ok + t.fixes.len())).weak());
             }
-            if t.files.iter().any(|f| f.why.is_some()) {
+            if t.files.iter().any(|f| f.why.is_some() && f.sort == Sort::File) {
                 ui.label(RichText::new(t!("queue-old-stay")).weak());
+            }
+            if t.copying() && t.fixes.iter().any(|f| !matches!(f, Fix::CopyWorld { .. })) {
+                ui.add(egui::Label::new(RichText::new(t!("queue-copies-first")).weak()).wrap());
             }
         }
         let next: Vec<&Task> = q.waiting().filter(|t| t.state == State::Waits && held.is_none_or(|h| h.id != t.id)).collect();
@@ -396,8 +411,9 @@ impl App {
             }
         }
         ui.add_space(8.0);
-        if held.is_some() {
-            ui.add(egui::Label::new(RichText::new(t!("queue-paused-hint")).weak()).wrap());
+        if let Some(t) = held {
+            let hint = if t.copying() { pause_tip(held) } else { t!("queue-paused-hint") };
+            ui.add(egui::Label::new(RichText::new(hint).weak()).wrap());
         }
         if q.ended().any(|t| t.failed() > 0 && !t.retry_fixes().is_empty()) {
             self.learning.inline(ui, super::tour::Advice::Retry);
@@ -749,6 +765,11 @@ fn space_text() -> String { t!("queue-space") }
 
 fn panel_key() -> egui::Id { egui::Id::unique("queue-panel") }
 
+/// What «Пауза» keeps: of a file that comes, its part; a world's copy begun is begun anew.
+fn pause_tip(t: Option<&Task>) -> String {
+    if t.is_some_and(Task::copying) { t!("queue-pause-copies") } else { t!("queue-pause-tip") }
+}
+
 fn controls(ui: &mut egui::Ui, t: &Task, paused: bool) -> Option<Act> {
     let width = |text: &str| ui.painter().layout_no_wrap(text.into(), egui::TextStyle::Body.resolve(ui.style()), Color32::WHITE).size().x + 36.0;
     let retry = queueflow::retry_label(t);
@@ -774,7 +795,7 @@ fn controls(ui: &mut egui::Ui, t: &Task, paused: bool) -> Option<Act> {
     } else if paused {
         if ui.button(t!("queue-cancel-rest")).tip(t!("queue-cancel-rest.tip")).clicked() { return Some(Act::Cancel(t.id)); }
         if primary(ui, true, &t!("queue-go-on"), ACCENT).tip(t!("queue-go-on.tip")).clicked() { return Some(Act::GoOn); }
-    } else if ui.add(Button::new((icons::atom(Icon::Pause, 14.0), t!("common-pause").as_str()))).tip(t!("queue-pause-tip")).clicked() {
+    } else if ui.add(Button::new((icons::atom(Icon::Pause, 14.0), t!("common-pause").as_str()))).tip(pause_tip(Some(t))).clicked() {
         return Some(Act::Pause);
     }
     None
@@ -784,10 +805,10 @@ fn files(app: &App, ui: &mut egui::Ui, t: &Task, paused: bool) -> Option<Act> {
     if t.files.is_empty() { return None; }
     let epoch = ui.ctx().data(|d| d.get_temp::<f64>(panel_key().with("epoch"))).unwrap_or_default();
     let act = queueflow::transfers(app, ui, t, paused, epoch);
-    let waiting = t.files.iter().filter(|f| f.why.is_none() && f.got == 0).count();
+    let waiting = t.at_hand().filter(|f| f.sort == Sort::File && f.why.is_none() && f.got == 0).count();
     if waiting > 0 && t.active() { hint(ui, &t!("queue-files-wait", n = waiting)); }
     // «Загрузка по частям»: why the speed is what it is, while something comes.
-    if crate::net::parts() && t.files.iter().any(|f| f.why.is_none() && !f.whole()) {
+    if crate::net::parts() && t.at_hand().any(|f| f.sort == Sort::File && f.why.is_none() && !f.whole()) {
         use crate::net::download::Pace;
         let why = match crate::net::download::pace() {
             Pace::Finding => t!("queue-pace-finding"),
@@ -854,7 +875,7 @@ mod tests {
         let t = q.get(id).unwrap();
         t.files = vec![
             queue::File { file: "ok.jar".into(), got: 10, size: 10, ..Default::default() },
-            queue::File { file: "not-yet.jar".into(), name: "Frost Glass".into(), got: 7, size: 0, why: Some(("offline".into(), crate::apply::Help::Retry)) },
+            queue::File { file: "not-yet.jar".into(), name: "Frost Glass".into(), got: 7, size: 0, why: Some(("offline".into(), crate::apply::Help::Retry)), ..Default::default() },
         ];
         assert_eq!(queueflow::totals(t), (17, 0));
         t.done = vec![(ok, true), (bad.clone(), false)];
@@ -935,7 +956,7 @@ mod tests {
         t.state = State::Done;
         t.ended = crate::time::now();
         t.done.push((t.fixes[0].clone(), false));
-        t.files.push(queue::File { file: "frost.jar".into(), name: "Frost Glass".into(), size: 100, got: 25, why: Some(("offline".into(), crate::apply::Help::Retry)) });
+        t.files.push(queue::File { file: "frost.jar".into(), name: "Frost Glass".into(), size: 100, got: 25, why: Some(("offline".into(), crate::apply::Help::Retry)), ..Default::default() });
         let label = queueflow::retry_label(t).unwrap();
         let mut w = crate::testkit::Window::new(&ctx, 900.0, 560.0);
         let click = |tree: &egui::accesskit::TreeUpdate, text: &str| {
@@ -1136,7 +1157,7 @@ mod tests {
         app.queue.open = true;
         let game = queue::Game { root, p: crate::testkit::fabric_game(), at: None, name: "Test profile".into() };
         app.queue.push("Demo".to_string().into(), game, vec![], (vec![], false));
-        app.queue.tasks[0].files.push(queue::File { file: "demo-specific-build.jar".into(), name: "Demo".into(), got: 1, size: 100, why: None });
+        app.queue.tasks[0].files.push(queue::File { file: "demo-specific-build.jar".into(), name: "Demo".into(), got: 1, size: 100, why: None, ..Default::default() });
         let mut win = crate::testkit::Window::new(&ctx, 900., 560.);
         let tree = win.settle(&mut app);
         for s in ["Test profile", "demo-specific-build.jar"] {
@@ -1171,7 +1192,7 @@ mod tests {
         for _ in 0..2 {
             app.queue.push(name.clone().into(), game.clone(), vec![], (vec![], false));
         }
-        app.queue.tasks[0].files.push(queue::File { file: "a.jar".into(), name: name.clone(), got: 512345678, size: 912345678, why: None });
+        app.queue.tasks[0].files.push(queue::File { file: "a.jar".into(), name: name.clone(), got: 512345678, size: 912345678, why: None, ..Default::default() });
         for (width, zoom) in [(320.0, 2.0), (580.0, 1.5), (685.0, 1.15), (1100.0, 1.0)] {
             ctx.set_zoom_factor(zoom);
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1400.0, 1100.0))), ..Default::default() };

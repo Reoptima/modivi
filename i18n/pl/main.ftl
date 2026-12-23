@@ -248,3 +248,8 @@ main-why-undo-before = Zmiana przed tą nie wróciła do końca, więc reszty ni
 main-task-key = Zmień przypisanie klawisza
 
 main-task-distance = Zmień odległość renderowania i symulacji
+
+main-task-move = Przejście na Minecraft { $mc }
+main-task-copy-world = Kopia świata „{ $name }”
+main-task-world-back = Świat „{ $name }” z kopii
+main-worlds-stopped = Nie przywracałem światów z kopii: najpierw trzeba przywrócić samą grę

@@ -72,3 +72,9 @@ queue-line-stopped = Durduruldu: { $task }
 queue-line-server = Sunucuyu durdur, ben de bitireyim: { $task }
 
 queue-journal-error = Değişiklikler yapıldı ancak günlük her zamanki gibi kaydedilemedi. Geçmişteki yedeği kontrol et.
+
+queue-line-copying = “{ $world }” dünyası kopyalanıyor · { $mb }
+queue-line-copying-first = { $task }: “{ $world }” kopyalanıyor · { $mb }
+queue-line-putting = “{ $world }” dünyası geri getiriliyor · { $mb }
+queue-copies-first = Yükleyiciyi ve modları ancak bütün kopyalar hazır olup denetlenince değiştirmeye başlarım.
+queue-pause-copies = Hazır kopyalar kalır, yarım kalana sonra baştan başlarım.

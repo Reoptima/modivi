@@ -237,3 +237,8 @@ main-why-undo-before = The change before this one didn't go back completely, so 
 main-task-key = Change a key binding
 
 main-task-distance = Change render and simulation distances
+
+main-task-move = Switch to Minecraft { $mc }
+main-task-copy-world = Copy of the world “{ $name }”
+main-task-world-back = World “{ $name }” from a copy
+main-worlds-stopped = I didn't put the worlds back from their copies: the game itself has to go back first

@@ -72,3 +72,9 @@ queue-line-stopped = 止めました: { $task }
 queue-line-server = サーバーを止めると続けます: { $task }
 
 queue-journal-error = 変更は適用されましたが、通常の記録を保存できませんでした。履歴でバックアップを確認してください。
+
+queue-line-copying = ワールド「{ $world }」をコピー中 · { $mb }
+queue-line-copying-first = { $task }：「{ $world }」をコピー中 · { $mb }
+queue-line-putting = ワールド「{ $world }」をもどしています · { $mb }
+queue-copies-first = ローダーとModを変えるのは、すべてのコピーができて確認が終わってからです。
+queue-pause-copies = できたコピーは残ります。とちゅうのコピーは最初からやり直します。

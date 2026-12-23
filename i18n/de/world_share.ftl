@@ -33,10 +33,11 @@ world_share-failed = Die Welt konnte nicht gespeichert werden: { $error }
 
 world_share-open = { $os ->
     [windows] sie ist gerade im Spiel offen. Geh zurück ins Hauptmenü und versuch es noch mal.
-   *[other] das Spiel ist gerade offen, und die Welt kann sich ändern. Schließe das Spiel und versuch es noch mal.
+   *[other] { copies-game-open }
 }
 
 world_share-gone = diese Welt gibt es im Spielordner nicht mehr.
+world_share-link = im Ordner der Welt liegt eine Verknüpfung zu einem anderen Ort: „{ $name }“. So eine Welt lässt sich nicht als Ganzes nehmen.
 
 world_share-file = Welt { $world } { $time }
 

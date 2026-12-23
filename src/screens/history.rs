@@ -648,8 +648,8 @@ impl App {
         }
     }
 
-    fn undo_warnings(&self, chosen: &[&Batch]) -> Vec<String> {
-        let mut warnings = Vec::new();
+    pub(crate) fn undo_warnings(&self, chosen: &[&Batch]) -> Vec<String> {
+        let mut warnings: Vec<String> = crate::world::copies_move::alone(chosen).into_iter().collect();
         if chosen.iter().any(|b| b.steps.iter().any(|s| s.dir == crate::launcher::others::MODRINTH_STEP)) {
             warnings.push(t!("history-instance-limit"));
         }
@@ -755,6 +755,9 @@ impl App {
     /// Asks before undoing a batch of changes (from the history, the first page or the crash page), in the game shown
     /// (`at` None) or in a server's folder.
     pub(crate) fn undo_question(&mut self, b: Batch, at: Option<crate::own_server::Server>) {
+        if at.is_none() && b.moved.is_some() {
+            return self.undo_move_question(&b, vec![Fix::Restore(b.path.clone())]);
+        }
         let items = self.folder_of(at.as_ref()).1;
         let mods = self.history.versions.get(&b.path).map_or(&[][..], Vec::as_slice);
         let mut notes = vec![t!("history-undo-what", what = headline_with(&b, items, mods), ago = ago(crate::time::now().saturating_sub(b.time)))];

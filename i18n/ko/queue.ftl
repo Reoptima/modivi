@@ -72,3 +72,9 @@ queue-line-stopped = 멈춤: { $task }
 queue-line-server = 서버를 멈추면 마저 할게요: { $task }
 
 queue-journal-error = 변경 사항을 적용했지만 평소처럼 기록을 저장할 수 없어요. 기록에서 백업을 확인하세요.
+
+queue-line-copying = 세계 ‘{ $world }’ 복사하는 중 · { $mb }
+queue-line-copying-first = { $task }: ‘{ $world }’ 복사하는 중 · { $mb }
+queue-line-putting = 세계 ‘{ $world }’ 되돌리는 중 · { $mb }
+queue-copies-first = 로더와 모드는 사본이 모두 완성되고 확인된 다음에 바꿀게요.
+queue-pause-copies = 완성된 사본은 남고, 만들던 사본은 나중에 처음부터 다시 시작해요.

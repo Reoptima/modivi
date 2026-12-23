@@ -30,6 +30,8 @@ pub enum Fix {
     // system's antivirus looks at it before it goes in (`os::scan`).
     Foreign { pack: PathBuf, entry: String, kind: Kind, old: Option<PathBuf> },
     World { pack: PathBuf, folder: String }, // a friend's world from an .mrpack into `saves`, under a free name (`share::world_pack::put_world`)
+    CopyWorld { world: String }, // a copy of `saves/<world>` into `backups`, as the game makes one: nothing to undo (`world::copies::keep`)
+    WorldBack { copy: PathBuf, world: String }, // `saves/<world>` put back from its copy; as it is now, it goes into the backup (`world::copies::put_back`)
     Toggle { kind: Kind, path: PathBuf, on: bool },
     On { kind: Kind, file: String }, // a resource pack or shader pack this batch puts in, switched on; its settings file goes into the batch (`changes::switch_on`)
     Disable(PathBuf),           // switch a mod off as a step of the batch (a game switch), so its undo switches it on
@@ -297,6 +299,8 @@ pub fn apply(fix: &Fix, root: &Path, p: &Profile, stamp: &str, shared: &Shared) 
         Fix::Extract { pack, entry, kind, old } => extract(root, pack, entry, *kind, (old.as_deref(), shared), false, stamp),
         Fix::Foreign { pack, entry, kind, old } => extract(root, pack, entry, *kind, (old.as_deref(), shared), *kind == Kind::Mod, stamp),
         Fix::World { pack, folder } => crate::share::world_pack::put_world(root, pack, folder),
+        Fix::CopyWorld { world } => crate::world::copies::keep(root, p, world, shared.watch()),
+        Fix::WorldBack { copy, world } => crate::world::copies::put_back(root, p, copy, world, stamp, shared.watch()),
         Fix::Toggle { kind, path, on } => {
             changes::toggle(root, *kind, path, *on)?;
             let name = shared.get(path);
@@ -682,30 +686,35 @@ pub fn stamp_in(root: &Path) -> String {
 /// A batch of fixes in the order it runs.
 struct Plan {
     fixes: Vec<Fix>,      // each project downloaded once
+    copies: Vec<usize>,   // the worlds' copies, before any change: when one fails, nothing after it is done
     first: Vec<usize>,    // the loader, before everything else
     parallel: Vec<usize>, // mods downloaded, six at a time
     serial: Vec<usize>,   // the rest one by one: pack and shader changes edit shared settings files
-    stop: bool,           // the rest waits for the loader: when it fails, the rest is not done
+    stop: bool,           // the rest waits for `first`: when it fails, the rest is not done
 }
 
 /// How `fixes` run. A loader for another game version (`mc` is the game's), or for a game whose launcher version is not
-/// there yet (`here`), comes first and the rest waits for it: the new mods would not start with the old game.
+/// there yet (`here`), comes first and the rest waits for it: the new mods would not start with the old game. So do
+/// worlds put back with the undo of such a move: in the new game, they are better as they are.
 fn plan(mut fixes: Vec<Fix>, mc: &str, here: bool) -> Plan {
     let mut seen = HashSet::new();
     fixes.retain(|f| !matches!(f, Fix::Install { project, .. } if !seen.insert(project.clone())));
     let made = fixes.iter().any(|f| matches!(f, Fix::NewInstall { .. })); // a new installation: nothing goes in without it
-    let stop = made || fixes.iter().find_map(|f| if let Fix::Loader { mc: to, .. } = f { Some(to != mc || !here) } else { None }).unwrap_or(false);
-    let (mut first, mut parallel, mut serial) = (Vec::new(), Vec::new(), Vec::new());
+    let worlds = fixes.iter().any(|f| matches!(f, Fix::WorldBack { .. })) && fixes.iter().any(|f| matches!(f, Fix::Restore(_)));
+    let stop = made || worlds || fixes.iter().find_map(|f| if let Fix::Loader { mc: to, .. } = f { Some(to != mc || !here) } else { None }).unwrap_or(false);
+    let (mut copies, mut first, mut parallel, mut serial) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for (i, f) in fixes.iter().enumerate() {
         match f {
+            Fix::CopyWorld { .. } => copies.push(i),
             Fix::NewInstall { .. } => first.insert(0, i), // before its loader: the loader is put in for it
             Fix::Loader { .. } | Fix::Enable(_) => first.push(i),
+            Fix::Restore(_) if worlds => first.push(i),
             // A mod from someone else waits seconds for the antivirus's look: six at a time too.
             Fix::Update { kind: Kind::Mod, .. } | Fix::Install { .. } | Fix::Get { kind: Kind::Mod, .. } | Fix::Foreign { kind: Kind::Mod, .. } => parallel.push(i),
             _ => serial.push(i),
         }
     }
-    Plan { fixes, first, parallel, serial, stop }
+    Plan { fixes, copies, first, parallel, serial, stop }
 }
 
 /// One batch to run in a game (or a server's folder): one backup folder (`stamp`), one journal.
@@ -722,20 +731,20 @@ pub struct Ran {
     pub journal_failed: bool, // separate from retries: game changes already applied stay applied
     pub changed: bool,        // something to undo: the batch has its journal
     pub failed: usize,        // fixes that did not go
-    pub held: Vec<Fix>,       // the loader that moves the game failed: the rest, not done (not tried, so not told)
+    pub held: Vec<Fix>,       // a world's copy or the loader that moves the game failed: the rest, not done (not tried, so not told)
     pub dangers: Vec<String>, // files the antivirus kept out
     pub freed: u64,           // what a cleaning freed, in bytes
 }
 
-/// Runs a batch: the loader first (the rest waits for it when it moves the game), mods six at a time, the rest one by
-/// one. A fix starts only once the game does not hold its files, and none after «Остановить» (`Watch`). The journal is
-/// written after every fix with the fixes left, so a batch cut short is undone whole and can be finished. `told` gets
-/// each fix's line for the log, or why it failed.
+/// Runs a batch: the worlds' copies first (nothing is changed until all are made), the loader (the rest waits for it
+/// when it moves the game), mods six at a time, the rest one by one. A fix starts only once the game does not hold its
+/// files, and none after «Остановить» (`Watch`). The journal is written after every fix with the fixes left, so a batch
+/// cut short is undone whole and can be finished. `told` gets each fix's line for the log, or why it failed.
 pub fn run(job: &Job, shared: &Shared, told: &(dyn Fn(&Fix, Result<String, String>) + Sync)) -> Ran {
     use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::Relaxed};
     let watch = shared.watch();
     let plan = plan(job.fixes.clone(), &job.p.mc, crate::game::scan::version_here(&job.p.launcher_home(&job.root), &job.p.id));
-    let journals = plan.fixes.iter().any(|f| !matches!(f, Fix::Clean(_) | Fix::Toggle { .. }));
+    let journals = plan.fixes.iter().any(|f| !matches!(f, Fix::Clean(_) | Fix::Toggle { .. } | Fix::CopyWorld { .. }));
     // New installations must check that their folder is free before making
     // even a backup directory there (Prism checks the parent of the game).
     let installing = plan.first.first().is_some_and(|&i| matches!(plan.fixes[i], Fix::NewInstall { .. }));
@@ -775,7 +784,8 @@ pub fn run(job: &Job, shared: &Shared, told: &(dyn Fn(&Fix, Result<String, Strin
             return;
         }
         let Ok(mut t) = tried.lock() else { return };
-        t.1[i] = true;
+        // A copy not made is still to be made: the rest does not start without it.
+        t.1[i] = result.is_ok() || !matches!(f, Fix::CopyWorld { .. });
         let line = match result {
             Ok(done) => {
                 freed.fetch_add(done.freed, Relaxed);
@@ -800,14 +810,24 @@ pub fn run(job: &Job, shared: &Shared, told: &(dyn Fn(&Fix, Result<String, Strin
     };
     // The files of a pack: named in one request, not one each.
     shared.learn(plan.fixes.iter().filter_map(|f| if let Fix::Get { new, .. } = f { Some(new.project.as_str()) } else { None }));
-    plan.first.iter().for_each(one);
-    let held: Vec<Fix> = if plan.stop && failed.load(Relaxed) > 0 { plan.parallel.iter().chain(&plan.serial).map(|&i| plan.fixes[i].clone()).collect() } else { Vec::new() };
-    if !held.is_empty() {
-        failed.fetch_add(held.len(), Relaxed);
+    let copies: Vec<&str> = plan.fixes.iter().filter_map(|f| if let Fix::CopyWorld { world } = f { Some(world.as_str()) } else { None }).collect();
+    crate::world::copies::expect(&job.root, &copies, watch);
+    let failing = || failed.load(Relaxed) > 0;
+    let held = |rest: &[&[usize]]| -> Vec<Fix> { rest.iter().copied().flatten().map(|&i| plan.fixes[i].clone()).collect() };
+    let copied = plan.copies.iter().position(|i| { one(i); failing() });
+    let held = if let Some(k) = copied {
+        held(&[&plan.copies[k + 1..], &plan.first, &plan.parallel, &plan.serial])
     } else {
-        crate::net::each(&plan.parallel, 6, one);
-        plan.serial.iter().for_each(one);
-    }
+        plan.first.iter().for_each(one);
+        if plan.stop && failing() {
+            held(&[&plan.parallel, &plan.serial])
+        } else {
+            crate::net::each(&plan.parallel, 6, one);
+            plan.serial.iter().for_each(one);
+            Vec::new()
+        }
+    };
+    failed.fetch_add(held.len(), Relaxed);
     let steps = tried.into_inner().map(|t| t.0).unwrap_or_default();
     // The running journal already contains the full set of steps. If finalizing
     // fails, leave it reachable rather than throwing away its recovery data.
@@ -1069,6 +1089,41 @@ mod tests {
         assert_eq!(ran.failed, 2);
         assert!(matches!(told.lock().unwrap().as_slice(), [(Fix::Loader { .. }, false)]), "only the loader was tried");
         assert!(root.join("mods/a.jar").is_file(), "the rest not done");
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    /// The worlds are copied before the game moves: one that could not be leaves the loader, the mods and the worlds after
+    /// it alone, and leaves nothing to undo. Tried again, only what is not made yet is made.
+    #[test]
+    fn a_world_not_copied_stops_the_move() {
+        let root = crate::testkit::game_folder("move-copies");
+        for w in ["Остров", "Проба"] {
+            crate::testkit::world(&root, w, "26.3", 5, 3000);
+        }
+        fs::create_dir_all(root.join("mods")).unwrap();
+        fs::write(root.join("mods/a.jar"), b"jar").unwrap();
+        let copy = |w: &str| Fix::CopyWorld { world: w.into() };
+        let (loader, jar) = (Fix::Loader { version: "1".into(), mc: "2.0".into() }, Fix::Backup(root.join("mods/a.jar")));
+        let go = |stamp: &str, fixes: Vec<Fix>| {
+            let job = Job { root: root.clone(), p: Profile { mc: "1.0".into(), ..Default::default() }, stamp: stamp.into(), what: changes::What::Change, fixes };
+            let told = Mutex::new(Vec::new());
+            let ran = run(&job, &Shared::default(), &|f, r| told.lock().unwrap().push((f.clone(), r.is_ok())));
+            (ran, told.into_inner().unwrap())
+        };
+        let (ran, told) = go("a", vec![jar.clone(), loader.clone(), copy("Остров"), copy("Нет такого"), copy("Проба")]);
+        assert_eq!(told, [(copy("Остров"), true), (copy("Нет такого"), false)]);
+        assert_eq!(ran.held, [copy("Проба"), loader.clone(), jar.clone()], "not tried, so said");
+        assert_eq!((ran.failed, ran.changed), (4, false));
+        assert!(root.join("mods/a.jar").is_file() && !changes::backup_dir(&root).join("a").exists());
+        assert_eq!(fs::read_dir(root.join("backups")).unwrap().count(), 1);
+        // Once every copy is made, the move goes on: to the loader, which does not go here (no such one).
+        let (ran, told) = go("b", vec![copy("Проба"), loader.clone(), jar.clone()]);
+        assert_eq!(told, [(copy("Проба"), true), (loader, false)]);
+        assert_eq!(ran.held, [jar]);
+        assert_eq!(fs::read_dir(root.join("backups")).unwrap().count(), 2);
+        // Copies alone change nothing: no entry in the history.
+        let (ran, _) = go("c", vec![copy("Остров")]);
+        assert!(ran.failed == 0 && !ran.changed && changes::batches(&root).is_empty());
         let _ = fs::remove_dir_all(&root);
     }
 

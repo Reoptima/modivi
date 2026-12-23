@@ -201,3 +201,8 @@ main-why-undo-before = 이 앞의 변경이 끝까지 되돌려지지 않아서,
 main-task-key = 키 설정 변경
 
 main-task-distance = 렌더 거리와 시뮬레이션 거리 변경
+
+main-task-move = Minecraft { $mc } 버전으로 넘어가기
+main-task-copy-world = 세계 ‘{ $name }’의 사본
+main-task-world-back = 사본으로 되돌리는 세계 ‘{ $name }’
+main-worlds-stopped = 세계는 사본으로 되돌리지 않았어요. 먼저 게임부터 되돌려야 해요

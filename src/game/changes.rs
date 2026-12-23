@@ -92,6 +92,16 @@ pub struct Batch {
     pub unfinished: bool, // cut short (Modivi closed, the computer off): what it did is here, the rest was not done
     pub name: Option<String>, // a batch of one file: its mod's name, as its file says it; read for the history only (`one_name`)
     pub said: Vec<Said>,      // what its changes were (`Said`); empty for older batches
+    pub moved: Option<Move>,  // it moved the game to another version
+}
+
+/// A move of the game to another version, kept in the journal of its batch. The newer game changes the worlds for good:
+/// the undo of the move offers them back from the copies that held them as they were then.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Move {
+    pub from: String,
+    pub to: String,
+    pub copies: Vec<(String, PathBuf)>, // a world's folder, and its copy's place in the game folder
 }
 
 pub fn backup_dir(root: &Path) -> PathBuf {
@@ -933,8 +943,10 @@ pub fn batch(path: &Path) -> Option<Batch> {
     }
     let now = now();
     let time = time.or_else(|| crate::time::modified(path)).unwrap_or(now);
-    let said = crate::game::scan::read_json::<serde_json::Value>(&journal_path(path)).and_then(|j| serde_json::from_value(j["said"].clone()).ok()).unwrap_or_default();
-    Some(Batch { path: path.to_path_buf(), time, age: now.saturating_sub(time), what, journal: journal_path(path).exists(), unfinished, steps, name: None, said })
+    let j = crate::game::scan::read_json::<serde_json::Value>(&journal_path(path)).unwrap_or_default();
+    let said = serde_json::from_value(j["said"].clone()).unwrap_or_default();
+    let moved = serde_json::from_value(j["move"].clone()).ok();
+    Some(Batch { path: path.to_path_buf(), time, age: now.saturating_sub(time), what, journal: journal_path(path).exists(), unfinished, steps, name: None, said, moved })
 }
 
 /// The name of the one mod (or pack) a batch changed, from its own file: the copy kept in the batch, else the one in
@@ -1156,9 +1168,17 @@ pub(crate) fn add_step(batch: &Path, step: Undo) {
 
 /// What a batch's changes were (`Said`), into its journal once it is over.
 pub(crate) fn add_said(batch: &Path, said: &[Said]) {
-    let path = journal_path(batch);
-    let (Some(mut j), Ok(said)) = (crate::game::scan::read_json::<serde_json::Value>(&path), serde_json::to_value(said)) else { return };
-    j["said"] = said;
+    add(batch, "said", serde_json::json!(said));
+}
+
+/// The same for a move to another version of the game.
+pub(crate) fn add_move(batch: &Path, m: &Move) {
+    add(batch, "move", serde_json::json!(m));
+}
+
+fn add(batch: &Path, key: &str, value: serde_json::Value) {
+    let Some(mut j) = crate::game::scan::read_json::<serde_json::Value>(&journal_path(batch)) else { return };
+    j[key] = value;
     let _ = commit_journal(batch, &j);
 }
 

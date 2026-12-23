@@ -125,3 +125,13 @@ queue-line-stopped = Остановлено: { $task }
 queue-line-server = Останови сервер — тогда закончу: { $task }
 
 queue-journal-error = Изменения внесены, но журнал не удалось записать как обычно. Проверь копию в истории.
+
+## Worlds copied and put back. $world: the world's name; $mb: how much of all is done (queue-line-mb)
+queue-line-copying = Копирую мир «{ $world }» · { $mb }
+# The copies before the game moves to another version. $task: «Переход на Minecraft 26.4».
+queue-line-copying-first = { $task }: копирую «{ $world }» · { $mb }
+queue-line-putting = Возвращаю мир «{ $world }» · { $mb }
+# Under the copies in «Ход работы», before a move.
+queue-copies-first = Загрузчик и моды начну менять, только когда все копии готовы и проверены.
+# The hint of «Пауза» while worlds are copied, and a line while it is on.
+queue-pause-copies = Готовые копии сохранятся, а недоделанную потом начну сначала.

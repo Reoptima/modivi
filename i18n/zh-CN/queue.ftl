@@ -72,3 +72,9 @@ queue-line-stopped = 已停止：{ $task }
 queue-line-server = 停止服务器后我就接着做：{ $task }
 
 queue-journal-error = 已应用更改，但未能正常保存日志。请在历史记录中检查备份。
+
+queue-line-copying = 正在复制世界“{ $world }” · { $mb }
+queue-line-copying-first = { $task }：正在复制“{ $world }” · { $mb }
+queue-line-putting = 正在恢复世界“{ $world }” · { $mb }
+queue-copies-first = 等所有副本都做好并检查过，才会开始改加载器和模组。
+queue-pause-copies = 做好的副本会保留，没做完的以后从头开始。

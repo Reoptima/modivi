@@ -39,11 +39,21 @@ pub enum Wait {
     Internet, // no connection: it carries on once there is one
 }
 
+/// What a file of a task is: one that comes from elsewhere, or a world copied or put back whole.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Sort {
+    #[default]
+    File,
+    Copy, // a world's copy as it is made (`Fix::CopyWorld`)
+    Back, // a world as it is put back from its copy (`Fix::WorldBack`)
+}
+
 /// One file of a task as it comes.
 #[derive(Clone, Debug, Default)]
 pub struct File {
-    pub file: String, // its name on disk
+    pub file: String, // its name on disk; a world's folder
     pub name: String, // as the window shows it: an update by its mod's name
+    pub sort: Sort,
     pub got: u64,
     pub size: u64, // 0: not known
     pub why: Option<(String, Help)>,
@@ -65,6 +75,9 @@ pub enum Title {
     Options(bool),
     Install(String),
     NewGame(String),
+    Move(String),      // of the game to this version
+    CopyWorld(String), // the world's name
+    WorldBack(String),
     Installs(usize),
     Updates(usize),
     Changes(usize),
@@ -126,8 +139,34 @@ impl Task {
 
     /// How far it is, 0 to 1: by the bytes of its downloads, when it has any; else by its fixes.
     pub fn part(&self) -> f32 {
-        let (got, size) = self.files.iter().fold((0_u64, 0_u64), |(g, s), f| (g.saturating_add(f.got.min(f.size)), s.saturating_add(f.size)));
-        if size > 0 && self.files.iter().all(|f| f.size > 0) { got as f32 / size as f32 } else { self.done.len() as f32 / self.fixes.len().max(1) as f32 }
+        let (got, size) = self.at_hand().fold((0_u64, 0_u64), |(g, s), f| (g.saturating_add(f.got.min(f.size)), s.saturating_add(f.size)));
+        if size > 0 && self.at_hand().all(|f| f.size > 0) { got as f32 / size as f32 } else { self.done.len() as f32 / self.fixes.len().max(1) as f32 }
+    }
+
+    /// Whether the worlds' copies are its work now: the rest waits for them. They are gigabytes, and the mods after them
+    /// megabytes: counted together, the mods would not be seen to come.
+    pub fn copying(&self) -> bool {
+        self.files.iter().any(|f| f.sort == Sort::Copy && !f.whole()) || !self.fixes.is_empty() && self.fixes.iter().all(|f| matches!(f, Fix::CopyWorld { .. }))
+    }
+
+    /// Its files of the work it is at (`copying`).
+    pub fn at_hand(&self) -> impl Iterator<Item = &File> {
+        let copying = self.copying();
+        self.files.iter().filter(move |f| (f.sort == Sort::Copy) == copying)
+    }
+
+    fn sort_of(&self, file: &str) -> Sort {
+        let of = |f: &Fix| match f {
+            Fix::CopyWorld { world } if world == file => Some(Sort::Copy),
+            Fix::WorldBack { world, .. } if world == file => Some(Sort::Back),
+            _ => None,
+        };
+        self.fixes.iter().find_map(of).unwrap_or_default()
+    }
+
+    /// «Остановить» cut it short (`Queue::stop`).
+    pub fn stopped(&self) -> bool {
+        !self.pausing && self.stop.load(Ordering::Relaxed) && !self.left().is_empty()
     }
 
     pub fn active(&self) -> bool {
@@ -314,6 +353,24 @@ impl Queue {
         self.unpause_if_idle();
     }
 
+    /// «Остановить» of one task, while the queue goes on: a waiting one leaves it, the running one breaks off the change
+    /// in hand. What it did not do can still be done from «Готово».
+    pub fn stop(&mut self, id: u64) {
+        match self.get(id) {
+            Some(t) if t.state == State::Runs => {
+                t.pausing = false;
+                t.stop.store(true, Ordering::Relaxed);
+            }
+            Some(t) if t.previous_ok > 0 => self.cancel(id),
+            _ => self.remove(id),
+        }
+    }
+
+    /// Takes away a task that ended with nothing done, when the player does not want it any more.
+    pub fn drop_ended(&mut self, id: u64) {
+        self.tasks.retain(|t| t.id != id || t.active());
+    }
+
     /// Nothing left to hold: the pause ends by itself, so what is asked next is not held unseen.
     fn unpause_if_idle(&mut self) {
         if !self.tasks.iter().any(|t| matches!(t.state, State::Waits | State::Runs | State::Checking)) {
@@ -423,7 +480,7 @@ impl Queue {
                     for (file, name, got, size) in files {
                         match t.files.iter_mut().find(|f| f.file == file) {
                             Some(f) => (f.got, f.size, f.why) = (got, size, None),
-                            None => t.files.push(File { file, name, got, size, why: None }),
+                            None => t.files.push(File { sort: t.sort_of(&file), file, name, got, size, why: None }),
                         }
                     }
                 }
@@ -432,7 +489,7 @@ impl Queue {
                 if let Some(t) = self.get(id) {
                     match t.files.iter_mut().find(|f| f.file == file) {
                         Some(f) => f.why = Some((why, help)),
-                        None => t.files.push(File { name, file, why: Some((why, help)), ..Default::default() }),
+                        None => t.files.push(File { sort: t.sort_of(&file), name, file, why: Some((why, help)), ..Default::default() }),
                     }
                 }
             }
@@ -470,7 +527,8 @@ impl Queue {
                         }
                     } else {
                         // Paused after its last change: nothing was cut short, it is done.
-                        (t.state, t.pausing, t.ended) = (State::Done, false, crate::time::now());
+                        let state = if t.stopped() { State::Stopped } else { State::Done };
+                        (t.state, t.pausing, t.ended) = (state, false, crate::time::now());
                     }
                 }
                 self.unpause_if_idle();
@@ -655,6 +713,11 @@ pub fn needed_new(asked: &[(String, Vec<String>)], now: Vec<(String, Vec<String>
 pub fn gone(g: &Game, fixes: &[Fix], profiles: &[Profile]) -> bool {
     let brings = |f: &Fix| matches!(f, Fix::Loader { version, mc } if *version == g.p.loader_ver && *mc == g.p.mc);
     g.at.is_none() && g.p.official() && g.p.install.is_empty() && !profiles.iter().any(|p| p.id == g.p.id) && !fixes.iter().any(brings)
+}
+
+/// Whether all a task does is copy worlds or put them back.
+pub fn worlds_only(fixes: &[Fix]) -> bool {
+    !fixes.is_empty() && fixes.iter().all(|f| matches!(f, Fix::CopyWorld { .. } | Fix::WorldBack { .. }))
 }
 
 /// A task's fixes made again from the newest reading of its game, when its turn comes (tasks before it may have changed
@@ -1122,6 +1185,46 @@ mod tests {
         assert!(!q.over(id), "its game is still being read");
         q.on(Event::Checked(id));
         assert!(q.over(id) && q.over(999));
+    }
+
+    /// The copies before a move are counted by themselves, and one task is stopped while the queue goes on.
+    #[test]
+    fn worlds_before_the_rest() {
+        let copy = |w: &str| Fix::CopyWorld { world: w.into() };
+        let back = Fix::WorldBack { copy: "backups/a.zip".into(), world: "Остров".into() };
+        assert!(worlds_only(&[copy("Остров"), back.clone()]) && !worlds_only(&[copy("Остров"), Fix::Backup("a".into())]) && !worlds_only(&[]));
+        let mut q = Queue::new(None);
+        let game = Game { root: "/g".into(), p: crate::testkit::fabric_game(), at: None, name: "g".into() };
+        let jar = Fix::Backup("/g/mods/a.jar".into());
+        let id = q.push("move".into(), game.clone(), vec![copy("Остров"), copy("Проба"), jar.clone()], (vec![], false));
+        q.get(id).unwrap().state = State::Runs;
+        let coming = |q: &mut Queue, f: &str, got: u64, size: u64| q.on(Event::Coming(id, vec![(f.into(), f.into(), got, size)]));
+        coming(&mut q, "Остров", 0, 100);
+        coming(&mut q, "Проба", 0, 100);
+        coming(&mut q, "Остров", 100, 100);
+        let t = q.get(id).unwrap();
+        assert!(t.copying() && t.part() == 0.5);
+        // The mods' files are counted by themselves once all the copies are there: beside gigabytes they are nothing.
+        coming(&mut q, "Проба", 100, 100);
+        coming(&mut q, "a.jar", 1, 4);
+        let t = q.get(id).unwrap();
+        assert!(!t.copying() && t.part() == 0.25);
+        assert_eq!(t.at_hand().map(|f| f.file.as_str()).collect::<Vec<_>>(), ["a.jar"]);
+        // «Остановить» of the world's tab: that task only, and the queue is not paused.
+        let next = q.push("next".into(), game, vec![back], (vec![], false));
+        q.stop(id);
+        let t = q.get(id).unwrap();
+        assert!(t.stopped() && t.stop.load(Ordering::Relaxed) && !t.holds());
+        q.on(Event::Tried(id, Box::new(copy("Остров")), true));
+        q.on(Event::Applied(id, Applied::default()));
+        q.on(Event::Checked(id));
+        let t = q.get(id).unwrap();
+        assert_eq!((t.state, t.left()), (State::Stopped, vec![copy("Проба"), jar]), "the copy made is not made again");
+        assert!(!q.paused && q.next_up().is_some_and(|t| t.id == next));
+        q.stop(next);
+        assert!(q.tasks.iter().all(|t| t.id != next), "not begun: it leaves");
+        q.drop_ended(id);
+        assert!(q.tasks.is_empty());
     }
 
     /// When a task's turn comes, its fixes follow the game as it is by then: a mod put in knows the library an earlier

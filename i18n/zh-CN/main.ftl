@@ -201,3 +201,8 @@ main-why-undo-before = 前一条改动没能完整恢复，为了不让文件混
 main-task-key = 更改按键设置
 
 main-task-distance = 更改渲染和模拟距离
+
+main-task-move = 换到 Minecraft { $mc }
+main-task-copy-world = 世界“{ $name }”的副本
+main-task-world-back = 用副本恢复世界“{ $name }”
+main-worlds-stopped = 没有用副本恢复世界：要先恢复游戏本身

@@ -863,7 +863,7 @@ fn tile(ui: &mut egui::Ui, icon: Icon, title: &str, text: &str) -> bool {
 
 fn world_sample(ui: &mut egui::Ui) {
     ui.horizontal_wrapped(|ui| {
-        for (icon, text) in [(Icon::Map, t!("world-tab-map")), (Icon::Trash, t!("world-tab-trim")), (Icon::Folder, t!("world-tab-space"))] {
+        for (icon, text) in [(Icon::Map, t!("world-tab-map")), (Icon::Trash, t!("world-tab-trim")), (Icon::Copy, t!("world-tab-copies")), (Icon::Folder, t!("world-tab-space"))] {
             chip_icon(ui, matches!(icon, Icon::Map), Some(icon), text);
         }
     });

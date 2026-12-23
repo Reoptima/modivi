@@ -201,3 +201,8 @@ main-why-undo-before = この前の変更が最後までもどらなかったの
 main-task-key = キー割り当てを変更
 
 main-task-distance = 描画距離と演算距離を変更
+
+main-task-move = Minecraft { $mc } への切りかえ
+main-task-copy-world = ワールド「{ $name }」のコピー
+main-task-world-back = コピーからもどすワールド「{ $name }」
+main-worlds-stopped = ワールドはコピーからもどしていません。先にゲームそのものをもどす必要があります

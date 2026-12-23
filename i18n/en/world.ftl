@@ -7,6 +7,8 @@ world-head-land = The world's land takes { $size }
 world-open-folder = Open the world's folder
 world-tab-map = Map
 world-tab-trim = Trim
+world-tab-copies = Copies
+world-copies-about = From a copy the world can be put back as it was. Copies made in the game itself or by backup mods are shown here too.
 world-tab-space = { space-title }
 
 ## Dimensions, named as the game names them in this language

@@ -84,3 +84,9 @@ queue-line-stopped = Зупинено: { $task }
 queue-line-server = Зупини сервер — тоді закінчу: { $task }
 
 queue-journal-error = Зміни внесено, але журнал не вдалося записати як завжди. Перевір копію в історії.
+
+queue-line-copying = Копіюю світ «{ $world }» · { $mb }
+queue-line-copying-first = { $task }: копіюю «{ $world }» · { $mb }
+queue-line-putting = Повертаю світ «{ $world }» · { $mb }
+queue-copies-first = Завантажувач і моди почну змінювати, лише коли всі копії готові й перевірені.
+queue-pause-copies = Готові копії збережуться, а недороблену потім почну спочатку.

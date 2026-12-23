@@ -72,7 +72,6 @@ upgrade-ready-unknown = 不知道
 
 upgrade-switch = 换到 Minecraft { $mc }？
     .ok = 换到 { $mc }
-    .note = 在新版本里打开过的世界，旧版本就没法正常打开了。请先备份你喜欢的世界：在游戏里选中它，点“编辑”，再点“进行备份”。
 
 upgrade-switch-test = 这是游戏的测试版：里面常有错误，而且很少有模组支持它。
 
@@ -95,6 +94,10 @@ upgrade-switch-off = 关闭
 
 upgrade-switch-kept = { $name }——{ $why }
 
+upgrade-step-worlds =
+    复制
+    世界
+    .tip = 换版本之前，我会给勾选的世界做副本。只要有一个没做成，就不会开始换。
 upgrade-step-loader =
     { $name } { $loader }
     适用于 { $mc }
@@ -113,13 +116,12 @@ upgrade-step-play =
 upgrade-step-undo =
     改主意了——
     点“恢复”
-    .tip = 在“{ history-title }”里一个按钮就能全部恢复，只有已经在新版本里打开过的世界除外。
+    .tip = 在“{ history-title }”里一个按钮就能全部恢复。已经在新版本里打开过的世界，会用换版本之前做的副本恢复。
 
 upgrade-window-how = 过程是这样的
 
 upgrade-window-mods = 模组会怎么处理
 
-upgrade-window-worlds = 世界
 
 upgrade-window-tick-all = { windows-tick-all }
 

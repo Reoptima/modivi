@@ -156,7 +156,7 @@ pub(crate) fn copy_buf() -> Vec<u8> {
 /// Copies a file into the pack in pieces of `buf`, telling `step` about each.
 pub(crate) fn copy(from: &mut impl Read, to: &mut impl Write, buf: &mut [u8], step: &mut dyn FnMut(u64) -> Result<(), String>) -> Result<(), String> {
     loop {
-        let n = from.read(buf).map_err(err)?;
+        let n = from.read(buf).map_err(crate::fault::reading)?;
         if n == 0 {
             return Ok(());
         }

@@ -72,7 +72,6 @@ upgrade-ready-unknown = わからない
 
 upgrade-switch = Minecraft { $mc } に切りかえますか？
     .ok = { $mc } に切りかえる
-    .note = 新しいバージョンで開いたワールドは、古いバージョンではちゃんと開けません。大切なワールドは先にコピーしておいてください。ゲームでワールドを選んで「編集」をおし、「バックアップを作成する」をおします。
 
 upgrade-switch-test = これはテスト版のゲームです。エラーが出やすく、対応するModもあまり出ていません。
 
@@ -95,6 +94,10 @@ upgrade-switch-off = オフにする
 
 upgrade-switch-kept = { $name } — { $why }
 
+upgrade-step-worlds =
+    ワールドを
+    コピーする
+    .tip = 切りかえる前に、チェックしたワールドのコピーを作ります。ひとつでも失敗したら、切りかえは始めません。
 upgrade-step-loader =
     { $name } { $loader }
     { $mc } 用
@@ -113,13 +116,12 @@ upgrade-step-play =
 upgrade-step-undo =
     やめたくなったら
     「元にもどす」
-    .tip = 「{ history-title }」のボタンひとつで、ぜんぶもどります。ただし、新しいバージョンで開いたワールドはもどりません。
+    .tip = 「{ history-title }」のボタンひとつで、ぜんぶもどります。新しいバージョンで開いたワールドは、切りかえる前に作ったコピーからもどります。
 
 upgrade-window-how = どうなるか
 
 upgrade-window-mods = Modはどうなるか
 
-upgrade-window-worlds = ワールド
 
 upgrade-window-tick-all = { windows-tick-all }
 
