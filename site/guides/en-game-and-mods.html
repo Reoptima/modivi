@@ -23,7 +23,8 @@ computer&#39;s memory, and how much memory the game may take.</li>
 <li><strong>Keys.</strong> Actions of the game and of mods that share one key, and rebinding without starting the game.</li>
 <li><strong>Mod settings.</strong> The settings files of mods and shader packs, edited without starting the game, with a check before
 saving and a way back for a broken file.</li>
-<li><strong>New game version.</strong> Which mods are ready for another game version, and the move as one change (Fabric, Quilt).</li>
+<li><strong>New game version.</strong> Which mods are ready for another game version, waiting for the ones that are not, the move as one
+change, or the new version beside the old one (Fabric, Quilt).</li>
 </ul>
 <p>
   <img loading="lazy" src="../../docs/screenshots/en-speed.webp" alt="Is the game slow?: shaders in the way, render distance by the computer's memory, a mod for speed to install" width="49%">
@@ -175,31 +176,76 @@ and the line. A third option, <strong>Fix by hand</strong>, opens the file as te
 </ul>
 <h2 id="moving-to-a-new-game-version">Moving to a new game version</h2>
 <ul>
-<li><strong>Readiness for a target version.</strong> Each mod falls into one of four groups:<ul>
+<li><p><strong>Readiness for a target version.</strong> Each mod falls into one of four groups:</p>
+<ul>
 <li>a build for that version is out;</li>
 <li>it will most likely run as is;</li>
 <li>it is not ready yet;</li>
 <li>unknown: Modrinth does not know the mod, so its author&#39;s site is the place to look.</li>
 </ul>
+<p>A mod whose own build is out, but whose required library is not, counts as not ready, and the page names the library.</p>
 </li>
-<li><strong>One-click migration</strong> with Fabric and Quilt, as one change you can undo:<ul>
+<li><p><strong>Waiting for a version.</strong> <strong>Wait for</strong> keeps the mods you will not move without; My game then shows how many are ready
+and which are still missing, and offers the move once all of them are out:</p>
+<ul>
+<li>ticked at first are the mods that are not ready, except the ones with no update for over a year. Libraries are not in
+the list: a mod counts as ready together with the libraries it needs. Mods that Modrinth does not know are named: nothing
+can be found out about them;</li>
+<li>a loader that is not out for that version yet, a newer version that came out meanwhile and a mod removed since are
+all taken into account. The next version of Minecraft can be waited for before it exists;</li>
+<li>while you wait, and only then, Modivi asks Modrinth and the loader&#39;s site at most once a day, when it is open. There
+are no notifications outside its window, and nothing is added to autostart. If a site does not answer, the last answer
+stays with its age;</li>
+<li>the wait is kept in <code>wait.json</code> in that game&#39;s <code>modivi</code> folder. It ends by itself once the game is on that version.</li>
+</ul>
+</li>
+<li><p><strong>One-click migration</strong> with Fabric and Quilt, as one change you can undo:</p>
+<ul>
 <li>installs the loader for the new version and switches the launcher profile, keeping its memory setting;</li>
 <li>updates what has a new build;</li>
 <li>disables what declares it will not run there.</li>
 </ul>
 </li>
-<li><strong>Worlds are copied first.</strong> A world opened in a newer version no longer opens properly in the old one. The question
+<li><p><strong>Worlds are copied first.</strong> A world opened in a newer version no longer opens properly in the old one. The question
 before the migration lists this game&#39;s worlds with ticks, their sizes and the free space; a world unchanged since its
 last copy is not ticked. The loader and the mods change only once every ticked copy is ready and checked. If a world
 cannot be copied, the migration does not start: a window names the world and the reason, and trying again does not
-repeat the copies already made. When there is not enough room, the window says so beforehand and cannot be confirmed.</li>
-<li><strong>Undo with the worlds.</strong> Undoing the migration offers to put back, from those copies, the worlds opened since in
+repeat the copies already made. When there is not enough room, the window says so beforehand and cannot be confirmed.</p>
+</li>
+<li><p><strong>Undo with the worlds.</strong> Undoing the migration offers to put back, from those copies, the worlds opened since in
 another version. The present worlds go to the backup, so this undo can be undone too. With several entries of What
-Modivi changed chosen at once the worlds stay as they are, and the window warns about it.</li>
-<li>A version whose name is not the one the Fabric or Quilt installer gives is not migrated: its own JVM arguments and
-libraries would be lost.</li>
-<li>A game without a mod loader needs no migration: the page says to choose the new version in the launcher itself.</li>
-<li>The worlds that hold items from mods being disabled are named in advance.</li>
-<li>For other launchers&#39; instances this page is not shown: they change the game version themselves.</li>
+Modivi changed chosen at once the worlds stay as they are, and the window warns about it.</p>
+</li>
+<li><p><strong>The new version beside the old one.</strong> The question before the migration offers <strong>Install alongside</strong> instead: a
+separate installation with its own folder. The old game is only read, nothing in its folder changes.</p>
+<ul>
+<li>It takes copies of the ticked worlds, the game settings and the server list, mod settings, resource packs and shaders,
+and the maps, waypoints and schematics that mods keep outside the worlds. Screenshots, logs and mods that are switched
+off stay in the old game. The copies are real files, not links: from then on they are different worlds.</li>
+<li>Mods with a build for the new version are downloaded, those that will most likely run are copied, and the rest are not
+put in. The window names them and the worlds that will lose their items. If you leave <strong>Wait for them</strong> ticked, My
+game of the new installation shows when they are out and installs them.</li>
+<li>The window shows how much room everything takes and how much is free. Without enough room it cannot be confirmed. Both
+the game and the Minecraft launcher have to be closed; for Prism Launcher, only the game.</li>
+<li>Everything is copied aside first. Once the copies are complete, the installation appears in the launcher and the copies
+are put in place. The Minecraft launcher has to be closed at that moment: if it was opened, Modivi waits. If copying
+fails or is stopped, no installation is left behind.</li>
+<li>The mods are downloaded last, into a game that is already complete. If the download is stopped or Modivi is closed, My
+game of the new installation offers to install the rest.</li>
+<li>Undoing it takes the whole new folder to the backup. The window names the worlds played there since.</li>
+<li>It works for Fabric and Quilt in the Minecraft launcher and in Prism Launcher. The Modrinth App, the CurseForge App and
+ATLauncher make a new instance themselves, and Modivi does not install the Forge and NeoForge loaders.</li>
+</ul>
+</li>
+<li><p>A version whose name is not the one the Fabric or Quilt installer gives is not migrated: its own JVM arguments and
+libraries would be lost.</p>
+</li>
+<li><p>A game without a mod loader needs no migration: the page says to choose the new version in the launcher itself.</p>
+</li>
+<li><p>The worlds that hold items from mods being disabled are named in advance.</p>
+</li>
+<li><p>For other launchers&#39; instances, and for Forge and NeoForge, the page shows readiness and the wait, but not the migration:
+the launcher or the loader&#39;s installer changes the version.</p>
+</li>
 </ul>
 </main><footer><a href="en.html">All guides</a> · <a href="../index.html">Modivi home</a> · <a href="https://github.com/Reoptima/modivi">GitHub</a> · <a href="../../docs/en/game-and-mods.md">Markdown</a></footer></body></html>

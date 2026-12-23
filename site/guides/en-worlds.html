@@ -259,7 +259,8 @@ and cannot be used.</li>
 change places: the present world goes whole to the backup, and What Modivi changed brings it back. The copy stays.
 Paths that lead out of the world, links and programs in a copy are not unpacked.</li>
 <li>Both only while the game is closed; opening it stops them. Both can be stopped, and then the world is as it was.</li>
-<li>Modivi never deletes copies: the button in each row opens the folder.</li>
+<li>Each copy has <strong>Show the copy&#39;s file</strong> and <strong>Delete the copy</strong>; <strong>Open the list</strong> leads to the copies of all worlds on the Disk
+space screen (below).</li>
 </ul>
 </li>
 <li><p><strong>Disk space</strong>: the world&#39;s size by parts and its mods&#39; caches, as on the Disk space screen.</p>
@@ -299,6 +300,25 @@ Chat Recording), copies of worlds (the game&#39;s <code>backups/</code>, FTB Bac
 Backup, Fast Backups), Ledger&#39;s block log, VoxelMap&#39;s map, Litematica&#39;s and Create&#39;s schematics. Maps drawn for the
 browser (BlueMap, squaremap, Dynmap) are rebuilt by their mods but not offered: redrawing takes hours.</p>
 <p>A cache whose mod is no longer in the game (enabled or disabled) is marked as a leftover.</p>
+</li>
+<li><p><strong>Copies of worlds</strong> (<strong>Show copies</strong>): every copy the game, Modivi, FTB Backups 2 and 3, Simple Backups and Textile
+Backup made, grouped by world, with its date, maker and size.</p>
+<ul>
+<li>Nothing is ticked beforehand, and copies are never part of <strong>Can be freed</strong>: when they take more than 1 GB, a line
+under it only leads here. <strong>Select all but the newest</strong> leaves the newest whole copy of each world and skips worlds
+that are no longer in the game; those are listed apart, since their copies are all that is left of them.</li>
+<li><strong>Put back…</strong> at each whole copy of a world that is no longer in the game brings the world back, as on its Copies tab.
+The question says when the copy is from another game version. What Modivi changed undoes it.</li>
+<li>The question before deleting names what stays of each world, says so when a copy is the last one, and when undoing a move to
+another game version relies on it: after that the undo brings back the game, but not that world. For the last copy
+of a world that is no longer in the game the three-second wait cannot be switched off.</li>
+<li>Deleting is permanent and only while the game is closed; this is checked again before each copy. A file is deleted
+only if it is still the one that was shown, has a dated name in one of these mods&#39; folders and holds exactly one
+world, and no folder on the way to it is a link. Everything else in those folders stays, and its size is shown.</li>
+<li>Simple Backups adds changes to its newest full copy, so that one can only go together with all the older ones. FTB
+Backups 3 keeps showing deleted copies in its list in the game. Copies by Advanced Backups and Fast Backups are
+counted, but not listed or deleted: they are stored in other formats.</li>
+</ul>
 </li>
 <li><p><strong>Can be freed:</strong> caches that come back by themselves, leftovers of removed mods, old logs, crash reports beyond the
 ten newest, backups older than a month and the icon cache, each with a tick and what happens after it is gone.

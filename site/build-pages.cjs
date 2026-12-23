@@ -64,11 +64,11 @@ for(const lang of ['ru','en']){
    .replaceAll('src="../screenshots/','loading="lazy" src="../../docs/screenshots/')
    .replaceAll('srcset="../screenshots/','srcset="../../docs/screenshots/')
    .replaceAll('.gif"','.webp"')
-   .replaceAll('href="worlds.md"','href="'+lang+'-worlds.html"')
+   .replace(/href="([a-z-]+)\.md(#[^"]*)?"/g,(all,to,part='')=>pages.includes(to)?`href="${lang}-${to}.html${part}"`:all)
    .replaceAll('href="../../../../issues"','href="https://github.com/Reoptima/modivi/issues"')
   if(/<(?:script|iframe|video)|src="http| on\w+=/i.test(body))throw Error('Unexpected markup '+file)
   for(const [,ref] of body.matchAll(/(?:href|src|srcset)="([^"]+)"/g)){
-   if(ref.startsWith('#')||ref.startsWith('https:')||ref.startsWith('http:')||ref.endsWith('.html'))continue
+   if(ref.startsWith('#')||ref.startsWith('https:')||ref.startsWith('http:')||/\.html(#|$)/.test(ref))continue
    if(!fs.existsSync(path.resolve('guides',ref))) throw Error(ref)
   }
   fs.writeFileSync('guides/'+lang+'-'+page+'.html',html(lang,h,body,summary(body),'-'+page,'../'+file))
@@ -76,6 +76,10 @@ for(const lang of ['ru','en']){
   index+='<a href="'+lang+'-'+page+'.html">'+h+'</a>'
  }
  fs.writeFileSync('guides/'+lang+'.html',html(lang,title,index+'</div>',summary(names.join('. ')),''))
+}
+// A link to a part of another page: the part is there.
+for(const file of fs.readdirSync('guides'))for(const [,to,part] of fs.readFileSync('guides/'+file,'utf8').matchAll(/href="([\w-]+\.html)#([^"]+)"/g)){
+ if(!fs.readFileSync('guides/'+to,'utf8').includes(`id="${decodeURIComponent(part)}"`))throw Error(file+': '+to+'#'+decodeURIComponent(part))
 }
 
 // The in-app articles use a cover, headings, short paragraphs and groups of pictures.

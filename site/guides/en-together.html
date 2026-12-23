@@ -133,7 +133,7 @@ and similar files are skipped.</li>
 </ul>
 <p>
   <img loading="lazy" src="../../docs/screenshots/en-server.webp" alt="Check a server: three servers from the game's list with their verdicts, and the details of the one chosen" width="49%">
-  <img loading="lazy" src="../../docs/screenshots/en-own-server.webp" alt="My server: a server folder, its one problem (a client-side mod) and the client pack held against it" width="49%">
+  <img loading="lazy" src="../../docs/screenshots/en-own-server.webp" alt="My server: a server folder, the client pack held against it, and a note about a client-side mod the server does not load" width="49%">
 </p>
 
 <h2 id="will-a-server-let-you-in">Will a server let you in</h2>
@@ -180,34 +180,43 @@ moving it to a hosting or a VPS by hand. One page under More → Multiplayer, al
 access: Modivi works only in the folder you pick, never starts or stops the server, and never changes its loader or
 its jar.</p>
 <ul>
-<li><strong>Picking the folder</strong> through the system&#39;s folder window. The folders you add are kept in Modivi&#39;s settings
-(<code>own_servers</code>); taking one off the list leaves its files alone.</li>
-<li><strong>A server, not a game.</strong> A server folder has <code>server.properties</code> (written at the first start) or what a server
+<li><p><strong>Picking the folder</strong> through the system&#39;s folder window. The folders you add are kept in Modivi&#39;s settings
+(<code>own_servers</code>); taking one off the list leaves its files alone.</p>
+</li>
+<li><p><strong>A server, not a game.</strong> A server folder has <code>server.properties</code> (written at the first start) or what a server
 installer leaves: <code>fabric-server-launch.jar</code> or Fabric&#39;s one-file launcher
 <code>fabric-server-mc.&lt;game&gt;-loader.&lt;loader&gt;-launcher.&lt;v&gt;.jar</code>, <code>quilt-server-launch.jar</code>, Forge&#39;s and NeoForge&#39;s
 <code>libraries/net/minecraftforge/forge/</code> and <code>libraries/net/neoforged/neoforge/</code> (<code>.../neoforged/forge/</code> for 1.20.1),
 the jars of Paper, Purpur and Spigot. A game&#39;s folder (<code>options.txt</code>, <code>launcher_profiles.json</code>,
-<code>versions/&lt;id&gt;/&lt;id&gt;.json</code>) is told apart; a folder that is both asks which one is meant.</li>
-<li><strong>Engine and game version</strong> from the installer&#39;s library folders: Fabric&#39;s <code>fabric-loader</code> and <code>intermediary</code>,
+<code>versions/&lt;id&gt;/&lt;id&gt;.json</code>) is told apart; a folder that is both asks which one is meant.</p>
+</li>
+<li><p><strong>Engine and game version</strong> from the installer&#39;s library folders: Fabric&#39;s <code>fabric-loader</code> and <code>intermediary</code>,
 Quilt&#39;s <code>quilt-loader</code>, Forge&#39;s <code>&lt;game&gt;-&lt;forge&gt;</code>, NeoForge&#39;s version mapped to the game&#39;s (three numbers: <code>21.1.77</code>
 is 1.21.1; four numbers: <code>26.1.0.5</code> is 26.1, after NeoForged&#39;s versioning documentation). Otherwise from
-<code>version.json</code> inside a server jar, the jar&#39;s name (<code>paper-1.21.4-232.jar</code>) or <code>versions/&lt;game&gt;/</code>.</li>
-<li><strong>EULA.</strong> Without <code>eula.txt</code>, or with <code>eula=false</code>, the server stops at once; Modivi says so, links to the EULA and
-can open <code>eula.txt</code> for you to change. It never writes <code>eula=true</code> itself.</li>
-<li><strong>Running or Offline:</strong> the status request on <code>127.0.0.1:&lt;server-port&gt;</code> (or <code>server-ip</code>), and on Windows whether its
-jar or its mods are held open by Java. While it runs, its files are not changed: you can look and compare.</li>
-<li><strong>The server&#39;s own problems,</strong> each with its button: the same checks as for the game, from the server&#39;s side. A
-client-side mod (Modrinth&#39;s <code>server_side: unsupported</code>, or <code>&quot;environment&quot;: &quot;client&quot;</code> in the mod) is a problem
-there, &quot;may keep the server from starting&quot;, with <strong>Remove</strong>; a server-side mod is fine. The same rule decides
-what Share → Server mods leaves out (<code>model::client_only</code>).
-Dependencies and incompatibilities a mod declares for the client alone do not count on a server, and those for a
+<code>version.json</code> inside a server jar, the jar&#39;s name (<code>paper-1.21.4-232.jar</code>) or <code>versions/&lt;game&gt;/</code>.</p>
+</li>
+<li><p><strong>EULA.</strong> Without <code>eula.txt</code>, or with <code>eula=false</code>, the server stops at once; Modivi says so, links to the EULA and
+can open <code>eula.txt</code> for you to change. It never writes <code>eula=true</code> itself.</p>
+</li>
+<li><p><strong>Running or Offline:</strong> the status request on <code>127.0.0.1:&lt;server-port&gt;</code> (or <code>server-ip</code>), and on Windows whether its
+jar or its mods are held open by Java. While it runs, its files are not changed: you can look and compare.</p>
+</li>
+<li><p><strong>The server&#39;s own problems,</strong> each with its button: the same checks as for the game, from the server&#39;s side. A
+client-side mod (Modrinth&#39;s <code>server_side: unsupported</code>, or the mod says so itself) is a problem there, &quot;may keep the
+server from starting&quot;, with <strong>Remove</strong>; a server-side mod is fine. The same rule decides what Share → Server mods
+leaves out (<code>model::client_only</code>). Where the server&#39;s loader leaves such a mod out by itself (see the next
+paragraph), it is not a problem but a note under the rest, <strong>Just so you know</strong>, with the same button.</p>
+<p>Dependencies and incompatibilities a mod declares for the client alone do not count on a server, and those for a
 server alone do. A mod the server&#39;s loader does not load (<code>&quot;environment&quot;: &quot;client&quot;</code> in Fabric and Quilt,
-<code>clientSideOnly</code> in Forge 47.3.25+ for 1.20.1 and 49.0.6+) does not count as an installed dependency of others.</li>
-<li><strong>Against the client pack</strong> (the mods of your game): one verdict (players with the client pack can join, may not be
+<code>clientSideOnly</code> in Forge 47.3.25+ for 1.20.1 and 49.0.6+) does not count as an installed dependency of others.
+NeoForge and older Forge load such a mod.</p>
+</li>
+<li><p><strong>Against the client pack</strong> (the mods of your game): one verdict (players with the client pack can join, may not be
 let in, can&#39;t join, another game version or mod loader) and the mods in four groups: <strong>Client and server</strong> (the
 same, other versions, missing on either side), <strong>Server-side mods</strong>, <strong>Client-side mods</strong>, <strong>Side not specified</strong>
 (Modrinth does not know the mod and the mod does not say). Mods are matched by their mod ID, else by their Modrinth
-project.<ul>
+project.</p>
+<ul>
 <li><strong>Sync to server:</strong> a plan with ticks. Your file goes in where the server needs it, your version replaces
 another one, client-side mods leave; mods only the server has that the client would need too leave only when
 ticked; server-side mods stay. Files are copied from your game&#39;s <code>mods/</code> (a copy beside it first, then into
@@ -217,7 +226,8 @@ place), so nothing is downloaded.</li>
 <li><strong>Share client modpack</strong> goes to Share: a file, a picture or Wi-Fi, as for any pack.</li>
 </ul>
 </li>
-<li><strong>Plugins</strong> on a Paper, Spigot or Purpur server (one server; no proxies, no Folia):<ul>
+<li><p><strong>Plugins</strong> on a Paper, Spigot or Purpur server (one server; no proxies, no Folia):</p>
+<ul>
 <li>read from <code>plugins/*.jar</code>: <code>paper-plugin.yml</code> wins over <code>plugin.yml</code>, as Paper reads them (<code>name</code>, <code>version</code>,
 <code>api-version</code> as written, <code>depend</code>/<code>softdepend</code> in both YAML list forms, <code>dependencies.server</code> with <code>required</code>);</li>
 <li>problems with their buttons: a file that is no plugin or is a mod, two copies of one plugin, a missing <code>depend</code>, an
@@ -231,11 +241,13 @@ no Spiget;</li>
 <li>ticked several at once, as in the lists of mods: switched on or off, updated or removed together.</li>
 </ul>
 </li>
-<li><strong>Server settings</strong> (the server&#39;s, its plugins&#39; and its mods&#39;) open in the same settings view as the game&#39;s mods&#39;: <code>server.properties</code>,
+<li><p><strong>Server settings</strong> (the server&#39;s, its plugins&#39; and its mods&#39;) open in the same settings view as the game&#39;s mods&#39;: <code>server.properties</code>,
 <code>bukkit.yml</code>, <code>spigot.yml</code>, <code>config/paper-global.yml</code>, <code>config/paper-world-defaults.yml</code>, <code>purpur.yml</code>, and the
-files in <code>plugins/&lt;name&gt;/</code>. Saving is a batch in the server&#39;s folder, undone from its history.</li>
-<li><strong>Backups and undo</strong> in the server&#39;s own folder: <code>&lt;server&gt;/modivi/backup/&lt;time&gt;/</code> with its <code>journal.json</code>, and the
+files in <code>plugins/&lt;name&gt;/</code>. Saving is a batch in the server&#39;s folder, undone from its history.</p>
+</li>
+<li><p><strong>Backups and undo</strong> in the server&#39;s own folder: <code>&lt;server&gt;/modivi/backup/&lt;time&gt;/</code> with its <code>journal.json</code>, and the
 server&#39;s own What Modivi changed undoes a batch. The same batches as everywhere: the question first, several files
-at once, the message with <strong>Undo</strong>.</li>
+at once, the message with <strong>Undo</strong>.</p>
+</li>
 </ul>
 </main><footer><a href="en.html">All guides</a> · <a href="../index.html">Modivi home</a> · <a href="https://github.com/Reoptima/modivi">GitHub</a> · <a href="../../docs/en/together.md">Markdown</a></footer></body></html>

@@ -133,7 +133,7 @@ Forge.</li>
 </ul>
 <p>
   <img loading="lazy" src="../../docs/screenshots/ru-server.webp" alt="Проверить сервер: три сервера из списка в игре со своими итогами и подробности выбранного" width="49%">
-  <img loading="lazy" src="../../docs/screenshots/ru-own-server.webp" alt="Свой сервер: папка сервера, её единственная проблема (клиентский мод) и клиентская сборка против сервера" width="49%">
+  <img loading="lazy" src="../../docs/screenshots/ru-own-server.webp" alt="Свой сервер: папка сервера, клиентская сборка против него и заметка о клиентском моде, который сервер не загружает" width="49%">
 </p>
 
 <h2 id="пустит-ли-сервер">Пустит ли сервер</h2>
@@ -177,34 +177,43 @@ NeoForge (<code>Channel [&lt;id&gt;:…] failed to connect</code>), а не пр
 перенести на хостинг или VPS. Одна страница в «Ещё» → «Сетевая игра», находится и через Ctrl+K. Удалённого доступа нет:
 Modivi работает только в выбранной папке, не запускает и не останавливает сервер и не меняет его загрузчик и jar.</p>
 <ul>
-<li><strong>Папка</strong> выбирается системным окном выбора папки. Добавленные папки хранятся в настройках Modivi
-(<code>own_servers</code>); если убрать папку из списка, её файлы не меняются.</li>
-<li><strong>Сервер, а не игра.</strong> В папке сервера есть <code>server.properties</code> (пишется при первом запуске) или то, что оставляет
+<li><p><strong>Папка</strong> выбирается системным окном выбора папки. Добавленные папки хранятся в настройках Modivi
+(<code>own_servers</code>); если убрать папку из списка, её файлы не меняются.</p>
+</li>
+<li><p><strong>Сервер, а не игра.</strong> В папке сервера есть <code>server.properties</code> (пишется при первом запуске) или то, что оставляет
 установщик сервера: <code>fabric-server-launch.jar</code> или однофайловый запускатель Fabric
 <code>fabric-server-mc.&lt;игра&gt;-loader.&lt;загрузчик&gt;-launcher.&lt;v&gt;.jar</code>, <code>quilt-server-launch.jar</code>, папки библиотек Forge и
 NeoForge <code>libraries/net/minecraftforge/forge/</code> и <code>libraries/net/neoforged/neoforge/</code> (<code>.../neoforged/forge/</code> для
 1.20.1), jar Paper, Purpur и Spigot. Папка игры (<code>options.txt</code>, <code>launcher_profiles.json</code>, <code>versions/&lt;id&gt;/&lt;id&gt;.json</code>)
-отличается; если папка и то и другое, Modivi спрашивает.</li>
-<li><strong>Движок и версия игры</strong> — по папкам библиотек установщика: <code>fabric-loader</code> и <code>intermediary</code> у Fabric,
+отличается; если папка и то и другое, Modivi спрашивает.</p>
+</li>
+<li><p><strong>Движок и версия игры</strong> — по папкам библиотек установщика: <code>fabric-loader</code> и <code>intermediary</code> у Fabric,
 <code>quilt-loader</code> у Quilt, <code>&lt;игра&gt;-&lt;forge&gt;</code> у Forge, версия NeoForge переводится в версию игры (три числа: <code>21.1.77</code> —
 это 1.21.1; четыре числа: <code>26.1.0.5</code> — это 26.1, по документации NeoForged о версиях). Иначе — по <code>version.json</code>
-внутри jar сервера, по имени jar (<code>paper-1.21.4-232.jar</code>) или по <code>versions/&lt;игра&gt;/</code>.</li>
-<li><strong>EULA.</strong> Без <code>eula.txt</code> или с <code>eula=false</code> сервер сразу останавливается; Modivi говорит об этом, даёт ссылку на
-EULA и может открыть <code>eula.txt</code>, чтобы поменять его самому. <code>eula=true</code> Modivi сам не пишет.</li>
-<li><strong>«Запущен» или «Выключен»:</strong> запрос статуса на <code>127.0.0.1:&lt;server-port&gt;</code> (или <code>server-ip</code>), а в Windows — держит ли Java его jar
-и моды. Пока сервер работает, его файлы не меняются: смотреть и сравнивать можно.</li>
-<li><strong>Проблемы самого сервера,</strong> у каждой своя кнопка: те же проверки, что у игры, но со стороны сервера. Клиентский
-мод (<code>server_side: unsupported</code> на Modrinth или <code>&quot;environment&quot;: &quot;client&quot;</code> в самом моде) там — проблема: «может
-помешать серверу запуститься», с кнопкой <strong>«Убрать»</strong>; серверный мод — норма. Это же правило решает, что
-«Поделиться сборкой модов» → «Моды для сервера» не кладёт в папку (<code>model::client_only</code>).
-Зависимости и несовместимости, которые мод указал только для клиента, на сервере не учитываются, а указанные только
+внутри jar сервера, по имени jar (<code>paper-1.21.4-232.jar</code>) или по <code>versions/&lt;игра&gt;/</code>.</p>
+</li>
+<li><p><strong>EULA.</strong> Без <code>eula.txt</code> или с <code>eula=false</code> сервер сразу останавливается; Modivi говорит об этом, даёт ссылку на
+EULA и может открыть <code>eula.txt</code>, чтобы поменять его самому. <code>eula=true</code> Modivi сам не пишет.</p>
+</li>
+<li><p><strong>«Запущен» или «Выключен»:</strong> запрос статуса на <code>127.0.0.1:&lt;server-port&gt;</code> (или <code>server-ip</code>), а в Windows — держит ли Java его jar
+и моды. Пока сервер работает, его файлы не меняются: смотреть и сравнивать можно.</p>
+</li>
+<li><p><strong>Проблемы самого сервера,</strong> у каждой своя кнопка: те же проверки, что у игры, но со стороны сервера. Клиентский
+мод (<code>server_side: unsupported</code> на Modrinth, или так пишет сам мод) там — проблема: «может помешать серверу
+запуститься», с кнопкой <strong>«Убрать»</strong>; серверный мод — норма. Это же правило решает, что «Поделиться сборкой модов» →
+«Моды для сервера» не кладёт в папку (<code>model::client_only</code>). Если загрузчик сервера сам не загружает такой мод (см.
+следующий абзац), это не проблема, а заметка внизу страницы, <strong>«Просто к сведению»</strong>, с той же кнопкой.</p>
+<p>Зависимости и несовместимости, которые мод указал только для клиента, на сервере не учитываются, а указанные только
 для сервера — учитываются. Мод, который загрузчик сервера не загружает (<code>&quot;environment&quot;: &quot;client&quot;</code> в Fabric и Quilt,
-<code>clientSideOnly</code> в Forge 47.3.25+ для 1.20.1 и 49.0.6+), не считается установленной зависимостью других модов.</li>
-<li><strong>Против клиентской сборки</strong> (модов вашей игры): один итог (игроки с клиентской сборкой войдут, могут не пустить,
+<code>clientSideOnly</code> в Forge 47.3.25+ для 1.20.1 и 49.0.6+), не считается установленной зависимостью других модов.
+NeoForge и более старые Forge такой мод загружают.</p>
+</li>
+<li><p><strong>Против клиентской сборки</strong> (модов вашей игры): один итог (игроки с клиентской сборкой войдут, могут не пустить,
 не войдут, другая версия игры или загрузчик модов) и моды в четырёх группах: <strong>«Клиент и сервер»</strong> (совпадают, другие
 версии, нет на одной из сторон), <strong>«Серверные моды»</strong>, <strong>«Клиентские моды»</strong>, <strong>«Сторона не указана»</strong> (Modrinth не
 знает мод, и сам мод не пишет). Моды сопоставляются по
-идентификатору мода, иначе по проекту Modrinth.<ul>
+идентификатору мода, иначе по проекту Modrinth.</p>
+<ul>
 <li><strong>«Синхронизировать с клиентом»:</strong> план с галочками. Ваш файл ставится туда, где он нужен серверу, ваша версия
 заменяет другую, клиентские моды убираются; моды, которые есть только на сервере и нужны бы и клиенту, убираются
 только по галочке; серверные моды остаются. Файлы копируются из <code>mods/</code> вашей игры (сначала копия рядом, потом
@@ -214,7 +223,8 @@ EULA и может открыть <code>eula.txt</code>, чтобы поменя
 <li><strong>«Поделиться клиентской сборкой»</strong> ведёт в «Поделиться сборкой модов»: файл, картинка или Wi-Fi, как для любой сборки.</li>
 </ul>
 </li>
-<li><strong>Плагины</strong> на сервере Paper, Spigot или Purpur (один сервер; без прокси и Folia):<ul>
+<li><p><strong>Плагины</strong> на сервере Paper, Spigot или Purpur (один сервер; без прокси и Folia):</p>
+<ul>
 <li>читаются из <code>plugins/*.jar</code>: <code>paper-plugin.yml</code> главнее <code>plugin.yml</code>, как их читает сам Paper (<code>name</code>, <code>version</code>,
 <code>api-version</code> как написано, <code>depend</code>/<code>softdepend</code> в обоих видах списков YAML, <code>dependencies.server</code> с <code>required</code>);</li>
 <li>проблемы с кнопками: файл, который не плагин или мод, две копии одного плагина, нет нужного <code>depend</code>,
@@ -228,11 +238,13 @@ EULA и может открыть <code>eula.txt</code>, чтобы поменя
 <li>отмечаются галочками по несколько, как в списках модов: включаются, выключаются, обновляются и убираются вместе.</li>
 </ul>
 </li>
-<li><strong>«Настройки сервера»</strong> (самого сервера, его плагинов и его модов) открываются в том же окне настроек, что и у модов: <code>server.properties</code>,
+<li><p><strong>«Настройки сервера»</strong> (самого сервера, его плагинов и его модов) открываются в том же окне настроек, что и у модов: <code>server.properties</code>,
 <code>bukkit.yml</code>, <code>spigot.yml</code>, <code>config/paper-global.yml</code>, <code>config/paper-world-defaults.yml</code>, <code>purpur.yml</code> и файлы в
-<code>plugins/&lt;имя&gt;/</code>. Сохранение — пачка в папке сервера, возвращается из его истории.</li>
-<li><strong>Бэкапы и возврат</strong> — в папке самого сервера: <code>&lt;сервер&gt;/modivi/backup/&lt;время&gt;/</code> с <code>journal.json</code>, а «Что менял
+<code>plugins/&lt;имя&gt;/</code>. Сохранение — пачка в папке сервера, возвращается из его истории.</p>
+</li>
+<li><p><strong>Бэкапы и возврат</strong> — в папке самого сервера: <code>&lt;сервер&gt;/modivi/backup/&lt;время&gt;/</code> с <code>journal.json</code>, а «Что менял
 Modivi» этого сервера возвращает пачку. Пачки те же, что везде: сначала вопрос, несколько файлов сразу, сообщение
-с <strong>«Вернуть»</strong>.</li>
+с <strong>«Вернуть»</strong>.</p>
+</li>
 </ul>
 </main><footer><a href="ru.html">Все разделы</a> · <a href="../ru.html">На главную</a> · <a href="https://github.com/Reoptima/modivi">GitHub</a> · <a href="../../docs/ru/together.md">Markdown</a></footer></body></html>

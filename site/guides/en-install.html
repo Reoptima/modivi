@@ -1,12 +1,12 @@
 <!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Installation and the command line · Modivi</title>
-<meta name="description" content="Download Modivi.exe from the latest release and run it. There is no installer. The first start.">
+<meta name="description" content="The latest release has two files for Windows, with the same program in both: Modivi-Setup.exe, the installer.">
 <link rel="canonical" href="https://modivi.me/guides/en-install.html">
 <link rel="alternate" hreflang="en" href="https://modivi.me/guides/en-install.html">
 <link rel="alternate" hreflang="ru" href="https://modivi.me/guides/ru-install.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Modivi">
 <meta property="og:title" content="Installation and the command line · Modivi">
-<meta property="og:description" content="Download Modivi.exe from the latest release and run it. There is no installer. The first start.">
+<meta property="og:description" content="The latest release has two files for Windows, with the same program in both: Modivi-Setup.exe, the installer.">
 <meta property="og:url" content="https://modivi.me/guides/en-install.html">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="ru_RU">
@@ -17,11 +17,22 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../assets/m.svg"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../guide.css"><body><header><a href="en.html"><img width="32" alt="" src="../assets/m.svg"> Modivi · Guides</a><a href="ru-install.html">Русский</a></header><main><h1>Installation and the command line</h1>
 <h2 id="windows-10-and-11-64-bit">Windows 10 and 11 (64-bit)</h2>
-<p>Download <code>Modivi.exe</code> from the <a href="https://github.com/Reoptima/modivi/releases/latest">latest release</a> and run it. There
-is no installer.</p>
+<p>The <a href="https://github.com/Reoptima/modivi/releases/latest">latest release</a> has two files for Windows, with the same program
+in both:</p>
 <ul>
-<li><strong>The first start.</strong> The file has no digital signature yet, so Windows may stop it with the message &quot;Windows protected
-your PC&quot;. If you downloaded it from this repository&#39;s releases, click <strong>More info</strong>, then <strong>Run anyway</strong>
+<li><strong><code>Modivi-Setup.exe</code>, the installer.</strong> It puts Modivi in <code>%LOCALAPPDATA%\Programs\Modivi</code>, adds it to the Start menu and
+to <strong>Installed apps</strong> in the Windows settings. It installs for your user only and asks for no administrator rights. A
+desktop shortcut is made only if you tick its box.</li>
+<li><strong><code>Modivi.exe</code>, a single file.</strong> It runs from any folder without installation. A button in Modivi itself puts a shortcut
+in the Start menu: it is offered once on the main page and stays in <strong>Settings → Game and Modivi</strong>. If the file is in
+Downloads or was opened right from an archive, Modivi offers to move it to the folder the installer uses.</li>
+</ul>
+<p>Both keep their settings, backups and history in the game folder (<code>.minecraft\modivi</code>), so you can change from one to the
+other. Modivi <a href="en-modivi.html#updating-modivi">updates itself</a> either way: there is no need to run the installer again. That is
+also why <strong>Installed apps</strong> shows Modivi without a version.</p>
+<ul>
+<li><strong>The first start.</strong> The files have no digital signature yet, so Windows may stop them with the message &quot;Windows protected
+your PC&quot;. If you downloaded the file from this repository&#39;s releases, click <strong>More info</strong>, then <strong>Run anyway</strong>
 (<a href="https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation">Microsoft</a>).</li>
 <li><strong>If the window does not open</strong>, a system message gives the reason and what to try. Modivi draws its window with
 OpenGL 2.0 or later, which comes with the graphics driver: update the driver (Intel, AMD or NVIDIA). Over a remote
@@ -30,6 +41,15 @@ connection or in a virtual machine OpenGL may be missing, so open Modivi on the 
 for a single program
 (<a href="https://support.microsoft.com/en-us/windows/smart-app-control-frequently-asked-questions-285ea03d-fa88-4d56-882e-6698afdb7003">Microsoft</a>).</li>
 </ul>
+<h3 id="remove-modivi">Remove Modivi</h3>
+<ul>
+<li><strong>Installed with the installer:</strong> Windows settings → <strong>Apps</strong> → <strong>Installed apps</strong> → Modivi → <strong>Uninstall</strong>. If Modivi is
+open, a message asks to close it.</li>
+<li><strong>The single file:</strong> delete <code>Modivi.exe</code>. If you added it to the Start menu, first click <strong>Remove from the Start menu</strong> in
+<strong>Settings → Game and Modivi</strong>; a file Modivi moved is in <code>%LOCALAPPDATA%\Programs\Modivi</code>.</li>
+</ul>
+<p>Mods, worlds, backups and the history of changes stay in the game folder either way. What Modivi keeps there for itself is
+in <code>.minecraft\modivi</code>; the backups of worlds and of replaced mods are in it too.</p>
 <h2 id="check-the-downloaded-file">Check the downloaded file</h2>
 <p>Every release has a file <code>SHA256SUMS.txt</code> with the checksums of the others. If the checksum of your file is the same as
 the one in its line there, the file is the one that was published. Run the command in the folder with the download:</p>
@@ -42,7 +62,7 @@ the one in its line there, the file is the one that was published. Run the comma
 </thead>
 <tbody><tr>
 <td>Windows (PowerShell)</td>
-<td><code>Get-FileHash Modivi.exe</code></td>
+<td><code>Get-FileHash Modivi-Setup.exe</code> or <code>Get-FileHash Modivi.exe</code></td>
 </tr>
 <tr>
 <td>macOS</td>
