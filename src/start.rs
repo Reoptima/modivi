@@ -5,7 +5,6 @@ use crate::game::prefs;
 use crate::place::{DESKTOP, MOVED};
 use crate::{os, own_crash};
 use std::ffi::OsString;
-use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -49,7 +48,7 @@ pub fn same_again() -> impl Iterator<Item = OsString> {
 
 /// The file of Modivi's folder this window holds while it is open: two windows would each write the settings and the
 /// history without the other's changes. The system lets go of it with the program, also when that falls.
-static HELD: Mutex<Option<File>> = Mutex::new(None);
+static HELD: Mutex<Option<os::Held>> = Mutex::new(None);
 
 fn hold_path(root: &Path) -> PathBuf {
     prefs::home(root).join("open.lock")
@@ -63,7 +62,7 @@ fn take(root: &Path) -> Option<()> {
     if let Ok(got) = os::hold(&path) {
         let mut file = got?;
         // Whose window it is: the next start brings that one forward (`show`).
-        let _ = file.set_len(0).and_then(|()| file.write_all(std::process::id().to_string().as_bytes()));
+        let _ = file.0.set_len(0).and_then(|()| file.0.write_all(std::process::id().to_string().as_bytes()));
         *HELD.lock().unwrap_or_else(|e| e.into_inner()) = Some(file);
     }
     Some(())
@@ -197,6 +196,9 @@ mod tests {
             listen(&root, move || tell.send(()).unwrap());
             assert!(show(&root) && told.recv_timeout(Duration::from_secs(5)).is_ok(), "asked to come forward");
         }
+        // What a program another test starts at this very moment has: a copy of the open file.
+        #[cfg(unix)]
+        let _copy = HELD.lock().unwrap().as_ref().unwrap().0.try_clone().unwrap();
         let_go();
         assert!(matches!(os::hold(&path), Ok(Some(_))), "free again");
         // Where nothing can be held, Modivi just opens.

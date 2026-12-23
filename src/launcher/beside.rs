@@ -200,6 +200,7 @@ pub fn carry(root: &Path, p: &Profile, c: &Carry, left: &[Fix], stamp: &str, wat
     fs::create_dir_all(prefs::home(root)).map_err(err)?;
     let held = File::create(&lock).map_err(err)?;
     held.try_lock().map_err(|_| t!("net-install-folder", path = root.display().to_string()))?;
+    let held = crate::os::Held(held);
     let _ = fs::remove_dir_all(&new);
     let made = fs::create_dir_all(&new).map_err(err).and_then(|()| fill(&new, root, c, watch)).and_then(|tops| {
         if p.official() {

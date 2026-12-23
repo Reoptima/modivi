@@ -301,26 +301,36 @@ pub fn version() -> String {
     }
 }
 
+/// A file this program holds. Let go of, it is unlocked outright: elsewhere than on Windows a lock lives as long as any copy
+/// of the open file, and a program just being started from here has copies of them all for a moment.
+pub struct Held(pub std::fs::File);
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        let _ = self.0.unlock();
+    }
+}
+
 /// Takes a file for this program alone until it is dropped or the program is gone, however it goes. None: another
 /// program has it. An error: it cannot be told (a disk of the network, a folder that cannot be written to).
 #[cfg(windows)]
-pub fn hold(path: &Path) -> std::io::Result<Option<std::fs::File>> {
+pub fn hold(path: &Path) -> std::io::Result<Option<Held>> {
     use std::os::windows::fs::OpenOptionsExt;
     // Others may read it, so that the game's folder can be copied meanwhile: a lock (`File::lock`) would stop that.
     const FILE_SHARE_READ: u32 = 1;
     match std::fs::File::options().write(true).create(true).truncate(false).share_mode(FILE_SHARE_READ).open(path) {
-        Ok(f) => Ok(Some(f)),
+        Ok(f) => Ok(Some(Held(f))),
         Err(e) if held(&e) => Ok(None),
         Err(e) => Err(e),
     }
 }
 
 #[cfg(not(windows))]
-pub fn hold(path: &Path) -> std::io::Result<Option<std::fs::File>> {
+pub fn hold(path: &Path) -> std::io::Result<Option<Held>> {
     use std::fs::TryLockError;
     let f = std::fs::File::options().write(true).create(true).truncate(false).open(path)?;
     match f.try_lock() {
-        Ok(()) => Ok(Some(f)),
+        Ok(()) => Ok(Some(Held(f))),
         Err(TryLockError::WouldBlock) => Ok(None),
         Err(TryLockError::Error(e)) => Err(e),
     }
