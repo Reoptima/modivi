@@ -42,9 +42,11 @@ button.</p>
 <li>missing dependencies;</li>
 <li>dependency versions out of range;</li>
 <li>mods built for another game version or another loader;</li>
-<li>declared incompatibilities (<code>breaks</code> / <code>conflicts</code> / <code>incompatible</code>);</li>
+<li>declared incompatibilities (<code>breaks</code> / <code>incompatible</code>, and those Modrinth lists);</li>
 <li>incompatibilities the mods do not declare (see below);</li>
-<li>files the game ignores in <code>mods</code>, <code>resourcepacks</code> or <code>shaderpacks</code>;</li>
+<li>files the game ignores in <code>mods</code>, <code>resourcepacks</code> or <code>shaderpacks</code>: an archive, an unfinished download, a jar in
+the wrong folder;</li>
+<li>a resource pack made for another game version that is on and that the game will switch off when it starts;</li>
 <li>settings files in <code>config/</code> that no longer parse;</li>
 <li>a launcher about to start another installation than the one Modivi checks (see below).</li>
 </ul>
@@ -67,11 +69,14 @@ Connector installed, Fabric mods on Forge and NeoForge are not reported as made 
 <li><p><strong>Just so you know.</strong> What does not stop the game from starting is kept in a block of its own and is not counted as
 a problem. Closed, the block says what there is and how many; open, it has the notes in groups:</p>
 <ul>
-<li>libraries no mod needs any more;</li>
-<li>files that are not on Modrinth;</li>
+<li>libraries no mod needs any more: those that call themselves a library in their own file, or that you marked as one;</li>
+<li>files that are not on Modrinth; more than five are folded into one line with their number and a button that shows
+them;</li>
 <li>mods abandoned by their authors;</li>
-<li>the rest: a folder inside <code>mods</code>, a new loader version, a pack made for another game version, a pack on top of
-another pack, a server-only mod.</li>
+<li>the rest: two mods whose author advises against using them together (<code>conflicts</code>, <code>discouraged</code>: the loader only
+warns of it), a folder inside <code>mods</code>, a text or system file there, a new loader version, a resource pack that is on
+but whose file is gone (the game takes it off its list itself), a pack made for another game version that is off, a
+pack on top of another pack, a server-only mod.</li>
 </ul>
 <p>Rows with something to remove have a tick box. The ticked files go to the backup as one change, and one <strong>Undo</strong> brings
 them all back; for several files Modivi asks first. Where there is something else to do, the row has a button for
