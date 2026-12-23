@@ -183,7 +183,7 @@ pub(super) fn clear(path: &Path) -> std::io::Result<()> {
 }
 
 /// A file next to the program: "Modivi.exe" -> "Modivi.exe.old"; next to the whole app on macOS: "Modivi.app.old".
-pub(super) fn side(exe: &Path, ext: &str) -> PathBuf {
+pub(crate) fn side(exe: &Path, ext: &str) -> PathBuf {
     let exe = whole(exe);
     let name = exe.file_name().map_or_else(|| "modivi".into(), |n| n.to_string_lossy().into_owned());
     exe.with_file_name(format!("{name}.{ext}"))
@@ -322,7 +322,7 @@ fn tar_entry(mut r: impl Read, name: &str) -> Option<Vec<u8>> {
 
 /// Puts the new version in the running program's place. The running one only changes its name (Windows lets a
 /// running program be renamed, not deleted), so there is something to go back to until the new one has started.
-pub(super) fn swap(exe: &Path, new: &Path) -> Result<(), String> {
+pub(crate) fn swap(exe: &Path, new: &Path) -> Result<(), String> {
     let old = side(exe, "old");
     let exe = whole(exe);
     let failed = |e| {
@@ -383,7 +383,7 @@ fn spawn(c: &mut std::process::Command) -> std::io::Result<std::process::Child> 
     }
 }
 
-fn restart_with(exe: &Path, mut new: std::process::Command) -> Result<(), String> {
+pub(crate) fn restart_with(exe: &Path, mut new: std::process::Command) -> Result<(), String> {
     let old = side(exe, "old");
     let mut child = match spawn(&mut new) {
         Ok(c) => c,
@@ -576,6 +576,8 @@ mod tests {
         "tag_name": "v0.2.0", "name": "Modivi 0.2.0", "draft": false, "immutable": true, "prerelease": false,
         "published_at": "2026-11-12T19:03:51Z",
         "assets": [
+            {"name": "Modivi-Setup.exe", "size": 11000000,
+             "browser_download_url": "https://github.com/Reoptima/modivi/releases/download/v0.2.0/Modivi-Setup.exe"},
             {"name": "Modivi.exe", "state": "uploaded", "size": 12582912,
              "digest": "sha256:b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a",
              "browser_download_url": "https://github.com/Reoptima/modivi/releases/download/v0.2.0/Modivi.exe"},
@@ -718,7 +720,8 @@ mod tests {
 
     #[test]
     fn sums_file() {
-        let text = "b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a  Modivi.exe\n\
+        let text = "9f4390f8d30c2dd92ec9f095b65e2b9ae9b0a925a5258e241c9f1e910f734318  Modivi-Setup.exe\n\
+                    b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a  Modivi.exe\n\
                     9f4390f8d30c2dd92ec9f095b65e2b9ae9b0a925a5258e241c9f1e910f734318 *Modivi-macos.zip\r\n\
                     nothing  modivi-linux-x86_64.tar.gz\n";
         assert_eq!(sum_for(text, "Modivi.exe").map(hex).as_deref(), Some("b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a"));
@@ -858,6 +861,9 @@ mod tests {
     fn helper() {
         if let Some(exe) = std::env::var_os("MODIVI_TEST_TIDY") {
             tidy(Path::new(&exe));
+        }
+        if let Some(from) = std::env::var_os("MODIVI_TEST_SETTLE") {
+            crate::place::tests::settle_there(Path::new(&from));
         }
         if let Some(ms) = std::env::var("MODIVI_TEST_SLEEP").ok().and_then(|s| s.parse().ok()) {
             std::thread::sleep(Duration::from_millis(ms));

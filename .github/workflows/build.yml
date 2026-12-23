@@ -1,7 +1,7 @@
 # Builds Modivi for Windows, Linux and macOS, and runs the tests on each.
 # Started by hand (Actions → Build → Run workflow) or by a version tag (v0.1.0): a tag also makes a draft release
-# with the three builds and their checksums, to be published by hand. The tag must name the version in Cargo.toml: that
-# is the version Modivi compares with the release's. A tag with a hyphen (v0.1.1-beta.1) makes a pre-release:
+# with the builds, the installer for Windows and the checksums, to be published by hand. The tag must name the version in
+# Cargo.toml: that is the version Modivi compares with the release's. A tag with a hyphen (v0.1.1-beta.1) makes a pre-release:
 # "releases/latest", which Modivi asks for new versions, leaves those out, and only players who chose betas are offered
 # one. Any other tag makes an ordinary release. Not on every push: in a private repository macOS minutes count tenfold
 # against the free monthly minutes. Started by hand, it can build for one system only.
@@ -74,6 +74,26 @@ jobs:
           # It needs only what every Windows has, and its Properties say what it is (the tests are in src/os/mod.rs).
           MODIVI_EXE=dist/Modivi.exe cargo test -- only_libraries_every_windows_has the_exe_says_what_it_is | tee exe.txt
           grep "2 passed" exe.txt
+
+      # The same exe in an installer, which is then tried for real: this machine is thrown away afterwards.
+      - name: Installer for Windows
+        if: matrix.name == 'windows'
+        timeout-minutes: 15
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:MODIVI_INSTALLER = "$PWD\target\installer"
+          cargo test installer_pictures -- --ignored
+          if ($LASTEXITCODE) { exit 1 }
+          # Inno Setup is on GitHub's image. Another major version may change the windows: then look at them first.
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          "Inno Setup $((Get-Item $iscc).VersionInfo.ProductVersion)"
+          & $iscc /Qp "/DExe=$PWD\dist\Modivi.exe" "/DPictures=$env:MODIVI_INSTALLER" "/O$PWD\dist" installer\modivi.iss
+          if ($LASTEXITCODE) { exit 1 }
+          installer\check.ps1 -Setup dist\Modivi-Setup.exe -Exe dist\Modivi.exe -Id Reoptima.Modivi `
+            -App "$env:LOCALAPPDATA\Programs\Modivi" -Kept "$env:APPDATA\.minecraft\modivi" `
+            -Shortcut "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Modivi.lnk" `
+            -Desktop "$([Environment]::GetFolderPath('Desktop'))\Modivi.lnk"
 
       - name: Build for Linux
         if: matrix.name == 'linux'

@@ -1,0 +1,42 @@
+place-title = スタートメニューのModivi
+place-none = 今のところ、Modiviは自分のファイルからしか開けません。
+place-here = Modiviはスタートメニューにあります。
+place-other = スタートメニューのショートカットは別のファイルを開きます：{ $file }
+place-file = プログラムのファイル：{ $file }
+place-risk = ファイルは「ダウンロード」にあります。そこを片付けると、ショートカットが使えなくなります。
+place-risk-temp = ファイルは一時フォルダーにあります。Windowsが片付けると、ショートカットが使えなくなります。
+place-add = スタートメニューに追加
+    .tip = ほかのプログラムと同じ場所からModiviを開いたり探したりできます
+place-mend = ショートカットを直す
+place-move = 決まった場所に移す
+place-remove = スタートメニューから外す
+    .tip = なくなるのはショートカットだけです。Modiviはそのまま残ります
+place-offer = Modiviは、ほかのプログラムと同じようにスタートメニューから開けます。
+place-offer-no = 追加しない
+    .tip = もう聞きません。ボタンは「{ $page }」→「{ $part }」にあります
+place-add-title = Modiviをスタートメニューに追加しますか？
+place-move-title = Modiviを移しますか？
+place-why = Modiviのファイルは「ダウンロード」にあります。そこを片付けるとファイルがなくなり、スタートメニューのショートカットが使えなくなります。
+place-why-temp = Modiviは圧縮ファイルか一時フォルダーから直接開かれています。Windowsが片付けると、ショートカットが使えなくなります。
+place-tick = Modiviを決まった場所に移す
+place-moves = Modiviを決まった場所に移します
+place-tick-text = フォルダー：{ $folder }。Mod、ワールド、設定は元の場所に残り、Modiviの更新もこれまでどおりです。
+place-there = { $there ->
+    [none] そこには別のModiviがすでにあります。移すと、この { $version } に置き換わります。
+   *[other] そこにはModivi { $there } がすでにあります。移すと、この { $version } に置き換わります。
+}
+place-desktop = デスクトップにもショートカットを作る
+place-again = Modiviはいったん閉じて、新しい場所から自動で開きます。新しいほうが開いたら、古いファイルはなくなります。
+place-pinned = タスクバーのアイコンは古いファイルにピン留めされています。移したあとで、もう一度ピン留めしてください。
+place-stays = ファイルは「ダウンロード」に残ります。Modiviを使っている間は削除しないでください。
+place-busy = { world_trim-busy }
+place-go = 追加
+place-go-both = 移して追加
+place-go-move = 移す
+place-moving = Modiviを移して、新しい場所から開いています…
+place-failed = Modiviを移せませんでした。元の場所にあり、何も変わっていません。
+place-error-copy = コピーしたファイルが元のファイルと一致しませんでした
+place-error-start = 新しい場所からModiviが開きませんでした
+place-failed-menu = スタートメニューのショートカットを変えられませんでした
+place-done = Modiviをスタートメニューに追加しました。
+place-done-both = Modiviを移して、スタートメニューに追加しました。

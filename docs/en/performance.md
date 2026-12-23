@@ -57,4 +57,4 @@
   - a made-up folder of 47,647 files in 979 folders, with the system's disk cache warm: 0.10 s read anew, 0.07 s from
     the cache (hyperfine, 10 runs, including 8 ms to start the process).
 - **The icon cache** drops what hasn't been shown for three months and stays under 20 MB.
-- **One executable** (Windows), with no installer and no runtime to install.
+- **One executable** (Windows), with no runtime to install. The installer only puts it in its folder.

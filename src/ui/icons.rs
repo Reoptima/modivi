@@ -64,6 +64,7 @@ pub enum Icon {
     Choose,   // «Подобрать моды»: a list with ticks, as answers given
     Server,   // «Свой сервер»: two boxes stacked, as a server rack, each with its light
     Star,     // a star on GitHub, as GitHub draws its own
+    Apps,     // the system's menu of programs: four tiles
     Copy,     // copies to the clipboard: two sheets, one over the other
     Eye,      // fair play on a world's map: what one could see oneself
     Bare,     // a world's map alone, all over it hidden (F1): arrows out to two corners, as for a full screen
@@ -495,6 +496,11 @@ pub fn turned(p: &egui::Painter, rect: Rect, icon: Icon, color: impl Into<Color3
                 })
                 .collect();
             closed(&pts);
+        }
+        Icon::Apps => {
+            for (x, y) in [(0.12, 0.12), (0.56, 0.12), (0.12, 0.56), (0.56, 0.56)] {
+                p.rect_stroke(Rect::from_min_max(at(x, y), at(x + 0.32, y + 0.32)), s * 0.07, stroke, egui::StrokeKind::Middle);
+            }
         }
         Icon::Copy => {
             p.rect_stroke(Rect::from_min_max(at(0.34, 0.1), at(0.9, 0.7)), s * 0.08, stroke, egui::StrokeKind::Middle);

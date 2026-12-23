@@ -1,0 +1,42 @@
+place-title = Başlat menüsünde Modivi
+place-none = Şimdilik Modivi yalnızca kendi dosyasından açılıyor.
+place-here = Modivi Başlat menüsünde.
+place-other = Başlat menüsündeki kısayol başka bir dosyayı açıyor: { $file }
+place-file = Program dosyası: { $file }
+place-risk = Dosya “İndirilenler”de. O klasörü temizlersen kısayol çalışmaz olur.
+place-risk-temp = Dosya geçici bir klasörde. Windows orayı temizler ve kısayol çalışmaz olur.
+place-add = Başlat menüsüne ekle
+    .tip = Modivi'yi diğer programların olduğu yerden açıp arayabilirsin
+place-mend = Kısayolu düzelt
+place-move = Kalıcı bir yere taşı
+place-remove = Başlat menüsünden kaldır
+    .tip = Yalnızca kısayol gider. Modivi yerinde kalır
+place-offer = Modivi, diğer programlar gibi Başlat menüsünden açılabilir.
+place-offer-no = Hayır, teşekkürler
+    .tip = Bir daha önermem. Düğme “{ $page }” → “{ $part }” içinde kalır
+place-add-title = Modivi Başlat menüsüne eklensin mi?
+place-move-title = Modivi taşınsın mı?
+place-why = Modivi'nin dosyası “İndirilenler”de. O klasörü temizlersen dosya gider ve Başlat menüsündeki kısayol çalışmaz olur.
+place-why-temp = Modivi doğrudan bir arşivden ya da geçici bir klasörden açıldı. Windows orayı temizler ve kısayol çalışmaz olur.
+place-tick = Modivi'yi kalıcı bir yere taşı
+place-moves = Modivi kalıcı bir yere taşınacak
+place-tick-text = Klasör: { $folder }. Modlar, dünyalar ve ayarlar oldukları yerde kalır, Modivi de eskisi gibi güncellenir.
+place-there = { $there ->
+    [none] Orada zaten başka bir Modivi var. Taşırsan yerini bu alacak: { $version }.
+   *[other] Orada zaten Modivi { $there } var. Taşırsan yerini bu alacak: { $version }.
+}
+place-desktop = Masaüstüne de kısayol ekle
+place-again = Modivi kapanır ve yeni yerinden kendisi açılır. Yenisi açılınca eski dosya gider.
+place-pinned = Görev çubuğundaki simge eski dosyaya sabitlenmiş. Taşındıktan sonra yeniden sabitle.
+place-stays = Dosya “İndirilenler”de kalır. Modivi'yi kullandığın sürece silme.
+place-busy = { world_trim-busy }
+place-go = Ekle
+place-go-both = Taşı ve ekle
+place-go-move = Taşı
+place-moving = Modivi taşınıyor ve yeni yerinden açılıyor…
+place-failed = Modivi taşınamadı. Eski yerinde duruyor, hiçbir şey değişmedi.
+place-error-copy = Dosyanın kopyası dosyanın kendisinden farklı çıktı
+place-error-start = Modivi yeni yerinden açılmadı
+place-failed-menu = Başlat menüsündeki kısayol değiştirilemedi
+place-done = Modivi artık Başlat menüsünde.
+place-done-both = Modivi taşındı ve artık Başlat menüsünde.

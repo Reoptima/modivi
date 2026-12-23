@@ -1,0 +1,42 @@
+place-title = Modivi w menu Start
+place-none = Na razie Modivi otwiera się tylko ze swojego pliku.
+place-here = Modivi jest w menu Start.
+place-other = Skrót w menu Start otwiera inny plik: { $file }
+place-file = Plik programu: { $file }
+place-risk = Plik leży w „Pobrane”. Jeśli wyczyścisz ten folder, skrót przestanie działać.
+place-risk-temp = Plik leży w folderze tymczasowym. Windows go czyści i skrót przestanie działać.
+place-add = Dodaj do menu Start
+    .tip = Modivi da się wtedy otwierać i wyszukiwać tam, gdzie inne programy
+place-mend = Napraw skrót
+place-move = Przenieś w stałe miejsce
+place-remove = Usuń z menu Start
+    .tip = Zniknie tylko skrót. Samo Modivi zostanie na miejscu
+place-offer = Modivi można otwierać z menu Start, tak jak inne programy.
+place-offer-no = Nie, dziękuję
+    .tip = Nie zaproponuję tego ponownie. Przycisk zostanie w „{ $page }” → „{ $part }”
+place-add-title = Dodać Modivi do menu Start?
+place-move-title = Przenieść Modivi?
+place-why = Plik Modivi leży w „Pobrane”. Jeśli wyczyścisz ten folder, zniknie, a skrót w menu Start przestanie działać.
+place-why-temp = Modivi jest otwarte prosto z archiwum albo z folderu tymczasowego. Windows go czyści i skrót przestałby działać.
+place-tick = Przenieś Modivi w stałe miejsce
+place-moves = Modivi przeniesie się w stałe miejsce
+place-tick-text = Folder { $folder }. Mody, światy i ustawienia zostają tam, gdzie były, a Modivi będzie się aktualizować jak dotąd.
+place-there = { $there ->
+    [none] Leży tam już inne Modivi. Po przeniesieniu jego miejsce zajmie to, { $version }.
+   *[other] Leży tam już Modivi { $there }. Po przeniesieniu jego miejsce zajmie to, { $version }.
+}
+place-desktop = Dodaj skrót także na pulpicie
+place-again = Modivi zamknie się i samo otworzy z nowego miejsca. Stary plik zniknie, gdy nowy się otworzy.
+place-pinned = Ikona na pasku zadań jest przypięta do starego pliku. Po przeniesieniu przypnij ją ponownie.
+place-stays = Plik zostanie w „Pobrane”. Nie usuwaj go, dopóki używasz Modivi.
+place-busy = { world_trim-busy }
+place-go = Dodaj
+place-go-both = Przenieś i dodaj
+place-go-move = Przenieś
+place-moving = Przenoszę Modivi i otwieram z nowego miejsca…
+place-failed = Nie udało się przenieść Modivi. Zostało na starym miejscu, nic się nie zmieniło.
+place-error-copy = Kopia pliku różni się od samego pliku
+place-error-start = Modivi nie otworzyło się z nowego miejsca
+place-failed-menu = Nie udało się zmienić skrótu w menu Start
+place-done = Modivi jest teraz w menu Start.
+place-done-both = Modivi jest już w nowym miejscu i w menu Start.

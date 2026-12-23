@@ -84,7 +84,7 @@ impl Update {
         if self.back { self.stable.as_ref() } else { self.found.as_ref() }
     }
 
-    fn under_way(&self) -> bool {
+    pub(crate) fn under_way(&self) -> bool {
         matches!(self.stage, Stage::Getting { .. } | Stage::Ready | Stage::Restarting)
     }
 
@@ -176,10 +176,11 @@ impl App {
         if !std::mem::replace(&mut self.update.let_go, true)
             && let Ok(exe) = std::env::current_exe()
         {
-            if side(&exe, "old").exists() || side(&exe, "del").exists() {
+            if !self.place.came() && (side(&exe, "old").exists() || side(&exe, "del").exists()) {
                 self.log.push(t!("update-done", version = CURRENT));
             }
             std::thread::spawn(move || tidy(&exe));
+            self.place_settle();
         }
     }
 

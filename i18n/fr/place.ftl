@@ -1,0 +1,42 @@
+place-title = Modivi dans le menu Démarrer
+place-none = Pour l'instant, Modivi ne s'ouvre que depuis son propre fichier.
+place-here = Modivi est dans le menu Démarrer.
+place-other = Le raccourci du menu Démarrer ouvre un autre fichier : { $file }
+place-file = Fichier du programme : { $file }
+place-risk = Le fichier est dans « Téléchargements ». Si tu vides ce dossier, le raccourci ne marchera plus.
+place-risk-temp = Le fichier est dans un dossier temporaire. Windows le nettoie, et le raccourci ne marchera plus.
+place-add = Ajouter au menu Démarrer
+    .tip = Tu pourras ouvrir et chercher Modivi là où sont tes autres programmes
+place-mend = Réparer le raccourci
+place-move = Déplacer vers un endroit permanent
+place-remove = Retirer du menu Démarrer
+    .tip = Seul le raccourci s'en va. Modivi reste où il est
+place-offer = Modivi peut s'ouvrir depuis le menu Démarrer, comme les autres programmes.
+place-offer-no = Non merci
+    .tip = Je ne le proposerai plus. Le bouton reste dans « { $page } » → « { $part } »
+place-add-title = Ajouter Modivi au menu Démarrer ?
+place-move-title = Déplacer Modivi ?
+place-why = Le fichier de Modivi est dans « Téléchargements ». Si tu vides ce dossier, il disparaîtra, et le raccourci du menu Démarrer ne marchera plus.
+place-why-temp = Modivi a été ouvert directement depuis une archive ou un dossier temporaire. Windows le nettoie, et le raccourci ne marcherait plus.
+place-tick = Déplacer Modivi vers un endroit permanent
+place-moves = Modivi va passer dans un endroit permanent
+place-tick-text = Dossier { $folder }. Les mods, les mondes et les réglages restent où ils étaient, et Modivi se mettra à jour comme avant.
+place-there = { $there ->
+    [none] Il y a déjà un autre Modivi à cet endroit. Si tu déplaces celui-ci, { $version }, il prendra sa place.
+   *[other] Il y a déjà Modivi { $there } à cet endroit. Si tu déplaces celui-ci, { $version }, il prendra sa place.
+}
+place-desktop = Ajouter aussi un raccourci sur le bureau
+place-again = Modivi va se fermer et se rouvrir tout seul depuis le nouvel endroit. L'ancien fichier partira quand le nouveau sera ouvert.
+place-pinned = L'icône de la barre des tâches est épinglée à l'ancien fichier. Épingle-la de nouveau après le déplacement.
+place-stays = Le fichier reste dans « Téléchargements ». Ne le supprime pas tant que tu utilises Modivi.
+place-busy = { world_trim-busy }
+place-go = Ajouter
+place-go-both = Déplacer et ajouter
+place-go-move = Déplacer
+place-moving = Je déplace Modivi et je l'ouvre depuis le nouvel endroit…
+place-failed = Impossible de déplacer Modivi. Il est resté à sa place, rien n'a changé.
+place-error-copy = La copie du fichier est différente du fichier lui-même
+place-error-start = Modivi ne s'est pas ouvert depuis le nouvel endroit
+place-failed-menu = Impossible de modifier le raccourci du menu Démarrer
+place-done = Modivi est maintenant dans le menu Démarrer.
+place-done-both = Modivi a déménagé et se trouve maintenant dans le menu Démarrer.

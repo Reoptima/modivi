@@ -1,0 +1,42 @@
+place-title = 시작 메뉴의 Modivi
+place-none = 지금은 Modivi를 파일로만 열 수 있어요.
+place-here = Modivi가 시작 메뉴에 있어요.
+place-other = 시작 메뉴의 바로 가기가 다른 파일을 열어요: { $file }
+place-file = 프로그램 파일: { $file }
+place-risk = 파일이 ‘다운로드’에 있어요. 그 폴더를 비우면 바로 가기가 열리지 않아요.
+place-risk-temp = 파일이 임시 폴더에 있어요. Windows가 비우면 바로 가기가 열리지 않아요.
+place-add = 시작 메뉴에 추가
+    .tip = 다른 프로그램과 같은 곳에서 Modivi를 열고 찾을 수 있어요
+place-mend = 바로 가기 고치기
+place-move = 오래 둘 곳으로 옮기기
+place-remove = 시작 메뉴에서 빼기
+    .tip = 바로 가기만 사라져요. Modivi는 그 자리에 있어요
+place-offer = Modivi도 다른 프로그램처럼 시작 메뉴에서 열 수 있어요.
+place-offer-no = 괜찮아요
+    .tip = 다시 묻지 않아요. 버튼은 ‘{ $page }’ → ‘{ $part }’에 있어요
+place-add-title = Modivi를 시작 메뉴에 추가할까요?
+place-move-title = Modivi를 옮길까요?
+place-why = Modivi 파일이 ‘다운로드’에 있어요. 그 폴더를 비우면 파일이 사라지고 시작 메뉴의 바로 가기가 열리지 않아요.
+place-why-temp = Modivi를 압축 파일이나 임시 폴더에서 바로 열었어요. Windows가 비우면 바로 가기가 열리지 않아요.
+place-tick = Modivi를 오래 둘 곳으로 옮기기
+place-moves = Modivi를 오래 둘 곳으로 옮겨요
+place-tick-text = 폴더: { $folder }. 모드, 세계, 설정은 그대로 있고, Modivi 업데이트도 전과 같아요.
+place-there = { $there ->
+    [none] 그곳에 다른 Modivi가 이미 있어요. 옮기면 이 버전 { $version }이 대신 들어가요.
+   *[other] 그곳에 Modivi { $there } 버전이 이미 있어요. 옮기면 이 버전 { $version }이 대신 들어가요.
+}
+place-desktop = 바탕 화면에도 바로 가기 만들기
+place-again = Modivi가 닫혔다가 새 위치에서 저절로 다시 열려요. 새 파일이 열리면 예전 파일은 사라져요.
+place-pinned = 작업 표시줄 아이콘은 예전 파일에 고정되어 있어요. 옮긴 뒤에 다시 고정해 주세요.
+place-stays = 파일은 ‘다운로드’에 남아요. Modivi를 쓰는 동안에는 지우지 마세요.
+place-busy = { world_trim-busy }
+place-go = 추가
+place-go-both = 옮기고 추가
+place-go-move = 옮기기
+place-moving = Modivi를 옮기고 새 위치에서 여는 중…
+place-failed = Modivi를 옮기지 못했어요. 원래 자리에 그대로 있고, 바뀐 것은 없어요.
+place-error-copy = 복사한 파일이 원래 파일과 달라요
+place-error-start = 새 위치에서 Modivi가 열리지 않았어요
+place-failed-menu = 시작 메뉴의 바로 가기를 바꾸지 못했어요
+place-done = 이제 Modivi가 시작 메뉴에 있어요.
+place-done-both = Modivi를 옮겼고, 이제 시작 메뉴에 있어요.

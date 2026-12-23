@@ -93,6 +93,11 @@ impl Support {
         }));
     }
 
+    /// Whether Modivi was opened before today's window.
+    pub(crate) fn returning(&self) -> bool {
+        self.returning
+    }
+
     fn due(&self, now: u64) -> bool {
         self.returning && if self.shown == 0 {
             self.actions >= ACTIONS

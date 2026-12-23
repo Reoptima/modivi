@@ -48,6 +48,8 @@ pub const TEXT: &str = "text";
 pub const PLAYFUL: &str = "playful";
 /// The winter look (`ui::festive`): `false` when switched off; no key means on.
 pub const FESTIVE: &str = "festive";
+/// Whether Modivi may offer itself for the Start menu (`place`): `false` once it was answered; no key: it may, one time.
+pub const START_MENU: &str = "start_menu";
 /// Which graphics card draws the window: "fast" or "light" (no key: as the system decides). `CARD_SEEN`: the one that did, or
 /// "trying" while it is not known yet whether it can (`main`).
 pub const CARD: &str = "card";

@@ -141,7 +141,7 @@ In the catalog, you can choose an individual mod and check its dependencies befo
 
 ## Installation
 
-Download Modivi.exe from the [latest release](https://github.com/Reoptima/modivi/releases/latest) and run it on **64-bit Windows 10 or 11**. There is no installer. The executable is not signed yet, so Windows may ask you to confirm the first start: [what to press](docs/en/install.md#windows-10-and-11-64-bit). Check which installation is selected before changing mods.
+Download **Modivi-Setup.exe** from the [latest release](https://github.com/Reoptima/modivi/releases/latest) and run it on **64-bit Windows 10 or 11**. It installs Modivi for your user only, without administrator rights, and puts it in the Start menu. The same release has Modivi.exe, a single file that runs without installation. Neither file is signed yet, so Windows may ask you to confirm the first start: [what to press](docs/en/install.md#windows-10-and-11-64-bit). Check which installation is selected before changing mods.
 
 On Windows, Modivi works with Minecraft Launcher, Prism Launcher, the Modrinth App, CurseForge App and ATLauncher. Builds for **Linux** (x86-64) and **macOS** (Apple silicon) are in the same release and are experimental. [Other platforms, checking the file and command line](docs/en/install.md)
 

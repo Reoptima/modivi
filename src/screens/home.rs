@@ -332,7 +332,7 @@ impl App {
             }
         }
         if errors > 0 { self.starter_cards(ui); }
-        self.quiz_offer(ui);
+        let quiz = self.quiz_offer(ui);
         // How much room can be freed, when it is more than a gigabyte (`space.rs`).
         arrive(ui, base, &mut k);
         self.space_note(ui);
@@ -378,8 +378,12 @@ impl App {
                 self.open_history();
             }
         }
-        // Now and then, at a calm moment: a quiet word about supporting Modivi (`support.rs`).
-        self.support_note(ui, errors == 0 && !crashed);
+        // One quiet word at a time, at a calm moment: once that Modivi can be in the Start menu (`place`), now and then
+        // about supporting it (`support.rs`).
+        let calm = errors == 0 && !crashed;
+        if !self.place_note(ui, calm && !quiz) {
+            self.support_note(ui, calm);
+        }
         ui.set_opacity(base);
     }
 

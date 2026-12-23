@@ -3,11 +3,22 @@
 # Installation and the command line
 
 ## Windows 10 and 11 (64-bit)
-Download `Modivi.exe` from the [latest release](https://github.com/Reoptima/modivi/releases/latest) and run it. There
-is no installer.
+The [latest release](https://github.com/Reoptima/modivi/releases/latest) has two files for Windows, with the same program
+in both:
 
-- **The first start.** The file has no digital signature yet, so Windows may stop it with the message "Windows protected
-  your PC". If you downloaded it from this repository's releases, click **More info**, then **Run anyway**
+- **`Modivi-Setup.exe`, the installer.** It puts Modivi in `%LOCALAPPDATA%\Programs\Modivi`, adds it to the Start menu and
+  to **Installed apps** in the Windows settings. It installs for your user only and asks for no administrator rights. A
+  desktop shortcut is made only if you tick its box.
+- **`Modivi.exe`, a single file.** It runs from any folder without installation. A button in Modivi itself puts a shortcut
+  in the Start menu: it is offered once on the main page and stays in **Settings → Game and Modivi**. If the file is in
+  Downloads or was opened right from an archive, Modivi offers to move it to the folder the installer uses.
+
+Both keep their settings, backups and history in the game folder (`.minecraft\modivi`), so you can change from one to the
+other. Modivi [updates itself](modivi.md#updating-modivi) either way: there is no need to run the installer again. That is
+also why **Installed apps** shows Modivi without a version.
+
+- **The first start.** The files have no digital signature yet, so Windows may stop them with the message "Windows protected
+  your PC". If you downloaded the file from this repository's releases, click **More info**, then **Run anyway**
   ([Microsoft](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)).
 - **If the window does not open**, a system message gives the reason and what to try. Modivi draws its window with
   OpenGL 2.0 or later, which comes with the graphics driver: update the driver (Intel, AMD or NVIDIA). Over a remote
@@ -16,13 +27,22 @@ is no installer.
   for a single program
   ([Microsoft](https://support.microsoft.com/en-us/windows/smart-app-control-frequently-asked-questions-285ea03d-fa88-4d56-882e-6698afdb7003)).
 
+### Remove Modivi
+- **Installed with the installer:** Windows settings → **Apps** → **Installed apps** → Modivi → **Uninstall**. If Modivi is
+  open, a message asks to close it.
+- **The single file:** delete `Modivi.exe`. If you added it to the Start menu, first click **Remove from the Start menu** in
+  **Settings → Game and Modivi**; a file Modivi moved is in `%LOCALAPPDATA%\Programs\Modivi`.
+
+Mods, worlds, backups and the history of changes stay in the game folder either way. What Modivi keeps there for itself is
+in `.minecraft\modivi`; the backups of worlds and of replaced mods are in it too.
+
 ## Check the downloaded file
 Every release has a file `SHA256SUMS.txt` with the checksums of the others. If the checksum of your file is the same as
 the one in its line there, the file is the one that was published. Run the command in the folder with the download:
 
 | System | Command |
 | --- | --- |
-| Windows (PowerShell) | `Get-FileHash Modivi.exe` |
+| Windows (PowerShell) | `Get-FileHash Modivi-Setup.exe` or `Get-FileHash Modivi.exe` |
 | macOS | `shasum -a 256 Modivi-macos.dmg` |
 | Linux | `sha256sum modivi-linux-x86_64.tar.gz` |
 

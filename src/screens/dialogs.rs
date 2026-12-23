@@ -807,6 +807,7 @@ impl App {
             }
         }
         self.update_window(ctx);
+        self.place_window(ctx); // «Добавить Modivi в меню «Пуск»?»
         self.history_window(ctx); // under the question before deleting a backup, which it opens
         self.space_window(ctx); // «Место на диске»: the question before deleting
         self.catalog_window(ctx); // what a mod from the catalog would break

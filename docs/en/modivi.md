@@ -63,6 +63,19 @@
   - **Game and Modivi**: the game's memory, written to `-Xmx` in the launcher profile (official launcher only), the
     tour, and whether to look for a new Modivi, with a check by hand, and whether to offer its betas too.
 
+### Modivi in the Start menu (Windows)
+
+- **Add to the Start menu** in **Settings → Game and Modivi** makes a shortcut; the same place removes it, or fixes it when
+  it opens another file. The main page offers this once, and not on the first start.
+- If `Modivi.exe` is in Downloads or in a temporary folder, a question comes first. With **Move Modivi to a permanent
+  place** ticked, the file is copied to `%LOCALAPPDATA%\Programs\Modivi`, the copy is compared byte for byte and opened.
+  The old file is deleted once the new Modivi has drawn its window. If it does not open, everything stays as it was.
+- If that folder already has a Modivi, the question names its version. When that one is newer, the tick is off.
+- **Add a shortcut to the desktop too** in the same question is not ticked at first. Shortcuts in the Start menu and on the
+  desktop that led to the old file lead to the new one after the move.
+- Mods, worlds and settings stay in the game folder. Modivi writes nothing to the registry. An icon pinned to the taskbar
+  has to be pinned again after the move.
+
 ## The tour and What's new
 
 - **Getting started.** On the first start, after the Accessibility welcome if it shows, a card offers the language,

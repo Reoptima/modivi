@@ -1,0 +1,42 @@
+place-title = Modivi in the Start menu
+place-none = Right now Modivi opens only from its own file.
+place-here = Modivi is in the Start menu.
+place-other = The shortcut in the Start menu opens another file: { $file }
+place-file = Program file: { $file }
+place-risk = The file is in Downloads. If you clear that folder, the shortcut will stop working.
+place-risk-temp = The file is in a temporary folder. Windows clears it, and the shortcut will stop working.
+place-add = Add to the Start menu
+    .tip = You'll be able to open and search for Modivi where your other programs are
+place-mend = Fix the shortcut
+place-move = Move to a permanent place
+place-remove = Remove from the Start menu
+    .tip = Only the shortcut goes. Modivi itself stays where it is
+place-offer = Modivi can be opened from the Start menu, like other programs.
+place-offer-no = No, thanks
+    .tip = I won't offer it again. The button stays in “{ $page }” → “{ $part }”
+place-add-title = Add Modivi to the Start menu?
+place-move-title = Move Modivi?
+place-why = The Modivi file is in Downloads. If you clear that folder, the file will be gone and the shortcut in the Start menu will stop working.
+place-why-temp = Modivi was opened right from an archive or a temporary folder. Windows clears it, and the shortcut would stop working.
+place-tick = Move Modivi to a permanent place
+place-moves = Modivi will move to a permanent place
+place-tick-text = Folder { $folder }. Mods, worlds and settings stay where they were, and Modivi will update as before.
+place-there = { $there ->
+    [none] Another Modivi is already there. If you move this one, { $version }, it will replace it.
+   *[other] Modivi { $there } is already there. If you move this one, { $version }, it will replace it.
+}
+place-desktop = Add a shortcut to the desktop too
+place-again = Modivi will close and open again from the new place. The old file goes away once the new one has opened.
+place-pinned = The icon on the taskbar is pinned to the old file. Pin it again after the move.
+place-stays = The file stays in Downloads. Don't delete it while you use Modivi.
+place-busy = { world_trim-busy }
+place-go = Add
+place-go-both = Move and add
+place-go-move = Move
+place-moving = Moving Modivi and opening it from the new place…
+place-failed = Couldn't move Modivi. It is still in its old place, and nothing has changed.
+place-error-copy = The copy of the file came out different from the file itself
+place-error-start = Modivi did not open from the new place
+place-failed-menu = Couldn't change the shortcut in the Start menu
+place-done = Modivi is now in the Start menu.
+place-done-both = Modivi has moved and is now in the Start menu.

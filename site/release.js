@@ -8,4 +8,6 @@ const release={
  files:['Modivi.exe','modivi-linux-x86_64.tar.gz','Modivi-macos.dmg'],
  sums:'SHA256SUMS.txt'
 }
+// What a computer with Windows is given: first the installer, which the releases after 0.1.0 have, then the single file.
+release.windows=release.version==='0.1.0'?['Modivi.exe']:['Modivi-Setup.exe','Modivi.exe']
 if(typeof module==='object')module.exports=release

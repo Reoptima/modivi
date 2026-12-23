@@ -1,0 +1,42 @@
+place-title = Modivi im Startmenü
+place-none = Modivi lässt sich bisher nur über seine eigene Datei öffnen.
+place-here = Modivi ist im Startmenü.
+place-other = Die Verknüpfung im Startmenü öffnet eine andere Datei: { $file }
+place-file = Programmdatei: { $file }
+place-risk = Die Datei liegt unter „Downloads“. Wenn du dort aufräumst, lässt sich die Verknüpfung nicht mehr öffnen.
+place-risk-temp = Die Datei liegt in einem temporären Ordner. Windows räumt ihn auf, dann lässt sich die Verknüpfung nicht mehr öffnen.
+place-add = Zum Startmenü hinzufügen
+    .tip = Dann kannst du Modivi dort öffnen und suchen, wo auch die anderen Programme sind
+place-mend = Verknüpfung reparieren
+place-move = An einen festen Ort verschieben
+place-remove = Aus dem Startmenü entfernen
+    .tip = Nur die Verknüpfung verschwindet. Modivi selbst bleibt, wo es ist
+place-offer = Modivi kann im Startmenü stehen, wie andere Programme auch.
+place-offer-no = Nein, danke
+    .tip = Ich frage nicht noch einmal. Die Schaltfläche bleibt unter „{ $page }“ → „{ $part }“
+place-add-title = Modivi zum Startmenü hinzufügen?
+place-move-title = Modivi verschieben?
+place-why = Die Datei von Modivi liegt unter „Downloads“. Wenn du dort aufräumst, ist sie weg, und die Verknüpfung im Startmenü lässt sich nicht mehr öffnen.
+place-why-temp = Modivi wurde direkt aus einem Archiv oder einem temporären Ordner geöffnet. Windows räumt ihn auf, dann ließe sich die Verknüpfung nicht mehr öffnen.
+place-tick = Modivi an einen festen Ort verschieben
+place-moves = Modivi zieht an einen festen Ort um
+place-tick-text = Ordner { $folder }. Mods, Welten und Einstellungen bleiben, wo sie waren, und Modivi aktualisiert sich wie bisher.
+place-there = { $there ->
+    [none] Dort liegt schon ein anderes Modivi. Beim Verschieben wird es durch dieses hier, { $version }, ersetzt.
+   *[other] Dort liegt schon Modivi { $there }. Beim Verschieben wird es durch dieses hier, { $version }, ersetzt.
+}
+place-desktop = Auch eine Verknüpfung auf dem Desktop anlegen
+place-again = Modivi schließt sich und öffnet sich vom neuen Ort aus wieder. Die alte Datei verschwindet, sobald die neue geöffnet ist.
+place-pinned = Das Symbol in der Taskleiste ist an die alte Datei angeheftet. Hefte es nach dem Umzug neu an.
+place-stays = Die Datei bleibt unter „Downloads“. Lösche sie nicht, solange du Modivi benutzt.
+place-busy = { world_trim-busy }
+place-go = Hinzufügen
+place-go-both = Verschieben und hinzufügen
+place-go-move = Verschieben
+place-moving = Ich verschiebe Modivi und öffne es am neuen Ort …
+place-failed = Modivi ließ sich nicht verschieben. Es ist am alten Ort geblieben, nichts hat sich geändert.
+place-error-copy = Die Kopie der Datei stimmt nicht mit der Datei überein
+place-error-start = Modivi ließ sich am neuen Ort nicht öffnen
+place-failed-menu = Die Verknüpfung im Startmenü ließ sich nicht ändern
+place-done = Modivi ist jetzt im Startmenü.
+place-done-both = Modivi ist umgezogen und jetzt im Startmenü.

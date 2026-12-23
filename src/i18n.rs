@@ -619,6 +619,7 @@ mod tests {
         ("net/modrinth.rs", "net"),
         ("net/update_view.rs", "update"),
         ("own_crash/view.rs", "own_crash"),
+        ("place/view.rs", "place"),
         ("own_server/pair.rs", "own_server"),
         ("own_server/plugins.rs", "own_server"),
         ("own_server/view.rs", "own_server"),

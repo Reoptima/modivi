@@ -523,12 +523,12 @@ impl App {
     /// welcome or the tour is on, not after «Не сейчас» or the tour until Modivi opens next, never after «Больше не
     /// спрашивать».
     /// A game with no mods has its own card that leads here (`starter_view`).
-    pub(crate) fn quiz_offer(&mut self, ui: &mut egui::Ui) {
+    pub(crate) fn quiz_offer(&mut self, ui: &mut egui::Ui) -> bool {
         if self.quiz.later || self.tour.is_some() || self.access.welcoming() || self.starter_steps().is_some() {
-            return;
+            return false;
         }
         if self.report.as_ref().is_none_or(|r| r.profile.loader.is_empty()) || !self.quiz_answers().ask {
-            return;
+            return false;
         }
         let (mut go, mut later, mut never) = (false, false, false);
         ui.add_space(14.0);
@@ -558,6 +558,7 @@ impl App {
             self.quiz_answers().ask = false;
             self.quiz_keep();
         }
+        true
     }
 }
 

@@ -19,6 +19,7 @@ mod net;
 mod os;
 mod own_crash;
 mod own_server;
+mod place;
 mod queue;
 mod screens;
 mod share;
@@ -73,6 +74,7 @@ enum Msg {
     Options(options::Msg),                            // options.txt read (the keys), mods for speed found
     Memory(setup::MemoryRead), // how much the launcher lets the game take, and the computer has
     Access(access::System),                           // the system's accessibility settings, read again
+    Place(place::view::Event), // Modivi in the Start menu, and its file moved to a lasting place
     Own(own_server::view::Msg),                       // «Свой сервер»: a folder picked, the server read, its answer
 }
 
@@ -150,6 +152,7 @@ struct App {
     quiz: quiz_view::Quiz,          // «Подобрать моды»: the answers, what fits, the offer on the first page
     own: own_server::view::OwnServer, // «Свой сервер»: the server folders, the one shown with its mods and answer
     update: update_view::Update,    // Modivi's own new version
+    place: place::view::Place,      // Modivi in the Start menu, and where its own file lies
     support: support::Support,      // a quiet way to support Modivi: the card on «Ещё», a rare note
     own_crash: own_crash::view::OwnCrash, // Modivi closed last time because of an error of its own: one line on the first page
     tour: Option<tour::Tour>,
@@ -199,6 +202,7 @@ fn main() -> eframe::Result {
     if !start::only(&root, &given.files) {
         return Ok(());
     }
+    os::mark_open();
     let card = prefs::card_to_ask(&root);
     if let Some(fast) = card {
         os::ask_card(fast); // before the window, whose OpenGL it is for
@@ -218,7 +222,8 @@ fn main() -> eframe::Result {
         .with_maximized(win["maximized"].as_bool().unwrap_or(false));
     let opts = eframe::NativeOptions { viewport, ..Default::default() };
     let folder = root.clone();
-    let closed = eframe::run_native("Modivi", opts, Box::new(|cc| Ok(Box::new(App::new(cc, root, given.files)))));
+    let moved = given.moved.map(|from| (from, given.desktop));
+    let closed = eframe::run_native("Modivi", opts, Box::new(|cc| Ok(Box::new(App::new(cc, root, given.files, moved)))));
     if let Err(e) = &closed {
         start::no_window(&folder, e, card.is_some());
     }
@@ -530,7 +535,7 @@ fn change_line(r: &Report, root: &Path, f: &Fix) -> String {
 }
 
 impl App {
-    fn new(cc: &eframe::CreationContext, root: PathBuf, files: Vec<PathBuf>) -> Self {
+    fn new(cc: &eframe::CreationContext, root: PathBuf, files: Vec<PathBuf>, moved: Option<(PathBuf, bool)>) -> Self {
         os::card_asked();
         os::catch_quit();
         let ctx = cc.egui_ctx.clone();
@@ -552,6 +557,7 @@ impl App {
         app.setup.card = cc.gl.as_ref().map(|gl| os::card(gl)).unwrap_or_default();
         own_crash::card(&app.setup.card);
         app.incoming.given = files;
+        app.place.moved_from(moved);
         if let (Some(gl), Some(get)) = (&cc.gl, &cc.get_proc_address) {
             os::find_clip_control(gl, &**get); // the 3D view's depth, exact far away
         }
@@ -577,6 +583,7 @@ impl App {
         let (tx, rx) = mpsc::channel();
         let ctx = egui_ctx.clone();
         let support = support::Support::start(&root);
+        let place = place::view::Place::start(&root, support.returning());
         let own_crash = own_crash::view::OwnCrash::start(&root);
         let update = update_view::Update::start(&root);
         let learning = tour::Learning::load(&root);
@@ -638,6 +645,7 @@ impl App {
             waits,
             access,
             known,
+            place,
             support,
             own_crash,
             tx,
@@ -1659,6 +1667,7 @@ impl App {
             Msg::Peek(id, peeked) => self.peek_came(id, peeked),
             Msg::Upgrade(m) => self.upgrade_msg(m),
             Msg::Update(e) => self.update_event(e),
+            Msg::Place(e) => self.place_event(e),
             Msg::Search(m) => self.catalog_msg(m),
             Msg::Finder(b) => self.finder_built(b),
             Msg::Care(m) => self.care_msg(m),

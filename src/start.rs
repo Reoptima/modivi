@@ -2,6 +2,7 @@
 //! the window does not open.
 
 use crate::game::prefs;
+use crate::place::{DESKTOP, MOVED};
 use crate::{os, own_crash};
 use std::ffi::OsString;
 use std::fs::File;
@@ -15,6 +16,8 @@ pub struct Given {
     pub root: Option<PathBuf>, // the game's folder; none: the official launcher's
     pub files: Vec<PathBuf>,   // dropped onto Modivi's icon, or opened with Modivi
     pub check: bool,           // `--check`: the checks as text, no window
+    pub desktop: bool,         // it was asked for a shortcut on the desktop too
+    pub moved: Option<PathBuf>, // this program was copied from that file and opened here (`place::move_to`)
 }
 
 impl Given {
@@ -24,6 +27,8 @@ impl Given {
             let path = PathBuf::from(&a);
             match a.to_str() {
                 Some("--check") => given.check = true,
+                Some(flag) if flag.starts_with(MOVED) => given.moved = Some(flag[MOVED.len()..].into()),
+                Some(DESKTOP) => given.desktop = true,
                 // "-psn_0_…": what macOS may add to a program opened from the Finder.
                 Some(flag) if flag.starts_with("--") || flag.starts_with("-psn_") => {}
                 _ if path.is_file() => given.files.push(std::path::absolute(&path).unwrap_or(path)),
@@ -35,9 +40,9 @@ impl Given {
 }
 
 /// The command line for Modivi opened anew (after an update, from the settings): the same game folder, without the files,
-/// which this one has taken in already.
+/// which this one has taken in already, and without the move, which is done.
 pub fn same_again() -> impl Iterator<Item = OsString> {
-    std::env::args_os().skip(1).filter(|a| !Path::new(a).is_file())
+    std::env::args_os().skip(1).filter(|a| !Path::new(a).is_file() && a != DESKTOP && !a.to_string_lossy().starts_with(MOVED))
 }
 
 // ---------- one window to a game folder ----------
@@ -164,9 +169,11 @@ mod tests {
         assert_eq!(read(&[]), Given::default());
         // A file is taken in, whatever it is; the game's folder stays the usual one.
         assert_eq!(read(&[pack.as_ref()]), Given { files: vec![pack.clone()], ..Default::default() });
-        assert_eq!(read(&[dir.as_ref(), pack.as_ref()]), Given { root: Some(dir.clone()), files: vec![pack.clone()], check: false });
-        assert_eq!(read(&["--check".as_ref(), dir.as_ref()]), Given { root: Some(dir.clone()), files: vec![], check: true });
+        assert_eq!(read(&[dir.as_ref(), pack.as_ref()]), Given { root: Some(dir.clone()), files: vec![pack.clone()], ..Default::default() });
+        assert_eq!(read(&["--check".as_ref(), dir.as_ref()]), Given { root: Some(dir.clone()), files: vec![], check: true, ..Default::default() });
         assert_eq!(read(&["-psn_0_12345".as_ref(), "--new-flag".as_ref()]), Given::default());
+        let moved = format!("{MOVED}{}", pack.display());
+        assert_eq!(read(&[moved.as_ref(), DESKTOP.as_ref()]), Given { moved: Some(pack.clone()), desktop: true, ..Default::default() }, "not a file to take in");
         // A folder not there yet is a game folder, as before.
         assert_eq!(read(&[dir.join("later").as_ref()]).root, Some(dir.join("later")));
         let _ = std::fs::remove_dir_all(&dir);

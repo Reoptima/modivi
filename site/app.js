@@ -33,7 +33,7 @@ function foot(){
  return `<section class="getSection"><div class="wrap endcap">
  <div><div class="overline">${icon('screen',18)} ${T('Desktop app','Для компьютера')}</div><h2>${release.version?T('Download Modivi','Скачать Modivi'):T('The first release is in progress','Готовим первый выпуск')}</h2>
  <p>${T('Windows 10 and 11 (64-bit). Linux and macOS builds are experimental.','Windows 10 и 11 (64 бита). Сборки для Linux и macOS экспериментальные.')}</p></div>
- <div class="endBtns">${byOs(release.version?exeLink(icon('save',19)+release.files[0])+act('get',otherSystems(),'btn ghost'):builds,builds)}${versionLink()}</div></div></section>
+ <div class="endBtns">${byOs(release.version?exeLink(icon('save',19)+release.windows[0])+act('get',otherSystems(),'btn ghost'):builds,builds)}${versionLink()}</div></div></section>
  ${supportBlock()}
  <footer class="wrap"><div class="footbar"><a href="#top" aria-label="Modivi">${logo()}</a>
  ${act('docs',guides())}${gh()}${ext('../LICENSE','GPL-3.0-or-later')}
@@ -98,9 +98,11 @@ function os(){
  ${system?docLink('install',T('Platform notes','Об этих системах')):ext('../README'+T('','.ru')+'.md',T('Project README','README проекта')+icon('out',16),'ref')}`
 }
 const otherSystems=()=>T('Other systems','Другие системы')
-const exeLink=(text,extra='')=>`<a class="btn primary download" href="${release.url+release.files[0]}" ${extra}>${text}</a>`
+const exeLink=(text,extra='')=>`<a class="btn primary download" href="${release.url+release.windows[0]}" ${extra}>${text}</a>`
 function downloads(){
- return `<div class="links files">${release.files.map((file,i)=>`<a href="${release.url+file}"><span><b>${systemNames()[i]}</b><em>${file}</em><small>${systemNotes()[i]}</small></span>${icon('save',20)}</a>`).join('')}</div>
+ const row=(file,name,note)=>`<a href="${release.url+file}"><span><b>${name}</b><em>${file}</em><small>${note}</small></span>${icon('save',20)}</a>`
+ const setup=release.windows[1]?row(release.windows[0],systemNames()[0],T('The installer. It adds Modivi to the Start menu and needs no administrator rights. The current file is unsigned.','Установщик. Добавляет Modivi в меню «Пуск», права администратора не нужны. У файла пока нет цифровой подписи.')):''
+ return `<div class="links files">${setup+release.files.map((file,i)=>row(file,systemNames()[i],systemNotes()[i])).join('')}</div>
  <div class="ways"><a class="ref" href="${release.url+release.sums}">${T('Checksums','Контрольные суммы')}</a>${docLink('install',T('Platform notes','Об этих системах'))}${ext(git+'/releases',T('All releases','Все выпуски')+icon('out',17),'ref')}</div>`
 }
 function credits(){

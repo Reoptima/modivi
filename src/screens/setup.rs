@@ -190,6 +190,7 @@ impl App {
     /// Opens «Настройки»; the game's memory is read again from the launcher.
     pub(crate) fn open_settings(&mut self) {
         self.setup.memory.forget();
+        self.place.forget();
         self.setup.draft = None;
         self.sub_page(Tab::Settings);
     }
@@ -340,6 +341,7 @@ impl App {
                 section_card(ui, Icon::Help, &t!("setup-tour-title"), "", |ui| {
                     asked.tour = ui.button((icons::atom(Icon::Help, 15.0), t!("setup-tour-again"))).tip(t!("setup-tour-again.tip")).clicked();
                 });
+                self.place_part(ui);
                 crate::net::update_view::settings_part(ui, &mut self.update);
             }
         }

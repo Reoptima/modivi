@@ -1,0 +1,42 @@
+place-title = Modivi no menu Iniciar
+place-none = Por enquanto, o Modivi só abre pelo próprio arquivo.
+place-here = O Modivi está no menu Iniciar.
+place-other = O atalho no menu Iniciar abre outro arquivo: { $file }
+place-file = Arquivo do programa: { $file }
+place-risk = O arquivo está em “Downloads”. Se você limpar essa pasta, o atalho vai parar de funcionar.
+place-risk-temp = O arquivo está em uma pasta temporária. O Windows a limpa, e o atalho vai parar de funcionar.
+place-add = Adicionar ao menu Iniciar
+    .tip = Você vai poder abrir e procurar o Modivi onde estão os outros programas
+place-mend = Consertar o atalho
+place-move = Mover para um lugar permanente
+place-remove = Tirar do menu Iniciar
+    .tip = Só o atalho some. O Modivi fica onde está
+place-offer = O Modivi pode ser aberto pelo menu Iniciar, como os outros programas.
+place-offer-no = Não, obrigado
+    .tip = Não vou oferecer de novo. O botão fica em “{ $page }” → “{ $part }”
+place-add-title = Adicionar o Modivi ao menu Iniciar?
+place-move-title = Mover o Modivi?
+place-why = O arquivo do Modivi está em “Downloads”. Se você limpar essa pasta, ele some, e o atalho no menu Iniciar para de funcionar.
+place-why-temp = O Modivi foi aberto direto de um arquivo compactado ou de uma pasta temporária. O Windows a limpa, e o atalho pararia de funcionar.
+place-tick = Mover o Modivi para um lugar permanente
+place-moves = O Modivi vai para um lugar permanente
+place-tick-text = Pasta { $folder }. Mods, mundos e configurações ficam onde estavam, e o Modivi vai se atualizar como antes.
+place-there = { $there ->
+    [none] Já existe outro Modivi ali. Se você mover este, { $version }, ele vai ocupar o lugar do outro.
+   *[other] O Modivi { $there } já está ali. Se você mover este, { $version }, ele vai ocupar o lugar do outro.
+}
+place-desktop = Colocar um atalho também na área de trabalho
+place-again = O Modivi vai fechar e abrir sozinho do novo lugar. O arquivo antigo some quando o novo abrir.
+place-pinned = O ícone na barra de tarefas está fixado no arquivo antigo. Depois da mudança, fixe-o de novo.
+place-stays = O arquivo fica em “Downloads”. Não o apague enquanto usar o Modivi.
+place-busy = { world_trim-busy }
+place-go = Adicionar
+place-go-both = Mover e adicionar
+place-go-move = Mover
+place-moving = Movendo o Modivi e abrindo do novo lugar…
+place-failed = Não foi possível mover o Modivi. Ele continua no mesmo lugar, nada mudou.
+place-error-copy = A cópia do arquivo ficou diferente do próprio arquivo
+place-error-start = O Modivi não abriu do novo lugar
+place-failed-menu = Não foi possível mudar o atalho no menu Iniciar
+place-done = O Modivi agora está no menu Iniciar.
+place-done-both = O Modivi mudou de lugar e agora está no menu Iniciar.

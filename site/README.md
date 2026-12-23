@@ -55,7 +55,7 @@ Commit it to `main` and run the **Website** workflow again. Nothing is published
 
 The buttons download the files of the latest release from GitHub.
 
-1. Publish the release on GitHub and check that it has `Modivi.exe`, `modivi-linux-x86_64.tar.gz`, `Modivi-macos.dmg`, `Modivi-macos.zip` and `SHA256SUMS.txt`.
+1. Publish the release on GitHub and check that it has `Modivi-Setup.exe`, `Modivi.exe`, `modivi-linux-x86_64.tar.gz`, `Modivi-macos.dmg`, `Modivi-macos.zip` and `SHA256SUMS.txt`.
 2. Write its version in [release.js](release.js): `version:'0.1.0'`. The marks in “What’s new” follow this line; without a version the buttons do not download anything.
 3. Run `node site/build-pages.cjs` and `node site/publish.cjs`, commit and run the **Website** workflow.
 4. Try the download on the published site.

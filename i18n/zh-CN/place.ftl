@@ -1,0 +1,42 @@
+place-title = “开始”菜单里的 Modivi
+place-none = 目前只能通过 Modivi 自己的文件打开它。
+place-here = Modivi 已在“开始”菜单里。
+place-other = “开始”菜单里的快捷方式打开的是另一个文件：{ $file }
+place-file = 程序文件：{ $file }
+place-risk = 文件在“下载”里。清理那个文件夹后，快捷方式就打不开了。
+place-risk-temp = 文件在临时文件夹里。Windows 会清理它，之后快捷方式就打不开了。
+place-add = 添加到“开始”菜单
+    .tip = 可以在其他程序所在的地方打开和搜索 Modivi
+place-mend = 修复快捷方式
+place-move = 移到固定位置
+place-remove = 从“开始”菜单移除
+    .tip = 只移除快捷方式，Modivi 本身留在原处
+place-offer = Modivi 可以像其他程序一样从“开始”菜单打开。
+place-offer-no = 不用了
+    .tip = 以后不再提议。按钮在“{ $page }”→“{ $part }”里
+place-add-title = 把 Modivi 添加到“开始”菜单？
+place-move-title = 移动 Modivi？
+place-why = Modivi 的文件在“下载”里。清理那个文件夹后，文件就没了，“开始”菜单里的快捷方式也打不开了。
+place-why-temp = Modivi 是直接从压缩包或临时文件夹打开的。Windows 会清理它，之后快捷方式就打不开了。
+place-tick = 把 Modivi 移到固定位置
+place-moves = Modivi 会移到固定位置
+place-tick-text = 文件夹：{ $folder }。模组、世界和设置都留在原处，Modivi 也照常更新。
+place-there = { $there ->
+    [none] 那里已经有另一个 Modivi。移动后，这个 { $version } 会取代它。
+   *[other] 那里已经有 Modivi { $there }。移动后，这个 { $version } 会取代它。
+}
+place-desktop = 桌面上也添加快捷方式
+place-again = Modivi 会关闭，然后自动从新位置打开。新的打开后，旧文件会被移除。
+place-pinned = 任务栏上的图标固定的是旧文件。移动后请重新固定。
+place-stays = 文件会留在“下载”里。使用 Modivi 期间请不要删除它。
+place-busy = { world_trim-busy }
+place-go = 添加
+place-go-both = 移动并添加
+place-go-move = 移动
+place-moving = 正在移动 Modivi 并从新位置打开……
+place-failed = 没能移动 Modivi。它还在原处，什么都没有改变。
+place-error-copy = 复制出来的文件和原文件不一致
+place-error-start = Modivi 没能从新位置打开
+place-failed-menu = 没能更改“开始”菜单里的快捷方式
+place-done = Modivi 现在在“开始”菜单里了。
+place-done-both = Modivi 已移到新位置，现在在“开始”菜单里了。

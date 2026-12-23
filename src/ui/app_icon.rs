@@ -140,3 +140,49 @@ mod mac {
         }
     }
 }
+
+/// The pictures of the installer for Windows (`installer/modivi.iss`).
+#[cfg(test)]
+mod installer {
+    use super::{paint, rgba};
+    use std::path::PathBuf;
+
+    /// An `.ico` file: the head, a line for each size, then the pictures, as PNG (Windows reads them since Vista).
+    fn ico(pictures: &[(u32, Vec<u8>)]) -> Vec<u8> {
+        let mut out: Vec<u8> = [0u16, 1, pictures.len() as u16].iter().flat_map(|v| v.to_le_bytes()).collect();
+        let mut at = out.len() + 16 * pictures.len();
+        for (size, png) in pictures {
+            let side = if *size >= 256 { 0 } else { *size as u8 }; // 0 means 256
+            out.extend([side, side, 0, 0, 1, 0, 32, 0]); // no palette; one plane, 32 bits a pixel
+            out.extend((png.len() as u32).to_le_bytes());
+            out.extend((at as u32).to_le_bytes());
+            at += png.len();
+        }
+        pictures.iter().for_each(|(_, png)| out.extend(png));
+        out
+    }
+
+    /// Not a check: writes the pictures into the folder `MODIVI_INSTALLER`.
+    #[test]
+    #[ignore = "makes the installer's pictures, in the build"]
+    fn installer_pictures() {
+        let dir = PathBuf::from(std::env::var_os("MODIVI_INSTALLER").expect("MODIVI_INSTALLER names the folder"));
+        std::fs::create_dir_all(&dir).unwrap();
+        let picture = |w: u32, h: u32, dots: Vec<u8>| image::RgbaImage::from_raw(w, h, dots).unwrap();
+        let png = |size: u32| {
+            let mut out = std::io::Cursor::new(Vec::new());
+            picture(size, size, rgba(size)).write_to(&mut out, image::ImageFormat::Png).unwrap();
+            (size, out.into_inner())
+        };
+        std::fs::write(dir.join("Modivi.ico"), ico(&[16, 24, 32, 48, 64, 128, 256].map(png))).unwrap();
+        // In the corner of each page, with room around it.
+        let mut small = image::RgbaImage::new(256, 256);
+        image::imageops::replace(&mut small, &picture(200, 200, rgba(200)), 28, 28);
+        small.save(dir.join("small.png")).unwrap();
+        // The left side of the last page, 164 : 314: the letter in the middle of the icon's own dark.
+        let (w, h) = (492, 942);
+        let square = paint(w, 40.0, |_, _| 1.0);
+        let dark = square[..4].repeat((w * (h - w) / 2) as usize);
+        picture(w, h, [dark.clone(), square, dark].concat()).save(dir.join("tall.png")).unwrap();
+    }
+}

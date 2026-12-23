@@ -91,13 +91,44 @@ pub fn user_folders() -> Vec<PathBuf> {
     let mut out = vec![home.join("Desktop"), home.join("Documents"), downloads()];
     #[cfg(windows)]
     {
-        const DESKTOP: [u32; 4] = [0xB4BFCC3A, 0xDB2C_424C, 0xB0297FE9, 0x9A87C641];
         const DOCUMENTS: [u32; 4] = [0xFDD39AD0, 0x238F_46AF, 0xADB46C85, 0x480369C7];
         out.extend([DESKTOP, DOCUMENTS].iter().filter_map(known_folder));
     }
     out.push(home);
     out.retain(|d| !d.as_os_str().is_empty());
     out
+}
+
+#[cfg(windows)]
+const DESKTOP: [u32; 4] = [0xB4BFCC3A, 0xDB2C_424C, 0xB0297FE9, 0x9A87C641];
+
+/// The player's desktop on Windows, wherever it was moved (OneDrive keeps it in its own folder).
+#[cfg(windows)]
+pub fn desktop() -> Option<PathBuf> {
+    known_folder(&DESKTOP)
+}
+#[cfg(not(windows))]
+pub fn desktop() -> Option<PathBuf> {
+    None
+}
+
+/// The player's own Start menu (FOLDERID_Programs), and the folder for programs of this player alone
+/// (FOLDERID_UserProgramFiles), which is not there until the first of them is.
+#[cfg(windows)]
+pub fn start_menu() -> Option<PathBuf> {
+    known_folder(&[0xA77F5D77, 0x2E2B_44C3, 0xA6A2ABA6, 0x01054A51])
+}
+#[cfg(windows)]
+pub fn user_programs() -> Option<PathBuf> {
+    known_folder(&[0x5CD7AEE2, 0x2219_4A67, 0xB85D6C9C, 0xE15660CB])
+}
+#[cfg(not(windows))]
+pub fn start_menu() -> Option<PathBuf> {
+    None
+}
+#[cfg(not(windows))]
+pub fn user_programs() -> Option<PathBuf> {
+    None
 }
 
 /// Windows' own Downloads folder (FOLDERID_Downloads), wherever it was moved.
@@ -294,6 +325,26 @@ pub fn hold(path: &Path) -> std::io::Result<Option<std::fs::File>> {
         Err(TryLockError::Error(e)) => Err(e),
     }
 }
+
+/// Tells the installer and the uninstaller (`installer/modivi.iss`, `AppMutex`) that Modivi is open: they ask the player to
+/// close it. A named mutex, which the system takes away with the program. Without one they still cannot replace the exe of
+/// an open program, only say so less clearly.
+#[cfg(windows)]
+pub fn mark_open() {
+    #[link(name = "kernel32", kind = "raw-dylib")]
+    unsafe extern "system" {
+        fn CreateMutexW(rights: *const std::ffi::c_void, owned: i32, name: *const u16) -> isize;
+    }
+    let name: Vec<u16> = OPEN_MARK.encode_utf16().chain([0]).collect();
+    // SAFETY: the name ends with a zero and lives through the call; no rights given means the usual ones. The handle is
+    // left open on purpose, until the program ends.
+    unsafe { CreateMutexW(std::ptr::null(), 0, name.as_ptr()) };
+}
+#[cfg(not(windows))]
+pub fn mark_open() {}
+
+#[cfg(windows)]
+const OPEN_MARK: &str = "ModiviIsOpen";
 
 /// Brings the window of the program with this number in front of the others; false: it has none to be seen (yet).
 #[cfg(windows)]
@@ -896,6 +947,54 @@ fn system_function(dll: &str, name: &std::ffi::CStr) -> Option<std::ptr::NonNull
     }
 }
 
+/// The version a program's Properties show, in words ("0.1.1-beta.1"). None: it says none, or there is none to ask.
+pub fn exe_version(exe: &Path) -> Option<String> {
+    #[cfg(windows)]
+    {
+        // The words in English, as `build.rs` writes them.
+        let words = String::from_utf16(&exe_value(exe, "\\StringFileInfo\\040904B0\\ProductVersion", false)?).ok()?;
+        Some(words.trim_end_matches('\0').trim().into())
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = exe;
+        None
+    }
+}
+
+/// A value of the version resource of a program, by its name there, as 16-bit numbers; `bytes`: its length is said in
+/// bytes, not in letters.
+#[cfg(windows)]
+fn exe_value(exe: &Path, name: &str, bytes: bool) -> Option<Vec<u16>> {
+    use std::ffi::c_void;
+    use std::os::windows::ffi::OsStrExt;
+    type Size = unsafe extern "system" fn(*const u16, *mut u32) -> u32;
+    type Read = unsafe extern "system" fn(*const u16, u32, u32, *mut c_void) -> i32;
+    type Ask = unsafe extern "system" fn(*const c_void, *const u16, *mut *const c_void, *mut u32) -> i32;
+    let function = |name| system_function("version.dll", name);
+    let (size, read, ask) = (function(c"GetFileVersionInfoSizeW")?, function(c"GetFileVersionInfoW")?, function(c"VerQueryValueW")?);
+    // SAFETY: these are the three functions of version.dll as its documentation declares them.
+    let (size, read, ask) = unsafe {
+        (
+            std::mem::transmute::<std::ptr::NonNull<c_void>, Size>(size),
+            std::mem::transmute::<std::ptr::NonNull<c_void>, Read>(read),
+            std::mem::transmute::<std::ptr::NonNull<c_void>, Ask>(ask),
+        )
+    };
+    let path: Vec<u16> = exe.as_os_str().encode_wide().chain([0]).collect();
+    let name: Vec<u16> = name.encode_utf16().chain([0]).collect();
+    let (mut at, mut len) = (std::ptr::null(), 0);
+    // SAFETY: both strings end with a zero; the buffer is as long as the first call said; on success the value is `len`
+    // long and lies in the buffer, which lives until it is copied.
+    unsafe {
+        let mut info = vec![0u8; size(path.as_ptr(), std::ptr::null_mut()) as usize];
+        if info.is_empty() || read(path.as_ptr(), 0, info.len() as u32, info.as_mut_ptr().cast()) == 0 || ask(info.as_ptr().cast(), name.as_ptr(), &mut at, &mut len) == 0 {
+            return None;
+        }
+        Some(std::slice::from_raw_parts(at.cast::<u16>(), if bytes { len / 2 } else { len } as usize).to_vec())
+    }
+}
+
 /// Whether an antivirus is on and up to date, as Windows Security Center tells (any antivirus registered there, not
 /// only Microsoft's). None: no such question on this system (Windows Server has no Security Center, nor its library).
 pub fn antivirus() -> Option<bool> {
@@ -1077,6 +1176,7 @@ mod ghost;
 #[cfg(target_os = "macos")]
 mod mac;
 mod scene;
+pub mod shortcut;
 
 #[cfg(target_os = "macos")]
 pub use mac::{ask_before_quit, catch_quit, name_program};
@@ -2055,46 +2155,29 @@ mod tests {
         assert!(strange.is_empty(), "not on every Windows: {strange:?}");
     }
 
+    /// The installer looks for the very mark an open Modivi has, and puts the exe where the update will find it.
+    #[test]
+    fn the_installer_knows_modivi() {
+        let script = include_str!("../../installer/modivi.iss");
+        let has = |line: &str| script.lines().any(|l| l == line);
+        assert!(has(&format!("AppMutex={OPEN_MARK}")));
+        assert!(has("AppId=Reoptima.Modivi") && has(r"DefaultDirName={userpf}\Modivi"), "for ever: installed ones are found by these");
+        assert!(crate::i18n::LANGS.len() == script.lines().filter(|l| l.contains("MessagesFile:")).count(), "every language of the window");
+    }
+
     /// The exe says what it is in its Properties, asked the way Explorer asks. Of a test version (0.1.1-beta.1) the
     /// numbers are 0.1.1.0 with the mark of one, and the words are whole. `MODIVI_EXE`: as above.
     #[test]
     fn the_exe_says_what_it_is() {
-        use std::ffi::c_void;
-        type Size = unsafe extern "system" fn(*const u16, *mut u32) -> u32;
-        type Read = unsafe extern "system" fn(*const u16, u32, u32, *mut c_void) -> i32;
-        type Ask = unsafe extern "system" fn(*const c_void, *const u16, *mut *const c_void, *mut u32) -> i32;
-        let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
-        let function = |name| system_function("version.dll", name).unwrap();
-        // SAFETY: these are the three functions of version.dll as its documentation declares them.
-        let (size, read, ask) = unsafe {
-            (
-                std::mem::transmute::<std::ptr::NonNull<c_void>, Size>(function(c"GetFileVersionInfoSizeW")),
-                std::mem::transmute::<std::ptr::NonNull<c_void>, Read>(function(c"GetFileVersionInfoW")),
-                std::mem::transmute::<std::ptr::NonNull<c_void>, Ask>(function(c"VerQueryValueW")),
-            )
-        };
         let exe = std::env::var_os("MODIVI_EXE").map_or_else(|| std::env::current_exe().unwrap(), PathBuf::from);
-        let path = wide(&exe.to_string_lossy());
-        // SAFETY: the path ends with a zero; the buffer is as long as the first call said.
-        let info = unsafe {
-            let mut info = vec![0u8; size(path.as_ptr(), std::ptr::null_mut()) as usize];
-            assert!(!info.is_empty() && read(path.as_ptr(), 0, info.len() as u32, info.as_mut_ptr().cast()) != 0, "no version in {}", exe.display());
-            info
-        };
-        // The value under a name, as 16-bit numbers; `bytes`: its length is said in bytes, not in letters.
-        let value = |name: &str, bytes: bool| -> Vec<u16> {
-            let (mut at, mut len) = (std::ptr::null(), 0);
-            // SAFETY: on success the value is `len` long and lies in `info`, which lives on.
-            unsafe {
-                assert!(ask(info.as_ptr().cast(), wide(name).as_ptr(), &mut at, &mut len) != 0, "no {name}");
-                std::slice::from_raw_parts(at.cast::<u16>(), if bytes { len / 2 } else { len } as usize).to_vec()
-            }
-        };
+        let value = |name: &str, bytes: bool| exe_value(&exe, name, bytes).unwrap_or_else(|| panic!("no {name} in {}", exe.display()));
         assert_eq!(value("\\VarFileInfo\\Translation", true), [0x0409, 0x04B0]);
         let said = |name: &str| String::from_utf16(&value(&format!("\\StringFileInfo\\040904B0\\{name}"), false)).unwrap().trim_end_matches('\0').to_string();
         let version = env!("CARGO_PKG_VERSION");
         assert_eq!([said("ProductName"), said("CompanyName"), said("OriginalFilename")], ["Modivi", "Reoptima", "Modivi.exe"]);
         assert_eq!([said("FileVersion"), said("ProductVersion")], [version, version]);
+        assert_eq!(exe_version(&exe).as_deref(), Some(version));
+        assert_eq!(exe_version(Path::new("no such.exe")), None);
         assert!(said("FileDescription").contains("Minecraft") && said("LegalCopyright").contains("GPL-3.0-or-later"));
         let fixed = value("\\", true);
         let number = |part: &str| part.parse::<u16>().unwrap();
