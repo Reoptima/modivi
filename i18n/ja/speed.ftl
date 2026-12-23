@@ -67,6 +67,12 @@ speed-distance-now = 今：描画距離 { $render }チャンク、演算距離 {
 speed-distance-about = 描画距離は、世界がどこまで見えるかです。演算距離は、まわりの世界がどこまで動いているか：植物が育ち、Mobが歩きます。小さいほどパソコンが楽になります。
 # $gb: the computer's memory. $render, $sim: what fits it.
 speed-distance-pc = このパソコンのメモリは{ $gb } GBです。描画距離{ $render }と演算距離{ $sim }なら無理がありません。
+# After speed-distance-pc, when one of the two is set lower than fits already: the button leaves it so. $what: "render"
+# (the render distance) or "sim" (the simulation distance).
+speed-distance-lower = { $what ->
+        [render] 描画距離はすでにそれより短いので、Modiviは長くしません。
+       *[sim] 演算距離はすでにそれより短いので、Modiviは長くしません。
+    }
 speed-distance-ok = メモリ{ $gb } GBのパソコンにちょうどいい設定です。
 speed-distance-set = { $render }と{ $sim }にする
     .tip = 霧が近くなりますが、ゲームは速くなります。「{ history-title }」で元に戻せます。

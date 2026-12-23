@@ -1,7 +1,8 @@
 history-title = Modivi가 바꾼 것
 history-hint = 모든 변경은 되돌릴 수 있어요. 예전 파일은 사본으로 남아 있어요.
 history-reading = 바뀐 것을 읽는 중…
-history-empty = 아직 바뀐 게 없어요.
+# The list is empty. A mod switched off is not in it (its switch turns it back), so it is not said that nothing changed.
+history-empty = 아직 되돌릴 수 있는 변경이 없어요.
 
 history-total = 사본 용량: { $size }
 

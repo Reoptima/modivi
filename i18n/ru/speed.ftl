@@ -78,6 +78,12 @@ speed-distance-now = Сейчас: прорисовка — { $render } { $rende
 speed-distance-about = Прорисовка — как далеко видно мир. Симуляция — как далеко вокруг тебя мир живёт: растут растения, ходят мобы. Чем меньше, тем легче компьютеру.
 # $gb: the computer's memory. $render, $sim: what fits it.
 speed-distance-pc = У компьютера { $gb } ГБ памяти. Ему по силам прорисовка { $render } и симуляция { $sim }.
+# After speed-distance-pc, when one of the two is set lower than fits already: the button leaves it so. $what: "render"
+# (the render distance) or "sim" (the simulation distance).
+speed-distance-lower = { $what ->
+        [render] Прорисовка и так меньше: увеличивать её Modivi не будет.
+       *[sim] Симуляция и так меньше: увеличивать её Modivi не будет.
+    }
 speed-distance-ok = Для компьютера с { $gb } ГБ памяти это в самый раз.
 speed-distance-set = Поставить { $render } и { $sim }
     .tip = Туман станет ближе, а игра пойдёт быстрее. Вернуть можно в окне «{ history-title }».

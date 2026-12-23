@@ -1,7 +1,8 @@
 history-title = Modiviが変えたこと
 history-hint = どの変更も元にもどせます。古いファイルはコピーとして残っています。
 history-reading = 変えたことを読んでいます…
-history-empty = まだ何も変えていません。
+# The list is empty. A mod switched off is not in it (its switch turns it back), so it is not said that nothing changed.
+history-empty = 元に戻せる変更はまだありません。
 
 history-total = コピーが使っている量：{ $size }
 

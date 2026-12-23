@@ -563,6 +563,7 @@ impl App {
         let ctx = egui_ctx.clone();
         let support = support::Support::start(&root);
         let own_crash = own_crash::view::OwnCrash::start(&root);
+        let update = update_view::Update::start(&root);
         let learning = tour::Learning::load(&root);
         let tour = (prefs::setting(&root, prefs::TOUR).is_null() && !learning.paused()).then(tour::Tour::new); // opens by itself once
         let precheck = prefs::setting(&root, prefs::PRECHECK).as_bool().unwrap_or(true); // 0.1-1 MB a mod, a few MB for the biggest: worth it
@@ -617,7 +618,7 @@ impl App {
             learning,
             window: None,
             toast: Default::default(),
-            update: Default::default(),
+            update,
             look,
             waits,
             access,
@@ -1560,6 +1561,7 @@ impl eframe::App for App {
             return;
         }
         if self.learning_frame(ui) {
+            self.frame_drawn();
             self.queue_close(&ctx);
             return;
         }

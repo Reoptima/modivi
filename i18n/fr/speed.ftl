@@ -73,6 +73,12 @@ speed-distance-now = Maintenant : affichage { $render } { $render ->
 speed-distance-about = La distance d'affichage, c'est jusqu'où tu vois le monde. La distance de simulation, c'est jusqu'où, autour de toi, le monde vit : les plantes poussent, les créatures bougent. Moins il y en a, plus c'est léger pour l'ordinateur.
 # $gb: the computer's memory. $render, $sim: what fits it.
 speed-distance-pc = L'ordinateur a { $gb } Go de mémoire. Il tient un affichage de { $render } et une simulation de { $sim }.
+# After speed-distance-pc, when one of the two is set lower than fits already: the button leaves it so. $what: "render"
+# (the render distance) or "sim" (the simulation distance).
+speed-distance-lower = { $what ->
+        [render] L'affichage est déjà plus court, et Modivi ne l'augmente pas.
+       *[sim] La simulation est déjà plus courte, et Modivi ne l'augmente pas.
+    }
 speed-distance-ok = Juste ce qu'il faut pour un ordinateur avec { $gb } Go de mémoire.
 speed-distance-set = Mettre { $render } et { $sim }
     .tip = Le brouillard sera plus proche, et le jeu ira plus vite. On peut annuler dans « { history-title } ».

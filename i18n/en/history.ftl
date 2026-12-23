@@ -1,7 +1,8 @@
 history-title = What Modivi changed
 history-hint = Every change can be undone: the old files wait in copies.
 history-reading = Reading what changed…
-history-empty = Nothing has been changed yet.
+# The list is empty. A mod switched off is not in it (its switch turns it back), so it is not said that nothing changed.
+history-empty = There are no changes to undo here yet.
 
 history-total = The copies take { $size }
 

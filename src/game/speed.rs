@@ -529,6 +529,11 @@ fn distance_card(ui: &mut egui::Ui, text: &str, memory: u32, can: bool, queued: 
             return;
         }
         ui.add(egui::Label::new(t!("speed-distance-pc", gb = gb, render = r_best, sim = s_best)).wrap());
+        if (r_new, s_new) != (r_best, s_best) {
+            // Only one of the two can be lower here: with both, there is nothing to set.
+            let what = if r_new < r_best { "render" } else { "sim" };
+            hint(ui, &t!("speed-distance-lower", what = what));
+        }
         ui.add_space(4.0);
         let tip = if can { t!("speed-distance-set.tip") } else { t!("common-close-game-first") };
         // A plain button: the screen's green one is for the mods.
@@ -703,6 +708,28 @@ mod tests {
         assert!(t[0].text.contains("OptiFine") && t[0].text.contains("Sodium"));
         assert!(matches!(&t[1].fix, Some((_, Fix::Toggle { path, on: false, .. })) if path == &PathBuf::from("embeddium.jar")), "the second of two for one job goes off");
         assert!(matches!(&t[2].fix, Some((_, Fix::Toggle { kind: Kind::Shader, on: false, .. }))));
+    }
+
+    /// One of the two set lower than fits: the card says why the button leaves it so, only then, and changes nothing else.
+    #[test]
+    fn a_lower_distance_is_explained() {
+        crate::i18n::set("ru");
+        let ctx = egui::Context::default();
+        let said = |render: i64, sim: i64| {
+            let text = format!("renderDistance:{render}\nsimulationDistance:{sim}\n");
+            ctx.enable_accesskit();
+            let mut out = ctx.run_ui(Default::default(), |ui| {
+                distance_card(ui, &text, 32_600, true, &[]);
+            });
+            out.textures_delta.clear();
+            let tree = out.platform_output.accesskit_update.take().unwrap();
+            let has = |words: String| crate::testkit::node(&tree, &words).is_some();
+            (has(t!("speed-distance-lower", what = "render")), has(t!("speed-distance-lower", what = "sim")))
+        };
+        assert_eq!(said(12, 12), (true, false), "16 and 10 fit, the button sets 12 and 10");
+        assert_eq!(said(20, 5), (false, true));
+        assert_eq!(said(20, 14), (false, false), "both come down to what fits");
+        assert_eq!(said(12, 8), (false, false), "nothing to set");
     }
 
     #[test]

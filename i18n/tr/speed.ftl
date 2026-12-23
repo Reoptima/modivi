@@ -67,6 +67,12 @@ speed-distance-now = Şu an: görüş mesafesi { $render } yığın, simülasyon
 speed-distance-about = Görüş mesafesi, dünyayı ne kadar uzağa kadar gördüğündür. Simülasyon mesafesi, çevrende dünyanın ne kadar uzağa kadar yaşadığıdır: bitkiler büyür, yaratıklar dolaşır. Ne kadar az olursa bilgisayar için o kadar kolay.
 # $gb: the computer's memory. $render, $sim: what fits it.
 speed-distance-pc = Bilgisayarda { $gb } GB bellek var. { $render } görüş mesafesini ve { $sim } simülasyon mesafesini kaldırır.
+# After speed-distance-pc, when one of the two is set lower than fits already: the button leaves it so. $what: "render"
+# (the render distance) or "sim" (the simulation distance).
+speed-distance-lower = { $what ->
+        [render] Görüş mesafesi zaten daha az, Modivi onu artırmaz.
+       *[sim] Simülasyon mesafesi zaten daha az, Modivi onu artırmaz.
+    }
 speed-distance-ok = { $gb } GB belleği olan bir bilgisayar için tam kıvamında.
 speed-distance-set = { $render } ve { $sim } yap
     .tip = Sis yaklaşır ama oyun daha hızlı çalışır. “{ history-title }”nden geri alınabilir.

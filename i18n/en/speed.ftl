@@ -73,6 +73,12 @@ speed-distance-now = Now: render distance { $render } { $render ->
 speed-distance-about = Render distance is how far you see the world. Simulation distance is how far around you the world lives: plants grow, mobs walk. The less, the easier for the computer.
 # $gb: the computer's memory. $render, $sim: what fits it.
 speed-distance-pc = The computer has { $gb } GB of memory. It can handle render distance { $render } and simulation distance { $sim }.
+# After speed-distance-pc, when one of the two is set lower than fits already: the button leaves it so. $what: "render"
+# (the render distance) or "sim" (the simulation distance).
+speed-distance-lower = { $what ->
+        [render] Render distance is already lower, and Modivi won't raise it.
+       *[sim] Simulation distance is already lower, and Modivi won't raise it.
+    }
 speed-distance-ok = Just right for a computer with { $gb } GB of memory.
 speed-distance-set = Set { $render } and { $sim }
     .tip = The fog comes closer, and the game runs faster. It can be undone in “{ history-title }”.

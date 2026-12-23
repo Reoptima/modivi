@@ -75,6 +75,12 @@ speed-distance-now = Teraz: zasięg renderowania { $render } { $render ->
 speed-distance-about = Zasięg renderowania to, jak daleko widać świat. Zasięg symulacji to, jak daleko wokół ciebie świat żyje: rosną rośliny, chodzą moby. Im mniej, tym lżej dla komputera.
 # $gb: the computer's memory. $render, $sim: what fits it.
 speed-distance-pc = Komputer ma { $gb } GB pamięci. Da radę z zasięgiem renderowania { $render } i zasięgiem symulacji { $sim }.
+# After speed-distance-pc, when one of the two is set lower than fits already: the button leaves it so. $what: "render"
+# (the render distance) or "sim" (the simulation distance).
+speed-distance-lower = { $what ->
+        [render] Zasięg renderowania jest już mniejszy i Modivi go nie zwiększy.
+       *[sim] Zasięg symulacji jest już mniejszy i Modivi go nie zwiększy.
+    }
 speed-distance-ok = W sam raz dla komputera z { $gb } GB pamięci.
 speed-distance-set = Ustaw { $render } i { $sim }
     .tip = Mgła będzie bliżej, a gra będzie działać szybciej. Można to cofnąć w oknie „{ history-title }”.

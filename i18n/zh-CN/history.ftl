@@ -1,7 +1,8 @@
 history-title = Modivi 改过什么
 history-hint = 每个改动都能恢复：旧文件在副本里等着。
 history-reading = 正在读取改过的内容……
-history-empty = 还什么都没改过。
+# The list is empty. A mod switched off is not in it (its switch turns it back), so it is not said that nothing changed.
+history-empty = 这里还没有可以撤销的更改。
 
 history-total = 副本占用 { $size }
 

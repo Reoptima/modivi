@@ -1,7 +1,8 @@
 history-title = Modivi'nin değiştirdikleri
 history-hint = Her değişiklik geri alınabilir: eski dosyalar kopyalarda bekler.
 history-reading = Nelerin değiştiği okunuyor…
-history-empty = Henüz hiçbir şey değişmedi.
+# The list is empty. A mod switched off is not in it (its switch turns it back), so it is not said that nothing changed.
+history-empty = Burada henüz geri alınabilecek bir değişiklik yok.
 
 history-total = Kopyalar { $size } yer kaplıyor
 

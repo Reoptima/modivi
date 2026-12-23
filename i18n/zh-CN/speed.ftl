@@ -67,6 +67,12 @@ speed-distance-now = 现在：渲染距离 { $render } 个区块，模拟距离 
 speed-distance-about = 渲染距离是你能看到多远的世界。模拟距离是你周围多远的世界在“活动”：植物生长、生物走动。越小，电脑越轻松。
 # $gb: the computer's memory. $render, $sim: what fits it.
 speed-distance-pc = 这台电脑有 { $gb } GB 内存。渲染距离 { $render }、模拟距离 { $sim } 它带得动。
+# After speed-distance-pc, when one of the two is set lower than fits already: the button leaves it so. $what: "render"
+# (the render distance) or "sim" (the simulation distance).
+speed-distance-lower = { $what ->
+        [render] 渲染距离已经更小了，Modivi 不会把它调大。
+       *[sim] 模拟距离已经更小了，Modivi 不会把它调大。
+    }
 speed-distance-ok = 对 { $gb } GB 内存的电脑来说正合适。
 speed-distance-set = 设为 { $render } 和 { $sim }
     .tip = 雾会离得更近，但游戏会更快。可以在“{ history-title }”里撤销。

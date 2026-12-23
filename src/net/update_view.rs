@@ -44,6 +44,7 @@ pub struct Update {
     looked: bool,                     // `betas` as it was at the last look: `found` and `said` are its answer
     asked: bool,                      // «Проверить сейчас» was pressed
     switched: bool,                   // a setting was changed, to be saved
+    began: bool,                      // the first frame was begun
     let_go: bool,                     // the old program (after an update) was let go: once the first frame was drawn
 }
 
@@ -65,9 +66,35 @@ pub enum Event {
     Restarted(Result<(), String>),
 }
 
+impl Update {
+    /// Before the first frame: whether the article is due must be known before the tour, which marks itself seen and
+    /// lets no `update_frame` run under it (a small folder is read before the first frame, and the tour starts in it).
+    pub(crate) fn start(root: &std::path::Path) -> Self {
+        Update { news_due: news_new(root), ..Default::default() }
+    }
+}
+
+/// Whether the built-in article is news here: Modivi was used before (the tour was seen) with a version older
+/// than the article. On a first start it is not, and it is marked as read: the tour shows the way around, and the
+/// article waits in the settings.
+fn news_new(root: &std::path::Path) -> bool {
+    if built::VERSION.is_empty() {
+        return false;
+    }
+    let seen = prefs::setting(root, prefs::NEWS_SEEN);
+    if seen.as_str().is_some_and(|v| crate::game::version::cmp_ver(v, built::VERSION) != Ordering::Less) {
+        return false;
+    }
+    if prefs::setting(root, prefs::TOUR).is_null() {
+        prefs::save_setting(root, prefs::NEWS_SEEN, built::VERSION.into());
+        return false;
+    }
+    true
+}
+
 impl App {
-    /// Each frame. The first one reads the settings; the next, once the first was drawn, tidies up after an update
-    /// (and says it went well). Then GitHub is asked once a day, or when «Проверить сейчас» was pressed. After an
+    /// Each frame but the tour's. The first one reads the settings; the next, once the first was drawn, tidies up after
+    /// an update (and says it went well). Then GitHub is asked once a day, or when «Проверить сейчас» was pressed. After an
     /// update, the article about the new version opens once, as soon as the window is ready.
     pub(crate) fn update_frame(&mut self) {
         if self.update.next.is_none() {
@@ -76,25 +103,8 @@ impl App {
             self.update.looked = self.update.betas;
             let last = prefs::setting(&self.root, prefs::UPDATE_CHECKED).as_u64().unwrap_or(0);
             self.update.next = Some(Instant::now() + Duration::from_secs((last + DAY).saturating_sub(now()).min(DAY)));
-            self.update.news_due = self.news_new();
-        } else {
-            // The first frame was drawn: the graphics card chosen can.
-            static DREW: std::sync::Once = std::sync::Once::new();
-            DREW.call_once(|| {
-                crate::own_crash::drawn();
-                prefs::card_drew(&self.root);
-            });
-            // And the new version runs: only now is the old program let go. Let go before, a new one that fell in its
-            // first frame had nothing to go back to (`update::restart_with` gives the old one its name back).
-            if !std::mem::replace(&mut self.update.let_go, true)
-                && let Ok(exe) = std::env::current_exe()
-            {
-                if side(&exe, "old").exists() || side(&exe, "del").exists() {
-                    self.log.push(t!("update-done", version = CURRENT));
-                }
-                std::thread::spawn(move || tidy(&exe));
-            }
         }
+        self.frame_drawn();
         let ready = self.report.is_some() && !self.busy() && self.tour.is_none() && self.ask.open.is_none() && !self.access.welcoming();
         if self.update.news_due && ready && self.update.open.is_none() {
             self.update.news_due = false;
@@ -126,22 +136,27 @@ impl App {
         }
     }
 
-    /// Whether the built-in article is news here: Modivi was used before (the tour was seen) with a version older
-    /// than the article. On a first start it is not: the tour shows the way around, and the article waits in the
-    /// settings.
-    fn news_new(&self) -> bool {
-        if built::VERSION.is_empty() {
-            return false;
+    /// Each frame, the tour's too: from the second one on, the first was drawn.
+    pub(crate) fn frame_drawn(&mut self) {
+        if !std::mem::replace(&mut self.update.began, true) {
+            return;
         }
-        let seen = prefs::setting(&self.root, prefs::NEWS_SEEN);
-        if seen.as_str().is_some_and(|v| crate::game::version::cmp_ver(v, built::VERSION) != Ordering::Less) {
-            return false;
+        // The first frame was drawn: the graphics card chosen can.
+        static DREW: std::sync::Once = std::sync::Once::new();
+        DREW.call_once(|| {
+            crate::own_crash::drawn();
+            prefs::card_drew(&self.root);
+        });
+        // And the new version runs: only now is the old program let go. Let go before, a new one that fell in its
+        // first frame had nothing to go back to (`update::restart_with` gives the old one its name back).
+        if !std::mem::replace(&mut self.update.let_go, true)
+            && let Ok(exe) = std::env::current_exe()
+        {
+            if side(&exe, "old").exists() || side(&exe, "del").exists() {
+                self.log.push(t!("update-done", version = CURRENT));
+            }
+            std::thread::spawn(move || tidy(&exe));
         }
-        if prefs::setting(&self.root, prefs::TOUR).is_null() {
-            prefs::save_setting(&self.root, prefs::NEWS_SEEN, built::VERSION.into());
-            return false;
-        }
-        true
     }
 
     /// Only dismiss the article opened by Help, never the separate release prompt.
@@ -570,6 +585,41 @@ mod tests {
         assert!(!app.update.let_go, "the first frame is not drawn yet");
         app.update_frame();
         assert!(app.update.let_go, "drawn: let go");
+    }
+
+    /// A first start: no article after the tour, even where the folder is read before the first frame (the tour then starts
+    /// in it), nor at the second start, the tour skipped or left. After an update the article opens once.
+    #[test]
+    fn the_article_is_news_only_after_an_update() {
+        use super::*;
+        let ctx = eframe::egui::Context::default();
+        let root = crate::testkit::temp("update-news");
+        std::fs::create_dir_all(root.join("modivi")).unwrap();
+        let write = |s: &str| std::fs::write(root.join("modivi/settings.json"), s).unwrap();
+        let shown = |settled: &dyn Fn(&mut App)| {
+            let mut app = App::before_check(&ctx, root.clone());
+            app.report = Some(Default::default());
+            settled(&mut app);
+            app.update_frame();
+            app.update_frame();
+            app.reading_news()
+        };
+        write(r#"{"game":"-","update_auto":false,"access":{"welcomed":true}}"#);
+        let skip = |app: &mut App| {
+            assert!(app.tour.is_some(), "a first start");
+            let mut w = crate::testkit::Window::new(&ctx, 1000.0, 800.0);
+            w.draw(app);
+            assert!(app.update.next.is_none(), "the tour is up in the very first frame");
+            w.draw(app);
+            assert!(app.update.let_go, "a frame drawn is noted under the tour too");
+            app.end_tour();
+        };
+        assert!(!shown(&skip), "right after the tour");
+        assert!(!shown(&|_| ()), "at the second start");
+
+        write(r#"{"game":"-","tour":1,"update_auto":false,"news_seen":"0.0.1","access":{"welcomed":true}}"#);
+        assert!(shown(&|_| ()), "after an update");
+        let _ = std::fs::remove_dir_all(root);
     }
 
     /// A look for a new version that ends while the download it offered is under way leaves the download shown, with its

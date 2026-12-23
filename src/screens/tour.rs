@@ -472,7 +472,7 @@ impl App {
         self.learn_act(Action::Later);
     }
 
-    fn end_tour(&mut self) {
+    pub(crate) fn end_tour(&mut self) {
         if let Some(Some(back)) = self.tour.take().and_then(|t| t.back) {
             self.learning.return_focus = Some(back);
             self.ctx.request_repaint();

@@ -552,7 +552,7 @@ impl App {
             let mut clear = false;
             egui::Sides::new().shrink_left().show(ui, |ui| {
                 ui.horizontal_wrapped(|ui| {
-                    if let Some(list) = &self.history.list {
+                    if let Some(list) = self.history.list.as_ref().filter(|l| !l.is_empty()) {
                         let room = self.history.room.as_ref();
                         let count = t!("common-bulk-picked", n = n);
                         let id = ui.scope_id().with("selection");
@@ -577,7 +577,9 @@ impl App {
                     crate::os::open(&dir);
                 }
                 close = ui.button(t!("common-close")).clicked();
-                if manage {
+                if self.history.list.as_ref().is_some_and(Vec::is_empty) {
+                    // nothing to undo or to delete: no button for it
+                } else if manage {
                     let tip = if self.history.room.is_some() { t!("history-bulk-delete.tip") } else { t!("space-counting") };
                     if soft_button(ui, n > 0 && self.history.room.is_some(), Some(Icon::Trash), &t!("history-bulk-delete", n = n), RED).tip(tip).clicked() {
                         bulk = Some(Bulk::Delete);
@@ -1185,6 +1187,30 @@ mod tests {
     /// The node a reader hears by this role and these words (the start of them, for a button counting down).
     fn find(t: &TreeUpdate, role: Role, words: &str) -> Option<(NodeId, bool, Option<Toggled>)> {
         t.nodes.iter().find(|(_, n)| n.role() == role && n.label().is_some_and(|l| l.starts_with(words))).map(|(id, n)| (*id, n.is_disabled(), n.toggled()))
+    }
+
+    /// Nothing to undo: the words, the folder and «Закрыть», without a count of nothing and a button that cannot be pressed.
+    #[test]
+    fn an_empty_history_offers_nothing() {
+        crate::i18n::set("ru");
+        let root = game_folder("history-empty");
+        let ctx = egui::Context::default();
+        let mut app = App::before_check(&ctx, root.clone());
+        app.history.open = true;
+        app.history_msg(Read::List(app.history.read, Vec::new()));
+        let mut win = Window::new(&ctx, 900.0, 560.0);
+        for manage in [false, true] {
+            app.history.manage = manage;
+            let t = win.settle(&mut app);
+            assert!(crate::testkit::node(&t, &t!("history-empty")).is_some());
+            for there in [t!("history-folder"), t!("common-close")] {
+                assert!(find(&t, Role::Button, &there).is_some(), "{there}");
+            }
+            for gone in [t!("history-bulk-undo", n = 0), t!("history-bulk-delete", n = 0), t!("common-bulk-picked", n = 0)] {
+                assert!(crate::testkit::node(&t, &gone).is_none(), "{gone}");
+            }
+        }
+        let _ = std::fs::remove_dir_all(root);
     }
 
     /// Several entries are ticked by their own tick boxes (a reader hears each by its headline), or all at once. Their

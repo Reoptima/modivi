@@ -67,6 +67,12 @@ speed-distance-now = 지금: 렌더 거리 청크 { $render }개, 시뮬레이�
 speed-distance-about = 렌더 거리는 세상이 얼마나 멀리까지 보이는지예요. 시뮬레이션 거리는 주변 세상이 얼마나 멀리까지 살아 움직이는지예요: 식물이 자라고 몹이 다녀요. 작을수록 컴퓨터가 편해요.
 # $gb: the computer's memory. $render, $sim: what fits it.
 speed-distance-pc = 이 컴퓨터의 메모리는 { $gb } GB예요. 렌더 거리 { $render }, 시뮬레이션 거리 { $sim }이면 무리가 없어요.
+# After speed-distance-pc, when one of the two is set lower than fits already: the button leaves it so. $what: "render"
+# (the render distance) or "sim" (the simulation distance).
+speed-distance-lower = { $what ->
+        [render] 렌더 거리는 이미 더 짧아서 Modivi가 늘리지 않아요.
+       *[sim] 시뮬레이션 거리는 이미 더 짧아서 Modivi가 늘리지 않아요.
+    }
 speed-distance-ok = 메모리 { $gb } GB인 컴퓨터에 딱 맞아요.
 speed-distance-set = { $render }, { $sim }으로 바꾸기
     .tip = 안개가 가까워지지만 게임은 빨라져요. ‘{ history-title }’에서 되돌릴 수 있어요.

@@ -73,6 +73,12 @@ speed-distance-now = Jetzt: Sichtweite { $render } { $render ->
 speed-distance-about = Die Sichtweite ist, wie weit du die Welt siehst. Die Simulationsweite ist, wie weit um dich herum die Welt lebt: Pflanzen wachsen, Kreaturen laufen. Je weniger, desto leichter für den Computer.
 # $gb: the computer's memory. $render, $sim: what fits it.
 speed-distance-pc = Der Computer hat { $gb } GB Arbeitsspeicher. Er schafft Sichtweite { $render } und Simulationsweite { $sim }.
+# After speed-distance-pc, when one of the two is set lower than fits already: the button leaves it so. $what: "render"
+# (the render distance) or "sim" (the simulation distance).
+speed-distance-lower = { $what ->
+        [render] Die Sichtweite ist schon kleiner, und Modivi erhöht sie nicht.
+       *[sim] Die Simulationsweite ist schon kleiner, und Modivi erhöht sie nicht.
+    }
 speed-distance-ok = Genau richtig für einen Computer mit { $gb } GB Arbeitsspeicher.
 speed-distance-set = { $render } und { $sim } einstellen
     .tip = Der Nebel rückt näher, und das Spiel läuft schneller. Unter „{ history-title }“ lässt sich das rückgängig machen.

@@ -6,7 +6,8 @@
 history-title = Что менял Modivi
 history-hint = Каждое изменение можно вернуть: старые файлы ждут в копиях.
 history-reading = Читаю, что менялось…
-history-empty = Пока ничего не менялось.
+# The list is empty. A mod switched off is not in it (its switch turns it back), so it is not said that nothing changed.
+history-empty = Здесь пока нет изменений, которые можно вернуть.
 # Over the list. $size: the room all the copies take ("323 МБ").
 history-total = Копии занимают { $size }
 # A link that opens «Место на диске».

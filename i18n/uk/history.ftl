@@ -1,7 +1,8 @@
 history-title = Що змінював Modivi
 history-hint = Кожну зміну можна повернути: старі файли чекають у копіях.
 history-reading = Читаю, що змінювалося…
-history-empty = Поки нічого не змінювалося.
+# The list is empty. A mod switched off is not in it (its switch turns it back), so it is not said that nothing changed.
+history-empty = Тут поки немає змін, які можна повернути.
 
 history-total = Копії займають { $size }
 

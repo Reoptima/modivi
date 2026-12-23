@@ -73,6 +73,12 @@ speed-distance-now = Ahora: renderizado { $render } { $render ->
 speed-distance-about = El renderizado es hasta dónde ves el mundo. La simulación es hasta dónde, a tu alrededor, el mundo vive: crecen las plantas, se mueven las criaturas. Cuanto menos, más fácil para el ordenador.
 # $gb: the computer's memory. $render, $sim: what fits it.
 speed-distance-pc = El ordenador tiene { $gb } GB de memoria. Aguanta un renderizado de { $render } y una simulación de { $sim }.
+# After speed-distance-pc, when one of the two is set lower than fits already: the button leaves it so. $what: "render"
+# (the render distance) or "sim" (the simulation distance).
+speed-distance-lower = { $what ->
+        [render] El renderizado ya es menor, y Modivi no lo aumenta.
+       *[sim] La simulación ya es menor, y Modivi no la aumenta.
+    }
 speed-distance-ok = Justo lo que va bien con { $gb } GB de memoria.
 speed-distance-set = Poner { $render } y { $sim }
     .tip = La niebla estará más cerca y el juego irá más rápido. Se puede deshacer en “{ history-title }”.

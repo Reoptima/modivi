@@ -1,7 +1,8 @@
 history-title = Lo que cambió Modivi
 history-hint = Cada cambio se puede deshacer: los archivos viejos esperan en copias.
 history-reading = Leyendo lo que cambió…
-history-empty = Todavía no se ha cambiado nada.
+# The list is empty. A mod switched off is not in it (its switch turns it back), so it is not said that nothing changed.
+history-empty = Aquí todavía no hay cambios que se puedan deshacer.
 
 history-total = Las copias ocupan { $size }
 
