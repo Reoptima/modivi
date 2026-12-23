@@ -1,6 +1,6 @@
 //! TOML: checked by the `toml` library, the values and their places read line by line.
 
-use super::text::{Code, line_of, lines_at, switch};
+use super::text::{Code, bare, line_of, lines_at, switch};
 use super::{Broken, Entry, Val, Why};
 
 /// TOML's pieces for their colours: `#` notes, `[part]` heads, basic, literal and long strings, a name before `=`.
@@ -9,9 +9,12 @@ pub(super) const TOML: Code = Code { notes: &["#"], quotes: b"\"'", keys: b"=", 
 /// TOML: checked by the `toml` library (the program has it anyway); the values and their places by reading line
 /// by line. Inside `[[lists of tables]]` nothing is offered for change.
 pub(super) fn entries(text: &str) -> Result<Vec<Entry>, Broken> {
-    if let Err(e) = text.parse::<::toml::Table>() {
-        let at = e.span().map_or(0, |s| s.start);
-        return Err(Broken { line: line_of(text, at), what: Why::Odd });
+    if text.parse::<::toml::Table>().is_err() {
+        let quoted = quoted(text);
+        if let Err(e) = quoted.parse::<::toml::Table>() {
+            let at = e.span().map_or(0, |s| s.start);
+            return Err(Broken { line: line_of(&quoted, at), what: Why::Odd });
+        }
     }
     let mut out = Vec::new();
     let (mut section, mut in_list, mut note) = (Vec::<String>::new(), false, Vec::<String>::new());
@@ -54,6 +57,18 @@ pub(super) fn entries(text: &str) -> Result<Vec<Entry>, Broken> {
         note.clear();
     }
     Ok(out)
+}
+
+/// The text with the words of its one-line lists in quotes: Balm writes and reads lists of ids without them
+/// («[minecraft:dirt, minecraft:diamond]»).
+fn quoted(text: &str) -> String {
+    let line = |line: &str| {
+        let at = eq(line).filter(|_| !line.trim_start().starts_with('#'))? + 1;
+        let list = line[at..].trim().strip_prefix('[')?.strip_suffix(']')?;
+        let words = list.split(',').map(|w| if bare(w.trim()) { format!("\"{}\"", w.trim()) } else { w.into() }).collect::<Vec<_>>().join(",");
+        Some(format!("{} [{words}]\n", &line[..at]))
+    };
+    text.split_inclusive('\n').map(|l| line(l).unwrap_or_else(|| l.into())).collect()
 }
 
 /// Where the `=` of a `key = value` line is (not one inside a quoted key).
@@ -158,6 +173,17 @@ mod tests {
         let t3 = edit(Format::Toml, &t2, &parse(Format::Toml, &t2).unwrap()[2], &Val::Text("SAFE".into())).unwrap();
         assert!(t3.contains("mode = \"SAFE\""));
         assert_eq!(parse(Format::Toml, "a = \nb = 2\n").unwrap_err().line, 1);
+    }
+
+    /// Balm's own reader takes lists of ids without quotes, and that is how it writes them: such a file is not broken, and
+    /// its other settings can be changed. One that is broken elsewhere is still told, by its line.
+    #[test]
+    fn lists_without_quotes() {
+        let t = "# Ids\nitems = [minecraft:dirt, minecraft:diamond]\nplain = [true, 1, \"a, b\"]\nsize = 3\n";
+        assert_eq!(keys(&parse(Format::Toml, t).unwrap()), ["size"]);
+        for (text, line) in [("items = [minecraft:dirt]\nsize = \n", 2), ("size = 3\nitems = [minecraft:dirt\n", 2), ("mode = fast\n", 1)] {
+            assert_eq!(parse(Format::Toml, text).unwrap_err().line, line, "{text}");
+        }
     }
 
     /// A file that begins with a BOM (the `toml` library takes it): its first note and name are read without it, and a

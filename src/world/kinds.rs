@@ -472,7 +472,7 @@ pub(super) fn read_files(mods: &Path, packs: &Path, code: &str, known: &HashMap<
             // The mod's name as it says it (mods of one maker may share a namespace), else as the game folder's list
             // has it by one of its namespaces, else its file's.
             let mut local = crate::game::model::Local::default();
-            crate::game::jar::read_mod(&mut zip, &mut local, 0, 0);
+            crate::game::jar::read_mod(&mut zip, &mut local, 0, 0, "");
             let spaces = entries.iter().filter_map(|n| n.strip_prefix("assets/").or_else(|| n.strip_prefix("data/"))?.split('/').next());
             let listed = spaces.filter(|s| *s != "minecraft").find_map(|s| known.get(s)).cloned();
             Source::Mod(Some(local.name).filter(|n| !n.trim().is_empty()).or(listed).unwrap_or(stem))

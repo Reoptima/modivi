@@ -31,6 +31,8 @@ is there and Sodium or Embeddium is not on, or two mods get in each other's way)
     Lithium, else Canary), and none if one of them is already installed. A renderer is not offered next to OptiFine,
     nor a mod that declares an installed mod incompatible (or the other way round).
   - A known mod that is installed but switched off is offered to be switched on instead of downloaded again.
+  - Before a mod goes in, it is checked against the mods and the loader already there, as one from the catalog is. If the
+    game would not start with it, a question says why; otherwise it is installed at once.
   - On macOS also Slipstream and GLA (macOS 15.4 or later; part of GLA's code is closed, so **Install all**
     leaves it out), but not next to a mod that draws through Metal itself (Metallum, MetalRender, Pure Metal).
 - **What gets in the way,** each with a button that fixes it:

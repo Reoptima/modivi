@@ -198,7 +198,7 @@ fn paths(root: &Path, old: &Path) -> Result<Vec<PathBuf>, String> {
 fn read(path: &Path, p: &Profile, shown: &str) -> Result<(Local, Vec<Local>), String> {
     let failed = || t!("scan-unread", file = shown);
     let hash = scan::sha1_file(path).map_err(|_| failed())?;
-    let (mut local, parts) = super::jar::checked_mod(path, &p.loader).ok_or_else(failed)?;
+    let (mut local, parts) = super::jar::checked_mod(path, p.reader()).ok_or_else(failed)?;
     local.sha1 = hash;
     Ok((local, parts))
 }
@@ -211,7 +211,7 @@ struct Snapshot {
 
 fn snapshot(root: &Path, p: &Profile, req: &Request) -> Result<Snapshot, String> {
     req.ensure_game(root, p)?;
-    let mut report = Report { profile: p.clone(), java: scan::game_info(root, p).2, ..Default::default() };
+    let mut report = Report { profile: p.clone(), java: scan::game_info(root, p).2, amends: super::amend::read(root, p), ..Default::default() };
     let mut parts = Vec::new();
     for path in paths(root, &req.old)? {
         let file = super::changes::name(&path);
@@ -380,6 +380,8 @@ fn compare(snapshot: Snapshot, local: Local, nested: Vec<Local>, known: &Value, 
     it.file.clone_from(&target.file);
     it.current = Some(target);
     let changed = embedded(&mut was, &mut r, parts, i, nested);
+    super::amend::apply(&mut was);
+    super::amend::apply(&mut r);
     let before: HashSet<_> = problems(&was, known)?.into_iter().map(|(key, _)| key).collect();
     checks::certain_ranges(&r, &changed)?;
     for (key, why) in problems(&r, known)? {

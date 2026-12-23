@@ -23,6 +23,13 @@ pub(super) fn lines_at(text: &str) -> impl Iterator<Item = (usize, usize, &str)>
     })
 }
 
+/// A word some mods' files have in a list without quotes, and their readers take for a text: an id, a mod's name.
+pub(super) fn bare(word: &str) -> bool {
+    word.starts_with(|c: char| c.is_ascii_alphabetic())
+        && !["true", "false", "inf", "nan"].contains(&word)
+        && word.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.' | ':' | '/'))
+}
+
 /// A note line's words: after `#`, `//`, `;` or `!` (each kind of file says which it has). None: not a note.
 pub(super) fn note_of<'a>(line: &'a str, marks: &[&str]) -> Option<&'a str> {
     marks.iter().find_map(|m| line.strip_prefix(m)).map(|c| c.trim_start_matches(['#', '/', ';', '!']).trim())

@@ -67,10 +67,18 @@ pub(crate) struct Tag {
     icon: Option<Outline>,
 }
 
-/// Mods being checked before they go in: one from the catalog or its page, or a set («Подобрать моды»).
+/// Whose «Поставить» a check is for.
+#[derive(Clone, PartialEq)]
+pub(crate) enum For {
+    One(String), // a project in the catalog or on its page
+    Quiz,        // a set of «Подобрать моды»
+    Speed,       // one or all that «Игра тормозит?» offers
+}
+
+/// Mods being checked before they go in.
 struct Check {
     id: u64,
-    project: String, // the one whose «Поставить» waits; "" for a set
+    whose: For,
     title: String,   // of the question, if it finds something
     fixes: Vec<Fix>,
 }
@@ -87,7 +95,7 @@ pub(crate) struct Look {
 struct Question {
     files: Vec<Remote>,
     skipped: bool,
-    quiz: bool,
+    whose: For,
     title: String,
     fixes: Vec<Fix>,
     issues: Vec<(Issue, bool)>, // each problem; with its fix ticked to go along, when it has one that can
@@ -302,7 +310,7 @@ impl Catalog {
             crate::screens::queue::row_state(ui, row);
             return false;
         }
-        if self.check.as_ref().is_some_and(|c| c.project == project) {
+        if self.check.as_ref().is_some_and(|c| matches!(&c.whose, For::One(p) if p == project)) {
             ui.label(RichText::new(t!("catalog-checking")).weak());
             crate::ui::spinner(ui);
             return false;
@@ -325,10 +333,10 @@ impl Catalog {
         self.deferred = None;
     }
 
-    fn start_check(&mut self, project: String, title: String, fixes: Vec<Fix>) -> u64 {
+    fn start_check(&mut self, whose: For, title: String, fixes: Vec<Fix>) -> u64 {
         self.check_id += 1;
         let id = self.check_id;
-        self.check = Some(Check { id, project, title, fixes });
+        self.check = Some(Check { id, whose, title, fixes });
         id
     }
 
@@ -788,11 +796,12 @@ impl App {
                     return;
                 }
                 let Some(c) = self.catalog.check.take_if(|c| c.id == id) else { return };
-                let quiz = c.project.is_empty();
                 let look = look.unwrap_or_else(|why| Look { files: Vec::new(), issues: Vec::new(), unread: vec![why], names: HashMap::new() });
                 self.catalog.names.extend(look.names); // the queue shows them too
-                if quiz && look.issues.is_empty() && look.unread.is_empty() {
-                    self.quiz_accepted();
+                if !matches!(c.whose, For::One(_)) && look.issues.is_empty() && look.unread.is_empty() {
+                    if c.whose == For::Quiz {
+                        self.quiz_accepted();
+                    }
                     self.run(c.fixes);
                     return;
                 }
@@ -816,7 +825,7 @@ impl App {
                         issues.push((issue, on));
                     }
                 }
-                self.catalog.question = Some(Question { quiz, title: c.title, fixes, issues, unread: look.unread, files: look.files, skipped: false });
+                self.catalog.question = Some(Question { whose: c.whose, title: c.title, fixes, issues, unread: look.unread, files: look.files, skipped: false });
             }
         }
     }
@@ -855,23 +864,22 @@ impl App {
         if !check {
             self.catalog.check_id += 1;
             self.catalog.question = Some(Question {
-                title, quiz: false, fixes: vec![fix], issues: vec![], unread: vec![], files: vec![], skipped: true,
+                title, whose: For::One(project), fixes: vec![fix], issues: vec![], unread: vec![], files: vec![], skipped: true,
             });
             return;
         }
-        self.check_first(project.clone(), title, vec![(project, version)], here, vec![fix]);
+        self.check_first(For::One(project.clone()), title, vec![(project, version)], here, vec![fix]);
     }
 
     /// The mods `projects` (or a pack, a shader) checked as if they were in (`look`), off the window's thread, with
     /// what is here already (`have`: Modrinth's projects, none of them brought again); then the question titled
     /// `title`, or straight in.
-    /// `waiting`: the project whose «Поставить» shows a spinner meanwhile.
-    pub(crate) fn check_first(&mut self, waiting: String, title: String, projects: Vec<(String, Option<String>)>, have: Vec<String>, fixes: Vec<Fix>) {
+    pub(crate) fn check_first(&mut self, whose: For, title: String, projects: Vec<(String, Option<String>)>, have: Vec<String>, fixes: Vec<Fix>) {
         let Some(r) = self.report.as_ref() else { return };
         let (report, root, name) = (r.clone(), self.root.clone(), title.clone());
         // Of one kind: a pack or a shader goes in alone, a set is of mods.
         let kind = fixes.iter().find_map(|f| match f { Fix::Install { kind, .. } => Some(*kind), _ => None }).unwrap_or(Kind::Mod);
-        let id = self.catalog.start_check(waiting, title, fixes);
+        let id = self.catalog.start_check(whose, title, fixes);
         self.spawn(move || crate::Msg::Search(Msg::Checked(id, look(&root, &report, (kind, &name), &projects, &have))));
     }
 
@@ -908,11 +916,11 @@ impl App {
                 if warned || fixes.iter().any(|f| matches!(f, Fix::Loader { .. } | Fix::Rollback(_))
                     || matches!(f, Fix::Update { old, new, .. } if report.items.iter().any(|it| it.path == *old && it.current.as_ref().is_some_and(|v| v.date > new.date && v.version != new.version)))) {
                     self.request(fixes);
-                    if q.quiz && let Some(c) = self.ask.open.as_mut() {
+                    if q.whose == For::Quiz && let Some(c) = self.ask.open.as_mut() {
                         c.from = crate::screens::dialogs::Asker::Quiz;
                     }
                 } else {
-                    if q.quiz {
+                    if q.whose == For::Quiz {
                         self.quiz_accepted();
                     }
                     self.run(fixes);
@@ -952,12 +960,10 @@ pub(crate) fn after_install(r: &Report, adds: &[Item], found: &HashMap<String, (
     sim.crashes.clear();
     sim.online = None; // no "could not ask Modrinth": nobody asked
     sim.items.extend(adds.iter().cloned());
+    crate::game::amend::apply(&mut sim);
     scan::relations(&mut sim);
     let (list, missing) = checks::check(&sim, found);
-    let now: HashSet<&str> = r.issues.iter().map(|i| i.text.as_str()).collect();
-    let mut seen = HashSet::new();
-    let new = list.into_iter().filter(|i| i.level != Level::Info && !now.contains(i.text.as_str()) && seen.insert(i.text.clone())).collect();
-    (new, missing)
+    (checks::brought(r, &sim.items, list), missing)
 }
 
 /// What putting `projects` in would do: the files `Fix::Install` would take for each (each leaves the others to
@@ -992,7 +998,7 @@ fn look(root: &Path, r: &Report, (kind, title): (Kind, &str), projects: &[(Strin
         return Ok(Look { issues: without.into_iter().collect(), unread, files: plan, names });
     }
     let mut adds = Vec::new();
-    for (f, read) in files.iter().zip(net::each(&files, 6, net::modrinth::peek)) {
+    for (f, read) in files.iter().zip(net::each(&files, 6, |f| net::modrinth::peek(f, r.profile.reader()))) {
         match read {
             Ok((l, _)) => adds.push(item(root, f, l)),
             Err(e) => unread.push(format!("{} — {}", names.get(&f.project).unwrap_or(&f.file), net::say(&e, "Modrinth"))),
@@ -1115,7 +1121,7 @@ mod tests {
             Err("offline".into()),
         ] {
             let risk = !result.as_ref().is_ok_and(|look| look.unread.is_empty());
-            let id = app.catalog.start_check("demo".into(), "Demo".into(), vec![fix.clone()]);
+            let id = app.catalog.start_check(For::One("demo".into()), "Demo".into(), vec![fix.clone()]);
             app.catalog_msg(Msg::Checked(id, result));
             let question = app.catalog.question.take().unwrap();
             assert_eq!(question.risk(), risk);
@@ -1170,7 +1176,7 @@ mod tests {
         let with = Look { files: vec![pack.clone(), file("etf", "etf.jar")], issues: vec![], unread: vec![], names: HashMap::new() };
         let bare = Look { files: vec![pack], issues: vec![without.clone()], unread: vec![], names: HashMap::new() };
         for (look, card, note) in [(alone, false, false), (with, true, false), (bare, false, true)] {
-            let id = app.catalog.start_check("patrix".into(), "Patrix".into(), vec![fix.clone()]);
+            let id = app.catalog.start_check(For::One("patrix".into()), "Patrix".into(), vec![fix.clone()]);
             app.catalog_msg(Msg::Checked(id, Ok(look)));
             let t = w.settle(&mut app);
             let q = app.catalog.question.as_ref().unwrap();
@@ -1206,7 +1212,7 @@ mod tests {
             let update = Fix::Update { kind: Kind::Mod, old: "/game/mods/sodium.jar".into(), new: Remote { version: "1.7".into(), ..Default::default() } };
             let problem = Issue { cause: None, level: Level::Error, text: "Demo → Sodium 1.7".into(), fix: Some(("Sodium".into(), update)), link: None, site: None, off: false };
             let start = |app: &mut App| {
-                let id = app.catalog.start_check("demo".into(), "Demo ".repeat(20), vec![fix.clone()]);
+                let id = app.catalog.start_check(For::One("demo".into()), "Demo ".repeat(20), vec![fix.clone()]);
                 app.catalog_msg(Msg::Checked(id, Ok(Look { files: vec![], issues: vec![problem.clone(), problem.clone()], unread: vec![], names: HashMap::new() })));
                 assert_eq!(app.catalog.question.as_ref().unwrap().issues.len(), 1);
             };
@@ -1247,12 +1253,12 @@ mod tests {
         app.queue.pause();
         app.catalog.busy = true;
         let search = app.catalog.asked;
-        let old = app.catalog.start_check("one".into(), String::new(), vec![Fix::Backup("a.jar".into())]);
+        let old = app.catalog.start_check(For::One("one".into()), String::new(), vec![Fix::Backup("a.jar".into())]);
         app.catalog_msg(Msg::Found(search, 0, Ok((vec![], 5))));
         assert!(!app.catalog.busy && app.catalog.total == 5 && app.checking());
         app.catalog.game_changed();
         assert!(!app.checking() && !app.catalog.started && app.catalog.total == 0);
-        let new = app.catalog.start_check("two".into(), String::new(), vec![]);
+        let new = app.catalog.start_check(For::One("two".into()), String::new(), vec![]);
         app.catalog_msg(Msg::Found(search, 0, Err("old".into())));
         app.catalog_msg(Msg::Checked(old, Err("old".into())));
         assert!(app.catalog.error.is_empty() && app.queue.tasks.is_empty());
@@ -1267,13 +1273,38 @@ mod tests {
         app.report = Some(game());
         let fixes = ["a", "b"].map(|p| Fix::Install { project: p.into(), kind: Kind::Mod, have: vec![], version: None }).to_vec();
         app.ask.open = Some(Default::default());
-        let id = app.catalog.start_check(String::new(), "Set".into(), fixes.clone());
+        let id = app.catalog.start_check(For::Quiz, "Set".into(), fixes.clone());
         app.catalog_msg(Msg::Checked(id, Ok(Look { files: vec![], issues: vec![], unread: vec![], names: HashMap::new() })));
         assert!(app.ask.open.is_some() && app.queue.tasks.is_empty());
         app.ask.open = None;
         app.catalog_window(&ctx);
         assert!(app.ask.open.is_none());
         assert_eq!(app.queue.tasks[0].fixes, fixes);
+    }
+
+    /// What «Игра тормозит?» puts in goes straight in when it goes with the mods here, and is asked about when it does
+    /// not; «Подобрать моды» is a page of its own, and its offer stays.
+    #[test]
+    fn mods_for_speed_are_checked_too() {
+        crate::i18n::set("ru");
+        let ctx = egui::Context::default();
+        let root = crate::testkit::game_folder("speed-check");
+        let mut app = App::before_check(&ctx, root.clone());
+        app.report = Some(game());
+        app.queue.pause();
+        let fixes = vec![Fix::Install { project: "a".into(), kind: Kind::Mod, have: vec![], version: None }];
+        let offer = |app: &App| crate::game::prefs::setting(&app.root, crate::game::prefs::QUIZ);
+        let before = offer(&app);
+        let mut answer = |issues: Vec<Issue>| {
+            let id = app.catalog.start_check(For::Speed, "Не пойдёт".into(), fixes.clone());
+            app.catalog_msg(Msg::Checked(id, Ok(Look { files: vec![], issues, unread: vec![], names: HashMap::new() })));
+            (app.queue.tasks.len(), app.catalog.question.as_ref().map(|q| q.title.clone()))
+        };
+        assert_eq!(answer(vec![]), (1, None));
+        let bad = Issue { cause: None, level: Level::Error, text: "Не вместе".into(), fix: None, link: None, site: None, off: false };
+        assert_eq!(answer(vec![bad]), (1, Some("Не пойдёт".into())));
+        assert_eq!(offer(&app), before);
+        let _ = std::fs::remove_dir_all(root);
     }
 
     /// «Поставить и исправить» takes away a mod another one needs: its warning comes first, as everywhere (it went with
@@ -1294,7 +1325,7 @@ mod tests {
         let install = Fix::Install { project: "p-rival".into(), kind: Kind::Mod, have: Vec::new(), version: None };
         let issue = |fix: Fix| (Issue { cause: None, level: crate::game::model::Level::Error, text: "x".into(), fix: Some(("y".into(), fix)), link: None, site: None, off: false }, true);
         let out = Fix::Backup(PathBuf::from("/game/mods/sodium.jar"));
-        app.catalog.question = Some(Question { files: vec![], skipped: false, quiz: false, title: "Поставить?".into(), fixes: vec![install.clone()], issues: vec![issue(out)], unread: Vec::new() });
+        app.catalog.question = Some(Question { files: vec![], skipped: false, whose: For::One(String::new()), title: "Поставить?".into(), fixes: vec![install.clone()], issues: vec![issue(out)], unread: Vec::new() });
         let mut w = crate::testkit::Window::new(&ctx, 1707.0, 996.0);
         let t = w.settle(&mut app);
         assert!(crate::testkit::node(&t, &t!("windows-back-anytime")).is_some(), "the game is closed: not «Игра сейчас открыта»");
@@ -1307,7 +1338,7 @@ mod tests {
         // Nothing taken away, one fix twice: in at once, once.
         app.ask.open = None;
         let update = Fix::Install { project: "P7dR8mSH".into(), kind: Kind::Mod, have: Vec::new(), version: None };
-        app.catalog.question = Some(Question { files: vec![], skipped: false, quiz: false, title: "Поставить?".into(), fixes: vec![install], issues: vec![issue(update.clone()), issue(update)], unread: Vec::new() });
+        app.catalog.question = Some(Question { files: vec![], skipped: false, whose: For::One(String::new()), title: "Поставить?".into(), fixes: vec![install], issues: vec![issue(update.clone()), issue(update)], unread: Vec::new() });
         let t = w.settle(&mut app);
         let ok = t.nodes.iter().find(|(_, n)| n.label() == Some(t!("installflow-ask-mend").as_str())).map(|(id, _)| *id).unwrap();
         w.draw_with(&mut app, click(ok));
@@ -1326,7 +1357,7 @@ mod tests {
         app.queue.pause();
         let file = |project: &str, file: &str| Remote { project: project.into(), file: file.into(), version: "15.0".into(), ..Default::default() };
         let fix = Fix::Install { project: "demo".into(), kind: Kind::Mod, have: vec![], version: None };
-        let id = app.catalog.start_check("demo".into(), "Demo".into(), vec![fix]);
+        let id = app.catalog.start_check(For::One("demo".into()), "Demo".into(), vec![fix]);
         let names = HashMap::from([("9s6osm5g".to_string(), "Cloth Config API".to_string())]);
         let files = vec![file("demo", "demo.jar"), file("9s6osm5g", "cloth-config-15.jar"), file("QqQq1111", "unnamed.jar")];
         app.catalog_msg(Msg::Checked(id, Ok(Look { issues: vec![], files, unread: vec![], names })));

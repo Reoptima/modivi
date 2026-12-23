@@ -521,7 +521,8 @@ impl App {
         }
         self.ask.seq += 1;
         let id = self.ask.seq;
-        self.spawn(move || crate::Msg::Peek(id, crate::net::modrinth::peek_all(list)));
+        let reader = self.report.as_ref().map_or("", |r| r.profile.reader());
+        self.spawn(move || crate::Msg::Peek(id, crate::net::modrinth::peek_all(list, reader)));
         Peek::Waiting(id)
     }
 
@@ -1075,7 +1076,7 @@ impl App {
         match (c.lan, c.check) {
             (Some(lan), _) => self.start_getting(lan, fixes),
             // One check at a time: while the catalog checks a mod, the set goes in as it always could.
-            (None, Some((title, mods, have))) if !self.checking() => self.check_first(String::new(), title, mods.into_iter().map(|m| (m, None)).collect(), have, fixes),
+            (None, Some((title, mods, have))) if !self.checking() => self.check_first(crate::screens::catalog::For::Quiz, title, mods.into_iter().map(|m| (m, None)).collect(), have, fixes),
             (None, _) => match c.game {
                 Some(g) if g.at.is_none() && !self.shows(&g.root, &g.p.id) => self.enqueue(g, fixes),
                 _ => self.run_at(c.at, fixes),

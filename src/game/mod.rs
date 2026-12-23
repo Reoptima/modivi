@@ -1,6 +1,7 @@
 //! What Modivi knows about a game: its folder read (mods, packs, shaders, crashes, worlds), the checks, the mods'
 //! settings, the history of changes and the room the game takes.
 
+pub mod amend;
 pub mod care;
 pub mod changes;
 pub mod checks;
@@ -13,6 +14,8 @@ pub mod keys;
 pub mod keys_view;
 pub mod model;
 pub mod options;
+#[cfg(test)]
+mod popular;
 pub mod prefs;
 pub mod rollback;
 pub mod scan;

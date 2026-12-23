@@ -43,7 +43,7 @@ pub(crate) fn meta<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, l: &mut Local) 
             Some(b) => (b, false),
             None => {
                 let mut probe = Local::default();
-                crate::game::jar::read_mod(zip, &mut probe, 0, u64::MAX);
+                crate::game::jar::read_mod(zip, &mut probe, 0, u64::MAX, "");
                 return Err(if probe.loaders.is_empty() { t!("own_server-not-plugin") } else { t!("own_server-plugin-is-mod") });
             }
         },
@@ -99,7 +99,7 @@ pub fn read(root: &Path) -> Vec<Item> {
             (path.is_file() && (enabled || file.ends_with(".jar.disabled"))).then_some(Item { kind: Kind::Plugin, path, file, enabled, ..Default::default() })
         })
         .collect();
-    crate::game::scan::read_all(&mut items, &HashMap::new());
+    crate::game::scan::read_all(&mut items, &HashMap::new(), "");
     items.sort_by_cached_key(|it| it.name().to_lowercase());
     items
 }

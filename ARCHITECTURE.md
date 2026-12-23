@@ -80,7 +80,9 @@ Every module and what it does.
 | `src/game/scan.rs`, `model.rs` | Scanning the game folder; what is known of it once read: files, problems, the game itself (`Profile`), the whole `Report` |
 | `src/game/version_file.rs` | What a launcher version starts: the game version and the mod loader, read from the version's JSON and those it inherits from |
 | `src/game/checks.rs` | The checks (one function per kind of problem), dependency graph, readiness and migration plan |
-| `src/game/jar.rs` | Reading inside jars and zipped packs: mod and resource pack metadata, the language files of the game and of mods |
+| `src/game/jar.rs` | Reading inside jars and zipped packs: mod and resource pack metadata (of a jar for several loaders, the description the game's own loader reads), the language files of the game and of mods |
+| `src/game/amend.rs` | What a game changes in the mods' own rules: Fabric Loader's, Quilt's and NeoForge's override files, Fabric mods run through Sinytra Connector |
+| `src/game/popular.rs` | A test run by hand: popular modpacks read as game folders, to look for false alarms |
 | `src/game/version.rs` | Version numbers and the rules mods write about them (Fabric and Quilt, Forge and NeoForge Maven ranges), which of two copies is newer |
 | `src/game/variants.rs` | A project's versions as the versions window shows them: one line per number, re-uploads once, the files of one number as its variants (told apart by the version's name), the one **Install** takes |
 | `src/game/crash.rs`, `fabric_error.rs` | Crash reports, game logs, JVM crashes, suspects, grouping, what changed, suggestions; Fabric's refusal to start, read from its own message |

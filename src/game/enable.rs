@@ -74,7 +74,7 @@ impl Inputs {
             }
             if !it.enabled && (!wanted(it) || !it.file.ends_with(".disabled")
                 || !free(&it.path.with_extension(""))) { continue; }
-            let Some(pair) = jar::checked_mod(&it.path, &p.loader) else {
+            let Some(pair) = jar::checked_mod(&it.path, p.reader()) else {
                 if it.enabled { return None; }
                 continue;
             };
@@ -84,7 +84,7 @@ impl Inputs {
     }
 
     fn trial(&self, r: &Report, selected: &[usize]) -> Option<HashSet<String>> {
-        let mut sim = Report { profile: r.profile.clone(), java: r.java, ..Default::default() };
+        let mut sim = Report { profile: r.profile.clone(), java: r.java, amends: r.amends.clone(), ..Default::default() };
         let mut parts = Vec::new();
         let mut changed = HashSet::new();
         for (i, it) in r.items.iter().enumerate().filter(|(_, it)| it.kind == Kind::Mod) {
@@ -103,6 +103,7 @@ impl Inputs {
             if changed.contains(&owner) { changed.insert(sim.items.len()); }
             sim.items.push(Item { local, enabled: true, ..Default::default() });
         }
+        super::amend::apply(&mut sim);
         let mut ids = HashSet::new();
         let mut seen = HashMap::new();
         for (i, it) in sim.items.iter().enumerate() {

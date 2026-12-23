@@ -33,6 +33,10 @@ ticked and removed in one go.
   - files the game ignores in `mods`, `resourcepacks` or `shaderpacks`;
   - settings files in `config/` that no longer parse;
   - a launcher about to start another installation than the one Modivi checks (see below).
+- Mods are read as the game's own loader reads them. A jar made for several loaders is judged by its description for
+  this one. Changes a modpack's author made to the mods' rules count too (`config/fabric_loader_dependencies.json`,
+  `config/quilt-loader-overrides.json`, `dependencyOverrides` in NeoForge's `config/fml.toml`), and with Sinytra
+  Connector installed, Fabric mods on Forge and NeoForge are not reported as made for another loader.
 - Each problem has its own fix:
   - remove the older copy;
   - download the missing mod from Modrinth;

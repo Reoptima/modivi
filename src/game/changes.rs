@@ -947,7 +947,7 @@ pub fn one_name(b: &Batch) -> Option<String> {
     let places = [b.path.join(&step.dir).join(&file), game.join(&step.dir).join(&file)];
     let path = places.into_iter().find(|p| p.is_file())?;
     let mut l = crate::game::model::Local::default();
-    crate::game::scan::describe(&path, kind, &mut l).ok()?;
+    crate::game::scan::describe(&path, kind, &mut l, "").ok()?;
     Some(l.name).filter(|n| !n.trim().is_empty())
 }
 
@@ -970,7 +970,7 @@ pub(crate) fn mod_versions(root: &Path, batches: &mut [Batch]) -> ModChanges {
     let mut identify = |path: PathBuf| {
         cache.entry(path.clone()).or_insert_with(|| {
             let mut local = crate::game::model::Local::default();
-            crate::game::scan::describe(&path, Kind::Mod, &mut local).ok()?;
+            crate::game::scan::describe(&path, Kind::Mod, &mut local, "").ok()?;
             let v = local.version.trim();
             (!local.id.is_empty() && v.chars().any(|c| c.is_ascii_digit()) && !v.contains('$'))
                 .then(|| (local.id, v.to_owned(), local.name))

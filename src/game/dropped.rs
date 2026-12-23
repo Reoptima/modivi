@@ -81,7 +81,7 @@ pub fn hover_text(files: &[egui::HoveredFile]) -> Option<String> {
 }
 
 /// A dropped jar as an item of the list: its own description, and its SHA-1 to ask Modrinth by.
-fn read_jar(path: &Path) -> Result<Item, String> {
+fn read_jar(path: &Path, reader: &str) -> Result<Item, String> {
     let file = path.file_name().map(|f| f.to_string_lossy().into_owned()).unwrap_or_default();
     if !scan::plain_name(&file) || !file.to_lowercase().ends_with(".jar") {
         return Err(t!("dropped-odd-name"));
@@ -91,7 +91,7 @@ fn read_jar(path: &Path) -> Result<Item, String> {
         return Err(t!("dropped-broken"));
     }
     let mut l = Local { size: meta.len(), mtime: meta.modified().map_or(0, crate::time::secs), ..Default::default() };
-    scan::fill(path, Kind::Mod, &mut l).map_err(|_| t!("dropped-broken"))?;
+    scan::fill(path, Kind::Mod, &mut l, reader).map_err(|_| t!("dropped-broken"))?;
     if l.loaders.is_empty() {
         return Err(t!("dropped-not-mod"));
     }
@@ -110,7 +110,7 @@ pub fn plan(paths: Vec<PathBuf>, r: &Report) -> Plan {
     let p = &r.profile;
     let mut seen = HashSet::new();
     let read: Vec<Result<Item, (PathBuf, String)>> =
-        paths.into_iter().filter(|x| seen.insert(x.clone())).map(|path| read_jar(&path).map_err(|e| (path, e))).collect();
+        paths.into_iter().filter(|x| seen.insert(x.clone())).map(|path| read_jar(&path, p.reader()).map_err(|e| (path, e))).collect();
     let mut items: Vec<Item> = read.iter().filter_map(|x| x.as_ref().ok().cloned()).collect();
     let online = !items.is_empty() && net::modrinth::lookup(&mut items, p, &r.channel).is_ok();
     let mut items = items.into_iter();
@@ -143,14 +143,17 @@ fn order(new: &Item, old: &Item) -> Option<Ordering> {
     crate::game::version::newer((new.current.as_ref(), &new.local.version), (old.current.as_ref(), &old.local.version), false)
 }
 
-/// The checks of `checks::check`, as if these files were in place (each instead of the file in the pair, if any).
-fn simulate(r: &Report, adds: &[(Item, Option<PathBuf>)], found: &HashMap<String, (String, String)>) -> (Vec<Issue>, Vec<String>) {
+/// The checks of `checks::check`, as if these files were in place (each instead of the file in the pair, if any); each
+/// problem with what it is known by (`checks::same_as`).
+fn simulate(r: &Report, adds: &[(Item, Option<PathBuf>)], found: &HashMap<String, (String, String)>) -> (Vec<(String, Issue)>, Vec<String>) {
     let mut sim = r.clone();
     sim.crashes.clear();
     sim.items.retain(|it| !adds.iter().any(|(_, old)| old.as_deref() == Some(it.path.as_path())));
     sim.items.extend(adds.iter().map(|(it, _)| it.clone()));
+    super::amend::apply(&mut sim);
     scan::relations(&mut sim);
-    checks::check(&sim, found)
+    let (list, missing) = checks::check(&sim, found);
+    (list.into_iter().map(|i| (checks::same_as(&sim.items, &i), i)).collect(), missing)
 }
 
 /// `plan` without the network: whether Modrinth answered, `fitting` (sha1 -> the version for this game) and
@@ -233,7 +236,7 @@ fn outdone(files: &[(Dropped, Option<PathBuf>)]) -> Vec<bool> {
 fn check_each(files: &mut [(Dropped, Option<PathBuf>)], newer: &[bool], r: &Report, resolve: impl Fn(&[String]) -> HashMap<String, (String, String)>) -> Vec<Issue> {
     let adds: Vec<Option<(Item, Option<PathBuf>)>> = files.iter().map(|(d, old)| d.ready().then(|| (d.item.clone(), old.clone()))).collect();
     let all: Vec<(Item, Option<PathBuf>)> = adds.iter().zip(newer).filter(|(_, n)| !**n).filter_map(|(a, _)| a.clone()).collect();
-    let alone: Vec<Option<(Vec<Issue>, Vec<String>)>> = adds.iter().map(|a| a.as_ref().map(|add| simulate(r, std::slice::from_ref(add), &HashMap::new()))).collect();
+    let alone: Vec<Option<_>> = adds.iter().map(|a| a.as_ref().map(|add| simulate(r, std::slice::from_ref(add), &HashMap::new()))).collect();
     let both = (all.len() > 1).then(|| simulate(r, &all, &HashMap::new()));
     let mut missing: Vec<String> = alone.iter().flatten().chain(&both).flat_map(|(_, m)| m.iter().cloned()).collect();
     missing.sort();
@@ -241,20 +244,21 @@ fn check_each(files: &mut [(Dropped, Option<PathBuf>)], newer: &[bool], r: &Repo
     let found = if missing.is_empty() { HashMap::new() } else { resolve(&missing) };
     // Nothing found to add: the checks would come out the same, so they are not run again.
     let again = !found.is_empty();
-    let now: HashSet<&str> = r.issues.iter().filter(|i| i.level != Level::Info).map(|i| i.text.as_str()).collect();
+    let now: HashMap<String, &str> = r.issues.iter().filter(|i| i.level != Level::Info).map(|i| (checks::same_as(&r.items, i), i.text.as_str())).collect();
     let installed = |path: &Path| r.items.iter().any(|x| x.path == path);
-    let mut alone_texts: HashSet<String> = HashSet::new();
+    let mut by_one: HashSet<String> = HashSet::new();
     for (((d, old), add), first) in files.iter_mut().zip(&adds).zip(alone) {
         let Some(add) = add else { continue };
         let issues = match first {
             Some((issues, _)) if !again => issues,
             _ => simulate(r, std::slice::from_ref(add), &found).0,
         };
-        let after: HashSet<&str> = issues.iter().map(|i| i.text.as_str()).collect();
-        d.fixes = now.iter().filter(|t| !after.contains(**t)).map(|t| t.to_string()).collect();
+        let after: HashSet<&String> = issues.iter().map(|(k, _)| k).collect();
+        d.fixes = now.iter().filter(|(k, _)| !after.contains(k)).map(|(_, t)| t.to_string()).collect();
         d.fixes.sort();
-        d.problems = issues.into_iter().filter(|i| i.level != Level::Info && !now.contains(i.text.as_str())).collect();
-        alone_texts.extend(d.problems.iter().map(|i| i.text.clone()));
+        let new: Vec<(String, Issue)> = issues.into_iter().filter(|(k, i)| i.level != Level::Info && !now.contains_key(k)).collect();
+        by_one.extend(new.iter().map(|(k, _)| k.clone()));
+        d.problems = new.into_iter().map(|(_, i)| i).collect();
         // What the problems' own buttons do, where that is about something already installed (never the player's
         // file, nor the copy it replaces): mods to download and a newer loader ticked, the rest left to choose.
         for i in &d.problems {
@@ -273,7 +277,7 @@ fn check_each(files: &mut [(Dropped, Option<PathBuf>)], newer: &[bool], r: &Repo
     match both {
         Some((issues, _)) => {
             let issues = if again { simulate(r, &all, &found).0 } else { issues };
-            issues.into_iter().filter(|i| i.level != Level::Info && !now.contains(i.text.as_str()) && !alone_texts.contains(&i.text)).collect()
+            issues.into_iter().filter(|(k, i)| i.level != Level::Info && !now.contains_key(k) && !by_one.contains(k)).map(|(_, i)| i).collect()
         }
         None => Vec::new(),
     }
@@ -610,11 +614,11 @@ mod tests {
 
         let mods = dir.join("game/mods");
         let installed = |file: &str, id: &str, ver: &str| Item { path: mods.join(file), ..item(file, id, ver) };
-        let mut same_in = read_jar(&same).unwrap();
+        let mut same_in = read_jar(&same, "fabric").unwrap();
         same_in.path = mods.join("same.jar");
         let r = Report { profile: crate::testkit::fabric_game(), items: vec![installed("kept-1.0.jar", "kept", "1.0"), installed("older-1.0.jar", "older", "1.0"), same_in], ..Default::default() };
         let read: Vec<Result<Item, (PathBuf, String)>> =
-            [&fine, &old_game, &newer, &older, &same, &not_mod, &got.join("empty.jar")].iter().map(|p| read_jar(p).map_err(|e| ((*p).clone(), e))).collect();
+            [&fine, &old_game, &newer, &older, &same, &not_mod, &got.join("empty.jar")].iter().map(|p| read_jar(p, "fabric").map_err(|e| ((*p).clone(), e))).collect();
         let fit = Remote { project: "OG".into(), version: "2.0".into(), file: "oldgame-2.0.jar".into(), ..Default::default() };
         let mut old_game_item = read[1].as_ref().unwrap().clone();
         old_game_item.current = Some(Remote { project: "OG".into(), ..Default::default() });
@@ -650,6 +654,27 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
     }
 
+    /// A mod lacking already, told of with its name on Modrinth, is the same problem when a file is dropped without the
+    /// internet: neither brought by the file nor solved by it. The file that brings that mod solves it.
+    #[test]
+    fn what_is_lacking_stays_what_it_was() {
+        crate::i18n::set("ru");
+        let dir = crate::testkit::temp("care-lacking");
+        let any = jar(&dir, "any.jar", r#"{"schemaVersion":1,"id":"any","version":"1.0"}"#);
+        let that = jar(&dir, "that.jar", r#"{"schemaVersion":1,"id":"needed","version":"1.0"}"#);
+        let mut user = item("user.jar", "user", "1.0");
+        user.local.depends = vec![model::Dep { id: "needed".into(), any: vec!["*".into()] }];
+        let mut r = Report { profile: crate::testkit::fabric_game(), items: vec![user], ..Default::default() };
+        scan::relations(&mut r);
+        r.issues = checks::check(&r, &HashMap::from([("needed".to_string(), ("NEED".to_string(), "Needed".to_string()))])).0;
+        for (file, solved) in [(&any, 0), (&that, 1)] {
+            let plan = decide(vec![Ok(read_jar(file, "fabric").unwrap())], &r, false, &HashMap::new(), |_| HashMap::new());
+            let d = &plan.files[0];
+            assert_eq!((d.problems.len(), d.fixes.len()), (0, solved), "{:?} {:?}", d.problems, d.fixes);
+        }
+        let _ = fs::remove_dir_all(&dir);
+    }
+
     /// Two versions of one mod dropped together: only the newer goes in (both would take the place of the one
     /// installed). A file named as another mod's is not put in: that mod would be put away to make room.
     #[test]
@@ -663,7 +688,7 @@ mod tests {
         let mods = dir.join("game/mods");
         let installed = |file: &str, id: &str, ver: &str| Item { path: mods.join(file), ..item(file, id, ver) };
         let r = Report { profile: crate::testkit::fabric_game(), items: vec![installed("fine-1.0.jar", "fine", "1.0"), installed("other.jar", "other", "3.0")], ..Default::default() };
-        let read = [&older, &newer, &named].iter().map(|p| read_jar(p).map_err(|e| ((*p).clone(), e))).collect();
+        let read = [&older, &newer, &named].iter().map(|p| read_jar(p, "fabric").map_err(|e| ((*p).clone(), e))).collect();
         let plan = decide(read, &r, false, &HashMap::new(), |_| HashMap::new());
         let f = |file: &str| plan.files.iter().find(|d| d.item.file == file).unwrap();
         assert_eq!((f("fine-1.2.jar").how, f("fine-1.1.jar").how), (How::File, How::Skip));

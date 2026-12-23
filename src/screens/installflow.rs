@@ -2,6 +2,11 @@
 use super::*;
 
 impl Question {
+    /// Several mods, not one from its page: named by the title as it is.
+    fn set(&self) -> bool {
+        !matches!(self.whose, For::One(_))
+    }
+
     pub(super) fn risk(&self) -> bool {
         self.skipped || !self.unread.is_empty() || self.troubles().any(|(issue, on)| !on || issue.fix.is_none())
     }
@@ -96,7 +101,7 @@ fn reason(ui: &mut egui::Ui, q: &Question, id: egui::Id) {
     let color = mix(*GREEN, if q.skipped || !q.unread.is_empty() { *ORANGE } else { *RED }, amount);
     let label = if q.skipped { t!("installflow-skipped") }
         else if !q.unread.is_empty() { t!("installflow-ask-unread", errors = q.unread.join("\n")) }
-        else if risk && !q.quiz { t!("installflow-ask-title", name = &q.title) }
+        else if risk && !q.set() { t!("installflow-ask-title", name = &q.title) }
         else if risk { t!("installflow-risk") }
         else if q.troubles().next().is_none() { t!("installflow-checked") }
         else { t!("installflow-selected") };
@@ -125,7 +130,7 @@ fn reason(ui: &mut egui::Ui, q: &Question, id: egui::Id) {
 pub(super) fn show(ctx: &egui::Context, q: &mut Question, r: &Report, (hits, names): (&[Hit], &HashMap<String, String>), running: bool, serial: u64) -> Option<bool> {
     let key = "catalog-question";
     let id = egui::Id::unique((key, serial));
-    let title = if q.quiz { q.title.clone() } else { t!("installflow-title", name = &q.title) };
+    let title = if q.set() { q.title.clone() } else { t!("installflow-title", name = &q.title) };
     let mut answer = None;
     let age = (ctx.input(|i| i.time) - since(ctx, egui::Id::unique(key).with("entry"), serial)) as f32;
     let duration = anim(RISE);
@@ -150,14 +155,14 @@ pub(super) fn show(ctx: &egui::Context, q: &mut Question, r: &Report, (hits, nam
             let max = (screen.height() - 228.0).max(90.0);
             egui::ScrollArea::vertical().id_salt(id).max_height(max).show(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 9.0;
-                if q.files.is_empty() && !q.quiz {
+                if q.files.is_empty() && !q.set() {
                     let hit = hits.iter().find(|h| q.fixes.iter().any(|f| matches!(f, Fix::Install { project, .. } if &h.id == project)));
                     project(ui, &q.title, hit.map_or("", |h| h.icon.as_str()), "Modrinth", false);
                 }
                 for file in &q.files {
                     let main = q.fixes.iter().any(|f| matches!(f, Fix::Install { project, .. } if project == &file.project));
                     let hit = hits.iter().find(|h| h.id == file.project);
-                    let name = if main && !q.quiz { &q.title } else { names.get(&file.project).or(hit.map(|h| &h.title)).unwrap_or(&file.file) };
+                    let name = if main && !q.set() { &q.title } else { names.get(&file.project).or(hit.map(|h| &h.title)).unwrap_or(&file.file) };
                     let info = if name == &file.file { file.version.clone() } else { format!("{} · {}", file.version, file.file) };
                     project(ui, name, hit.map_or("", |h| h.icon.as_str()), &info, !main);
                 }

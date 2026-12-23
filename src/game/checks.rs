@@ -4,7 +4,7 @@
 use super::model::{Cause, Dep, Issue, Item, Kind, Level, Local, Note, Profile, Remote, Report, Site, client_only, is_library, loader_name, loader_title, mod_page};
 use super::scan::relations;
 use crate::apply::Fix;
-use crate::game::version::{allows, cmp_ver, neoforge_also};
+use crate::game::version::{allows, also, cmp_ver};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -129,6 +129,7 @@ impl<'a> Ctx<'a> {
             "fabric" => &["fabricloader"],
             "quilt" => &["quilt_loader", "fabricloader"],
             "forge" => &["forge", "javafml", "lowcodefml"],
+            "neoforge" if p.reader() == "neoforge 1.20.1" => &["forge", "javafml", "lowcodefml"],
             "neoforge" => &["neoforge", "javafml", "lowcodefml"],
             _ => &[],
         };
@@ -220,9 +221,6 @@ pub(super) fn certain_ranges(r: &Report, changed: &HashSet<usize>) -> Result<(),
             let Some(list) = c.have.get(&d.id) else { continue };
             if !changed.contains(&i) && !list.iter().any(|(_, j)| j.is_some_and(|k| changed.contains(&k))) { continue; }
             if d.any.iter().any(|v| v == "*") { continue; }
-            if m.maven && d.any.iter().any(|v| v.starts_with(['[', '(']) && !v.ends_with([']', ')'])) {
-                return Err(t!("versions-unchecked"));
-            }
             if list.iter().any(|(v, _)| allows(d, v, m.maven).is_none()) {
                 return Err(t!("versions-unchecked"));
             }
@@ -364,7 +362,7 @@ fn dependencies(c: &Ctx, out: &mut Out) {
             if list.iter().any(|(v, _)| allows(d, v, m.maven).unwrap_or(true)) {
                 continue;
             }
-            if p.loader == "neoforge" && neoforge_also(&p.mc, &d.id).is_some_and(|v| allows(d, v, true).unwrap_or(true)) {
+            if m.maven && also(&p.loader, &p.mc, &d.id).is_some_and(|v| allows(d, v, true).unwrap_or(true)) {
                 continue;
             }
             let (v, prov) = &list[0];
@@ -429,14 +427,16 @@ fn known_trouble(c: &Ctx, out: &mut Out) {
     out.list.extend(crate::game::care::check(c.r, &c.mods));
 }
 
-/// Libraries no mod here needs.
+/// Libraries no mod here needs. A jar that gives no mod id is not one of them: nobody could name it (the language some
+/// mods are written in, a part of the loader).
 fn unused_libraries(c: &Ctx, out: &mut Out) {
     if c.r.busy_mod().is_some() {
         return;
     }
     for &i in &c.mods {
         let copies = c.by_id.get(c.items[i].local.id.as_str()).map_or(1, |l| l.len()); // a spare copy is told about by `copies`
-        if is_library(&c.items[i]) && copies == 1 && c.r.needed_by.get(i).is_some_and(|v| v.is_empty()) {
+        let named = !c.items[i].local.id.is_empty() || !c.items[i].local.provides.is_empty();
+        if is_library(&c.items[i]) && named && copies == 1 && c.r.needed_by.get(i).is_some_and(|v| v.is_empty()) {
             out.add(Level::Info, t!("scan-unused-library", name = c.items[i].name()), c.backup(i, t!("scan-fix-remove")));
             out.mark(Cause::Note(Note::Unused, i));
         }
@@ -568,10 +568,29 @@ pub fn after_update(r: &Report, new: &[(PathBuf, Local)]) -> Vec<Issue> {
         }
     }
     sim.online = None; // no "could not find it on Modrinth": nobody asked
+    super::amend::apply(&mut sim);
     relations(&mut sim);
-    let mut seen: HashSet<String> = r.issues.iter().map(|i| i.text.clone()).collect();
+    let list = check(&sim, &HashMap::new()).0;
+    brought(r, &sim.items, list)
+}
+
+/// Of the problems a game tried on would have (`list`, about `items`), the ones `r` does not have now; notes are left
+/// out.
+pub(crate) fn brought(r: &Report, items: &[Item], list: Vec<Issue>) -> Vec<Issue> {
+    let mut seen: HashSet<String> = r.issues.iter().map(|i| same_as(&r.items, i)).collect();
     // A rule can match more than once (a mod and the parts packed inside it): say each problem once.
-    check(&sim, &HashMap::new()).0.into_iter().filter(|i| i.level != Level::Info && seen.insert(i.text.clone())).collect()
+    list.into_iter().filter(|i| i.level != Level::Info && seen.insert(same_as(items, i))).collect()
+}
+
+/// By what a problem is known in another look at the game: its words, and for a mod that is lacking, which one and who
+/// needs it. The words of that also say what Modrinth has it as, or that it does not, which is not always asked.
+pub(crate) fn same_as(items: &[Item], i: &Issue) -> String {
+    match &i.cause {
+        Some(Cause::Missing(at, id)) if let Some(it) = items.get(*at) => {
+            format!("{}\n{id}", if it.local.id.is_empty() { &it.file } else { &it.local.id })
+        }
+        _ => i.text.clone(),
+    }
 }
 
 /// How ready a file is for another game version.
@@ -917,6 +936,28 @@ mod tests {
         let extra = item("extra.jar", "sodium-extra", "0.9.6-beta.3+mc26.3", &[("sodium", "0.9.3-beta.4+mc26.3")], &[]).local;
         let both = after_update(&r, &[("sodium.jar".into(), sodium), ("extra.jar".into(), extra)]);
         assert!(both.is_empty(), "{both:#?}");
+    }
+
+    /// A mod already lacking is no news when another goes in or is updated: the words of it differ (Modrinth was asked
+    /// about the game as it is), and every install used to be blamed for it.
+    #[test]
+    fn what_is_lacking_already_is_not_brought() {
+        let mut r = Report {
+            profile: Profile { id: "x".into(), mc: "26.3".into(), loader: "fabric".into(), loader_ver: "0.20.1".into(), ..Default::default() },
+            items: vec![item("addon.jar", "addon", "1", &[("only-by-hand", "*")], &[]), item("lib.jar", "lib", "1", &[], &[])],
+            online: Some(String::new()),
+            ..Default::default()
+        };
+        relations(&mut r);
+        r.issues = check(&r, &HashMap::new()).0;
+        assert_eq!(r.issues.iter().filter(|i| matches!(i.cause, Some(Cause::Missing(..)))).count(), 1);
+        let new = item("lib.jar", "lib", "2", &[], &[]).local;
+        assert!(after_update(&r, &[("lib.jar".into(), new)]).is_empty());
+        let good = item("good.jar", "good", "1", &[], &[]);
+        assert!(crate::screens::catalog::after_install(&r, &[good], &HashMap::new()).0.is_empty());
+        // Its own need is news, even of the same mod.
+        let same = item("same.jar", "same", "1", &[("only-by-hand", "*")], &[]);
+        assert_eq!(crate::screens::catalog::after_install(&r, &[same], &HashMap::new()).0.len(), 1);
     }
 
     /// Moving to 26.4: what is out gets updated, what says no is switched off, the rest stays.

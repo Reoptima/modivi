@@ -39,13 +39,19 @@ pub fn relations(r: &mut Report) {
     let n = r.items.len();
     let mixed = r.ambiguous_loader();
     let loaded = |it: &Item| !mixed && it.kind == Kind::Mod && it.enabled && r.profile.accepts(it);
-    // id -> the file providing it; with two copies, the newer one.
-    let mut provider: HashMap<&str, usize> = HashMap::new();
+    // id -> the file providing it. The mod's own file comes before the ones that have it packed inside; of several, the
+    // one with the newer copy.
+    let mut best: HashMap<&str, (usize, &str)> = HashMap::new();
     for (i, it) in r.items.iter().enumerate().filter(|(_, it)| loaded(it)) {
-        for (id, _) in &it.local.provides {
-            keep_newer(&mut provider, id, i, &r.items);
+        for (id, v) in &it.local.provides {
+            let own = |i: usize| r.items[i].local.id == *id;
+            let (p, had) = best.entry(id).or_insert((i, v));
+            if own(i).cmp(&own(*p)).then_with(|| cmp_ver(v, had)).is_gt() {
+                (*p, *had) = (i, v);
+            }
         }
     }
+    let provider: HashMap<&str, usize> = best.into_iter().map(|(id, (i, _))| (id, i)).collect();
     // Two switched-on copies of one mod: the game loads only one, so the older is a spare that should go
     // (see `check`). Updating it would only make one more copy of the newer one.
     let mut newest: HashMap<&str, usize> = HashMap::new();
@@ -273,7 +279,7 @@ fn with_fabric_api(found: &mut HashMap<String, (String, String)>, missing: &[Str
 }
 
 /// The mods' settings files, which mod each belongs to, and the broken ones with their last good text.
-fn configs(root: &Path, items: &[Item]) -> Vec<Config> {
+pub(super) fn configs(root: &Path, items: &[Item]) -> Vec<Config> {
     let mods: Vec<usize> = (0..items.len()).filter(|&i| items[i].kind == Kind::Mod && !items[i].local.id.is_empty()).collect();
     let names: Vec<(&str, &str)> = mods.iter().map(|&i| (items[i].local.id.as_str(), items[i].local.name.as_str())).collect();
     crate::game::config::check(root)
@@ -294,7 +300,7 @@ pub fn scan_local(root: &Path, profile: &Profile) -> Report {
     let cache_path = cache_file(root);
     let cache: HashMap<String, Local> = read_json(&cache_path).unwrap_or_default();
     let (mut items, stray, nested) = files(root);
-    let sure = read_all(&mut items, &cache);
+    let sure = read_all(&mut items, &cache, profile.reader());
     let keep: HashMap<String, &Local> =
         items.iter().zip(&sure).filter(|(_, sure)| **sure).map(|(i, _)| (i.path.to_string_lossy().into_owned(), &i.local)).collect();
     let _ = fs::create_dir_all(home(root));
@@ -320,7 +326,6 @@ pub fn scan_local(root: &Path, profile: &Profile) -> Report {
     let (missing_packs, overlaps) = packs_on(&items, &on);
 
     let (pack_format, data_format, java) = game_info(root, profile);
-    let worlds = crate::world::mods::read(root, &items);
     let mut report = Report {
         profile: profile.clone(),
         items,
@@ -330,12 +335,14 @@ pub fn scan_local(root: &Path, profile: &Profile) -> Report {
         nested,
         missing_packs,
         overlaps,
-        worlds,
         marks: load_marks(root),
         channel: load_channel(root),
         data_format,
+        amends: super::amend::read(root, profile),
         ..Default::default()
     };
+    super::amend::apply(&mut report);
+    report.worlds = crate::world::mods::read(root, &report.items);
     report.disabled = super::enable::Inputs::read(root, &mut report).map(std::sync::Arc::new);
     report.ms = t.elapsed().as_millis();
     report
@@ -358,8 +365,8 @@ pub(super) fn forget_cached(root: &Path, old: &Path, new: &Path) {
 /// cache per language, and the one of another language goes when the language changes.
 fn cache_file(root: &Path) -> PathBuf {
     let name = match crate::i18n::current() {
-        "ru" => "cache-v9.json".to_string(),
-        lang => format!("cache-v9-{lang}.json"),
+        "ru" => "cache-v10.json".to_string(),
+        lang => format!("cache-v10-{lang}.json"),
     };
     for e in fs::read_dir(home(root)).into_iter().flatten().flatten() {
         let file = e.file_name().to_string_lossy().into_owned();
@@ -433,8 +440,9 @@ fn jars_in(dir: &Path, depth: u8) -> usize {
 }
 
 /// What every file says about itself, read on all cores: each thread takes the next file in line. A file the cache
-/// has with its size and time is not read again. For each file: may what it says be kept (`read_local`).
-pub(crate) fn read_all(items: &mut [Item], cache: &HashMap<String, Local>) -> Vec<bool> {
+/// has with its size and time is not read again. `reader`: for which loader (`Profile::reader`). For each file: may what
+/// it says be kept (`read_local`).
+pub(crate) fn read_all(items: &mut [Item], cache: &HashMap<String, Local>, reader: &str) -> Vec<bool> {
     let next = AtomicUsize::new(0);
     let threads = std::thread::available_parallelism().map_or(4, |n| n.get()).min(8).min(items.len());
     let list: &[Item] = items;
@@ -446,7 +454,7 @@ pub(crate) fn read_all(items: &mut [Item], cache: &HashMap<String, Local>) -> Ve
                     loop {
                         let i = next.fetch_add(1, AtomicOrdering::Relaxed);
                         let Some(it) = list.get(i) else { break };
-                        out.push((i, read_local(it, cache)));
+                        out.push((i, read_local(it, cache, reader)));
                     }
                     out
                 })
@@ -462,7 +470,7 @@ pub(crate) fn read_all(items: &mut [Item], cache: &HashMap<String, Local>) -> Ve
     if cfg!(windows) && items.iter().any(|it| it.local.busy) {
         std::thread::sleep(std::time::Duration::from_millis(200));
         for (i, it) in items.iter_mut().enumerate().filter(|(_, it)| it.local.busy) {
-            (it.local, sure[i]) = read_local(it, cache);
+            (it.local, sure[i]) = read_local(it, cache, reader);
         }
     }
     sure
@@ -490,16 +498,20 @@ fn packs_on(items: &[Item], on: &[String]) -> (Vec<String>, Vec<(usize, usize, u
 
 /// What a file says about itself, and whether that may be kept for the next scans: not when the file could not be
 /// read just now (`Unread::busy`), nor when its size and time could not be looked at.
-fn read_local(it: &Item, cache: &HashMap<String, Local>) -> (Local, bool) {
+fn read_local(it: &Item, cache: &HashMap<String, Local>, reader: &str) -> (Local, bool) {
     let meta = fs::metadata(&it.path).ok();
     let sure = meta.is_some();
     let size = meta.as_ref().map_or(0, |m| m.len());
     let mtime = meta.and_then(|m| m.modified().ok()).map_or(0, crate::time::secs);
-    if sure && let Some(c) = cache.get(it.path.to_string_lossy().as_ref()) && c.size == size && c.mtime == mtime {
+    let kept = cache.get(it.path.to_string_lossy().as_ref()).filter(|c| sure && c.size == size && c.mtime == mtime);
+    if let Some(c) = kept.filter(|c| c.read_for.is_empty() || c.read_for == reader) {
         return (c.clone(), true);
     }
-    let mut l = Local { size, mtime, ..Default::default() };
-    if let Err(e) = fill(&it.path, it.kind, &mut l) {
+    // Read for another loader: only the description is another, the file is the same.
+    let sha1 = kept.map(|c| c.sha1.clone()).unwrap_or_default();
+    let known = !sha1.is_empty();
+    let mut l = Local { size, mtime, sha1, ..Default::default() };
+    if let Err(e) = if known { describe(&it.path, it.kind, &mut l, reader) } else { fill(&it.path, it.kind, &mut l, reader) } {
         if e.busy {
             // Discard even a hash obtained before a second open failed.
             return (Local { size, mtime, busy: true, ..Default::default() }, false);
@@ -534,18 +546,18 @@ fn passing(e: &std::io::Error) -> bool {
     !matches!(e.kind(), ErrorKind::UnexpectedEof | ErrorKind::InvalidData)
 }
 
-pub(crate) fn fill(path: &Path, kind: Kind, l: &mut Local) -> Result<(), Unread> {
+pub(crate) fn fill(path: &Path, kind: Kind, l: &mut Local, reader: &str) -> Result<(), Unread> {
     if path.is_dir() {
         return unpacked(path, kind, l);
     }
     l.sha1 = sha1_file(path)?;
-    packed(path, kind, l)
+    packed(path, kind, l, reader)
 }
 
 /// What a file (or an unpacked pack) says of itself: its name, version, loaders and what it needs. Without its SHA-1,
 /// which reads the whole file: alone, for a name to show.
-pub(crate) fn describe(path: &Path, kind: Kind, l: &mut Local) -> Result<(), Unread> {
-    if path.is_dir() { unpacked(path, kind, l) } else { packed(path, kind, l) }
+pub(crate) fn describe(path: &Path, kind: Kind, l: &mut Local, reader: &str) -> Result<(), Unread> {
+    if path.is_dir() { unpacked(path, kind, l) } else { packed(path, kind, l, reader) }
 }
 
 /// An unpacked pack: shader folders need nothing; resource packs need their pack.mcmeta.
@@ -558,13 +570,13 @@ fn unpacked(path: &Path, kind: Kind, l: &mut Local) -> Result<(), Unread> {
 }
 
 /// A file: what its archive says of it.
-fn packed(path: &Path, kind: Kind, l: &mut Local) -> Result<(), Unread> {
+fn packed(path: &Path, kind: Kind, l: &mut Local, reader: &str) -> Result<(), Unread> {
     let f = File::open(path)?;
     let mut zip = zip::ZipArchive::new(BufReader::new(f))
         .map_err(|e| Unread { busy: matches!(&e, zip::result::ZipError::Io(e) if passing(e)), why: t!("scan-file-broken") })?;
     match kind {
         Kind::Mod => {
-            read_mod(&mut zip, l, 0, u64::MAX);
+            read_mod(&mut zip, l, 0, u64::MAX, reader);
             if l.loaders.is_empty() && crate::own_server::plugins::is_plugin(&mut zip) {
                 return Err(t!("scan-plugin-not-mod").into());
             }
@@ -696,7 +708,7 @@ pub fn series_of(name: &str) -> Option<String> {
 mod tests {
     use super::*;
     use crate::apply::Fix;
-    use crate::game::model::Remote;
+    use crate::game::model::{Cause, Note, Remote};
     use crate::game::prefs::{save_mark, save_setting, setting, settings_path};
     use crate::testkit::fabric_mod as item;
 
@@ -934,6 +946,48 @@ mod tests {
         r.marks.insert("main".into(), true);
         relations(&mut r);
         assert!(!r.items[0].library && r.items[4].library);
+    }
+
+    /// A library is left alone when a mod may use it, or is written in the language it brings; when a mod carries a copy
+    /// of it, the file of its own is the one in use. One that gives no mod id is not said to be of no use: no mod could
+    /// name it.
+    #[test]
+    fn a_library_in_use() {
+        let lib = |file: &str, id: &str| {
+            let mut it = item(file, id, "2.0", &[], &[]);
+            it.local.library = true;
+            it
+        };
+        let mut carrier = item("carrier.jar", "carrier", "1.0", &[], &[]);
+        carrier.local.provides.push(("own".into(), "3.0".into())); // newer, but packed inside
+        let user = item("user.jar", "user", "1.0", &[("own", "*")], &[]);
+        let mut may = item("may.jar", "may", "1.0", &[], &[]);
+        may.local.optional = vec!["maybe".into(), "language".into()];
+        let mut unnamed = lib("unnamed.jar", "");
+        unnamed.local.provides.clear();
+        let mut r = Report { items: vec![lib("own.jar", "own"), lib("maybe.jar", "maybe"), lib("language.jar", "language"), unnamed, carrier, user, may], ..Default::default() };
+        relations(&mut r);
+        assert_eq!((&r.needed_by[0], &r.needed_by[1], &r.needed_by[2]), (&vec![5], &vec![6], &vec![6]));
+        let unused: Vec<_> = check(&r, &HashMap::new()).0.into_iter().filter(|i| matches!(i.cause, Some(Cause::Note(Note::Unused, _)))).collect();
+        assert!(unused.is_empty(), "{unused:#?}");
+    }
+
+    /// One folder shown as Fabric's and then as NeoForge's: a jar for both is read anew, not told by what the cache
+    /// kept of it for the other.
+    #[test]
+    fn a_jar_for_two_loaders_is_read_for_the_one_shown() {
+        let root = crate::testkit::temp("scan-two-loaders");
+        let files = [
+            ("fabric.mod.json", r#"{"id":"a","version":"1","depends":{"fabric-api":"*"}}"#),
+            ("META-INF/neoforge.mods.toml", "[[mods]]\nmodId = \"a\"\nversion = \"1\"\n[[dependencies.a]]\nmodId = \"other\"\nversionRange = \"[1,)\""),
+        ];
+        crate::testkit::zip(&root.join("mods/a.jar"), &files);
+        for (loader, need) in [("fabric", "fabric-api"), ("neoforge", "other"), ("neoforge", "other"), ("fabric", "fabric-api")] {
+            let r = scan_local(&root, &Profile { mc: "1.21.1".into(), loader: loader.into(), ..Default::default() });
+            let needs: Vec<&str> = r.items[0].local.depends.iter().map(|d| d.id.as_str()).collect();
+            assert_eq!(needs, [need], "{loader}");
+        }
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]

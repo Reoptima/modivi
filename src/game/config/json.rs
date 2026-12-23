@@ -1,6 +1,6 @@
 //! JSON and JSON5 (comments, trailing commas, bare keys, single quotes), and FTB's SNBT, which is read the same way.
 
-use super::text::{Code, line_of};
+use super::text::{Code, bare, line_of};
 use super::{Broken, Entry, Val, Why};
 
 /// JSON5's pieces for their colours: `//` and `/* */` notes, texts in either quotes, a name before `:`.
@@ -15,11 +15,12 @@ pub(crate) struct Json<'a> {
     note: String, // the last comment read, for the next key
     pub(super) out: Vec<Entry>,
     snbt: bool, // FTB's kind: `#` notes, `0.5d`, `[I; 1, 2]`, a line break in place of a comma
+    broke: Option<usize>, // where the first line break inside a text in quotes is
 }
 
 impl<'a> Json<'a> {
     pub(crate) fn new(text: &'a str) -> Self {
-        Json { s: text.as_bytes(), text, at: 0, note: String::new(), out: Vec::new(), snbt: false }
+        Json { s: text.as_bytes(), text, at: 0, note: String::new(), out: Vec::new(), snbt: false, broke: None }
     }
 
     pub(super) fn snbt(text: &'a str) -> Self {
@@ -71,6 +72,13 @@ impl<'a> Json<'a> {
     }
 
     pub(crate) fn document(mut self) -> Result<Vec<Entry>, Broken> {
+        // A line break in a text is read, as the mods' reader (Gson) does. When the rest then makes no sense, it was a
+        // text not closed.
+        self.whole().map_err(|b| self.broke.map_or(b, |at| Broken { line: line_of(self.text, at), what: Why::Quote }))?;
+        Ok(self.out)
+    }
+
+    fn whole(&mut self) -> Result<(), Broken> {
         self.blank()?;
         if self.peek().is_none() {
             return self.fail(Why::Empty);
@@ -80,7 +88,7 @@ impl<'a> Json<'a> {
         if self.peek().is_some() {
             return self.fail(Why::Extra);
         }
-        Ok(self.out)
+        Ok(())
     }
 
     pub(super) fn value(&mut self, path: &mut Vec<String>) -> Result<(), Broken> {
@@ -90,7 +98,10 @@ impl<'a> Json<'a> {
         let val = match self.peek() {
             Some(b'{') => return self.object(path),
             Some(b'[') => return self.array(path),
-            Some(q @ (b'"' | b'\'')) => Some(Val::Text(self.string(q)?)),
+            Some(q @ (b'"' | b'\'')) => {
+                let text = self.string(q)?;
+                (!self.text[start..self.at].contains('\n')).then_some(Val::Text(text))
+            }
             Some(b't') if self.s[self.at..].starts_with(b"true") => {
                 self.at += 4;
                 Some(Val::Bool(true))
@@ -174,7 +185,7 @@ impl<'a> Json<'a> {
         if self.snbt && matches!(self.s.get(self.at..self.at + 2), Some([b'B' | b'I' | b'L', b';'])) {
             self.at += 2;
         }
-        let mut items = Json { s: self.s, text: self.text, at: self.at, note: String::new(), out: Vec::new(), snbt: self.snbt };
+        let mut items = Json { s: self.s, text: self.text, at: self.at, note: String::new(), out: Vec::new(), snbt: self.snbt, broke: self.broke };
         loop {
             items.blank()?;
             match items.peek() {
@@ -185,7 +196,11 @@ impl<'a> Json<'a> {
                 None => return items.fail(Why::Cut),
                 _ => {}
             }
-            items.value(&mut path.to_vec())?;
+            if !items.word() {
+                let read = items.value(&mut path.to_vec());
+                self.broke = items.broke;
+                read?;
+            }
             let end = items.at;
             items.blank()?;
             match items.peek() {
@@ -198,13 +213,31 @@ impl<'a> Json<'a> {
         }
     }
 
+    /// Steps over a word of a list without quotes («[essential]»): Gson takes it for a text.
+    fn word(&mut self) -> bool {
+        let rest = &self.text[self.at..];
+        let word = rest[..rest.find([',', ']', '\n']).unwrap_or(rest.len())].trim_end();
+        let plain = !self.snbt && bare(word);
+        if plain {
+            self.at += word.len();
+        }
+        plain
+    }
+
     fn string(&mut self, q: u8) -> Result<String, Broken> {
         self.at += 1;
         let mut out = String::new();
         loop {
             let Some(c) = self.peek() else { return self.fail(Why::Quote) };
             match c {
-                b'\n' => return self.fail(Why::Quote),
+                b'\n' => {
+                    if self.snbt {
+                        return self.fail(Why::Quote);
+                    }
+                    self.broke.get_or_insert(self.at);
+                    out.push('\n');
+                    self.at += 1;
+                }
                 b'\\' => {
                     let e = self.s.get(self.at + 1).copied();
                     self.at += 2;
@@ -243,15 +276,15 @@ impl<'a> Json<'a> {
         }
     }
 
-    /// A number as written, and where it ends: in SNBT before its kind letter (`0.5d`, `5L`), which a change keeps.
+    /// A number as written, and where it ends: before its kind letter (`0.5d`, SNBT's `5L`), which a change keeps.
     fn number(&mut self) -> Result<(String, usize), Broken> {
         let start = self.at;
         while self.peek().is_some_and(|c| c.is_ascii_alphanumeric() || matches!(c, b'+' | b'-' | b'.')) {
             self.at += 1;
         }
         let mut n = &self.text[start..self.at];
-        if self.snbt {
-            n = unsuffixed(n);
+        if self.snbt || n.ends_with(['d', 'D', 'f', 'F']) && !n.contains(['x', 'X']) {
+            n = unsuffixed(n); // Java reads `0.5d` too
         }
         let plain = n.trim_start_matches(['+', '-']);
         let ok = plain.parse::<f64>().is_ok() || plain == "Infinity" || plain == "NaN" || (plain.starts_with("0x") && u64::from_str_radix(&plain[2..], 16).is_ok());
@@ -323,6 +356,25 @@ mod tests {
         assert!(parse(Format::Json, "").is_err(), "empty");
         assert!(parse(Format::Json, "{\"a\": 1").is_err(), "cut short");
         assert!(parse(Format::Json, "\u{feff}{\"a\": [1,2,],}").is_ok(), "a BOM and trailing commas are fine");
+    }
+
+    /// What Gson, the reader most mods have, takes though JSON does not: words of a list without quotes (Mod Menu), a line
+    /// break inside a text, `0.02d`. When the rest does not fit, the line where the quote was left open is told.
+    #[test]
+    fn as_gson_reads() {
+        let t = "{\n  \"hidden\": [essential, \"a\"],\n  \"text\": \"one\ntwo\",\n  \"chance\": 0.02d,\n  \"on\": true\n}";
+        let e = parse(Format::Json, t).unwrap();
+        assert_eq!(keys(&e), ["chance", "on"], "a text of several lines is left as it is");
+        assert_eq!(edit(Format::Json, t, &e[0], &Val::Num("0.5".into())).unwrap(), t.replace("0.02d", "0.5d"));
+        for (text, line, what) in [
+            ("{\n \"a\": \"one,\n \"b\": \"two\"\n}", 2, Why::Quote),
+            ("{\n \"a\": [\"one],\n \"b\": 2\n}", 2, Why::Quote),
+            ("{\n \"a\": 1.2.3\n}", 2, Why::Odd),
+            ("{\n \"a\": [b c]\n}", 2, Why::Odd),
+        ] {
+            let b = parse(Format::Json, text).unwrap_err();
+            assert_eq!((b.line, b.what), (line, what), "{text}");
+        }
     }
 
     /// FTB's SNBT: notes, kinds in last letters kept by a change, no commas between lines, lists of one kind of number;

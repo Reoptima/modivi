@@ -147,7 +147,7 @@ fn nested(outer: &Path, s: &Stored, kept: &mut usize) -> Option<(String, Files)>
         return None;
     }
     let mut l = crate::game::model::Local::default();
-    jar::read_mod(&mut z, &mut l, 0, 0);
+    jar::read_mod(&mut z, &mut l, 0, 0, "");
     let mut files = Vec::new();
     for n in names {
         let Some(b) = jar::entry(&mut z, &n).filter(|b| b.len() as u64 <= FILE) else { continue };

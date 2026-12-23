@@ -361,6 +361,8 @@ impl App {
         };
         let queued = self.queue.queued(&self.root);
         let running = self.play.running;
+        let checking = self.checking(); // a mod checked before it goes in: one at a time
+        let mut put: Vec<Fix> = Vec::new();
         let h = here(r);
         let trouble = troubles(r, &h);
         let (mut retry, mut page, mut quiz) = (false, None, false);
@@ -422,10 +424,13 @@ impl App {
                 ui,
                 |ui| caption(ui, &t!("speed-mods")),
                 |ui| {
-                    if all.len() > 1 {
+                    if checking {
+                        ui.label(RichText::new(t!("catalog-checking")).weak());
+                        crate::ui::spinner(ui);
+                    } else if all.len() > 1 {
                         let b = green_button(Icon::Down, 15.0, t!("speed-install-all", n = all.len())).min_size(vec2(0.0, 32.0));
                         if ui.add_enabled(all.iter().any(|o| !queued.contains(&fix_of(o))), b).tip(t!("speed-install-all.tip")).clicked() {
-                            fixes.extend(all.iter().map(|o| fix_of(o)).filter(|f| !queued.contains(f)));
+                            put.extend(all.iter().map(|o| fix_of(o)).filter(|f| !queued.contains(f)));
                         }
                     }
                 },
@@ -446,8 +451,8 @@ impl App {
                     // One green button on the screen: «Поставить все» when there are several, else this one.
                     let lead = all.len() == 1;
                     for o in &offered {
-                        if offer_row(ui, &KNOWN[o.0], o.1, o.2.is_some(), queued.contains(&fix_of(o)), lead && with_all(KNOWN[o.0].project), &mut page) {
-                            fixes.push(fix_of(o));
+                        if offer_row(ui, &KNOWN[o.0], o.1, o.2.is_some(), checking || queued.contains(&fix_of(o)), lead && with_all(KNOWN[o.0].project), &mut page) {
+                            put.push(fix_of(o));
                         }
                     }
                 }
@@ -467,6 +472,20 @@ impl App {
             ui.add_space(14.0);
             hint(ui, &t!("speed-next-start"));
         });
+        // Checked first, as a mod from the catalog is: what is popular may still not go with the mods here, or need a
+        // newer loader. It is asked about only then; else it goes straight in.
+        let new: Vec<(&String, &Vec<String>)> = put.iter().filter_map(|f| match f { Fix::Install { project, have, .. } => Some((project, have)), _ => None }).collect();
+        match new.first() {
+            Some((project, have)) if self.ask.precheck => {
+                let title = match KNOWN.iter().find(|k| new.len() == 1 && k.project == *project) {
+                    Some(k) => t!("installflow-ask-title", name = k.title),
+                    None => t!("quiz-ask-check"),
+                };
+                let (projects, have) = (new.iter().map(|(p, _)| (p.to_string(), None)).collect(), have.to_vec());
+                self.check_first(crate::screens::catalog::For::Speed, title, projects, have, put);
+            }
+            _ => fixes.extend(put),
+        }
         if retry {
             self.speed_ask(true);
         }
@@ -483,7 +502,7 @@ impl App {
 }
 
 /// A mod to put in: its name and version, what it does, «Подробнее» (its page) and «Поставить». True on «Поставить».
-/// `queued`: its change is in the queue already.
+/// `queued`: its change is in the queue already, or one is being checked.
 fn offer_row(ui: &mut egui::Ui, k: &Known, v: &Remote, off: bool, queued: bool, lead: bool, page: &mut Option<String>) -> bool {
     let mut go = false;
     card(ui, |ui| {
@@ -574,6 +593,38 @@ mod tests {
 
     fn at(project: &str) -> usize {
         KNOWN.iter().position(|k| k.project == project).unwrap()
+    }
+
+    /// «Поставить все» is checked first, as in the catalog: here is a mod Sodium does not go with, so there is a question
+    /// and nothing goes in yet. Asks Modrinth.
+    #[test]
+    #[ignore]
+    fn offers_are_checked_before_they_go_in() {
+        use egui::accesskit::{Action, ActionRequest, TreeId, TreeUpdate};
+        crate::i18n::set("ru");
+        let root = crate::testkit::game_folder("speed-checked");
+        let ctx = egui::Context::default();
+        let mut app = App::before_check(&ctx, root.clone());
+        app.play.probed = f64::MAX;
+        app.queue.pause();
+        let p = crate::testkit::fabric_game();
+        let r = Report { profile: p.clone(), items: vec![crate::testkit::fabric_mod("rival.jar", "rival", "1", &[], &[("sodium", "*")])], ..Default::default() };
+        let list = ["AANobbMI", "gvQqBUqZ"].map(|id| (at(id), remote(id, &[]))).to_vec();
+        app.opts.speed.offers = Some(Offers { key: key_of(&p, &r.channel), list: Ok(list) });
+        (app.profiles, app.sel, app.report) = (vec![p], 0, Some(r));
+        app.open_options(crate::game::options::Screen::Speed);
+        let mut w = crate::testkit::Window::new(&ctx, 1000.0, 1200.0);
+        let button = |t: &TreeUpdate, label: &str| t.nodes.iter().find(|(_, n)| n.supports_action(Action::Click) && n.label() == Some(label)).map(|(id, _)| *id);
+        let t = w.settle(&mut app);
+        let all = button(&t, &t!("speed-install-all", n = 2)).expect("«Поставить все»");
+        let t = w.draw_with(&mut app, vec![egui::Event::AccessKitActionRequest(ActionRequest { action: Action::Click, target_tree: TreeId::ROOT, target_node: all, data: None })]);
+        assert!(app.checking() && app.queue.tasks.is_empty());
+        drop(t);
+        let t = w.draw(&mut app);
+        assert!(crate::testkit::node(&t, &t!("catalog-checking")).is_some() && button(&t, &t!("speed-install-all", n = 2)).is_none());
+        w.until(&mut app, 60.0, |t| t.nodes.iter().any(|(_, n)| n.label().or(n.value()).is_some_and(|l| l.contains(&t!("quiz-ask-check")))));
+        assert!(app.catalog_asks() && !app.checking() && app.queue.tasks.is_empty());
+        let _ = std::fs::remove_dir_all(root);
     }
 
     /// The game's memory is the choice of «Настройки»: what is set now is picked at first, the button asks the same

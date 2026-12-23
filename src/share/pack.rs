@@ -441,7 +441,7 @@ pub fn plan_import(pack: &Path, r: &Report) -> Result<Plan, String> {
         let Some((sha1, bytes)) = read_entry(&mut zip, &n, kind == Kind::Mod) else { continue };
         let mut local = Local::default();
         if let Ok(mut jar) = zip::ZipArchive::new(std::io::Cursor::new(bytes)) {
-            crate::game::jar::read_mod(&mut jar, &mut local, 0, u64::MAX);
+            crate::game::jar::read_mod(&mut jar, &mut local, 0, u64::MAX, r.profile.reader());
         }
         wants.push(Want { kind, file, sha1, entry: Some(n), local, ..Default::default() });
     }

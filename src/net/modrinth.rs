@@ -848,7 +848,7 @@ pub fn try_resolve(ids: &[String]) -> Result<HashMap<String, (String, String)>, 
 /// A file on Modrinth's CDN, read in pieces the way a zip is read: its table of contents at the end, then
 /// the one or two entries wanted. A mod's `fabric.mod.json` costs tens of kilobytes this way instead of the
 /// whole file (Better End is 95 MB). Nothing is saved to disk.
-struct Pieces {
+pub(crate) struct Pieces {
     url: String,
     len: u64,
     pos: u64,
@@ -856,6 +856,7 @@ struct Pieces {
     at: u64,    // where `buf` starts in the file
     piece: u64, // how much to ask for next: it grows while reading straight on
     got: u64,   // downloaded so far
+    most: u64,  // and no more than this
 }
 
 /// Per file, a safety net. Parts packed inside are read whole (their description is near their end), but
@@ -865,7 +866,7 @@ const PIECES_SKIP: u64 = 2 << 20;
 
 impl Pieces {
     fn fetch(&mut self, from: u64) -> std::io::Result<()> {
-        if self.got >= PIECES_LIMIT {
+        if self.got >= self.most {
             return Err(std::io::Error::other(t!("net-read-enough")));
         }
         self.piece = if super::parts() {
@@ -930,24 +931,29 @@ impl Seek for Pieces {
     }
 }
 
+/// The zip at `url`, `size` bytes long, to be read in pieces: no more than `most` bytes of it.
+pub(crate) fn in_pieces(url: &str, size: u64, most: u64) -> Result<zip::ZipArchive<Pieces>, String> {
+    if size == 0 {
+        return Err(t!("net-no-size"));
+    }
+    let mut pieces = Pieces { url: url.to_string(), len: size, pos: 0, buf: Vec::new(), at: 0, piece: 32 << 10, got: 0, most };
+    // A tiny file: one request for all of it costs no more than its pieces would. (For bigger ones the pieces
+    // win: 40-80 KB of a 400 KB mod.)
+    if size <= 128 << 10 && !super::parts() {
+        pieces.get(0, size - 1).map_err(|e| e.to_string())?;
+    }
+    zip::ZipArchive::new(pieces).map_err(|e| e.to_string())
+}
+
 /// What a version on Modrinth says about itself inside (which mods and versions it needs, what it breaks),
-/// read without downloading the file; and how many bytes that took.
-pub fn peek(r: &Remote) -> Result<(Local, u64), String> {
+/// read without downloading the file; and how many bytes that took. `reader`: for which loader (`Profile::reader`).
+pub fn peek(r: &Remote, reader: &str) -> Result<(Local, u64), String> {
     if !on_cdn(&r.url) {
         return Err(t!("net-suspicious-link", url = &r.url));
     }
-    if r.size == 0 {
-        return Err(t!("net-no-size"));
-    }
-    let mut pieces = Pieces { url: r.url.clone(), len: r.size, pos: 0, buf: Vec::new(), at: 0, piece: 32 << 10, got: 0 };
-    // A tiny file: one request for all of it costs no more than its pieces would. (For bigger ones the pieces
-    // win: 40-80 KB of a 400 KB mod.)
-    if r.size <= 128 << 10 && !super::parts() {
-        pieces.get(0, r.size - 1).map_err(|e| e.to_string())?;
-    }
-    let mut zip = zip::ZipArchive::new(pieces).map_err(|e| e.to_string())?;
+    let mut zip = in_pieces(&r.url, r.size, PIECES_LIMIT)?;
     let mut l = Local::default();
-    crate::game::jar::read_mod(&mut zip, &mut l, 0, PIECES_SKIP);
+    crate::game::jar::read_mod(&mut zip, &mut l, 0, PIECES_SKIP, reader);
     if l.loaders.is_empty() {
         return Err(t!("net-unreadable"));
     }
@@ -958,9 +964,9 @@ pub fn peek(r: &Remote) -> Result<(Local, u64), String> {
 pub type Peeked = (Vec<(PathBuf, Local)>, Vec<(PathBuf, String)>);
 
 /// `peek` for several new versions, a few at a time.
-pub fn peek_all(list: Vec<(PathBuf, Remote)>) -> Peeked {
+pub fn peek_all(list: Vec<(PathBuf, Remote)>, reader: &str) -> Peeked {
     let (mut found, mut failed) = (Vec::new(), Vec::new());
-    for (p, res) in each(&list, 6, |(p, r)| (p.clone(), peek(r))) {
+    for (p, res) in each(&list, 6, |(p, r)| (p.clone(), peek(r, reader))) {
         match res {
             Ok((l, _)) => found.push((p, l)),
             Err(e) => failed.push((p, e)),
@@ -1023,7 +1029,7 @@ mod tests {
         let p = Profile { mc: "26.3".into(), loader: "fabric".into(), ..Default::default() };
         for project in ["betterend", "sodium-extra"] {
             let v = versions(project, Kind::Mod, &p).unwrap().into_iter().next().unwrap();
-            let (l, got) = peek(&v).unwrap();
+            let (l, got) = peek(&v, "fabric").unwrap();
             assert!(!l.id.is_empty() && !l.version.is_empty(), "{project}");
             assert!(got < 3 << 20 && got < v.size, "{project}: read {} KB of {} KB", got / 1024, v.size / 1024);
         }

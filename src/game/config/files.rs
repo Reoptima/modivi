@@ -143,6 +143,10 @@ pub fn check(root: &Path) -> Vec<Checked> {
                 }
                 out.push((p, None, None));
             }
+            Err(_) if format == Format::Json && own_format(text) => {
+                known.insert(p.clone(), (stamp, true));
+                out.push((p, None, None));
+            }
             Err(b) if !empty && format.sure() => out.push((p, Some(b), Some(Sha1::digest(&bytes).into()))),
             // Empty, or read only as far as Modivi is sure of it: shown as text, not called broken.
             _ => {
@@ -152,6 +156,14 @@ pub fn check(root: &Path) -> Vec<Checked> {
         }
     }
     out
+}
+
+/// A `.json` that is no JSON: a mod's own format under that name (SolLib's `version: 1.0`), or plain notes. JSON's
+/// settings begin with a bracket. A bracket without its pair is one lost: that file was JSON.
+fn own_format(text: &str) -> bool {
+    let first = text.lines().map(|l| l.trim_start_matches('\u{feff}').trim()).find(|l| !l.is_empty() && !l.starts_with("//") && !l.starts_with("/*"));
+    let count = |open: char, close: char| text.matches(open).count() == text.matches(close).count();
+    first.is_some_and(|l| l.starts_with(char::is_alphabetic)) && count('{', '}') && count('[', ']')
 }
 
 /// The text of a file's last good copy, if there is one and it still reads well.
@@ -231,6 +243,28 @@ mod tests {
         assert_eq!(listed(&root), want);
         assert!(good_copy(&root, &root.join("config/lanterns.cfg")).unwrap().exists() && !good_copy(&root, &root.join("config/gates.snbt")).unwrap().exists());
         assert_eq!(listed(&root), want, "the second time, from the copies");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A mod may keep a format of its own, or notes, in a file named .json: it is listed, and not called broken. JSON that
+    /// lost its first bracket is, and so is a file of nothing but zeros, as a computer switched off leaves it.
+    #[test]
+    fn json_only_by_name() {
+        let root = crate::testkit::temp("config-own");
+        std::fs::create_dir_all(root.join("config")).unwrap();
+        for (file, text) in [
+            ("lib.sol.json", "// A format of its own\nversion: 1.0\n\"runtime\": {\n  \"list\": [\n  ]\n}\n"),
+            ("_notes.json", "the editor thinks this is json\nlet it\n"),
+            ("lost.json", "\"a\": 1,\n\"b\": 2\n}\n"),
+            ("lost2.json", "a: 1,\nb: 2\n}\n"),
+            ("zeros.json", "\0\0\0\0"),
+        ] {
+            std::fs::write(root.join("config").join(file), text).unwrap();
+        }
+        let broken = |root: &Path| -> Vec<(String, bool)> { check(root).into_iter().map(|(p, b, _)| (p.file_name().unwrap().to_string_lossy().into_owned(), b.is_some())).collect() };
+        let want = [("_notes.json", false), ("lib.sol.json", false), ("lost.json", true), ("lost2.json", true), ("zeros.json", true)].map(|(f, b)| (f.to_string(), b));
+        assert_eq!(broken(&root), want);
+        assert_eq!(broken(&root), want, "and the next time");
         let _ = std::fs::remove_dir_all(&root);
     }
 

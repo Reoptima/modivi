@@ -72,6 +72,7 @@ pub struct Local {
     pub parent: String,               // Mod Menu "parent": the mod this one belongs to
     pub library: bool,                // Mod Menu "library" badge
     pub optional: Vec<String>,        // ids from "recommends" / "suggests"
+    pub read_for: String,             // the loader it was read for (`Profile::reader`), when another would read otherwise
 }
 
 /// What Modrinth says about the project a file belongs to. Kept on disk for when Modrinth does not answer
@@ -142,6 +143,7 @@ pub struct Item {
     pub library: bool, // set by `relations`
     pub unasked: bool, // a first look with what the report before learned (`keep_from`), and that one had no such file
     pub world: String, // datapacks: the world they belong to
+    pub bridged: bool, // a mod for Fabric that Sinytra Connector loads on this game's loader (`amend::apply`)
 }
 
 impl Item {
@@ -319,7 +321,22 @@ impl Profile {
     /// Loader support comes from the archive metadata, never the file name. Keep files with
     /// no declared loader available for independent diagnoses (broken archives, OptiFine).
     pub fn accepts(&self, it: &Item) -> bool {
-        self.loader.is_empty() || it.local.loaders.is_empty() || it.local.loaders.iter().any(|l| runs_on(l, &self.loader))
+        self.loader.is_empty() || it.bridged || it.local.loaders.is_empty() || it.local.loaders.iter().any(|l| runs_on(l, &self.loader))
+    }
+
+    /// Whose description of a mod this game's loader reads (`jar::read_mod`), as one jar may be for several. NeoForge
+    /// went on with Forge's file up to 1.20.4, and for 1.20.1 it was still Forge by its name too.
+    pub fn reader(&self) -> &'static str {
+        let before = |mc| !self.mc.is_empty() && crate::game::version::cmp_ver(&self.mc, mc).is_lt();
+        match self.loader.as_str() {
+            "fabric" => "fabric",
+            "quilt" => "quilt",
+            "forge" => "forge",
+            "neoforge" if before("1.20.2") => "neoforge 1.20.1",
+            "neoforge" if before("1.20.5") => "neoforge 1.20.4",
+            "neoforge" => "neoforge",
+            _ => "",
+        }
     }
 
     /// A game known to have no mod loader: it starts without the mods, whatever lies in their folder.
@@ -372,6 +389,7 @@ impl Profile {
 #[derive(Clone, Debug, Default)]
 pub struct Report {
     pub(crate) disabled: Option<std::sync::Arc<super::enable::Inputs>>,
+    pub(crate) amends: super::amend::Amends, // what this game changes in what the mods say of themselves
     pub profile: Profile,
     pub items: Vec<Item>,
     pub issues: Vec<Issue>,

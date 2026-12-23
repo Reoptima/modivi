@@ -4,16 +4,21 @@
 use crate::game::model::{Dep, Remote};
 use std::cmp::Ordering;
 
-/// NeoForge lets a mod in when its rule for the game or for NeoForge fails, but would pass for an older version
-/// it counts as the same (FancyModLoader's `VersionSupportMatrix`): mods made for 1.21 run on 1.21.1, and many
-/// of them still say "[1.21,1.21.1)". The version to try instead, for game version `mc` and dependency `id`.
-pub(crate) fn neoforge_also(mc: &str, id: &str) -> Option<&'static str> {
-    match (mc, id) {
-        ("1.21.1", "minecraft") => Some("1.21"),
-        ("1.21.1", "neoforge") => Some("21.0.166"),
-        ("1.21.8", "minecraft") => Some("1.21.7"),
-        _ => None,
-    }
+/// Forge and NeoForge let a mod in when its rule for the game or for the loader fails, but would pass for an older
+/// version they count as the same (`VersionSupportMatrix` of both): mods made for 1.21 run on 1.21.1, and many of them
+/// still say "[1.21,1.21.1)". The version to try instead, for game version `mc` and dependency `id`.
+pub(crate) fn also(loader: &str, mc: &str, id: &str) -> Option<&'static str> {
+    Some(match (loader, mc, id) {
+        ("forge", "1.19.2", "minecraft") => "1.19.1",
+        ("forge", "1.19.2", "forge") => "42.0.9",
+        ("forge", "1.19.2", "javafml") => "42",
+        ("forge", "1.20.1", "forge") => "47.1.79",
+        ("neoforge", "1.21.1", "minecraft") => "1.21",
+        ("neoforge", "1.21.1", "neoforge") => "21.0.166",
+        ("neoforge", "1.21.8", "minecraft") => "1.21.7",
+        ("neoforge", "1.21.8", "neoforge") => "21.7.26-beta",
+        _ => return None,
+    })
 }
 
 /// Does version `v` satisfy dependency `d`? None when we can't tell.
@@ -72,22 +77,131 @@ fn fabric_ok(rule: &str, v: &str) -> Option<bool> {
     Some(all)
 }
 
-/// Forge/Maven ranges: "[1.20,1.21)", "[47,)". A bare version is only a recommendation.
+/// Forge's and NeoForge's rules, as Maven reads them (`VersionRange`): "[1.20,1.21)", "[47,)", several with a comma
+/// between them for "or". A bare version is only a recommendation. None: Maven cannot read it.
 fn maven_ok(r: &str, v: &str) -> Option<bool> {
-    let r = r.trim();
-    let (Some(open), Some(close)) = (r.chars().next(), r.chars().last()) else { return Some(true) };
-    if !matches!(open, '[' | '(') || r.len() < 2 {
+    let mut rest = r.trim();
+    if !rest.starts_with(['[', '(']) {
         return Some(true);
     }
-    let inner = &r[1..r.len() - close.len_utf8()]; // `open` is one byte; `close` may be any letter
-    if inner.contains(['[', ']', '(', ')']) {
-        return None; // several ranges at once — rare, not worth the code
+    let mut any = false;
+    while rest.starts_with(['[', '(']) {
+        let end = rest.find([']', ')'])?;
+        let (from, to) = (rest.starts_with('['), rest[end..].starts_with(']'));
+        // What follows the first comma is all one version, even with commas in it.
+        let inner = rest[1..end].trim();
+        let (lo, hi) = match inner.split_once(',') {
+            Some((lo, hi)) => (lo.trim(), hi.trim()),
+            None if from && to => (inner, inner),
+            None => return None,
+        };
+        let above = lo.is_empty() || { let o = maven_cmp(v, lo); o.is_gt() || from && o.is_eq() };
+        let below = hi.is_empty() || { let o = maven_cmp(v, hi); o.is_lt() || to && o.is_eq() };
+        any |= above && below;
+        rest = rest[end + 1..].trim_start();
+        rest = rest.strip_prefix(',').unwrap_or(rest).trim_start();
     }
-    let (lo, hi) = inner.split_once(',').unwrap_or((inner, inner));
-    let (lo, hi) = (lo.trim(), hi.trim());
-    let lo_ok = lo.is_empty() || if open == '[' { cmp_ver(v, lo).is_ge() } else { cmp_ver(v, lo).is_gt() };
-    let hi_ok = hi.is_empty() || if close == ']' { cmp_ver(v, hi).is_le() } else { cmp_ver(v, hi).is_lt() };
-    Some(lo_ok && hi_ok)
+    rest.is_empty().then_some(any)
+}
+
+/// A piece of a version as Maven takes it apart: "1.0.12a" is 1, 0, 12, then a list of its own with "a".
+enum Piece {
+    Num(String), // without zeros in front, so a longer one is bigger
+    Word(String),
+    List(Vec<Piece>),
+}
+
+/// Which of two versions is newer as Maven, and so Forge and NeoForge, have it (`ComparableVersion`). A word Maven does
+/// not know makes a version newer than the same one without it: "1.2a" and "1.2-hotfix" come after "1.2".
+pub(crate) fn maven_cmp(a: &str, b: &str) -> Ordering {
+    compare(Some(&Piece::List(maven_pieces(a))), Some(&Piece::List(maven_pieces(b))))
+}
+
+fn maven_pieces(v: &str) -> Vec<Piece> {
+    let v = v.trim().to_lowercase();
+    let word = |w: &str, digit_next: bool| {
+        Piece::Word(match w {
+            "a" if digit_next => "alpha".into(),
+            "b" if digit_next => "beta".into(),
+            "m" if digit_next => "milestone".into(),
+            "ga" | "final" | "release" => String::new(),
+            "cr" => "rc".into(),
+            _ => w.to_string(),
+        })
+    };
+    let num = |n: &str| Piece::Num(n.trim_start_matches('0').to_string());
+    let item = |s: &str, digits: bool| if digits { num(s) } else { word(s, false) };
+    // Each list ends with the next one, if any: they are put into each other at the end.
+    let mut lists = vec![Vec::new()];
+    let (mut start, mut digits) = (0, false);
+    for (i, c) in v.char_indices() {
+        let last = lists.len() - 1;
+        match c {
+            '.' | '-' => {
+                lists[last].push(if i == start { num("0") } else { item(&v[start..i], digits) });
+                start = i + 1;
+                if c == '-' {
+                    lists.push(Vec::new());
+                }
+            }
+            '0'..='9' => {
+                if !digits && i > start {
+                    if !lists[last].is_empty() {
+                        lists.push(Vec::new());
+                    }
+                    lists.push(Vec::new());
+                    let k = lists.len() - 2;
+                    lists[k].push(word(&v[start..i], true));
+                    start = i;
+                }
+                digits = true;
+            }
+            _ => {
+                if digits && i > start {
+                    lists[last].push(num(&v[start..i]));
+                    lists.push(Vec::new());
+                    start = i;
+                }
+                digits = false;
+            }
+        }
+    }
+    if start < v.len() {
+        if !digits && !lists[lists.len() - 1].is_empty() {
+            lists.push(Vec::new());
+        }
+        let last = lists.len() - 1;
+        lists[last].push(item(&v[start..], digits));
+    }
+    // What means nothing at the end of a list goes: "1.0.0" is "1", "1.0-rc" is "1-rc".
+    let mut inner: Option<Vec<Piece>> = None;
+    for mut list in lists.into_iter().rev() {
+        let keep = list.iter().rposition(|p| !compare(Some(p), None).is_eq()).map_or(0, |p| p + 1);
+        list.truncate(keep);
+        list.extend(inner.filter(|l| !l.is_empty()).map(Piece::List));
+        inner = Some(list);
+    }
+    inner.unwrap_or_default()
+}
+
+/// Maven's order of two pieces; None: that version has ended.
+fn compare(a: Option<&Piece>, b: Option<&Piece>) -> Ordering {
+    use Piece::{List, Num, Word};
+    // Its words in order: what is not known comes last.
+    let rank = |w: &str| ["alpha", "beta", "milestone", "rc", "snapshot", "", "sp"].iter().position(|k| *k == w).unwrap_or(7);
+    let words = |a: &str, b: &str| rank(a).cmp(&rank(b)).then_with(|| if rank(a) == 7 { a.cmp(b) } else { Ordering::Equal });
+    match (a, b) {
+        (None, None) => Ordering::Equal,
+        (None, Some(_)) => compare(b, a).reverse(),
+        (Some(Num(n)), None) => if n.is_empty() { Ordering::Equal } else { Ordering::Greater },
+        (Some(Word(w)), None) => words(w, ""),
+        (Some(List(l)), None) => l.iter().map(|p| compare(Some(p), None)).find(|o| o.is_ne()).unwrap_or(Ordering::Equal),
+        (Some(Num(a)), Some(Num(b))) => a.len().cmp(&b.len()).then_with(|| a.cmp(b)),
+        (Some(Word(a)), Some(Word(b))) => words(a, b),
+        (Some(List(a)), Some(List(b))) => (0..a.len().max(b.len())).map(|i| compare(a.get(i), b.get(i))).find(|o| o.is_ne()).unwrap_or(Ordering::Equal),
+        (Some(Num(_)), Some(_)) | (Some(List(_)), Some(Word(_))) => Ordering::Greater,
+        (Some(_), Some(_)) => Ordering::Less,
+    }
 }
 
 /// "1.2.3-beta.1+build" -> ([1, 2, 3], "beta.1")
@@ -176,14 +290,59 @@ mod tests {
         assert_eq!(allows(&dep("[1.20,1.21)"), "1.21", true), Some(false));
         assert_eq!(allows(&dep("[47,)"), "47.2.0", true), Some(true));
         assert_eq!(allows(&dep("1.20.1"), "1.19", true), Some(true));
+        // Several ranges: any of them; an open end with either bracket; one version alone.
+        for (rule, yes, no) in [("[1.19,1.19.3),[1.20,1.21)", "1.20.1", "1.19.4"), ("[1.20.1,]", "1.20.1", "1.20"), ("[1.20.1]", "1.20.1", "1.20.2")] {
+            assert_eq!((allows(&dep(rule), yes, true), allows(&dep(rule), no, true)), (Some(true), Some(false)), "{rule}");
+        }
     }
 
-    /// A range a mod's file ends with a letter of more than one byte (a full-width bracket) is read, not sliced in
-    /// the middle of that letter: the checks, and with them the release build, used to fall at every start. Random
-    /// rules and versions of tricky letters through both readers find no other fall.
+    /// Versions as Maven orders them: a letter or a word it does not know comes after the version, not before it, and
+    /// numbers after a dash go on. Forge and NeoForge let all of these in, and each was told to be too old.
+    #[test]
+    fn maven_order() {
+        for (rule, version) in [
+            ("[1.0.12,)", "1.0.12a"),
+            ("[2.5.5,)", "2.5.5-1.18.2"),
+            ("[0.6.11,0.6.12)", "0.6.11-22"),
+            ("[1.20.1,)", "1.20.1-1.5.2-neoforge"),
+            ("[1.20.1-,)", "1.20.1-1.5.2-neoforge"),
+            ("[1.20.1-1.2.2a,)", "1.20.1-1.2.5"),
+            ("[1.1.8,1.1.9)", "1.1.8-hotfix"),
+        ] {
+            assert_eq!(allows(&dep(rule), version, true), Some(true), "{version} in {rule}");
+        }
+        assert_eq!(allows(&dep("[1.2,)"), "1.2-beta.1", true), Some(false), "a word it does know");
+        // From the oldest; the versions in one place are the same.
+        let order: [&[&str]; 13] = [
+            &["1-alpha", "1.0.0-alpha", "1a0"], &["1-alpha-2", "1a2"], &["1-beta-1", "1b1"], &["1-milestone"], &["1-rc", "1-cr", "1.0-rc"], &["1-snapshot"],
+            &["1", "1.0", "1.0.0", "1-ga", "1.final", "1-release", "1-0"], &["1-sp"], &["1-hotfix"], &["1-1", "1-01"], &["1.1"], &["1.10", "1.010"], &["2.0.0.0"],
+        ];
+        for (i, a) in order.iter().enumerate() {
+            for (j, b) in order.iter().enumerate() {
+                for (x, y) in a.iter().flat_map(|x| b.iter().map(move |y| (x, y))) {
+                    assert_eq!(maven_cmp(x, y), i.cmp(&j), "{x} and {y}");
+                }
+            }
+        }
+    }
+
+    /// The older versions the loaders count as the same as theirs.
+    #[test]
+    fn versions_counted_as_the_same() {
+        let also = |loader, mc, id, rule| also(loader, mc, id).and_then(|v| allows(&dep(rule), v, true));
+        assert_eq!(also("neoforge", "1.21.1", "minecraft", "[1.21,1.21.1)"), Some(true));
+        // One range with an extra comma: its end is «1.19.1,1.19.2», which Maven puts right after 1.19.1.
+        assert_eq!(allows(&dep("[1.19.0,1.19.1,1.19.2)"), "1.19.2", true), Some(false));
+        assert_eq!(also("forge", "1.19.2", "minecraft", "[1.19.0,1.19.1,1.19.2)"), Some(true));
+        assert_eq!(also("forge", "1.20.1", "minecraft", "[1.20,1.20.1)"), None);
+    }
+
+    /// A range a mod's file ends with a letter of more than one byte (a full-width bracket) is not sliced in the middle
+    /// of that letter: the checks, and with them the release build, used to fall at every start. Random rules and
+    /// versions of tricky letters through both readers find no other fall.
     #[test]
     fn odd_rules_do_not_fall() {
-        assert_eq!(allows(&dep("[1.20,1.21）"), "1.20.1", true), Some(true));
+        assert_eq!(allows(&dep("[1.20,1.21）"), "1.20.1", true), None);
         let toks = ["[", "]", "(", ")", ",", ".", "-", "+", "x", "*", ">=", "<", "~", "^", " ", "1", "26", "ж", "）", "😀", "v", "beta"];
         let mut seed: u64 = 7;
         let mut rnd = |n: usize| {
@@ -197,6 +356,7 @@ mod tests {
                 let _ = allows(&dep(&r), &v, maven);
             }
             let _ = cmp_ver(&r, &v);
+            assert_eq!(maven_cmp(&r, &v), maven_cmp(&v, &r).reverse(), "{r} and {v}");
         }
     }
 
