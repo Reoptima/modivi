@@ -16,8 +16,8 @@ use std::fs::{self, File};
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream, UdpSocket};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// Where those who share listen for the question.
@@ -89,9 +89,32 @@ pub struct Share {
     tcp: u16,
 }
 
+/// The UDP ports of sharings stopped, not taken again yet: they do come free, only not at once (`port_free`).
+static LEFT: Mutex<Vec<u16>> = Mutex::new(Vec::new());
+
+/// The UDP port `port`. One a sharing here had a moment ago is waited for, off the window's thread: its thread lets go of
+/// it when it wakes, and a program just being started from here has a copy of every open file until it runs. On a busy
+/// computer both take seconds. One that somebody else has is given up after a second.
+fn port_free(host: Ipv4Addr, port: u16) -> std::io::Result<UdpSocket> {
+    let left = || LEFT.lock().unwrap_or_else(|e| e.into_inner());
+    let most = Duration::from_secs(if left().contains(&port) { 20 } else { 1 });
+    let start = Instant::now();
+    loop {
+        match UdpSocket::bind((host, port)) {
+            Ok(s) => {
+                left().retain(|p| *p != port);
+                return Ok(s);
+            }
+            Err(e) if start.elapsed() > most => return Err(e),
+            Err(_) => std::thread::sleep(Duration::from_millis(50)),
+        }
+    }
+}
+
 impl Drop for Share {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Relaxed);
+        LEFT.lock().unwrap_or_else(|e| e.into_inner()).push(self.udp);
         // Wake the two threads, which wait for the network.
         if let Ok(s) = UdpSocket::bind((self.wake, 0)) {
             let _ = s.send_to(b"", (self.wake, self.udp));
@@ -112,16 +135,7 @@ pub fn share(list: Vec<u8>, files: HashMap<String, PathBuf>, offer: Offer, tell:
 fn share_on(host: Ipv4Addr, udp_port: u16, near: fn(&SocketAddr) -> bool, list: Vec<u8>, files: HashMap<String, PathBuf>, mut offer: Offer, tell: Tell) -> Result<Share, String> {
     let listener = TcpListener::bind((host, 0)).map_err(|e| e.to_string())?;
     offer.port = listener.local_addr().map_err(|e| e.to_string())?.port();
-    // Sharing stopped a moment ago lets go of the port when its thread wakes: give it a second.
-    let mut udp = UdpSocket::bind((host, udp_port));
-    for _ in 0..10 {
-        if udp.is_ok() {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(100));
-        udp = UdpSocket::bind((host, udp_port));
-    }
-    let udp = udp.map_err(|e| e.to_string())?;
+    let udp = port_free(host, udp_port).map_err(|e| e.to_string())?;
     let udp_port = udp.local_addr().map_err(|e| e.to_string())?.port();
     let stop = Arc::new(AtomicBool::new(false));
     let answer = [SAY, &serde_json::to_vec(&offer).map_err(|e| e.to_string())?].concat();
@@ -644,8 +658,6 @@ mod tests {
         assert!(!n.path(&to).exists());
     }
 
-    use std::sync::Mutex;
-
     fn collector() -> (Tell, Arc<Mutex<Vec<Event>>>) {
         let got = Arc::new(Mutex::new(Vec::new()));
         let keep = got.clone();
@@ -693,6 +705,25 @@ mod tests {
             }
             std::thread::sleep(Duration::from_millis(50));
         }
+    }
+
+    /// «Остановить», and «Поделиться» at once on a busy computer: the port of the first is slow to come free, and the
+    /// second waits for it. A port some other program has is given up soon.
+    #[test]
+    fn sharing_again_waits_for_the_port() {
+        let taken = UdpSocket::bind(("127.0.0.1", 0)).unwrap();
+        let port = taken.local_addr().unwrap().port();
+        let again = || share_on(Ipv4Addr::LOCALHOST, port, nearby, Vec::new(), HashMap::new(), Offer::default(), collector().0);
+        assert!(again().is_err(), "somebody else's");
+        LEFT.lock().unwrap().push(port);
+        let slow = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(2500));
+            drop(taken);
+        });
+        drop(again().unwrap());
+        slow.join().unwrap();
+        assert!(LEFT.lock().unwrap().contains(&port), "noted as it stops");
+        drop(again().unwrap());
     }
 
     /// Both sides on this computer, listening on 127.0.0.1 only (so Windows asks nothing): the pack is found, its

@@ -983,7 +983,7 @@ impl App {
         let offer = lan::Offer { code: code.unwrap_or_else(lan::new_code), id: list.id.clone(), mc: r.profile.mc.clone(), counts, icons, size, port: 0 };
         let (keep, path, tell) = (keep.into_iter().collect(), self.shared_file(), self.lan_tell());
         self.sharing.starting = true;
-        // Off the window's thread: the port of a sharing stopped a moment ago can take a second to come free.
+        // Off the window's thread: the port of a sharing stopped a moment ago can take seconds to come free.
         self.spawn(move || {
             let got = lan::share(serde_json::to_vec(&list).unwrap_or_default(), files, offer.clone(), tell);
             crate::Msg::Sharing(Msg::Given(got, offer, keep, path))
