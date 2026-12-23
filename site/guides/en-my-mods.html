@@ -136,7 +136,10 @@ pulled version (offers a replacement) apart from a project that is gone entirely
 Updates are not offered until Modrinth answers again.</li>
 <li>The cause is named in words wherever a request fails (the main page, the catalog, a mod&#39;s page, Pick mods, the
 versions, Modivi&#39;s own update): no connection, the site down (5xx), this network refused (403/451), too many
-requests (429), or a retired API version (410, which needs a newer Modivi). Every such failure has a <strong>Try again</strong>
+requests (429), or a retired API version (410, which needs a newer Modivi). A site&#39;s certificate that is not valid
+on the computer&#39;s date is reported as a wrong clock, together with the date the computer shows. A certificate the
+system does not trust is reported as something replacing the connection: an antivirus, or a school or work network.
+The certificate check itself cannot be switched off. Every such failure has a <strong>Try again</strong>
 button next to it that repeats that request: in the catalog, on a mod&#39;s page (its description, and what changed in
 an update), in Pick mods, in the versions list, in the move to another game version, in the check of what updates
 would break, and in Modivi&#39;s own update and its check. The error as it came is under <strong>Details</strong>, with <strong>Copy</strong>.</li>
@@ -254,19 +257,34 @@ than six games it has a search:</p>
 version are changed in that launcher. Modivi says where instead of offering a button. <strong>Play</strong> opens that
 launcher (CurseForge App: on Windows only).</li>
 <li>Modivi reads <code>mmc-pack.json</code>, <code>instance.cfg</code>, the Modrinth App&#39;s database, <code>minecraftinstance.json</code> and
-<code>instance.json</code>, and never writes to them.</li>
+<code>instance.json</code>, and never writes to them. Prism&#39;s records of the mods are the exception, see below.</li>
 <li>Its own data for an instance (backups, the journal, caches) lives in <code>modivi/</code> inside that instance&#39;s game folder,
 so it moves and goes away with the instance. The settings stay in <code>.minecraft/modivi/</code>.</li>
+<li><strong>Prism Launcher&#39;s records.</strong> For each mod and pack it installed, Prism keeps a small file in <code>.index</code> next to them
+(<code>mods/.index/sodium.pw.toml</code>; for shader packs, in <code>shaderpacks/</code> itself): which file it is, from which site, which
+version. A record whose file is gone is deleted by Prism, and the mod then has no source there. So Modivi changes the
+record together with the file: on an update, another version, a removal and an installation, and undo brings both
+back.<ul>
+<li>Only what became different is changed. The record&#39;s name, fields Modivi does not know and Prism&#39;s <strong>Lock Updates</strong>
+stay. A mod from CurseForge replaced with a file from Modrinth is recorded as coming from Modrinth.</li>
+<li>A mod installed by Modivi gets a record as if Prism had installed it. A file Modrinth does not know gets none, and
+none are made when metadata is turned off in Prism&#39;s settings.</li>
+<li>A record that cannot be read is left as it is, and the mod is updated all the same.</li>
+<li>Prism may be open meanwhile: its <strong>Mods</strong> page picks the change up by itself. Now and then Prism leaves the version
+column of a changed mod empty until it is restarted; the record is right even then.</li>
+</ul>
+</li>
 <li><strong>Their own mod lists.</strong> CurseForge App keeps a list of the mods it installed (<code>installedAddons</code>), and ATLauncher
 one in <code>instance.json</code>. When Modivi updates or switches off a mod, these lists no longer match the folder.
 ATLauncher&#39;s code shows it notices: on its next scan it drops files that are gone and adds new ones as added by
 hand. How CurseForge App reacts is not checked. ATLauncher switches mods off by moving them to <code>disabledmods/</code>;
 Modivi does not show the mods in that folder.</li>
 <li><strong>Tested:</strong> the Modrinth App with a real Fabric 26.3 instance: its version, loader and mods are read correctly, and
-its content list followed Modivi&#39;s changes within seconds without putting old files back. Prism Launcher,
-CurseForge App and ATLauncher are tested only with test folders laid out the way they lay them out (the formats
-were taken from ATLauncher&#39;s source code, from the Modrinth App&#39;s importer for both, and from real
-<code>minecraftinstance.json</code> files), so how they react to changed files is not checked yet.</li>
+its content list followed Modivi&#39;s changes within seconds without putting old files back. Prism Launcher 12.0.0 on
+Windows with a test instance, closed and open: updates, undo, removal and a mod recorded as CurseForge&#39;s. The game
+was not started there. CurseForge App and ATLauncher are tested only with test folders laid out the way they lay
+them out (the formats were taken from ATLauncher&#39;s source code, from the Modrinth App&#39;s importer for both, and from
+real <code>minecraftinstance.json</code> files), so how they react to changed files is not checked yet.</li>
 <li><strong>Not supported yet:</strong> the Modrinth App on Linux and macOS; a CurseForge modding folder moved in its settings. A
 portable Prism, MultiMC or ATLauncher instance, or a moved CurseForge one, is not found by itself, but opens when
 its game folder is passed on the command line.</li>
