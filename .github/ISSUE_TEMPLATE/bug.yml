@@ -25,7 +25,7 @@ body:
     attributes:
       label: Modivi version · Версия Modivi
       description: "Settings → Game and Modivi → Modivi updates · Настройки → Игра и Modivi → Обновления Modivi"
-      placeholder: 0.1.0
+      placeholder: 0.1.1
     validations:
       required: true
   # Not a dropdown: "Report a bug" in Modivi fills it in through the address, and GitHub lets that fill in only text.

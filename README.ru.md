@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="news/0.1.0/ru.md"><img src="docs/readme/version.svg" alt="Версия 0.1.0"></a>
+  <a href="news/0.1.1/ru.md"><img src="docs/readme/version.svg" alt="Версия 0.1.1"></a>
   <a href="LICENSE"><img src="docs/readme/license.svg" alt="GPL-3.0-or-later"></a>
   <a href="https://github.com/Reoptima/modivi/actions/workflows/build.yml"><img src="https://github.com/Reoptima/modivi/actions/workflows/build.yml/badge.svg" alt="Статус сборки"></a>
 </p>

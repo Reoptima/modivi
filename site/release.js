@@ -3,7 +3,7 @@
 // says so, and "What's new" marks its versions as in development. Once a release is out, write its version ('0.1.0')
 // and run build-pages.cjs. The file names are the ones .github/workflows/build.yml gives.
 const release={
- version:'0.1.0',
+ version:'0.1.1',
  url:'https://github.com/Reoptima/modivi/releases/latest/download/',
  files:['Modivi.exe','modivi-linux-x86_64.tar.gz','Modivi-macos.dmg'],
  sums:'SHA256SUMS.txt'

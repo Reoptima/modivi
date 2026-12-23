@@ -6,7 +6,7 @@
 
 [![Главная страница Modivi](assets/home-ru.jpg)](ru.html)
 
-[Что нового](updates-ru.html) · [Справка](guides/ru.html) · [Статья о 0.1.0](../news/0.1.0/ru.md)
+[Что нового](updates-ru.html) · [Справка](guides/ru.html) · [Статья о 0.1.1](../news/0.1.1/ru.md)
 
 ## Обновление сайта
 

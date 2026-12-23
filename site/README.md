@@ -6,7 +6,7 @@ The website is https://modivi.me/. To preview changes, in a local copy of the re
 
 [![Modivi desktop preview](assets/home-en.jpg)](index.html)
 
-[What’s new](updates-en.html) · [Guides](guides/en.html) · [The article about 0.1.0](../news/0.1.0/en.md)
+[What’s new](updates-en.html) · [Guides](guides/en.html) · [The article about 0.1.1](../news/0.1.1/en.md)
 
 ## Maintenance
 
