@@ -2,6 +2,7 @@
 //! a whole batch of changes be undone. Nothing is deleted: replaced files go to `<game>/modivi/backup/<time>/`.
 
 use crate::game::model::Kind;
+use crate::launcher::prism;
 use crate::time::now;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -22,6 +23,13 @@ pub struct Undo {
     /// `@launcher` (`kept_dir`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub base: Option<PathBuf>,
+    /// The file name of Prism Launcher's record of the file, changed with it (`launcher::prism`). As it was before, it
+    /// is in the batch under `@prism`; not there, it came with the file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub record: Option<String>,
+    /// What that record says since the step; not for the journal, for the end of the batch (`prism::show`).
+    #[serde(skip)]
+    pub says: Option<Vec<u8>>,
 }
 
 /// A step that is one installation of the official launcher's list, not a file (`launcher::official`): `new` the key
@@ -95,14 +103,37 @@ pub fn name(path: &Path) -> String {
 }
 
 /// Where a file sits inside the game folder: "mods", "saves/World/datapacks", or "" for the folder itself.
-fn rel_dir(root: &Path, path: &Path) -> String {
+pub(crate) fn rel_dir(root: &Path, path: &Path) -> String {
     let parent = path.parent().unwrap_or(root);
     parent.strip_prefix(root).map(|d| d.to_string_lossy().replace('\\', "/")).unwrap_or_default()
 }
 
-/// Moves a file from the game folder into this batch's backup.
+/// Moves a file from the game folder into this batch's backup, and Prism Launcher's record of it with it.
 pub fn backup(root: &Path, path: &Path, stamp: &str) -> Result<Undo, String> {
-    backup_in(root, root, path, stamp)
+    let mut record = prism::gone(root, path);
+    if let Some(r) = &mut record {
+        r.keep(root, &rel_dir(root, path), stamp)?;
+    }
+    let mut step = backup_in(root, root, path, stamp).inspect_err(|_| {
+        if let Some(r) = &record {
+            r.put_back();
+        }
+    })?;
+    if let Some(r) = record.filter(prism::Change::put) {
+        r.into_step(&mut step);
+    }
+    Ok(step)
+}
+
+/// Undoes `backup` at once, when the change it was for did not go: `path` comes back, unless something is there by now.
+pub(crate) fn unbackup(root: &Path, path: &Path, step: &Undo, stamp: &str) {
+    let batch = backup_dir(root).join(stamp);
+    if matches!(path.try_exists(), Ok(false))
+        && move_whole(&batch.join(&step.dir).join(name(path)), path).is_ok()
+        && let Some(r) = prism::undo(root, &batch, step)
+    {
+        r.put();
+    }
 }
 
 /// A step for `path` in folder `here`: the game folder (`root`), or the launcher's own beside it.
@@ -170,7 +201,7 @@ pub fn switch_off(root: &Path, path: &Path) -> Result<Undo, String> {
     if to != file {
         rename_free(path, &to)?;
     }
-    Ok(Undo { dir: rel_dir(root, path), old: Some(file), new: Some(to), renamed: true, base: None })
+    Ok(Undo { dir: rel_dir(root, path), old: Some(file), new: Some(to), renamed: true, ..Default::default() })
 }
 
 /// Renames a file in its folder to `to`, unless a file of that name is there already: the two copies of a mod on
@@ -333,7 +364,7 @@ pub fn keep_copy(root: &Path, path: &Path, stamp: &str) -> Result<Undo, String> 
 
 /// Never give a partial copy the final backup name. In particular, ENOSPC
 /// must not turn into a valid-looking original on the next attempt.
-fn complete_copy(dest: &Path, copy: impl FnOnce(&mut fs::File) -> std::io::Result<()>) -> std::io::Result<()> {
+pub(crate) fn complete_copy(dest: &Path, copy: impl FnOnce(&mut fs::File) -> std::io::Result<()>) -> std::io::Result<()> {
     let tmp = dest.with_file_name(format!(".{}.copy-{}.part", name(dest), std::process::id()));
     let mut out = fs::File::create_new(&tmp)?;
     let result = copy(&mut out).and_then(|()| out.sync_all());
@@ -527,7 +558,7 @@ fn files_of(batch: &Path) -> Vec<(String, PathBuf, u64)> {
 }
 
 /// Whether two files hold the same bytes: read side by side, up to the first difference.
-fn same_bytes(a: &Path, b: &Path) -> bool {
+pub(crate) fn same_bytes(a: &Path, b: &Path) -> bool {
     use std::io::Read;
     fn fill(f: &mut fs::File, buf: &mut [u8]) -> Option<usize> {
         let mut n = 0;
@@ -1227,6 +1258,7 @@ pub(crate) fn restore_into(root: &Path, batch: &Path, stamp: &str, done: &mut Ve
             break;
         }
     }
+    let _ = fs::remove_dir_all(batch.join(prism::KEPT)); // each is back, or its file's own by now
     remove_empty(batch);
     Ok(())
 }
@@ -1274,7 +1306,7 @@ fn undo_step(root: &Path, batch: &Path, s: &Undo, stamp: &str, done: &mut Vec<Un
         // Renamed back in place. If it was switched back by hand meanwhile, there is nothing to do.
         if let (Some(o), Some(n)) = (&s.old, &s.new) && dir.join(n).exists() && !dir.join(o).exists() {
             fs::rename(dir.join(n), dir.join(o)).map_err(|e| busy(n, &e))?;
-            done.push(Undo { dir: s.dir.clone(), old: Some(n.clone()), new: Some(o.clone()), renamed: true, base: s.base.clone() });
+            done.push(Undo { dir: s.dir.clone(), old: Some(n.clone()), new: Some(o.clone()), renamed: true, base: s.base.clone(), ..Default::default() });
         }
         return Ok(());
     }
@@ -1284,6 +1316,9 @@ fn undo_step(root: &Path, batch: &Path, s: &Undo, stamp: &str, done: &mut Vec<Un
         if destination.join(file).try_exists().map_err(|e| busy(file, &e))? && dir.join(file).exists() {
             return Err(busy(file, &std::io::ErrorKind::AlreadyExists.into()));
         }
+    }
+    if s.base.is_none() && prism::index(root, &s.dir).is_some() {
+        return undo_recorded(root, batch, s, stamp, done);
     }
     let mut step = Undo { dir: s.dir.clone(), base: s.base.clone(), ..Default::default() };
     let moved = (|| -> Result<(), String> {
@@ -1306,6 +1341,74 @@ fn undo_step(root: &Path, batch: &Path, s: &Undo, stamp: &str, done: &mut Vec<Un
         done.push(step);
     }
     moved?;
+    if let (Some(o), Some(n), Some(kind)) = (&s.old, &s.new, Kind::from_dir(&s.dir)) && o != n {
+        rename_refs(root, kind, n, o);
+    }
+    Ok(())
+}
+
+/// `undo_step` for a file of a game of Prism Launcher, and its record with it (`launcher::prism`). As in the change
+/// (`apply::swap`), the record names a file that is there at every moment: the old file comes back beside the new one,
+/// the record turns to it, the new file goes last. When one of them does not go, all is as it was.
+fn undo_recorded(root: &Path, batch: &Path, s: &Undo, stamp: &str, done: &mut Vec<Undo>) -> Result<(), String> {
+    let dir = root.join(&s.dir);
+    let leaves = s.new.as_ref().map(|n| dir.join(n)).filter(|p| p.exists());
+    let back = s.old.as_ref().map(|o| (batch.join(&s.dir).join(o), dir.join(o)));
+    if leaves.is_none() && back.is_none() {
+        return Ok(()); // the file is gone already
+    }
+    if let Some((_, to)) = &back && to.exists() && leaves.as_ref() != Some(to) {
+        done.push(backup(root, to, stamp)?); // something else took the name meanwhile
+    }
+    let mut record = prism::undo(root, batch, s);
+    if let Some(r) = &mut record {
+        r.keep(root, &s.dir, stamp)?;
+    }
+    let turn = |stays: bool| record.as_ref().filter(|r| r.stays() == stays).is_none_or(prism::Change::put);
+    let mut step = Undo { dir: s.dir.clone(), ..Default::default() };
+    let moved = (|| -> Result<bool, String> {
+        fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let mut turned = true;
+        match (&back, &leaves) {
+            // The same name: the file is replaced at once, its copy kept first.
+            (Some((from, to)), Some(new)) if to == new => {
+                step.old = keep_copy(root, new, stamp)?.old;
+                turned &= turn(true);
+                take(from, to).inspect_err(|_| {
+                    let _ = fs::remove_file(backup_dir(root).join(stamp).join(&s.dir).join(name(new)));
+                })?;
+            }
+            (back, leaves) => {
+                if let Some((from, to)) = back {
+                    take(from, to)?;
+                }
+                turned &= turn(true);
+                if let Some(new) = leaves {
+                    step.old = backup_in(root, root, new, stamp).inspect_err(|_| {
+                        if let Some((from, to)) = back {
+                            let _ = move_whole(to, from);
+                        }
+                    })?.old;
+                }
+            }
+        }
+        Ok(turned & turn(false))
+    })();
+    match moved {
+        Ok(turned) => {
+            if let Some(r) = record.filter(|_| turned) {
+                r.into_step(&mut step);
+            }
+        }
+        Err(e) => {
+            if let Some(r) = &record {
+                r.put_back();
+            }
+            return Err(e);
+        }
+    }
+    step.new = back.map(|(_, to)| name(&to));
+    done.push(step);
     if let (Some(o), Some(n), Some(kind)) = (&s.old, &s.new, Kind::from_dir(&s.dir)) && o != n {
         rename_refs(root, kind, n, o);
     }
@@ -1496,7 +1599,7 @@ mod tests {
         let batch = backup_dir(&root).join("20261123-150000");
         std::fs::create_dir_all(batch.join("mods")).unwrap();
         crate::testkit::zip(&batch.join("mods/sodium-0.9.0.jar"), &[("fabric.mod.json", r#"{"schemaVersion":1,"id":"sodium","name":"Sodium","version":"0.9.0"}"#)]);
-        let steps = vec![Undo { dir: "mods".into(), old: Some("sodium-0.9.0.jar".into()), new: None, renamed: false, base: None }];
+        let steps = vec![Undo { dir: "mods".into(), old: Some("sodium-0.9.0.jar".into()), ..Default::default() }];
         std::fs::write(batch.join("journal.json"), serde_json::to_vec(&serde_json::json!({ "steps": steps, "time": 1 })).unwrap()).unwrap();
         let b = super::batch(&batch).expect("a batch");
         assert_eq!(b.name, None, "not read with the batch");
@@ -1723,7 +1826,7 @@ mod tests {
     /// kind treated alike, settings, the launcher, or several parts at once.
     #[test]
     fn what_a_batch_did() {
-        let step = |dir: &str, old: Option<&str>, new: Option<&str>| Undo { dir: dir.into(), old: old.map(String::from), new: new.map(String::from), renamed: false, base: None };
+        let step = |dir: &str, old: Option<&str>, new: Option<&str>| Undo { dir: dir.into(), old: old.map(String::from), new: new.map(String::from), ..Default::default() };
         let region = |dir: &str, f: &str, cut: bool| step(dir, Some(f), cut.then_some(f));
         let trim = [region("saves/Дом/region", "r.0.0.mca", false), region("saves/Дом/region", "r.1.0.mca", true), region("saves/Дом/DIM-1/entities", "r.0.0.mca", true), region("saves/Дом/region", "c.0.0.mcc", false)];
         assert_eq!(gist(&trim), Gist::Trim { world: "Дом".into() });

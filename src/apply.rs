@@ -4,6 +4,7 @@
 use crate::game::changes::{self, Undo};
 use crate::game::model::{Item, Kind, Profile, Remote};
 use crate::launcher::official::{install_loader, set_memory};
+use crate::launcher::prism;
 use crate::net::download::Cut;
 use crate::net::loaders::{FABRIC_API_MAVEN, fabric_api_maven};
 use crate::net::modrinth::{FABRIC_API, chosen, on_cdn, titles};
@@ -120,6 +121,7 @@ pub struct Shared {
     enabled: Mutex<HashSet<PathBuf>>,
     put: Mutex<HashSet<String>>, // Modrinth's projects a fix of the batch put in, or is putting in
     watch: Option<Arc<dyn Watch>>,
+    asked: Mutex<prism::Asked>, // what Prism Launcher's records take from Modrinth
 }
 
 impl Shared {
@@ -130,6 +132,12 @@ impl Shared {
     /// The same, with the titles of projects the window has shown.
     pub fn knowing(self, titles: HashMap<String, String>) -> Shared {
         Shared { titles: Mutex::new(titles), ..self }
+    }
+
+    /// With what Modrinth would say of the files, for a test.
+    #[cfg(test)]
+    pub fn asked(asked: prism::Asked) -> Shared {
+        Shared { asked: Mutex::new(asked), ..Default::default() }
     }
 
     /// The same, told to `watch` as it goes.
@@ -167,8 +175,8 @@ impl Shared {
     }
 
     /// Puts a new file in place as `name`, by which the fixes after it know it (`Fix::On`).
-    fn place(&self, root: &Path, kind: Kind, tmp: &Path, (file, name): (&str, &str), stamp: &str) -> Result<Done, String> {
-        let steps = place(root, kind, tmp, file, stamp)?;
+    fn place(&self, root: &Path, kind: Kind, tmp: &Path, (file, name): (&str, &str), from: Option<&prism::Source>, stamp: &str) -> Result<Done, String> {
+        let steps = place(root, kind, tmp, file, from, stamp)?;
         if let Ok(mut names) = self.names.lock() {
             names.insert(root.join(kind.dir()).join(file), name.to_string());
         }
@@ -179,6 +187,11 @@ impl Shared {
     /// downloaded it into the same «.part» at the same time, and the library could end up in the backup only.
     fn take(&self, project: &str) -> bool {
         self.put.lock().map_or(true, |mut put| put.insert(project.to_string()))
+    }
+
+    /// Where the file that comes in as `path` (or in place of it) is from, for its record in a game of Prism Launcher.
+    fn source(&self, root: &Path, path: &Path, new: &Remote) -> Option<prism::Source> {
+        self.asked.lock().ok()?.source(root, path, new)
     }
 }
 
@@ -250,7 +263,8 @@ pub fn apply(fix: &Fix, root: &Path, p: &Profile, stamp: &str, shared: &Shared) 
         Fix::Update { kind, old, new } => {
             old.parent().ok_or_else(|| t!("net-odd-path"))?;
             let tmp = download(new, root, shared.watch(), &shared.get(old))?;
-            let steps = when_free(shared.watch(), || swap(root, *kind, old, &tmp, &new.file, stamp))?;
+            let from = shared.source(root, old, new);
+            let steps = when_free(shared.watch(), || swap(root, *kind, old, &tmp, &new.file, from.as_ref(), stamp))?;
             done(t!("net-updated", name = shared.get(old), version = &new.version), steps)
         }
         Fix::Install { project, kind, have, version } => {
@@ -276,7 +290,8 @@ pub fn apply(fix: &Fix, root: &Path, p: &Profile, stamp: &str, shared: &Shared) 
         Fix::Get { kind, new } => {
             let name = shared.name(new);
             let tmp = download(new, root, shared.watch(), &name)?;
-            when_free(shared.watch(), || shared.place(root, *kind, &tmp, (&new.file, &name), stamp))
+            let from = shared.source(root, &root.join(kind.dir()).join(&new.file), new);
+            when_free(shared.watch(), || shared.place(root, *kind, &tmp, (&new.file, &name), from.as_ref(), stamp))
         }
         Fix::Options(set) => crate::game::options::apply(root, set, stamp),
         Fix::Extract { pack, entry, kind, old } => extract(root, pack, entry, *kind, (old.as_deref(), shared), false, stamp),
@@ -348,11 +363,17 @@ fn extract(root: &Path, pack: &Path, entry: &str, kind: Kind, (old, shared): (Op
     })?;
     // Modrinth may not know it: a mod goes by the name inside its file.
     let name = if kind == Kind::Mod { crate::game::jar::mod_name(&tmp) } else { None }.unwrap_or_else(|| file.clone());
+    // Modrinth is asked about the file itself: what a pack or a friend says of it is not taken on trust.
+    let path = old.map_or_else(|| dir.join(&file), Path::to_path_buf);
+    let from = prism::index(root, &changes::rel_dir(root, &path)).and_then(|_| {
+        let sha1 = crate::game::scan::sha1_file(&tmp).ok()?;
+        shared.source(root, &path, &Remote { sha1, ..Default::default() })
+    });
     let mut done = if let Some(old) = old {
-        let steps = swap(root, kind, old, &tmp, &file, stamp)?;
+        let steps = swap(root, kind, old, &tmp, &file, from.as_ref(), stamp)?;
         Done { log: t!("net-installed", files = &name), steps, freed: 0 }
     } else {
-        shared.place(root, kind, &tmp, (&file, &name), stamp)?
+        shared.place(root, kind, &tmp, (&file, &name), from.as_ref(), stamp)?
     };
     if !checked { done.log = t!("net-installed-unchecked", name = name); }
     Ok(done)
@@ -383,17 +404,26 @@ pub fn danger_in(fix: &Fix, error: &str) -> Option<String> {
 /// Puts a downloaded file (`tmp`, beside `old`) in place of `old`, which goes to the backup; another file that has the
 /// new name already goes there too. A mod switched off stays off: the new file is switched off too. Nothing is left
 /// half done: when `old` cannot be moved (another program holds it), the download goes; when the new file cannot be
-/// put in, `old` comes back.
-pub(crate) fn swap(root: &Path, kind: Kind, old: &Path, tmp: &Path, file: &str, stamp: &str) -> Result<Vec<Undo>, String> {
-    swap_with(root, kind, old, tmp, file, stamp, move_in)
+/// put in, `old` comes back. `from`: where the new file is from, for its record in a game of Prism Launcher; None: not
+/// Prism's game, or a file Modrinth does not know.
+pub(crate) fn swap(root: &Path, kind: Kind, old: &Path, tmp: &Path, file: &str, from: Option<&prism::Source>, stamp: &str) -> Result<Vec<Undo>, String> {
+    swap_with(root, kind, old, tmp, file, from, stamp, move_in)
 }
 
-fn swap_with(root: &Path, kind: Kind, old: &Path, tmp: &Path, file: &str, stamp: &str, publish: impl FnOnce(&Path, &Path) -> std::io::Result<()>) -> Result<Vec<Undo>, String> {
+#[allow(clippy::too_many_arguments)]
+fn swap_with(
+    root: &Path, kind: Kind, old: &Path, tmp: &Path, file: &str, from: Option<&prism::Source>, stamp: &str,
+    publish: impl FnOnce(&Path, &Path) -> std::io::Result<()>,
+) -> Result<Vec<Undo>, String> {
     let off = matches!(kind, Kind::Mod | Kind::Plugin) && changes::name(old).to_lowercase().ends_with(".disabled") && !file.to_lowercase().ends_with(".disabled");
     let file: &str = &if off { format!("{file}.disabled") } else { file.to_string() };
     let to = old.with_file_name(file);
     let mut moved: Vec<(&Path, Undo)> = Vec::new(); // where each file was, and its step
+    let recorded = prism::index(root, &changes::rel_dir(root, old)).is_some();
     let put = (|| {
+        if recorded {
+            return swap_recorded(root, old, tmp, &to, from, stamp, publish, &mut moved);
+        }
         if to != old && to.exists() {
             moved.push((&to, changes::backup(root, &to, stamp)?));
         }
@@ -402,12 +432,10 @@ fn swap_with(root: &Path, kind: Kind, old: &Path, tmp: &Path, file: &str, stamp:
     })();
     if let Err(e) = put {
         let _ = fs::remove_file(tmp);
-        // Back from the backup, the last moved first: the game folder is as it was.
+        // Back from the backup, the last moved first: the game folder is as it was. Never in place of a file that
+        // appeared while the failed install was in progress.
         for (was, s) in moved.iter().rev() {
-            let kept = changes::backup_dir(root).join(stamp).join(&s.dir).join(changes::name(was));
-            // The game folder may be on another volume. Never replace a
-            // file that appeared while the failed install was in progress.
-            if matches!(was.try_exists(), Ok(false)) { let _ = changes::move_whole(&kept, was); }
+            changes::unbackup(root, was, s, stamp);
         }
         return Err(e);
     }
@@ -422,17 +450,81 @@ fn swap_with(root: &Path, kind: Kind, old: &Path, tmp: &Path, file: &str, stamp:
     Ok(steps)
 }
 
-/// Puts a new file in place; a different file with the same name goes to the backup first.
-fn place(root: &Path, kind: Kind, tmp: &Path, file: &str, stamp: &str) -> Result<Vec<Undo>, String> {
+/// `swap_with` in a game of Prism Launcher, with the mod's record there (`launcher::prism`). The record names a file that
+/// is there at every moment, so a power cut does not cost it, and Prism, open meanwhile, seldom throws it away (for the
+/// rest, `prism::show`): the new file comes in beside the old one, the record turns to it, the old file goes last. A new
+/// file of the same name takes the old one's place at once, the copy kept first. When something does not go, the new
+/// file goes and the record is as it was; what is in `moved` then comes back in `swap_with`.
+#[allow(clippy::too_many_arguments)]
+fn swap_recorded<'a>(
+    root: &Path, old: &'a Path, tmp: &Path, to: &'a Path, from: Option<&prism::Source>, stamp: &str,
+    publish: impl FnOnce(&Path, &Path) -> std::io::Result<()>, moved: &mut Vec<(&'a Path, Undo)>,
+) -> Result<(), String> {
+    let (dir, was, file) = (changes::rel_dir(root, old), changes::name(old), changes::name(to));
+    // The new file is there already when this very change was cut off halfway: it is no file of the player's to keep.
+    if to != old && to.exists() && !(prism::cut_off(root, &dir, &was, stamp).is_some() && changes::same_bytes(to, tmp)) {
+        moved.push((to, changes::backup(root, to, stamp)?));
+    }
+    let mut record = prism::change(root, &dir, Some(&was), &file, from, stamp);
+    if let Some(r) = &mut record {
+        r.keep(root, &dir, stamp)?;
+    }
+    let turn = |stays: bool| record.as_ref().filter(|r| r.stays() == stays).is_none_or(prism::Change::put);
+    let mut added = None; // what is to go again when the rest fails: the new file, or the copy of the one it replaces
+    let put = (|| {
+        let busy = |e: std::io::Error| changes::busy(&file, &e);
+        if to == old {
+            let copy = changes::backup_dir(root).join(stamp).join(&dir).join(&was);
+            added = (!copy.exists()).then_some(copy);
+            let step = changes::keep_copy(root, old, stamp)?;
+            let turned = turn(true);
+            publish(tmp, to).map_err(busy)?;
+            return Ok((step, turned & turn(false)));
+        }
+        publish(tmp, to).map_err(busy)?;
+        added = Some(to.to_path_buf());
+        let turned = turn(true);
+        let step = changes::backup_in(root, root, old, stamp)?;
+        Ok((step, turned & turn(false)))
+    })();
+    match put {
+        Ok((mut step, turned)) => {
+            if let Some(r) = record.filter(|_| turned) {
+                r.into_step(&mut step);
+            }
+            moved.push((old, step));
+            Ok(())
+        }
+        Err(e) => {
+            if let Some(r) = &record {
+                r.put_back();
+            }
+            if let Some(file) = added {
+                let _ = fs::remove_file(file);
+            }
+            Err(e)
+        }
+    }
+}
+
+/// Puts a new file in place; a different file with the same name goes to the backup first. `from`: as in `swap`.
+fn place(root: &Path, kind: Kind, tmp: &Path, file: &str, from: Option<&prism::Source>, stamp: &str) -> Result<Vec<Undo>, String> {
     let dest = root.join(kind.dir()).join(file);
     if dest.exists() {
-        return swap(root, kind, &dest, tmp, file, stamp);
+        return swap(root, kind, &dest, tmp, file, from, stamp);
     }
-    let step = Undo { dir: kind.dir().into(), new: Some(file.into()), ..Default::default() };
+    let mut step = Undo { dir: kind.dir().into(), new: Some(file.into()), ..Default::default() };
     fs::create_dir_all(root.join(kind.dir())).and_then(|_| move_in(tmp, &dest)).map_err(|e| {
         let _ = fs::remove_file(tmp);
         changes::busy(file, &e)
     })?;
+    // Its record comes after it: one without its file would not last in Prism.
+    if let Some(mut r) = prism::change(root, kind.dir(), None, file, from, stamp)
+        && r.keep(root, kind.dir(), stamp).is_ok()
+        && r.put()
+    {
+        r.into_step(&mut step);
+    }
     Ok(vec![step])
 }
 
@@ -533,7 +625,8 @@ fn install(
             let r = fabric_api_maven(&p.mc).ok_or(e)?;
             let name = "Fabric API"; // Modrinth is not there to tell it
             let tmp = download(&r, root, shared.watch(), name)?;
-            done.steps.extend(when_free(shared.watch(), || shared.place(root, Kind::Mod, &tmp, (&r.file, name), stamp))?.steps);
+            let from = shared.source(root, &root.join(Kind::Mod.dir()).join(&r.file), &r);
+            done.steps.extend(when_free(shared.watch(), || shared.place(root, Kind::Mod, &tmp, (&r.file, name), from.as_ref(), stamp))?.steps);
             files.push(t!("net-from-fabric", name = name));
             return Ok(());
         }
@@ -545,7 +638,8 @@ fn install(
     shared.learn(std::iter::once(&r.project).chain(needs.iter().map(|(dep, _)| dep).filter(|dep| !have.contains(*dep))).map(String::as_str));
     let name = shared.name(&r);
     let tmp = download(&r, root, shared.watch(), &name)?;
-    done.steps.extend(when_free(shared.watch(), || shared.place(root, kind, &tmp, (&r.file, &name), stamp))?.steps);
+    let from = shared.source(root, &root.join(kind.dir()).join(&r.file), &r);
+    done.steps.extend(when_free(shared.watch(), || shared.place(root, kind, &tmp, (&r.file, &name), from.as_ref(), stamp))?.steps);
     files.push(name);
     if depth < 3 {
         for (dep, version) in &needs {
@@ -646,6 +740,9 @@ pub fn run(job: &Job, shared: &Shared, told: &(dyn Fn(&Fix, Result<String, Strin
         for f in &plan.fixes { told(f, Err(e.clone())); }
         return Ran { journal_failed: false, changed: false, failed: plan.fixes.len(), held: Vec::new(), dangers: Vec::new(), freed: 0 };
     }
+    if let Ok(mut asked) = shared.asked.lock() {
+        asked.expect(&plan.fixes);
+    }
     let tried = Mutex::new((Vec::<Undo>::new(), vec![false; plan.fixes.len()]));
     let journal_error = std::sync::atomic::AtomicBool::new(false);
     let (failed, freed, dangers) = (AtomicUsize::new(0), AtomicU64::new(0), Mutex::new(Vec::new()));
@@ -714,6 +811,7 @@ pub fn run(job: &Job, shared: &Shared, told: &(dyn Fn(&Fix, Result<String, Strin
         || journal_error.load(Relaxed) || (journals && changes::pending(&job.root, &job.stamp));
     if !steps.is_empty() {
         changes::share(&job.root); // before the window is free again: nothing else touches the backups meanwhile
+        prism::show(&job.root, &steps);
     }
     Ran { journal_failed, changed: !steps.is_empty(), failed: failed.into_inner() + usize::from(journal_failed), held, dangers: dangers.into_inner().unwrap_or_default(), freed: freed.into_inner() }
 }
@@ -731,7 +829,7 @@ mod tests {
         fs::write(&old, "old").unwrap();
         fs::write(&to, "other").unwrap();
         fs::write(&tmp, "new").unwrap();
-        let result = swap_with(&root, Kind::Mod, &old, &tmp, "b.jar", "failed", |_, _| {
+        let result = swap_with(&root, Kind::Mod, &old, &tmp, "b.jar", None, "failed", |_, _| {
             assert!(!old.exists() && !to.exists());
             Err(std::io::ErrorKind::StorageFull.into())
         });
@@ -739,7 +837,7 @@ mod tests {
         assert_eq!(fs::read(&old).unwrap(), b"old");
         assert_eq!(fs::read(&to).unwrap(), b"other");
         fs::write(&tmp, "new").unwrap();
-        let steps = swap(&root, Kind::Mod, &old, &tmp, "b.jar", "repeat").unwrap();
+        let steps = swap(&root, Kind::Mod, &old, &tmp, "b.jar", None, "repeat").unwrap();
         changes::write_journal(&root, "repeat", &steps);
         changes::restore(&root, &changes::backup_dir(&root).join("repeat"), "undo").unwrap();
         assert_eq!(fs::read(old).unwrap(), b"old");
@@ -851,7 +949,7 @@ mod tests {
         fs::create_dir_all(root.join("mods")).unwrap();
         let old = root.join("mods/demo.jar");
         fs::write(&old, b"old").unwrap();
-        assert!(place(&root, Kind::Mod, &root.join("not-written.part"), "demo.jar", "job").is_err());
+        assert!(place(&root, Kind::Mod, &root.join("not-written.part"), "demo.jar", None, "job").is_err());
         assert_eq!(fs::read(old).unwrap(), b"old");
     }
 
@@ -1036,20 +1134,20 @@ mod tests {
         fs::write(&old, b"one").unwrap();
         fs::write(&tmp, b"two").unwrap();
         let held = fs::OpenOptions::new().read(true).share_mode(0).open(&old).unwrap();
-        assert!(swap(&root, Kind::Mod, &old, &tmp, "x-2.jar", "a").is_err());
+        assert!(swap(&root, Kind::Mod, &old, &tmp, "x-2.jar", None, "a").is_err());
         drop(held);
         assert_eq!(files(), ["x-1.jar"], "no .part left");
 
         fs::write(&tmp, b"two").unwrap();
         let held = fs::OpenOptions::new().read(true).share_mode(0).open(&tmp).unwrap();
-        assert!(swap(&root, Kind::Mod, &old, &tmp, "x-2.jar", "b").is_err());
+        assert!(swap(&root, Kind::Mod, &old, &tmp, "x-2.jar", None, "b").is_err());
         drop(held);
         assert!(old.is_file(), "the old one is back");
         let _ = fs::remove_file(&tmp);
 
         fs::write(&tmp, b"two").unwrap();
         fs::write(mods.join("x-2.jar"), b"other").unwrap();
-        let steps = swap(&root, Kind::Mod, &old, &tmp, "x-2.jar", "c").unwrap();
+        let steps = swap(&root, Kind::Mod, &old, &tmp, "x-2.jar", None, "c").unwrap();
         assert_eq!(files(), ["x-2.jar"]);
         assert_eq!(fs::read(mods.join("x-2.jar")).unwrap(), b"two");
         changes::write_journal(&root, "c", &steps);
@@ -1069,7 +1167,7 @@ mod tests {
         let (old, tmp) = (mods.join("x-1.jar.disabled"), mods.join(".x-2.jar.part"));
         fs::write(&old, b"one").unwrap();
         fs::write(&tmp, b"two").unwrap();
-        let steps = swap(&root, Kind::Mod, &old, &tmp, "x-2.jar", "a").unwrap();
+        let steps = swap(&root, Kind::Mod, &old, &tmp, "x-2.jar", None, "a").unwrap();
         assert!(mods.join("x-2.jar.disabled").is_file() && !mods.join("x-2.jar").exists());
         let r = crate::game::scan::scan_local(&root, &Profile::default());
         assert!(r.items.iter().all(|it| !it.enabled), "{:?}", r.items.iter().map(|i| &i.file).collect::<Vec<_>>());
@@ -1110,7 +1208,7 @@ mod tests {
         let pack = Remote { project: "PaCk1234".into(), file: "FreshAnimations_v1.9.zip".into(), ..Default::default() };
         let name = shared.name(&pack);
         assert_eq!(shared.name(&Remote { project: "other".into(), ..pack.clone() }), pack.file, "not told: its file, no code");
-        let done = shared.place(&root, Kind::Pack, &root.join("pack.part"), (&pack.file, &name), "t").unwrap();
+        let done = shared.place(&root, Kind::Pack, &root.join("pack.part"), (&pack.file, &name), None, "t").unwrap();
         assert_eq!(done.log, t!("net-installed", files = "Fresh Animations"));
         let log = |fix: Fix| apply(&fix, &root, &Profile::default(), "t", &shared).unwrap().log;
         assert_eq!(log(Fix::On { kind: Kind::Pack, file: pack.file.clone() }), t!("net-enabled", name = "Fresh Animations"));

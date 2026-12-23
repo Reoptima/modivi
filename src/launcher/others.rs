@@ -4,8 +4,9 @@
 //! Modrinth App in its database (SQLite, read with the copy inside Windows, so the exe carries no SQLite of its
 //! own), CurseForge App in `minecraftinstance.json` and ATLauncher in `instance.json`, both inside the game folder.
 //! These launchers start the game and choose its loader and memory themselves, so Modivi leaves those to them.
-//! Their own files are only read, but for one thing (owner's decision 23.11): a new instance for someone else's pack,
-//! made as the launcher makes one (`prism_entry`, `modrinth_entry`), and taken back by «Вернуть».
+//! Their own files are only read, but for two things (owner's decisions 23.11 and 23.12): a new instance for someone
+//! else's pack, made as the launcher makes one (`prism_entry`, `modrinth_entry`), and taken back by «Вернуть»; and
+//! Prism's records of the mods, which follow the files Modivi changes (`launcher::prism`).
 
 use crate::game::scan::read_json;
 use crate::game::model::Profile;
@@ -79,8 +80,7 @@ pub fn at(dir: &Path) -> Option<Instance> {
     // is in its libraries) is the one it is in, when its settings are there: a portable Prism keeps them next to
     // itself; else the installed one's.
     if let Some(inst) = dir.parent().filter(|i| i.join("mmc-pack.json").is_file()) {
-        let up = inst.parent().and_then(Path::parent);
-        let home = up.filter(|h| h.join("prismlauncher.cfg").is_file()).map(Path::to_path_buf).or_else(prism_home).unwrap_or_else(|| up.unwrap_or(inst).to_path_buf());
+        let home = prism_of(inst).unwrap_or_else(|| inst.parent().and_then(Path::parent).unwrap_or(inst).to_path_buf());
         return prism_instance(inst, &home).filter(|i| same(&i.dir, dir));
     }
     // CurseForge App and ATLauncher keep theirs in the game folder itself, wherever it was moved.
@@ -122,8 +122,15 @@ fn prism_home() -> Option<PathBuf> {
     }
 }
 
+/// The Prism that instance `inst` is of, by its folder: a portable one has its settings beside the instances; else the
+/// installed one.
+pub(super) fn prism_of(inst: &Path) -> Option<PathBuf> {
+    let up = inst.parent().and_then(Path::parent);
+    up.filter(|h| h.join("prismlauncher.cfg").is_file()).map(Path::to_path_buf).or_else(prism_home)
+}
+
 /// A value of Prism's settings files ("key=value" lines; a value with odd letters is in quotes, with \ escapes).
-fn ini(text: &str, key: &str) -> Option<String> {
+pub(super) fn ini(text: &str, key: &str) -> Option<String> {
     let v = text.lines().find_map(|l| l.trim().strip_prefix(key)?.strip_prefix('='))?.trim();
     let v = v.strip_prefix('"').and_then(|v| v.strip_suffix('"')).unwrap_or(v);
     let mut out = String::new();

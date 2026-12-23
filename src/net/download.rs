@@ -765,7 +765,7 @@ mod tests {
         assert_eq!(count.load(Ordering::SeqCst), 2);
         assert_eq!(fs::read(&p).unwrap(), FILE);
         assert_eq!(fs::read(&old).unwrap(), b"original");
-        let steps = crate::apply::swap(&root, crate::game::model::Kind::Mod, &old, &p, "new.jar", "job").unwrap();
+        let steps = crate::apply::swap(&root, crate::game::model::Kind::Mod, &old, &p, "new.jar", None, "job").unwrap();
         crate::game::changes::write_journal(&root, "job", &steps);
         assert_eq!(fs::read(root.join("mods/new.jar")).unwrap(), FILE);
         crate::game::changes::restore(&root, &crate::game::changes::backup_dir(&root).join("job"), "undo").unwrap();

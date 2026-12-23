@@ -202,6 +202,10 @@ pub(crate) fn remote(v: &Value, sha1: Option<&str>) -> Option<Remote> {
         changelog: s(&v["changelog"]),
         incompatible: named("incompatible"),
         required: named("required"),
+        optional: named("optional"),
+        embedded: named("embedded"),
+        games: strings(&v["game_versions"]),
+        loaders: strings(&v["loaders"]),
     })
 }
 
@@ -463,6 +467,22 @@ pub fn titles(ids: &[&str]) -> HashMap<String, (String, bool)> {
     }
     let Ok(Value::Array(list)) = get(&format!("/projects?ids={}", q(json!(ids)))) else { return HashMap::new() };
     list.iter().filter(|x| x["title"].is_string()).map(|x| (s(&x["id"]), (s(&x["title"]), x["project_type"] == "mod"))).collect()
+}
+
+/// What Prism Launcher's records take from these projects (`launcher::prism`): the names and where they run. Empty when
+/// Modrinth does not answer.
+pub(crate) fn projects(ids: &[&str]) -> HashMap<String, Project> {
+    let mut out = HashMap::new();
+    for chunk in ids.chunks(100) {
+        let Ok(Value::Array(list)) = get(&format!("/projects?ids={}", q(json!(chunk)))) else { break };
+        out.extend(list.iter().map(|x| (s(&x["id"]), named(x))));
+    }
+    out
+}
+
+/// A project's names and sides alone.
+pub(crate) fn named(x: &Value) -> Project {
+    Project { title: s(&x["title"]), slug: s(&x["slug"]), client: s(&x["client_side"]), server: s(&x["server_side"]), ..Default::default() }
 }
 
 /// What `Fix::Install` would put in, without downloading anything: the files in the order `install` takes them

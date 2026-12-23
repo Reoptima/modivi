@@ -99,6 +99,7 @@ Every module and what it does.
 | `src/net/update.rs`, `update_view.rs` | Updating Modivi itself: the release check, the download with SHA-256, swapping the exe; the note, the window and the settings' part |
 | `src/launcher/official.rs` | The official launcher: its profiles, Fabric or Quilt versions installed the way their installers do it, a new loader put into a version made by hand, the game's memory |
 | `src/launcher/others.rs` | Prism Launcher, Modrinth App, CurseForge App and ATLauncher instances: finding them, their game version and loader, a read-only SQLite reader over `winsqlite3.dll` |
+| `src/launcher/prism.rs` | Prism Launcher's records of the mods and packs (`.index/*.pw.toml`): read, changed and put back together with their files |
 | `src/launcher/starter.rs`, `starter_view.rs` | The first start's game version, which installation the launcher will start, and its installations with a game folder of their own |
 | `src/launcher/quiz.rs`, `quiz_view.rs` | Pick mods: the sets with who needs each mod, what is installed already, what to offer, the batch; the page and the offer on the main page |
 | `src/world/mod.rs`, `map.rs`, `draw.rs`, `layers.rs`, `side.rs`, `card.rs` | A world's window and its three tabs; the map from the region files, drawn in background threads; how it is coloured and what is over it, each with its legend; the lists beside it; a chunk's card |

@@ -394,8 +394,9 @@ fn files(root: &Path) -> (Vec<Item>, Vec<(Kind, PathBuf)>, Vec<(PathBuf, usize)>
                 continue;
             }
             if !ok {
-                // Iris keeps shader settings in "<pack>.zip.txt" — those belong there.
-                if !is_dir && !(kind == Kind::Shader && low.ends_with(".txt")) {
+                // Iris keeps shader settings in "<pack>.zip.txt", Prism its records of the packs (`launcher::prism`) —
+                // those belong there.
+                if !is_dir && !(kind == Kind::Shader && (low.ends_with(".txt") || low.ends_with(".pw.toml"))) {
                     stray.push((kind, path));
                 }
                 continue;

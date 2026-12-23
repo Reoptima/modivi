@@ -3,6 +3,7 @@
 
 pub mod official;
 pub mod others;
+pub mod prism;
 pub mod quiz;
 pub mod quiz_view;
 pub mod starter;

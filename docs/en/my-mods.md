@@ -166,19 +166,32 @@ than six games it has a search:
   version are changed in that launcher. Modivi says where instead of offering a button. **Play** opens that
   launcher (CurseForge App: on Windows only).
 - Modivi reads `mmc-pack.json`, `instance.cfg`, the Modrinth App's database, `minecraftinstance.json` and
-  `instance.json`, and never writes to them.
+  `instance.json`, and never writes to them. Prism's records of the mods are the exception, see below.
 - Its own data for an instance (backups, the journal, caches) lives in `modivi/` inside that instance's game folder,
   so it moves and goes away with the instance. The settings stay in `.minecraft/modivi/`.
+- **Prism Launcher's records.** For each mod and pack it installed, Prism keeps a small file in `.index` next to them
+  (`mods/.index/sodium.pw.toml`; for shader packs, in `shaderpacks/` itself): which file it is, from which site, which
+  version. A record whose file is gone is deleted by Prism, and the mod then has no source there. So Modivi changes the
+  record together with the file: on an update, another version, a removal and an installation, and undo brings both
+  back.
+  - Only what became different is changed. The record's name, fields Modivi does not know and Prism's **Lock Updates**
+    stay. A mod from CurseForge replaced with a file from Modrinth is recorded as coming from Modrinth.
+  - A mod installed by Modivi gets a record as if Prism had installed it. A file Modrinth does not know gets none, and
+    none are made when metadata is turned off in Prism's settings.
+  - A record that cannot be read is left as it is, and the mod is updated all the same.
+  - Prism may be open meanwhile: its **Mods** page picks the change up by itself. Now and then Prism leaves the version
+    column of a changed mod empty until it is restarted; the record is right even then.
 - **Their own mod lists.** CurseForge App keeps a list of the mods it installed (`installedAddons`), and ATLauncher
   one in `instance.json`. When Modivi updates or switches off a mod, these lists no longer match the folder.
   ATLauncher's code shows it notices: on its next scan it drops files that are gone and adds new ones as added by
   hand. How CurseForge App reacts is not checked. ATLauncher switches mods off by moving them to `disabledmods/`;
   Modivi does not show the mods in that folder.
 - **Tested:** the Modrinth App with a real Fabric 26.3 instance: its version, loader and mods are read correctly, and
-  its content list followed Modivi's changes within seconds without putting old files back. Prism Launcher,
-  CurseForge App and ATLauncher are tested only with test folders laid out the way they lay them out (the formats
-  were taken from ATLauncher's source code, from the Modrinth App's importer for both, and from real
-  `minecraftinstance.json` files), so how they react to changed files is not checked yet.
+  its content list followed Modivi's changes within seconds without putting old files back. Prism Launcher 12.0.0 on
+  Windows with a test instance, closed and open: updates, undo, removal and a mod recorded as CurseForge's. The game
+  was not started there. CurseForge App and ATLauncher are tested only with test folders laid out the way they lay
+  them out (the formats were taken from ATLauncher's source code, from the Modrinth App's importer for both, and from
+  real `minecraftinstance.json` files), so how they react to changed files is not checked yet.
 - **Not supported yet:** the Modrinth App on Linux and macOS; a CurseForge modding folder moved in its settings. A
   portable Prism, MultiMC or ATLauncher instance, or a moved CurseForge one, is not found by itself, but opens when
   its game folder is passed on the command line.

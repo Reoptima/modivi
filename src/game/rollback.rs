@@ -3,6 +3,7 @@ use super::changes::Batch;
 use super::model::{Cause, Item, Kind, Level, Local, Profile, Remote, Report};
 use super::{care, checks, prefs, scan, variants};
 use crate::apply::{self, Fix, Watch};
+use crate::launcher::prism::Source;
 use crate::net::modrinth as api;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -455,7 +456,8 @@ fn execute(
     active()?;
     if scan::game_running(root, p) { return Err(stale().into()); }
     active()?;
-    let mut steps = apply::swap(root, Kind::Mod, &req.old, &tmp, &item.file, stamp)?;
+    let from = api::remote(&known[&req.new.sha1], Some(&req.new.sha1)).map(|new| Source { new, about: Some(api::named(&project)) });
+    let mut steps = apply::swap(root, Kind::Mod, &req.old, &tmp, &item.file, from.as_ref(), stamp)?;
     scan::forget_cached(root, &req.old, &dest);
     // The pin goes with the batch: «Вернуть» brings the newer version back unpinned, as it was.
     if req.pin { steps.extend(care::pin_step(root, &item)); }
@@ -617,6 +619,26 @@ mod tests {
             assert_eq!(result.is_ok(), allowed, "{label}: {:?}", result.err());
             assert_eq!(f.req.old.exists(), !allowed);
         }
+    }
+
+    /// In a game of Prism Launcher its record of the mod goes back to the older version too, and comes back with the undo.
+    #[test]
+    fn prisms_record_goes_back_with_the_mod() {
+        let mut f = Fixture::new("rollback-prism/minecraft");
+        fs::write(f.root.with_file_name("mmc-pack.json"), "{}").unwrap();
+        f.known[&f.req.new.sha1]["dependencies"] = json!([{"project_id":"other", "dependency_type":"incompatible"}]);
+        let record = f.root.join("mods/.index/lib.pw.toml");
+        let was = "filename = 'lib-2.jar'\nname = 'lib'\nx-prismlauncher-lock-update = true\n\n[update.modrinth]\nmod-id = 'lib'\nversion = 'lib2'";
+        fs::create_dir_all(record.parent().unwrap()).unwrap();
+        fs::write(&record, was).unwrap();
+        let done = f.run(&()).unwrap();
+        let t: toml::Table = fs::read_to_string(&record).unwrap().parse().unwrap();
+        assert_eq!((t["filename"].as_str(), t["update"]["modrinth"]["version"].as_str()), (Some("lib-1.jar"), Some("lib1")));
+        assert_eq!((t["x-prismlauncher-lock-update"].as_bool(), t["x-prismlauncher-dependencies"][0]["type"].as_str()), (Some(true), Some("INCOMPATIBLE")));
+        changes::write_journal(&f.root, "one", &done.steps);
+        changes::restore(&f.root, &changes::backup_dir(&f.root).join("one"), "undo").unwrap();
+        assert_eq!(fs::read_to_string(&record).unwrap(), was);
+        assert!(f.req.old.exists());
     }
 
     #[test]

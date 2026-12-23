@@ -70,6 +70,6 @@ through their own installers, with the steps explained), then the mods: one chan
 - **The shader pack** is switched on after installing; `config/iris.properties` is kept in the same entry, so the
   undo puts Iris's settings back. Its line on the page says where to switch it off.
 - **Other launchers'** instances change their loader in that launcher: the page says so, and for an instance without
-  a loader, where to add one. Modivi only reads those launchers' files.
+  a loader, where to add one. Modivi does not change the loader in those launchers' files.
 - **A launcher never opened.** Without `launcher_profiles.json` Modivi asks to open the launcher once and sign in,
   with a button that opens it.

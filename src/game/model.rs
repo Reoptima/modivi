@@ -114,6 +114,15 @@ pub struct Remote {
     pub changelog: String,
     pub incompatible: Vec<String>, // project ids
     pub required: Vec<String>,     // the same
+    // For Prism Launcher's record of the file (`launcher::prism`); in lists kept from before it, empty.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub optional: Vec<String>, // project ids
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub embedded: Vec<String>, // the same
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub games: Vec<String>, // the game versions it is for
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub loaders: Vec<String>, // as Modrinth names them: "fabric", "minecraft" (a resource pack), "iris"
 }
 
 #[derive(Clone, Debug, Default)]

@@ -198,7 +198,7 @@ impl Request {
         changes::toggle(root, Kind::Mod, &self.path, true)?;
         enabled.insert(self.path.clone());
         scan::forget_cached(root, &self.path, &dest);
-        Ok(changes::Undo { dir: "mods".into(), old: Some(changes::name(&self.path)), new: Some(changes::name(&dest)), renamed: true, base: None })
+        Ok(changes::Undo { dir: "mods".into(), old: Some(changes::name(&self.path)), new: Some(changes::name(&dest)), renamed: true, ..Default::default() })
     }
 }
 
