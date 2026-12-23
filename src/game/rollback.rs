@@ -452,7 +452,7 @@ fn execute(
     let dest = if req.old.extension().is_some_and(|e| e.eq_ignore_ascii_case("disabled")) {
         item.path.with_file_name(format!("{}.disabled", item.file))
     } else { item.path.clone() };
-    if dest != req.old && dest.try_exists().map_err(|_| unavailable())? { return Err(stale().into()); }
+    if !super::changes::same_file(&dest, &req.old) && dest.try_exists().map_err(|_| unavailable())? { return Err(stale().into()); }
     active()?;
     if scan::game_running(root, p) { return Err(stale().into()); }
     active()?;
@@ -639,6 +639,24 @@ mod tests {
         changes::restore(&f.root, &changes::backup_dir(&f.root).join("one"), "undo").unwrap();
         assert_eq!(fs::read_to_string(&record).unwrap(), was);
         assert!(f.req.old.exists());
+    }
+
+    /// The older version's file is named as the one here but for the case of a letter: it was taken for another file in
+    /// the way, and the older version did not go in.
+    #[test]
+    fn an_older_file_that_differs_in_case_only() {
+        let mut f = Fixture::new("rollback-case");
+        let hash = f.req.new.sha1.clone();
+        f.known[&hash]["files"][0]["filename"] = "Lib-2.jar".into();
+        f.req.new = metadata(&f.known, &hash).unwrap();
+        let done = f.run(&()).unwrap();
+        let mods = f.root.join("mods");
+        assert_eq!(testkit::names(&mods), ["Lib-2.jar"]);
+        assert_eq!(scan::sha1_file(&mods.join("Lib-2.jar")).unwrap(), hash);
+        changes::write_journal(&f.root, "one", &done.steps);
+        changes::restore(&f.root, &changes::backup_dir(&f.root).join("one"), "undo").unwrap();
+        assert_eq!(testkit::names(&mods), ["lib-2.jar"]);
+        assert_eq!(scan::sha1_file(&mods.join("lib-2.jar")).unwrap(), f.req.original);
     }
 
     #[test]

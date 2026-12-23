@@ -108,6 +108,35 @@ pub(crate) fn rel_dir(root: &Path, path: &Path) -> String {
     parent.strip_prefix(root).map(|d| d.to_string_lossy().replace('\\', "/")).unwrap_or_default()
 }
 
+/// `path` as the disk spells its name; None when nothing is there. On Windows, and on most disks of a Mac, «Sodium.jar»
+/// leads to «sodium.jar» too. The disk is asked, not the system: either one can have folders where these are two files.
+pub(crate) fn on_disk(path: &Path) -> Option<PathBuf> {
+    if !path.exists() {
+        return None;
+    }
+    let (file, names) = (path.file_name()?, fs::read_dir(path.parent()?).into_iter().flatten().flatten().map(|e| e.file_name()).collect::<Vec<_>>());
+    if names.iter().any(|n| n == file) {
+        return Some(path.to_path_buf());
+    }
+    let lower = |n: &std::ffi::OsStr| n.to_string_lossy().to_lowercase();
+    // Not the case of a letter: an accent written in another way (a Mac), a short name of old Windows.
+    let same = |n: &&std::ffi::OsString| crate::os::file_id(&path.with_file_name(n)).is_some_and(|id| crate::os::file_id(path) == Some(id));
+    let found = names.iter().find(|n| lower(n) == lower(file)).or_else(|| names.iter().find(same));
+    Some(found.map_or_else(|| path.to_path_buf(), |n| path.with_file_name(n)))
+}
+
+/// Whether two paths are one file of a folder, though spelled apart (`on_disk`). Two hard links are two files here.
+pub(crate) fn same_file(a: &Path, b: &Path) -> bool {
+    a == b || a.exists() && on_disk(b).is_some_and(|b| on_disk(a) == Some(b))
+}
+
+/// The file at `path` gets this very name, when it came in place of one spelled apart: a disk may keep the old spelling.
+pub(crate) fn spell(path: &Path) {
+    if let Some(there) = on_disk(path).filter(|p| p != path) {
+        let _ = fs::rename(there, path);
+    }
+}
+
 /// Moves a file from the game folder into this batch's backup, and Prism Launcher's record of it with it.
 pub fn backup(root: &Path, path: &Path, stamp: &str) -> Result<Undo, String> {
     let mut record = prism::gone(root, path);
@@ -1320,8 +1349,8 @@ fn undo_step(root: &Path, batch: &Path, s: &Undo, stamp: &str, done: &mut Vec<Un
         if let Some(o) = &s.old {
             let from = batch.join(kept_dir(s)).join(o);
             if !from.try_exists().map_err(|e| busy(o, &e))? { return Err(t!("common-backup-missing")); }
-            if dir.join(o).exists() {
-                done.push(backup_in(root, here, &dir.join(o), stamp)?); // something else took the name meanwhile
+            if let Some(there) = on_disk(&dir.join(o)) {
+                done.push(backup_in(root, here, &there, stamp)?); // something else took the name meanwhile
             }
             fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
             take(&from, &dir.join(o))?;
@@ -1349,8 +1378,8 @@ fn undo_recorded(root: &Path, batch: &Path, s: &Undo, stamp: &str, done: &mut Ve
     if leaves.is_none() && back.is_none() {
         return Ok(()); // the file is gone already
     }
-    if let Some((_, to)) = &back && to.exists() && leaves.as_ref() != Some(to) {
-        done.push(backup(root, to, stamp)?); // something else took the name meanwhile
+    if let Some(there) = back.as_ref().and_then(|(_, to)| on_disk(to)) && !leaves.as_ref().is_some_and(|new| same_file(new, &there)) {
+        done.push(backup(root, &there, stamp)?); // something else took the name meanwhile
     }
     let mut record = prism::undo(root, batch, s);
     if let Some(r) = &mut record {
@@ -1362,13 +1391,14 @@ fn undo_recorded(root: &Path, batch: &Path, s: &Undo, stamp: &str, done: &mut Ve
         fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         let mut turned = true;
         match (&back, &leaves) {
-            // The same name: the file is replaced at once, its copy kept first.
-            (Some((from, to)), Some(new)) if to == new => {
+            // The same name, perhaps in another case: the file is replaced at once, its copy kept first.
+            (Some((from, to)), Some(new)) if same_file(to, new) => {
                 step.old = keep_copy(root, new, stamp)?.old;
                 turned &= turn(true);
                 take(from, to).inspect_err(|_| {
                     let _ = fs::remove_file(backup_dir(root).join(stamp).join(&s.dir).join(name(new)));
                 })?;
+                spell(to);
             }
             (back, leaves) => {
                 if let Some((from, to)) = back {
@@ -1727,6 +1757,15 @@ mod tests {
         assert_eq!(toggle(&root, Kind::Mod, &on, false).err(), Some(t!("changes-taken", file = "x.jar.disabled")));
         assert_eq!(toggle(&root, Kind::Mod, &off, true).err(), Some(t!("changes-taken", file = "x.jar")));
         assert!(switch_off(&root, &on).is_err());
+        // Spelled in another case it is in the way only where the disk takes both for one name.
+        let other = root.join("mods/X.jar.disabled");
+        fs::rename(&off, &other).unwrap();
+        let one = crate::testkit::one_case(&root);
+        assert_eq!(toggle(&root, Kind::Mod, &on, false).is_err(), one);
+        if !one {
+            toggle(&root, Kind::Mod, &off, true).unwrap();
+        }
+        fs::rename(&other, &off).unwrap();
         assert_eq!((fs::read_to_string(&on).unwrap(), fs::read_to_string(&off).unwrap()), ("new".into(), "old".into()));
         let _ = fs::remove_dir_all(&root);
     }

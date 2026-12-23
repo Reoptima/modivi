@@ -98,16 +98,20 @@ fn read(index: &Path) -> Vec<Record> {
     paths.into_iter().filter_map(|p| fs::read(&p).ok().and_then(|bytes| Record::new(p, bytes))).collect()
 }
 
-/// The record that names `file`; of two, the later one, as Prism has it.
-fn naming<'a>(records: &'a [Record], file: &str) -> Option<&'a Record> {
-    records.iter().rev().find(|r| r.file() == Some(base(file)))
+/// The record that names `file` of folder `dir`; of two, the later one, as Prism has it. Else one that spells the name in
+/// another case, where the disk takes both for one file: Prism goes by the letters and would throw it away, but it is
+/// the mod's.
+fn naming<'a>(records: &'a [Record], dir: &Path, file: &str) -> Option<&'a Record> {
+    let file = base(file);
+    let same = |f: &str| f.to_lowercase() == file.to_lowercase() && ["", ".disabled"].iter().any(|off| changes::same_file(&dir.join(format!("{f}{off}")), &dir.join(format!("{file}{off}"))));
+    records.iter().rev().find(|r| r.file() == Some(file)).or_else(|| records.iter().rev().find(|r| r.file().is_some_and(same)))
 }
 
 /// The record of the mod whose file `was` gives way to `file`: the one that names it, else one of its project that lost
 /// its file (the mod was changed past it: by hand, or by a Modivi that did not know of records).
 fn of<'a>(records: &'a [Record], dir: &Path, was: &str, file: &str, project: Option<&str>) -> Option<&'a Record> {
     let lost = |r: &&Record| r.project() == project && r.file().is_some_and(|f| f == base(file) || !here(dir, f));
-    naming(records, was).or_else(|| records.iter().rev().find(|r| project.is_some() && lost(r)))
+    naming(records, dir, was).or_else(|| records.iter().rev().find(|r| project.is_some() && lost(r)))
 }
 
 /// Where a file comes from: its version on Modrinth, and the project where its name is wanted (`lacks`).
@@ -277,7 +281,7 @@ pub fn change(root: &Path, dir: &str, old: Option<&str>, file: &str, from: Optio
     let index = index(root, dir)?;
     let (records, was) = (read(&index), old.unwrap_or(file));
     let Some(from) = from else {
-        return naming(&records, was).map(|r| Change::new(r.path.clone(), Some(r.bytes.clone()), None));
+        return naming(&records, &root.join(dir), was).map(|r| Change::new(r.path.clone(), Some(r.bytes.clone()), None));
     };
     if let Some(r) = of(&records, &root.join(dir), was, file, Some(&from.new.project)) {
         let after = r.turned(base(file), from)?;
@@ -302,17 +306,17 @@ pub fn gone(root: &Path, path: &Path) -> Option<Change> {
     let (dir, file) = (changes::rel_dir(root, path), changes::name(path));
     let index = index(root, &dir)?;
     let twin = if base(&file) == file { format!("{file}.disabled") } else { base(&file).to_string() };
-    if path.with_file_name(twin).exists() {
-        return None;
-    }
-    naming(&read(&index), &file).map(|r| Change::new(r.path.clone(), Some(r.bytes.clone()), None))
+    let stays = changes::on_disk(&path.with_file_name(twin)).map(|t| changes::name(&t));
+    let records = read(&index);
+    let r = naming(&records, &root.join(&dir), &file).filter(|r| stays.is_none() || r.file() != stays.as_deref().map(base))?;
+    Some(Change::new(r.path.clone(), Some(r.bytes.clone()), None))
 }
 
 /// The record of `old` as a change cut off halfway kept it (the computer went off between the two files): the last
 /// batch before `stamp` has it, though `old` is in the game still and no step of that batch took it.
 pub fn cut_off(root: &Path, dir: &str, old: &str, stamp: &str) -> Option<Vec<u8>> {
     let batch = changes::batch_dirs(root).into_iter().rev().find(|b| changes::name(b) != stamp)?;
-    let kept = naming(&read(&batch.join(KEPT).join(dir)), old)?.bytes.clone();
+    let kept = naming(&read(&batch.join(KEPT).join(dir)), &root.join(dir), old)?.bytes.clone();
     let took = changes::batch(&batch).is_some_and(|b| b.steps.iter().any(|s| s.dir == dir && s.old.as_deref() == Some(old)));
     (!took).then_some(kept)
 }
@@ -323,7 +327,7 @@ pub fn undo(root: &Path, batch: &Path, s: &Undo) -> Option<Change> {
     let index = index(root, &s.dir)?;
     let (dir, records) = (root.join(&s.dir), read(&index));
     let kept = s.record.as_deref().filter(|r| plain_name(r) && r.ends_with(END));
-    let now = s.new.as_deref().and_then(|n| naming(&records, n));
+    let now = s.new.as_deref().and_then(|n| naming(&records, &dir, n));
     let path = match (now, kept) {
         (Some(r), _) => r.path.clone(),
         (None, Some(r)) => index.join(r),
@@ -894,6 +898,29 @@ project-id = 238222";
         }
     }
 
+    /// The same, when the new name differs in the case of a letter: on a disk where both are one name the record is
+    /// turned before the file is replaced, and what it was before is not lost.
+    #[test]
+    fn a_change_of_case_cut_off_loses_no_record() {
+        for turned in [false, true] {
+            let root = game("cut-case", &["sodium-0.9.0.jar"], &[("sodium.pw.toml", SODIUM)]);
+            let before = all(&root);
+            changes::start_journal(&root, "2026-12-23_10-00-00", None).unwrap();
+            let mut change = change(&root, "mods", Some("sodium-0.9.0.jar"), "Sodium-0.9.0.jar", Some(&sodium()), "2026-12-23_10-00-00").unwrap();
+            change.keep(&root, "mods", "2026-12-23_10-00-00").unwrap();
+            if turned && testkit::one_case(&root) {
+                changes::keep_copy(&root, &root.join("mods/sodium-0.9.0.jar"), "2026-12-23_10-00-00").unwrap();
+                assert!(change.put());
+            }
+            agree(&root);
+            swap(&root, "sodium-0.9.0.jar", "Sodium-0.9.0.jar", Some(&sodium()), "2026-12-23_10-05-00").unwrap();
+            assert_eq!(mods(&root), ["Sodium-0.9.0.jar"]);
+            assert!(record(&root, "sodium.pw.toml").unwrap().starts_with("filename = 'Sodium-0.9.0.jar'"));
+            back(&root, "2026-12-23_10-05-00", "2026-12-23_10-06-00").unwrap();
+            assert_eq!(all(&root), before, "turned: {turned}");
+        }
+    }
+
     /// A file that another program holds does not go: then neither does the record, in the change and in its undo.
     #[cfg(windows)]
     #[test]
@@ -901,7 +928,7 @@ project-id = 238222";
         use std::os::windows::fs::OpenOptionsExt;
         let hold = |p: PathBuf| fs::OpenOptions::new().read(true).share_mode(1).open(p).unwrap();
         let taken = JEI.replace("jei-15.75.jar", "sodium-0.9.2.jar");
-        for (file, more) in [("sodium-0.9.2.jar", None), ("sodium-0.9.0.jar", None), ("sodium-0.9.2.jar", Some(&taken))] {
+        for (file, more) in [("sodium-0.9.2.jar", None), ("sodium-0.9.0.jar", None), ("Sodium-0.9.0.jar", None), ("sodium-0.9.2.jar", Some(&taken))] {
             let root = game("held", &["sodium-0.9.0.jar"], &[("sodium.pw.toml", SODIUM)]);
             if let Some(taken) = more {
                 fs::write(root.join("mods/sodium-0.9.2.jar"), "taken").unwrap();
@@ -919,6 +946,102 @@ project-id = 238222";
             assert_eq!(all(&root), after);
             drop(held);
             back(&root, "a", "c").unwrap();
+            assert_eq!(all(&root), before);
+        }
+    }
+
+    /// `game`, or the same one without Prism.
+    fn either(prism: bool, name: &str, mods: &[&str], records: &[(&str, &str)]) -> PathBuf {
+        let root = game(name, mods, records);
+        if !prism {
+            fs::remove_file(root.with_file_name("mmc-pack.json")).unwrap();
+            fs::remove_dir_all(root.join("mods/.index")).unwrap();
+        }
+        root
+    }
+
+    fn mods(root: &Path) -> Vec<String> {
+        testkit::names(&root.join("mods")).into_iter().filter(|n| n != ".index").collect()
+    }
+
+    /// A new version whose file is named as the old one but for the case of a letter: on Windows it is the same name,
+    /// and the new file used to go to the backup over the old one. It comes in as it is spelled, the old one is in the
+    /// backup, and the undo brings back the old one, spelled as it was; the undo of the undo, the new one.
+    #[test]
+    fn a_name_that_differs_in_case_only() {
+        for (prism, off) in [(true, ""), (true, ".disabled"), (false, ""), (false, ".disabled")] {
+            let (old, new) = (format!("Sodium-0.9.0.jar{off}"), format!("sodium-0.9.0.jar{off}"));
+            let root = either(prism, "case", &[&old], &[("sodium.pw.toml", &SODIUM.replace("sodium-0.9.0.jar'\nname", "Sodium-0.9.0.jar'\nname"))]);
+            let before = all(&root);
+            swap(&root, &old, "sodium-0.9.0.jar", Some(&sodium()), "a").unwrap();
+            assert_eq!(mods(&root), [new.as_str()], "Prism: {prism}");
+            assert_eq!(fs::read_to_string(root.join("mods").join(&new)).unwrap(), "new sodium-0.9.0.jar");
+            let kept = changes::backup_dir(&root).join("a/mods");
+            assert_eq!((testkit::names(&kept), fs::read_to_string(kept.join(&old)).unwrap()), (vec![old.clone()], old.clone()));
+            if prism {
+                assert_eq!(record(&root, "sodium.pw.toml").unwrap(), SODIUM_NEW.replace("sodium-0.9.2.jar'\nname", "sodium-0.9.0.jar'\nname"));
+                agree(&root);
+            }
+            let after = all(&root);
+            back(&root, "a", "b").unwrap();
+            assert_eq!(all(&root), before, "Prism: {prism}");
+            back(&root, "b", "c").unwrap();
+            assert_eq!(all(&root), after, "Prism: {prism}");
+            back(&root, "c", "d").unwrap();
+            assert_eq!(all(&root), before, "Prism: {prism}");
+        }
+    }
+
+    /// Another file that has the new name in another case makes room, and comes back spelled as it was.
+    #[test]
+    fn a_file_in_the_way_keeps_its_case() {
+        for prism in [true, false] {
+            let root = either(prism, "case-way", &["sodium-0.9.0.jar", "Sodium-0.9.2.jar"], &[("sodium.pw.toml", SODIUM), ("jei.pw.toml", &JEI.replace("jei-15.75.jar", "Sodium-0.9.2.jar"))]);
+            let before = all(&root);
+            swap(&root, "sodium-0.9.0.jar", "sodium-0.9.2.jar", Some(&sodium()), "a").unwrap();
+            assert_eq!(fs::read_to_string(root.join("mods/sodium-0.9.2.jar")).unwrap(), "new sodium-0.9.2.jar");
+            assert_eq!(mods(&root).len(), if testkit::one_case(&root) { 1 } else { 2 });
+            let after = all(&root);
+            back(&root, "a", "b").unwrap();
+            assert_eq!(all(&root), before, "Prism: {prism}");
+            back(&root, "b", "c").unwrap();
+            assert_eq!(all(&root), after, "Prism: {prism}");
+        }
+    }
+
+    /// The same as a mod that was taken away comes back: the player put another file there meanwhile.
+    #[test]
+    fn a_file_put_meanwhile_keeps_its_case() {
+        for prism in [true, false] {
+            let root = either(prism, "case-meanwhile", &["sodium-0.9.0.jar"], &[("sodium.pw.toml", SODIUM)]);
+            let step = changes::backup(&root, &root.join("mods/sodium-0.9.0.jar"), "a").unwrap();
+            changes::write_journal(&root, "a", &[step]);
+            fs::write(root.join("mods/SODIUM-0.9.0.jar"), "the player's").unwrap();
+            let meanwhile = all(&root);
+            back(&root, "a", "b").unwrap();
+            assert_eq!(fs::read_to_string(root.join("mods/sodium-0.9.0.jar")).unwrap(), "sodium-0.9.0.jar");
+            assert!(mods(&root).contains(&"sodium-0.9.0.jar".to_string()), "{:?}", mods(&root));
+            back(&root, "b", "c").unwrap();
+            assert_eq!(all(&root), meanwhile, "Prism: {prism}");
+        }
+    }
+
+    /// A record that spells its file in another case than the disk: Prism, which goes by the letters, would throw it
+    /// away at its next look. It is the mod's record all the same, and says the right name after the change.
+    #[test]
+    fn a_record_in_another_case_is_found() {
+        let root = game("case-record", &["Sodium-0.9.0.jar"], &[("sodium.pw.toml", SODIUM)]);
+        swap(&root, "Sodium-0.9.0.jar", "sodium-0.9.2.jar", Some(&sodium()), "a").unwrap();
+        assert_eq!(record(&root, "sodium.pw.toml").unwrap(), SODIUM_NEW);
+        // One of two copies goes, spelled apart: the record stays with the file it names, and goes with it.
+        let copies = ["Sodium-0.9.0.jar.disabled", "sodium-0.9.0.jar"];
+        for (goes, stays) in [(copies[0], true), (copies[1], false)] {
+            let root = game("case-twin", &copies, &[("sodium.pw.toml", SODIUM)]);
+            let before = all(&root);
+            let step = changes::backup(&root, &root.join("mods").join(goes), "a").unwrap();
+            assert_eq!(record(&root, "sodium.pw.toml").is_some(), stays, "{goes}");
+            changes::write_journal(&root, "a", &[step]);
+            back(&root, "a", "b").unwrap();
             assert_eq!(all(&root), before);
         }
     }
@@ -1018,14 +1141,14 @@ project-id = 238222";
         let records = read(&root.join("mods/.index"));
         assert_eq!(records.len(), fs::read_dir(root.join("mods")).unwrap().flatten().filter(|e| e.path().is_file()).count());
         assert!(records.len() >= 3, "Fabric API and Text Placeholder API come with it");
-        let menu = naming(&records, "modmenu-11.0.3.jar").unwrap();
+        let menu = naming(&records, Path::new(""), "modmenu-11.0.3.jar").unwrap();
         println!("{}", String::from_utf8_lossy(&menu.bytes));
         assert_eq!((menu.table["update"]["modrinth"]["version"].as_str(), menu.table["name"].as_str()), (Some("YIfqIJ8q"), Some("Mod Menu")));
         assert_eq!(menu.table["x-prismlauncher-dependencies"].as_array().unwrap().len(), 2);
         let newest = modrinth::versions("mOgUt4GM", Kind::Mod, &p).unwrap().remove(0);
         run(Fix::Update { kind: Kind::Mod, old: root.join("mods/modmenu-11.0.3.jar"), new: newest.clone() }, "b");
         let records = read(&root.join("mods/.index"));
-        assert_eq!(naming(&records, &newest.file).unwrap().table["update"]["modrinth"]["version"].as_str(), Some(newest.version_id.as_str()));
+        assert_eq!(naming(&records, Path::new(""), &newest.file).unwrap().table["update"]["modrinth"]["version"].as_str(), Some(newest.version_id.as_str()));
         back(&root, "b", "c").unwrap();
         back(&root, "a", "d").unwrap();
         assert_eq!(all(&root), []);

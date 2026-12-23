@@ -195,7 +195,8 @@ fn stand(read: Vec<Result<Item, (PathBuf, String)>>, r: &Report) -> Vec<(Dropped
         }
         let old = r.items.iter().filter(|x| same_mod(x, &it)).max_by_key(|x| x.enabled);
         // Another mod has this very file name: it would be put away to make room.
-        if let Some(x) = r.items.iter().find(|x| x.kind == Kind::Mod && x.file == it.file && !same_mod(x, &it)) {
+        let taken = |x: &Item| x.file == it.file || x.file.to_lowercase() == it.file.to_lowercase() && super::changes::same_file(&x.path, &x.path.with_file_name(&it.file));
+        if let Some(x) = r.items.iter().find(|x| x.kind == Kind::Mod && taken(x) && !same_mod(x, &it)) {
             let why = t!("dropped-name-taken", name = x.name());
             files.push((Dropped::new(it, State::Bad(why)), None));
             continue;
@@ -577,6 +578,19 @@ mod tests {
         win.settle(&mut app);
         win.draw_with(&mut app, vec![egui::Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() }]);
         assert!(app.care.drop.is_none() && app.care.queued.is_empty());
+    }
+
+    /// Another mod's file has the dropped one's name in another case: on Windows it is the same name, and that mod would
+    /// be put away to make room. Where these are two files, both fit.
+    #[test]
+    fn a_name_taken_in_another_case() {
+        let mods = crate::testkit::temp("drop-case");
+        fs::write(mods.join("Lib.jar"), "").unwrap();
+        let there = Item { path: mods.join("Lib.jar"), ..item("Lib.jar", "one", "1.0") };
+        let r = Report { items: vec![there], ..Default::default() };
+        let files = stand(vec![Ok(item("lib.jar", "two", "1.0"))], &r);
+        assert_eq!(matches!(files[0].0.state, State::Bad(_)), crate::testkit::one_case(&mods));
+        assert!(matches!(stand(vec![Ok(item("Lib.jar", "two", "1.0"))], &r)[0].0.state, State::Bad(_)));
     }
 
     /// Dropped files: what each one is, where it stands, what it would bring, and what is ticked at first.

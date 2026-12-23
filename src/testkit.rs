@@ -15,6 +15,22 @@ pub fn temp(name: &str) -> PathBuf {
     dir
 }
 
+/// Whether the disk of `dir` takes names that differ only in the case of their letters for one file: Windows does, and
+/// most disks of a Mac. What the disk does is asked, not which system it is.
+pub fn one_case(dir: &Path) -> bool {
+    fs::write(dir.join("Case.probe"), "").unwrap();
+    let one = dir.join("case.PROBE").exists();
+    fs::remove_file(dir.join("Case.probe")).unwrap();
+    one
+}
+
+/// The names in `dir` as the disk spells them, in order.
+pub fn names(dir: &Path) -> Vec<String> {
+    let mut all: Vec<String> = fs::read_dir(dir).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+    all.sort();
+    all
+}
+
 /// How well one colour reads on another (WCAG 2): from 1 to 21.
 pub fn contrast(a: Color32, b: Color32) -> f64 {
     let lum = |c: Color32| {
