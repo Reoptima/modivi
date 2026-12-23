@@ -63,6 +63,7 @@ pub(crate) enum Place {
     Language,
     Update,
     Playful,
+    Festive,
     Card,
     Parts,
     Wait,
@@ -99,7 +100,7 @@ const FIRST: [Place; 9] = [Place::Home, Place::Mods, Place::Catalog, Place::Spee
 /// for it by. The words are made when asked for, in the language `t!` speaks on that thread (see
 /// `i18n::in_english`).
 type Named = (Place, Icon, Spot, fn() -> String, fn() -> String);
-const PLACES: [Named; 40] = [
+const PLACES: [Named; 41] = [
     (Place::Home, Icon::Home, Spot::Menu, || t!("search-go-home"), || t!("search-go-home.words")),
     (Place::Mods, Icon::Cube, Spot::Build, || t!("search-go-mods"), || t!("search-go-mods.words")),
     (Place::Updates, Icon::Up, Spot::Build, || t!("search-go-updates"), || t!("search-go-updates.words")),
@@ -125,6 +126,7 @@ const PLACES: [Named; 40] = [
     (Place::Language, Icon::Globe, Spot::Settings, || t!("search-go-language"), || t!("search-go-language.words")),
     (Place::Update, Icon::Down, Spot::Settings, || t!("search-go-update"), || t!("search-go-update.words")),
     (Place::Playful, Icon::Motion, Spot::Settings, || t!("search-go-playful"), || t!("search-go-playful.words")),
+    (Place::Festive, Icon::Contrast, Spot::Settings, || t!("search-go-festive"), || t!("search-go-festive.words")),
     (Place::Card, Icon::Card, Spot::Settings, || t!("search-go-card"), || t!("search-go-card.words")),
     (Place::Parts, Icon::Down, Spot::Settings, || t!("search-go-parts"), || t!("search-go-parts.words")),
     (Place::Wait, Icon::Trash, Spot::Settings, || t!("search-go-wait"), || t!("search-go-wait.words")),
@@ -1118,7 +1120,7 @@ impl App {
             Place::History => self.open_history(),
             Place::Cleaning => self.open_space(),
             Place::Access => self.open_access(),
-            Place::Settings | Place::Memory | Place::Language | Place::Update | Place::Playful | Place::Card | Place::Parts | Place::Wait => {
+            Place::Settings | Place::Memory | Place::Language | Place::Update | Place::Playful | Place::Festive | Place::Card | Place::Parts | Place::Wait => {
                 self.finder_leave();
                 self.open_settings();
             }
@@ -1429,6 +1431,7 @@ mod tests {
             }
         }
         assert_eq!(find("память"), Some(Place::Memory));
+        assert_eq!(find("снег"), Some(Place::Festive));
         assert_eq!(find("history"), Some(Place::History)); // English, in a Russian window
         assert_eq!(find("отменить"), Some(Place::History));
         assert_eq!(find("клавиши"), Some(Place::Keys));

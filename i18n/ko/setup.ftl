@@ -11,6 +11,8 @@ setup-playful = 재미있는 애니메이션
     .text = 스위치가 통통 튀고, 탭의 빛이 클릭을 따라 늘어나고, 체크 표시가 저절로 그려지고, 숫자가 폴짝 뛰고, 기다리는 동안 세계를 만들 때 같은 작은 네모가 나오고, 모두 고치면 불꽃이 튀어요. 창과 목록은 어느 쪽이든 부드럽게 나타나서 무엇이 바뀌었는지 보여요.
 setup-playful-calm = 지금은 안 보여요: ‘{ access-title }’에서 ‘{ access-calm }’이 켜져 있어요.
 setup-playful-system = 지금은 안 보여요: 시스템에서 애니메이션 효과가 꺼져 있어요.
+setup-festive = 겨울 장식
+    .text = 12월 15일부터 1월 14일까지 메뉴의 Modivi 글자에 눈이 쌓여요. 고대비 모드에서는 나오지 않아요.
 setup-look-hint = ‘컴퓨터와 같게’는 컴퓨터 설정에서 고른 대로 밝거나 어두운 모양이에요.
 # The line under the look in the settings: it opens «Специальные возможности».
 setup-access = 고대비 모드, 큰 글자, 움직임 줄이기는 ‘{ access-title }’에 있어요.

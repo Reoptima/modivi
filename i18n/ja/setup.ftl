@@ -11,6 +11,8 @@ setup-playful = 楽しいアニメーション
     .text = スイッチがはずみ、タブの光がクリックについてのび、チェックがひとりでに描かれ、数字がはね、待つあいだはワールドを作るときのような小さな四角が出て、ぜんぶ直ると火花が出ます。ウィンドウやリストはどちらでもなめらかに出てくるので、何が変わったかわかります。
 setup-playful-calm = いまは見えません：「{ access-title }」で「{ access-calm }」がオンです。
 setup-playful-system = いまは見えません：システムでアニメーション効果がオフです。
+setup-festive = 冬の飾り
+    .text = 12月15日から1月14日まで、メニューの「Modivi」の文字に雪が積もります。ハイコントラストモードでは出ません。
 setup-look-hint = 「パソコンと同じ」は、パソコンの設定で選んだとおりのライトかダークです。
 # The line under the look in the settings: it opens «Специальные возможности».
 setup-access = ハイコントラスト、大きな文字、動きを減らす設定は「{ access-title }」にあります。

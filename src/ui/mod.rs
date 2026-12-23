@@ -3,6 +3,7 @@
 
 pub mod app_icon;
 pub mod emoji;
+pub mod festive;
 pub mod find_box;
 pub mod icons;
 pub mod images;
@@ -271,8 +272,8 @@ impl Tip for egui::Response {
     }
 }
 
-/// How the window looks: the theme, the size of the text and the playful touches. Kept in the settings ("theme",
-/// "text", "playful").
+/// How the window looks: the theme, the size of the text, the playful touches and the winter look. Kept in the settings
+/// ("theme", "text", "playful", "festive").
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
 pub enum ThemePick {
     #[default]
@@ -291,11 +292,12 @@ pub struct Look {
     pub theme: ThemePick,
     pub text: Option<usize>, // in TEXT_STEPS; None: as big as the system's text (`access::System::text_step`)
     pub playful: bool,       // the playful touches (`motion`), on unless switched off
+    pub festive: bool,       // the winter look in its weeks (`festive`), on unless switched off
 }
 
 impl Default for Look {
     fn default() -> Self {
-        Look { theme: ThemePick::System, text: None, playful: true }
+        Look { theme: ThemePick::System, text: None, playful: true, festive: true }
     }
 }
 
@@ -307,8 +309,8 @@ impl Look {
             _ => ThemePick::System,
         };
         let text = crate::game::prefs::setting(root, crate::game::prefs::TEXT).as_u64().map(|n| (n as usize).min(TEXT_STEPS.len() - 1));
-        let playful = crate::game::prefs::setting(root, crate::game::prefs::PLAYFUL).as_bool().unwrap_or(true);
-        Look { theme, text, playful }
+        let on = |key: &str| crate::game::prefs::setting(root, key).as_bool().unwrap_or(true);
+        Look { theme, text, playful: on(crate::game::prefs::PLAYFUL), festive: on(crate::game::prefs::FESTIVE) }
     }
 
     pub fn save(&self, root: &std::path::Path) {
@@ -320,7 +322,9 @@ impl Look {
         crate::game::prefs::save_setting(root, crate::game::prefs::THEME, theme);
         crate::game::prefs::save_setting(root, crate::game::prefs::TEXT, self.text.map_or(serde_json::Value::Null, Into::into));
         // Kept only when off: on is how it starts.
-        crate::game::prefs::save_setting(root, crate::game::prefs::PLAYFUL, if self.playful { serde_json::Value::Null } else { false.into() });
+        for (key, on) in [(crate::game::prefs::PLAYFUL, self.playful), (crate::game::prefs::FESTIVE, self.festive)] {
+            crate::game::prefs::save_setting(root, key, if on { serde_json::Value::Null } else { false.into() });
+        }
     }
 
     /// The step of `TEXT_STEPS` shown: the one picked, else the system's (`system`).
@@ -337,6 +341,7 @@ impl Look {
         });
         ctx.set_zoom_factor(TEXT_STEPS[self.step(system)]);
         motion::set(self.playful);
+        festive::set(self.festive);
     }
 }
 
@@ -1714,7 +1719,7 @@ pub fn logo_cell(p: &egui::Painter, at: egui::Pos2, px: f32, row: i32, alpha: f3
 
 /// The app's name in pixel letters.
 pub fn logo(ui: &mut egui::Ui, px: f32) -> egui::Response {
-    waving_logo(ui, px, None)
+    waving_logo(ui, px, None, false)
 }
 
 /// The logo at the top of the side menu, with a little secret: a click on it makes its letters hop one after another,
@@ -1723,7 +1728,7 @@ pub fn logo(ui: &mut egui::Ui, px: f32) -> egui::Response {
 pub fn menu_logo(ui: &mut egui::Ui, px: f32) -> egui::Response {
     let id = ui.next_auto_id().with("wave");
     let wave = kicked(ui.ctx(), id, play(CHEER));
-    let resp = waving_logo(ui, px, wave);
+    let resp = waving_logo(ui, px, wave, festive::on());
     if resp.hovered() && playful() && ui.input(|i| i.pointer.primary_clicked()) {
         kick(ui.ctx(), id);
         ui.ctx().request_repaint();
@@ -1732,13 +1737,17 @@ pub fn menu_logo(ui: &mut egui::Ui, px: f32) -> egui::Response {
 }
 
 /// The logo with its letters hopping `wave` (0..1) of the way of a wave: each a cell's height, the next a little later.
-fn waving_logo(ui: &mut egui::Ui, px: f32, wave: Option<f32>) -> egui::Response {
+/// `snowy`: with the winter look's snow on them.
+fn waving_logo(ui: &mut egui::Ui, px: f32, wave: Option<f32>, snowy: bool) -> egui::Response {
     let (cells, (w, h)) = logo_cells();
     let (rect, resp) = ui.allocate_exact_size(vec2(w as f32 * px + px, h as f32 * px + px), Sense::hover());
     let (late, long) = (0.08, 1.0 - 0.08 * (LETTERS.len() - 1) as f32); // a letter starts this much after the one before
     let hop = |x: i32| wave.map_or(0.0, |k| px * (((k - late * letter_of(x) as f32) / long).clamp(0.0, 1.0) * std::f32::consts::PI).sin());
-    for (x, y) in cells {
+    for &(x, y) in &cells {
         logo_cell(ui.painter(), rect.min + vec2(x as f32 * px, y as f32 * px - hop(x)), px, y, 1.0);
+    }
+    if snowy {
+        festive::paint(ui.painter(), rect.min, px, &cells, hop);
     }
     resp
 }
@@ -2045,10 +2054,11 @@ mod tests {
         }
     }
 
-    /// The playful touches are on unless switched off, and only "off" is kept in the settings.
+    /// The playful touches and the winter look are on unless switched off, each on its own, and only "off" is kept in the
+    /// settings.
     #[test]
-    fn playful_switch_is_kept() {
-        use crate::game::prefs::{PLAYFUL, setting};
+    fn look_switches_are_kept() {
+        use crate::game::prefs::{FESTIVE, PLAYFUL, setting};
         let root = crate::testkit::temp("look-playful");
         let mut look = Look::load(&root);
         assert!(look.playful, "on from the start");
@@ -2060,6 +2070,10 @@ mod tests {
         look.save(&root);
         assert!(Look::load(&root).playful);
         assert!(setting(&root, PLAYFUL).is_null(), "on is how it starts: nothing kept");
+        look.festive = false;
+        look.save(&root);
+        assert_eq!((setting(&root, FESTIVE), setting(&root, PLAYFUL)), (false.into(), serde_json::Value::Null));
+        assert_eq!(Look::load(&root), look);
         let _ = std::fs::remove_dir_all(&root);
     }
 

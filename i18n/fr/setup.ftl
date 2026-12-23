@@ -11,6 +11,8 @@ setup-playful = Animations ludiques
     .text = Les interrupteurs rebondissent, la lumière des onglets s'étire après un clic, les coches se dessinent toutes seules, les nombres sautillent, l'attente montre un petit carré comme à la création d'un monde, et quand tout est réparé, des étincelles jaillissent. Les fenêtres et les listes apparaissent quand même en douceur : on voit ainsi ce qui a changé.
 setup-playful-calm = Invisibles pour l'instant : « { access-calm } » est activé dans « { access-title } ».
 setup-playful-system = Invisibles pour l'instant : les effets d'animation sont désactivés dans le système.
+setup-festive = Décor de fête
+    .text = Du 15 décembre au 14 janvier, il y a de la neige sur le mot Modivi dans le menu. Il n'y en a pas en mode contraste élevé.
 setup-look-hint = « Comme sur l'ordinateur » : clair ou sombre, comme c'est choisi dans les réglages de l'ordinateur.
 # The line under the look in the settings: it opens «Специальные возможности».
 setup-access = Le contraste élevé, le texte plus grand et moins d'animations sont dans « { access-title } ».

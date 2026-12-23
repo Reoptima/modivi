@@ -19,6 +19,9 @@ setup-playful = Игривые анимации
 # Under it while all motion is stilled: by «Меньше движения» in Modivi, or by the system.
 setup-playful-calm = Сейчас их не видно: в разделе «{ access-title }» включено «{ access-calm }».
 setup-playful-system = Сейчас их не видно: в системе выключены эффекты анимации.
+# A switch under the playful animations: the winter look.
+setup-festive = Праздничный вид
+    .text = С 15 декабря по 14 января на слове Modivi в меню лежит снег. В контрастном режиме его нет.
 setup-look-hint = «Как в системе» — светлая или тёмная, как выбрано в настройках компьютера.
 # The line under the look in the settings: it opens «Специальные возможности».
 setup-access = Контрастный режим, размер текста и меньше движения — в разделе «{ access-title }».

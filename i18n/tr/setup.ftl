@@ -11,6 +11,8 @@ setup-playful = Eğlenceli animasyonlar
     .text = Anahtarlar yaylanır, sekmelerin ışığı tıklamanın ardından uzar, onay işaretleri kendini çizer, sayılar zıplar, beklerken dünya oluşturulurken görülen gibi küçük bir kare çıkar ve her şey düzelince kıvılcımlar saçılır. Pencereler ve listeler her durumda yumuşakça görünür: böylece neyin değiştiği anlaşılır.
 setup-playful-calm = Şu an görünmüyor: “{ access-title }” bölümünde “{ access-calm }” açık.
 setup-playful-system = Şu an görünmüyor: sistemde animasyon efektleri kapalı.
+setup-festive = Kış görünümü
+    .text = 15 Aralık ile 14 Ocak arasında menüdeki Modivi yazısının üstünde kar olur. Yüksek karşıtlık modunda görünmez.
 setup-look-hint = “Bilgisayardaki gibi”, bilgisayarın ayarlarında ne seçildiyse ona göre açık ya da koyu demek.
 # The line under the look in the settings: it opens «Специальные возможности».
 setup-access = Yüksek karşıtlık, büyük metin ve daha az hareket “{ access-title }” bölümünde.

@@ -138,6 +138,21 @@ impl Memory {
     }
 }
 
+/// A switch of how the window looks, with a line under it saying what it does. True when it was flipped.
+fn look_switch(ui: &mut egui::Ui, on: &mut bool, name: &str, what: &str) -> bool {
+    let flipped = ui.horizontal(|ui| {
+        let flip = switch(ui, *on, true, name);
+        // A reader reaching the switch by Tab hears what it does too.
+        flip.ctx.accesskit_node_builder(flip.id, |n| n.set_description(what));
+        // The words switch it too, a bigger place to click; not a stop of Tab of their own (the switch is one).
+        let words = ui.add(egui::Label::new(RichText::new(name).strong()).sense(egui::Sense::CLICK)).on_hover_cursor(egui::CursorIcon::PointingHand);
+        flip.clicked() || words.clicked()
+    });
+    hint(ui, what);
+    *on ^= flipped.inner;
+    flipped.inner
+}
+
 /// The computer's memory as a bar. The green part is what the game would get; it glides to the size picked, so
 /// one sees how much is left for Windows. A thin mark shows what the game has now. `pick` in GB, the rest in MB.
 fn memory_bar(ui: &mut egui::Ui, pick: u32, now: u32, pc: u32) {
@@ -253,24 +268,13 @@ impl App {
                     // The playful touches: their own switch, beside the look. Less motion stills them too: then a grey line
                     // says why they are not seen, and the switch still keeps the choice.
                     ui.add_space(8.0);
-                    let name = t!("setup-playful");
-                    ui.horizontal(|ui| {
-                        let flip = switch(ui, self.look.playful, true, &name);
-                        // What it does is under it; a reader reaching the switch by Tab hears it too.
-                        flip.ctx.accesskit_node_builder(flip.id, |n| n.set_description(t!("setup-playful.text")));
-                        let flip = flip.clicked();
-                        // The words switch it too, a bigger place to click; not a stop of Tab of their own (the switch is one).
-                        let words = ui.add(egui::Label::new(RichText::new(name.as_str()).strong()).sense(egui::Sense::CLICK)).on_hover_cursor(egui::CursorIcon::PointingHand);
-                        if flip || words.clicked() {
-                            self.look.playful = !self.look.playful;
-                            asked.looked = true;
-                        }
-                    });
-                    hint(ui, &t!("setup-playful.text"));
+                    asked.looked |= look_switch(ui, &mut self.look.playful, &t!("setup-playful"), &t!("setup-playful.text"));
                     if calm() {
                         let why = if self.access.wish.calm == crate::access::Follow::On { t!("setup-playful-calm") } else { t!("setup-playful-system") };
                         hint(ui, &why);
                     }
+                    ui.add_space(6.0);
+                    asked.looked |= look_switch(ui, &mut self.look.festive, &t!("setup-festive"), &t!("setup-festive.text"));
                     ui.add_space(6.0);
                     let motion = t!("access-calm");
                     ui.horizontal_wrapped(|ui| {
@@ -552,6 +556,9 @@ mod tests {
         w.draw_with(&mut app, click(&page, &t!("setupflow-look")));
         let look = w.settle(&mut app);
         assert!(node(&look, &t!("setup-playful")).is_some());
+        w.draw_with(&mut app, click(&look, &t!("setup-festive")));
+        assert!(app.look == crate::ui::Look { festive: false, ..Default::default() } && crate::ui::Look::load(&root) == app.look);
+        let look = w.settle(&mut app);
         w.draw_with(&mut app, click(&look, &t!("setup-access.open")));
         assert!(app.tab == Tab::Access);
         app.sub_back();

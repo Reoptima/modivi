@@ -46,6 +46,8 @@ pub const THEME: &str = "theme";
 pub const TEXT: &str = "text";
 /// The playful touches of the window (`ui::motion`): `false` when switched off; no key means on.
 pub const PLAYFUL: &str = "playful";
+/// The winter look (`ui::festive`): `false` when switched off; no key means on.
+pub const FESTIVE: &str = "festive";
 /// Which graphics card draws the window: "fast" or "light" (no key: as the system decides). `CARD_SEEN`: the one that did, or
 /// "trying" while it is not known yet whether it can (`main`).
 pub const CARD: &str = "card";

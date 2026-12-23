@@ -11,6 +11,8 @@ setup-playful = Playful animations
     .text = Switches spring, the tab light stretches after a click, ticks draw themselves, counts hop, a wait shows a little square like the one when a world is made, and sparks fly once everything is fixed. Windows and lists still glide in either way, so you can see what changed.
 setup-playful-calm = Not shown right now: “{ access-calm }” is on in “{ access-title }”.
 setup-playful-system = Not shown right now: animation effects are off in the system.
+setup-festive = Festive look
+    .text = From December 15 to January 14 there is snow on the word Modivi in the menu. High contrast mode has none.
 setup-look-hint = “Same as the computer” is light or dark, as chosen in your computer's settings.
 # The line under the look in the settings: it opens «Специальные возможности».
 setup-access = High contrast, larger text and less motion are in “{ access-title }”.

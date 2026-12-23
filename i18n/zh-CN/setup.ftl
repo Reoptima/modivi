@@ -11,6 +11,8 @@ setup-playful = 俏皮动画
     .text = 开关会弹一下，标签的高亮会跟着点击伸展，勾选会自己画出来，数字会跳一下，等待时会出现像创建世界时那样的小方块，全部修好时会冒出火花。窗口和列表无论如何都会平滑出现，这样能看出哪里变了。
 setup-playful-calm = 现在看不到：“{ access-title }”里开着“{ access-calm }”。
 setup-playful-system = 现在看不到：系统关着动画效果。
+setup-festive = 节日外观
+    .text = 12月15日至1月14日，菜单里的 Modivi 字样上会有积雪。高对比度模式下没有。
 setup-look-hint = “和电脑一样”就是按电脑设置里选的，用浅色或深色。
 # The line under the look in the settings: it opens «Специальные возможности».
 setup-access = 高对比度模式、大号文字和减少动画都在“{ access-title }”里。
