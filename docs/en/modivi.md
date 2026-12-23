@@ -90,8 +90,14 @@
   player on a beta gets the stable version too. The note, the window and the settings say when a version is a beta.
   - Changing the choice drops the version found and, if the daily check is on, looks again at once. A download under way
     and a version already in place are not affected.
-  - With the choice turned off on a beta, Modivi stays on it until a newer stable version is out. It does not go back to
-    an older version by itself; the older version can be downloaded from the releases page.
+  - With the choice turned off on a beta, Modivi stays on it until a newer stable version is out. It neither goes back
+    to an older version by itself nor suggests it.
+  - **Going back from a beta.** Next to the choice, once it is off, there is a **Go back to stable …** button with the
+    number of the latest stable version. After a question it is installed the way an update is: the file is checked by
+    SHA-256 and replaces the program, and if it does not open, the beta is put back. Mods, worlds, settings and the
+    records in What Modivi changed with their copies stay. What was new in the beta is not in the stable version. While
+    changes are queued or were left unfinished, the button in that window is off: the older version might not be able
+    to read them.
 - A newer version shows a quiet note at the bottom of the side menu. Its window shows the release notes and an
   **Update** button. Nothing is downloaded until it is pressed.
 - The file for the system (`Modivi.exe`, `modivi-linux-x86_64.tar.gz` or `Modivi-macos.zip`) is downloaded next to

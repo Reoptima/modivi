@@ -8,9 +8,9 @@ update-note-compact =
     { $note }
     { $button }
 
-update-note-getting = Descargando el nuevo Modivi… { $percent } %
+update-note-getting = Descargando Modivi { $version }… { $percent } %
 
-update-note-ready = El nuevo Modivi está descargado y comprobado
+update-note-ready = Modivi { $version } está descargado y comprobado
 
 update-window = { $beta ->
         [0] Nueva versión de Modivi: { $version }
@@ -42,18 +42,16 @@ update-getting = Descargado { $done } de { $total }
 
 update-cancel = { common-stop }
 
-update-ready = Listo: la nueva versión está en su sitio y comprobada. ¿Reiniciar Modivi ahora?
+update-ready = Listo: Modivi { $version } está en su sitio y comprobado. ¿Reiniciar ahora?
 
-update-ready-later = Si no es ahora, la nueva versión se abrirá sola la próxima vez que inicies Modivi.
+update-ready-later = Si no es ahora, esta versión se abrirá sola la próxima vez que inicies Modivi.
 
 update-restart = Reiniciar
     .busy = Espera a que terminen los cambios
 
 update-not-now = { update-later }
 
-update-restarting = Abriendo la nueva versión…
-
-update-failed = No se pudo actualizar: { $error }
+update-restarting = Abriendo Modivi { $version }…
 
 update-error-answer = GitHub respondió algo que no entiendo
 
@@ -63,13 +61,13 @@ update-error-sums = esta versión no tiene la lista para comprobar el archivo, y
 
 update-error-damaged = el archivo descargado no coincide con el de GitHub: se estropeó por el camino. No cambié nada
 
-update-error-folder = no tengo permiso para cambiar archivos en la carpeta donde está Modivi. Descarga la nueva versión desde la página de GitHub y ponla en lugar de esta
+update-error-folder = no tengo permiso para cambiar archivos en la carpeta donde está Modivi. Descarga la versión que necesitas desde la página de GitHub y ponla en lugar de esta
 
-update-error-start = la nueva versión no arrancó, así que volví a poner la anterior
+update-error-start = la versión descargada no arrancó, así que volví a poner la que tenías
 
-update-error-start-file = la nueva versión no arrancó. La anterior está aquí: { $file }. Quita “.old” de su nombre y volverá a funcionar
+update-error-start-file = la versión descargada no arrancó. La que tenías está aquí: { $file }. Quita “.old” de su nombre y volverá a funcionar
 
-update-done = Modivi se actualizó: ahora tienes la versión { $version }
+update-done = Listo: ahora tienes Modivi { $version }
 
 update-news-kicker = Novedades de la { $version }
 
@@ -78,6 +76,13 @@ update-news-title = Novedades de Modivi
 update-news-again = Puedes volver a abrir este artículo en los ajustes.
 
 update-news-ok = Entendido
+
+update-back-title = ¿Volver a la versión estable { $version }?
+update-back-stays = Tus mods, mundos, ajustes y copias se quedan como están. Todo lo que aparece en «{ history-title }» también se podrá deshacer en { $version }.
+update-back-not = Lo que solo existe en la versión beta no está en { $version }. Lo que hiciste con ello se queda; esos botones y páginas volverán cuando salga una nueva versión estable.
+update-back-queue = Primero termina o descarta los cambios que están en cola: puede que { $version } no los entienda.
+update-back-go = Volver a { $version }
+    .tip = La descargaré de GitHub, comprobaré que esté entera y la pondré en lugar de esta. Esta se conserva hasta que la otra arranque.
 
 update-section = Actualizaciones de Modivi
 
@@ -88,6 +93,9 @@ update-auto-hint = Una vez al día le pregunto a GitHub si salió una nueva vers
 update-betas = Ofrecer también las versiones beta de Modivi
 update-betas-hint = Las beta están casi listas, pero a veces tienen errores. Sin la marca, solo ofrezco versiones estables.
 update-betas-stays = Modivi se quedará en esta versión beta hasta que salga una versión estable más nueva.
+update-back = Volver a la estable { $version }
+    .tip = Primero te digo qué cambia y te pregunto
+update-back-any = Volver a la versión estable
 
 update-version = { $beta ->
         [0] Tienes la versión { $version }.

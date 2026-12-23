@@ -8,9 +8,9 @@ update-note-compact =
     { $note }
     { $button }
 
-update-note-getting = Yeni Modivi indiriliyor… %{ $percent }
+update-note-getting = Modivi { $version } indiriliyor… %{ $percent }
 
-update-note-ready = Yeni Modivi indirildi ve kontrol edildi
+update-note-ready = Modivi { $version } indirildi ve kontrol edildi
 
 update-window = { $beta ->
         [0] Modivi'nin yeni sürümü: { $version }
@@ -42,18 +42,16 @@ update-getting = { $total } içinden { $done } indirildi
 
 update-cancel = { common-stop }
 
-update-ready = Tamam: yeni sürüm yerinde ve kontrol edildi. Modivi şimdi yeniden başlatılsın mı?
+update-ready = Tamam: Modivi { $version } yerinde ve kontrol edildi. Şimdi yeniden başlatılsın mı?
 
-update-ready-later = Şimdi olmazsa, Modivi'yi bir dahaki açışında yeni sürüm kendiliğinden açılır.
+update-ready-later = Şimdi olmazsa, Modivi'yi bir dahaki açışında bu sürüm kendiliğinden açılır.
 
 update-restart = Yeniden başlat
     .busy = Değişiklikler bitene kadar bekle
 
 update-not-now = { update-later }
 
-update-restarting = Yeni sürüm açılıyor…
-
-update-failed = Güncellenemedi: { $error }
+update-restarting = Modivi { $version } açılıyor…
 
 update-error-answer = GitHub anlamadığım bir şey yanıtladı
 
@@ -63,13 +61,13 @@ update-error-sums = bu sürümde dosyayı kontrol etmeye yarayan liste yok ve ko
 
 update-error-damaged = indirilen dosya GitHub'dakiyle uyuşmuyor: yolda bozulmuş. Hiçbir şeyi değiştirmedim
 
-update-error-folder = Modivi'nin bulunduğu klasördeki dosyaları değiştirme iznim yok. Yeni sürümü GitHub'daki sayfadan indir ve bunun yerine koy
+update-error-folder = Modivi'nin bulunduğu klasördeki dosyaları değiştirme iznim yok. İstediğin sürümü GitHub'daki sayfadan indir ve bunun yerine koy
 
-update-error-start = yeni sürüm açılmadı, bu yüzden eskisini geri koydum
+update-error-start = indirilen sürüm açılmadı, bu yüzden sendekini geri koydum
 
-update-error-start-file = yeni sürüm açılmadı. Eskisi burada: { $file }. Adından “.old” kısmını sil, yeniden çalışır
+update-error-start-file = indirilen sürüm açılmadı. Sendeki sürüm burada: { $file }. Adından “.old” kısmını sil, yeniden çalışır
 
-update-done = Modivi kendini güncelledi: artık sende { $version } sürümü var
+update-done = Tamam: artık sende Modivi { $version } var
 
 update-news-kicker = { $version } sürümündeki yenilikler
 
@@ -78,6 +76,13 @@ update-news-title = Modivi'deki yenilikler
 update-news-again = Bu yazıyı ayarlardan yeniden açabilirsin.
 
 update-news-ok = Anladım
+
+update-back-title = Kararlı { $version } sürümüne dönülsün mü?
+update-back-stays = Modlar, dünyalar, ayarlar ve kopyalar olduğu gibi kalır. “{ history-title }” bölümündeki her şey { $version } sürümünde de geri alınabilir.
+update-back-not = Yalnızca beta sürümünde olan şeyler { $version } sürümünde yok. Onlarla yaptıkların kalır; o düğmeler ve sayfalar yeni bir kararlı sürüm çıkınca geri gelir.
+update-back-queue = Önce sırada bekleyen değişiklikleri bitir ya da bırak: { $version } bunları anlamayabilir.
+update-back-go = { $version } sürümüne dön
+    .tip = Onu GitHub'dan indirir, sağlam olduğunu kontrol eder ve bunun yerine koyarım. Bu sürüm, diğeri açılana kadar saklanır.
 
 update-section = Modivi güncellemeleri
 
@@ -88,6 +93,9 @@ update-auto-hint = Günde bir kez GitHub'a yeni sürüm çıkıp çıkmadığın
 update-betas = Modivi'nin beta sürümlerini de öner
 update-betas-hint = Betalar neredeyse hazırdır ama hataları olabilir. İşaret yoksa yalnızca kararlı sürümleri öneririm.
 update-betas-stays = Daha yeni bir kararlı sürüm çıkana kadar Modivi bu beta sürümünde kalır.
+update-back = Kararlı { $version } sürümüne dön
+    .tip = Önce neyin değişeceğini söyler, sonra sorarım
+update-back-any = Kararlı sürüme dön
 
 update-version = { $beta ->
         [0] Sende { $version } sürümü var.

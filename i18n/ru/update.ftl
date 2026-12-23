@@ -12,10 +12,10 @@ update-note-open = Что нового
 update-note-compact =
     { $note }
     { $button }
-# While it downloads. $percent: how much is done, 0 to 100.
-update-note-getting = Скачиваю новую версию Modivi… { $percent }%
-# When the new version is already in place.
-update-note-ready = Новая версия Modivi скачана и проверена
+# While it downloads: a newer version, or the stable one a beta goes back to. $percent: how much is done, 0 to 100.
+update-note-getting = Скачиваю Modivi { $version }… { $percent }%
+# When that version is already in place.
+update-note-ready = Modivi { $version } скачан и проверен
 
 ## The window with what is new. $version: the new version; $beta: 0 a finished one, 1 a beta.
 update-window = { $beta ->
@@ -44,29 +44,27 @@ update-no-file = Для твоей системы тут нет готового
 # While it downloads. $done, $total: sizes with their units ("3 МБ", "12 МБ").
 update-getting = Скачано { $done } из { $total }
 update-cancel = { common-stop }
-update-ready = Готово: новая версия на месте и проверена. Перезапустить Modivi сейчас?
-update-ready-later = Если не сейчас — новая версия откроется сама, когда запустишь Modivi в следующий раз.
+update-ready = Готово: Modivi { $version } на месте и проверен. Перезапустить сейчас?
+update-ready-later = Если не сейчас — эта версия откроется сама, когда запустишь Modivi в следующий раз.
 # Closes this Modivi and opens the new one. .busy: on hover while files are being changed.
 update-restart = Перезапустить
     .busy = Подожди, пока закончатся изменения
 update-not-now = { update-later }
-update-restarting = Открываю новую версию…
-# $error: what went wrong (one of the reasons below, or the network's own words).
-update-failed = Не получилось обновить: { $error }
+update-restarting = Открываю Modivi { $version }…
 
-## Why it did not work. They go after "Не получилось обновить:" or "Не получилось проверить:".
+## Why it did not work. They go after "Не получилось:" or "Не получилось проверить:".
 update-error-answer = GitHub ответил что-то непонятное
 # GitHub answers only so many questions an hour from one computer.
 update-error-busy = GitHub просит подождать: с этого компьютера сейчас слишком много вопросов. Попробуй через час
 update-error-sums = в этой версии нет списка, по которому проверяют файл, а без проверки я его не поставлю
 update-error-damaged = скачанный файл не совпал с тем, что лежит на GitHub: он испортился по дороге. Я ничего не менял
-update-error-folder = мне нельзя менять файлы в папке, где лежит Modivi. Скачай новую версию со страницы на GitHub и положи вместо этой
-update-error-start = новая версия не запустилась, поэтому я вернул прежнюю
+update-error-folder = мне нельзя менять файлы в папке, где лежит Modivi. Скачай нужную версию со страницы на GitHub и положи вместо этой
+update-error-start = скачанная версия не запустилась, поэтому я вернул ту, что была
 # The same, when the old one could not be put back by itself. $file: where it is now.
-update-error-start-file = новая версия не запустилась. Прежняя лежит здесь: { $file }. Убери из её имени «.old», и она снова заработает
+update-error-start-file = скачанная версия не запустилась. Та, что была, лежит здесь: { $file }. Убери из её имени «.old», и она снова заработает
 
-# A message after Modivi has updated itself and started. $version: the new one.
-update-done = Modivi обновился: теперь у тебя версия { $version }
+# A message after Modivi has put another version of itself in and started it. $version: that one.
+update-done = Готово: теперь у тебя Modivi { $version }
 
 ## The article about this version: it opens by itself once after an update, and from the settings.
 # The small line in a pill above its title. $version: this version.
@@ -77,6 +75,15 @@ update-news-title = Что нового в Modivi
 update-news-again = Эту статью можно открыть снова в настройках.
 update-news-ok = Понятно
 
+## The question before a beta goes back to the stable version $version: what stays, and what that one does not have.
+update-back-title = Вернуть стабильную версию { $version }?
+update-back-stays = Моды, миры, настройки и копии останутся как есть. Всё, что записано в «{ history-title }», можно будет вернуть и в { $version }.
+update-back-not = Того, что появилось только в бета-версии, в { $version } нет. Сделанное с её помощью останется, а сами эти кнопки и страницы вернутся, когда выйдет новая стабильная версия.
+# Instead of the button being there: changes still wait in the queue, or are left from last time («queue-left»).
+update-back-queue = Сначала закончи или убери изменения, которые ждут своей очереди: { $version } может их не понять.
+update-back-go = Вернуть { $version }
+    .tip = Скачаю её с GitHub, проверю, что она целая, и поставлю вместо этой. Эта сохранится, пока та не запустится.
+
 ## The part of the settings window.
 update-section = Обновления Modivi
 update-auto = Узнавать о новых версиях Modivi
@@ -86,6 +93,11 @@ update-betas = Предлагать и бета-версии Modivi
 update-betas-hint = Беты почти готовы, но в них бывают ошибки. Без галочки предлагаю только стабильные версии.
 # Under it, when this Modivi is a beta and the switch is off.
 update-betas-stays = Modivi останется на этой бета-версии, пока не выйдет стабильная версия новее.
+# Under that, a button: back to the stable version, its number $version. Never offered by itself. .tip: on hover.
+update-back = Вернуть стабильную { $version }
+    .tip = Сначала скажу, что изменится, и спрошу
+# The same, while it is not known yet which one that is: pressed, GitHub is asked first.
+update-back-any = Вернуть стабильную версию
 # $version: the one running now; $beta: 1 when it is a beta.
 update-version = { $beta ->
         [0] У тебя версия { $version }.

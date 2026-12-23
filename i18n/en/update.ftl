@@ -8,9 +8,9 @@ update-note-compact =
     { $note }
     { $button }
 
-update-note-getting = Downloading the new Modivi… { $percent }%
+update-note-getting = Downloading Modivi { $version }… { $percent }%
 
-update-note-ready = The new Modivi is downloaded and checked
+update-note-ready = Modivi { $version } is downloaded and checked
 
 update-window = { $beta ->
         [0] New Modivi version: { $version }
@@ -42,18 +42,16 @@ update-getting = Downloaded { $done } of { $total }
 
 update-cancel = { common-stop }
 
-update-ready = Done: the new version is in place and checked. Restart Modivi now?
+update-ready = Done: Modivi { $version } is in place and checked. Restart now?
 
-update-ready-later = If not now, the new version opens by itself the next time you start Modivi.
+update-ready-later = If not now, this version opens by itself the next time you start Modivi.
 
 update-restart = Restart
     .busy = Wait until the changes are finished
 
 update-not-now = { update-later }
 
-update-restarting = Opening the new version…
-
-update-failed = Couldn't update: { $error }
+update-restarting = Opening Modivi { $version }…
 
 update-error-answer = GitHub gave an answer I don't understand
 
@@ -63,13 +61,13 @@ update-error-sums = this version has no list to check the file against, and I wo
 
 update-error-damaged = the downloaded file doesn't match the one on GitHub: it got damaged on the way. I didn't change anything
 
-update-error-folder = I'm not allowed to change files in the folder where Modivi is. Download the new version from the page on GitHub and put it in place of this one
+update-error-folder = I'm not allowed to change files in the folder where Modivi is. Download the version you need from the page on GitHub and put it in place of this one
 
-update-error-start = the new version didn't start, so I put the old one back
+update-error-start = the downloaded version didn't start, so I put back the one you had
 
-update-error-start-file = the new version didn't start. The old one is here: { $file }. Remove “.old” from its name and it will work again
+update-error-start-file = the downloaded version didn't start. The one you had is here: { $file }. Remove “.old” from its name and it will work again
 
-update-done = Modivi updated itself: you now have version { $version }
+update-done = Done: you now have Modivi { $version }
 
 update-news-kicker = What's new in { $version }
 
@@ -78,6 +76,13 @@ update-news-title = What's new in Modivi
 update-news-again = You can open this article again in the settings.
 
 update-news-ok = Got it
+
+update-back-title = Go back to stable version { $version }?
+update-back-stays = Your mods, worlds, settings and copies stay as they are. Everything listed in “{ history-title }” can be undone in { $version } too.
+update-back-not = What is only in the beta isn't in { $version }. What you did with it stays; those buttons and pages come back when a new stable version is out.
+update-back-queue = First finish or drop the changes waiting in the queue: { $version } may not understand them.
+update-back-go = Go back to { $version }
+    .tip = I'll download it from GitHub, check that it's whole, and put it in place of this one. This one is kept until that one starts.
 
 update-section = Modivi updates
 
@@ -88,6 +93,9 @@ update-auto-hint = Once a day I ask GitHub whether a new version is out. I downl
 update-betas = Offer beta versions of Modivi too
 update-betas-hint = Betas are almost ready, but they can have bugs. Without the tick, I offer only stable versions.
 update-betas-stays = Modivi stays on this beta version until a newer stable version is out.
+update-back = Go back to stable { $version }
+    .tip = First I tell you what changes, and ask
+update-back-any = Go back to the stable version
 
 update-version = { $beta ->
         [0] You have version { $version }.

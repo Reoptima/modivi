@@ -8,9 +8,9 @@ update-note-compact =
     { $note }
     { $button }
 
-update-note-getting = 正在下载新的 Modivi…… { $percent }%
+update-note-getting = 正在下载 Modivi { $version }…… { $percent }%
 
-update-note-ready = 新的 Modivi 已下载并检查过
+update-note-ready = Modivi { $version } 已下载并检查过
 
 update-window = { $beta ->
         [0] Modivi 新版本：{ $version }
@@ -42,18 +42,16 @@ update-getting = 已下载 { $done }，共 { $total }
 
 update-cancel = { common-stop }
 
-update-ready = 好了：新版本已放好并检查过。现在重启 Modivi 吗？
+update-ready = 好了：Modivi { $version } 已放好并检查过。现在重启吗？
 
-update-ready-later = 如果现在不重启，下次打开 Modivi 时会自动用新版本。
+update-ready-later = 如果现在不重启，下次打开 Modivi 时会自动用这个版本。
 
 update-restart = 重启
     .busy = 请等改动完成
 
 update-not-now = { update-later }
 
-update-restarting = 正在打开新版本……
-
-update-failed = 没能更新：{ $error }
+update-restarting = 正在打开 Modivi { $version }……
 
 update-error-answer = GitHub 的回答我看不懂
 
@@ -63,13 +61,13 @@ update-error-sums = 这个版本没有用来检查文件的清单，没检查过
 
 update-error-damaged = 下载的文件和 GitHub 上的不一致：在路上损坏了。我什么都没改
 
-update-error-folder = 我没有权限修改 Modivi 所在文件夹里的文件。请从 GitHub 上的页面下载新版本，换掉现在这个
+update-error-folder = 我没有权限修改 Modivi 所在文件夹里的文件。请从 GitHub 上的页面下载需要的版本，换掉现在这个
 
-update-error-start = 新版本没能启动，所以我换回了原来的版本
+update-error-start = 下载的版本没能启动，所以我换回了原来的版本
 
-update-error-start-file = 新版本没能启动。原来的版本在这里：{ $file }。把它名字里的“.old”删掉，就能再用了
+update-error-start-file = 下载的版本没能启动。原来的版本在这里：{ $file }。把它名字里的“.old”删掉，就能再用了
 
-update-done = Modivi 已更新：现在是 { $version } 版本
+update-done = 好了：现在是 Modivi { $version }
 
 update-news-kicker = { $version } 的新内容
 
@@ -78,6 +76,13 @@ update-news-title = Modivi 的新内容
 update-news-again = 以后可以在设置里再次打开这篇文章。
 
 update-news-ok = 知道了
+
+update-back-title = 回到稳定版 { $version } 吗？
+update-back-stays = 模组、世界、设置和备份都保持原样。“{ history-title }”里的每项更改，在 { $version } 里也能撤销。
+update-back-not = 只有测试版才有的功能，{ $version } 里没有。你用它们做过的事会保留；等新的稳定版出来，那些按钮和页面就会回来。
+update-back-queue = 请先完成或放弃还在排队的更改：{ $version } 可能看不懂它们。
+update-back-go = 回到 { $version }
+    .tip = 我会从 GitHub 下载它，检查文件完整，再换掉现在这个。在它启动之前，现在这个会一直留着。
 
 update-section = Modivi 更新
 
@@ -88,6 +93,9 @@ update-auto-hint = 我每天问一次 GitHub 有没有出新版本。只有你�
 update-betas = 也提示 Modivi 的测试版
 update-betas-hint = 测试版差不多做好了，但可能有错误。不勾选时，我只提示稳定版。
 update-betas-stays = 在更新的稳定版出来之前，Modivi 会一直停在这个测试版。
+update-back = 回到稳定版 { $version }
+    .tip = 先告诉你会有什么变化，再问你
+update-back-any = 回到稳定版
 
 update-version = { $beta ->
         [0] 你现在的版本是 { $version }。

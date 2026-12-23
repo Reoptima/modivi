@@ -8,9 +8,9 @@ update-note-compact =
     { $note }
     { $button }
 
-update-note-getting = Ich lade das neue Modivi herunter … { $percent } %
+update-note-getting = Ich lade Modivi { $version } herunter … { $percent } %
 
-update-note-ready = Das neue Modivi ist heruntergeladen und geprüft
+update-note-ready = Modivi { $version } ist heruntergeladen und geprüft
 
 update-window = { $beta ->
         [0] Neue Version von Modivi: { $version }
@@ -42,18 +42,16 @@ update-getting = { $done } von { $total } heruntergeladen
 
 update-cancel = { common-stop }
 
-update-ready = Fertig: Die neue Version ist an ihrem Platz und geprüft. Modivi jetzt neu starten?
+update-ready = Fertig: Modivi { $version } ist an seinem Platz und geprüft. Jetzt neu starten?
 
-update-ready-later = Wenn nicht jetzt: Die neue Version öffnet sich von selbst, wenn du Modivi das nächste Mal startest.
+update-ready-later = Wenn nicht jetzt: Diese Version öffnet sich von selbst, wenn du Modivi das nächste Mal startest.
 
 update-restart = Neu starten
     .busy = Warte, bis die Änderungen fertig sind
 
 update-not-now = { update-later }
 
-update-restarting = Ich öffne die neue Version …
-
-update-failed = Aktualisieren hat nicht geklappt: { $error }
+update-restarting = Ich öffne Modivi { $version } …
 
 update-error-answer = GitHub hat etwas Unverständliches geantwortet
 
@@ -63,13 +61,13 @@ update-error-sums = In dieser Version fehlt die Liste, mit der man die Datei pr�
 
 update-error-damaged = Die heruntergeladene Datei passt nicht zu der auf GitHub: Sie ist unterwegs beschädigt worden. Ich habe nichts geändert
 
-update-error-folder = Ich darf in dem Ordner, in dem Modivi liegt, keine Dateien ändern. Lade die neue Version von der Seite auf GitHub herunter und lege sie an die Stelle dieser
+update-error-folder = Ich darf in dem Ordner, in dem Modivi liegt, keine Dateien ändern. Lade die gewünschte Version von der Seite auf GitHub herunter und lege sie an die Stelle dieser
 
-update-error-start = Die neue Version ist nicht gestartet, deshalb habe ich die alte zurückgeholt
+update-error-start = Die heruntergeladene Version ist nicht gestartet, deshalb habe ich die bisherige zurückgeholt
 
-update-error-start-file = Die neue Version ist nicht gestartet. Die alte liegt hier: { $file }. Nimm „.old“ aus ihrem Namen, dann funktioniert sie wieder
+update-error-start-file = Die heruntergeladene Version ist nicht gestartet. Die bisherige liegt hier: { $file }. Nimm „.old“ aus ihrem Namen, dann funktioniert sie wieder
 
-update-done = Modivi hat sich aktualisiert: Du hast jetzt Version { $version }
+update-done = Fertig: Du hast jetzt Modivi { $version }
 
 update-news-kicker = Neu in { $version }
 
@@ -78,6 +76,13 @@ update-news-title = Was ist neu in Modivi
 update-news-again = Diesen Artikel kannst du in den Einstellungen wieder öffnen.
 
 update-news-ok = Verstanden
+
+update-back-title = Zur stabilen Version { $version } zurück?
+update-back-stays = Mods, Welten, Einstellungen und Kopien bleiben, wie sie sind. Alles, was unter „{ history-title }“ steht, lässt sich auch in { $version } rückgängig machen.
+update-back-not = Was es nur in der Beta-Version gibt, fehlt in { $version }. Was du damit gemacht hast, bleibt; die Knöpfe und Seiten kommen wieder, wenn eine neue stabile Version da ist.
+update-back-queue = Beende oder verwirf zuerst die Änderungen, die noch warten: { $version } versteht sie vielleicht nicht.
+update-back-go = Zurück zu { $version }
+    .tip = Ich lade sie von GitHub herunter, prüfe, ob sie heil ist, und lege sie an die Stelle dieser. Diese bleibt, bis die andere startet.
 
 update-section = Aktualisierungen von Modivi
 
@@ -88,6 +93,9 @@ update-auto-hint = Einmal am Tag frage ich bei GitHub, ob eine neue Version da i
 update-betas = Auch Beta-Versionen von Modivi vorschlagen
 update-betas-hint = Betas sind fast fertig, haben aber manchmal Fehler. Ohne das Häkchen schlage ich nur stabile Versionen vor.
 update-betas-stays = Modivi bleibt auf dieser Beta-Version, bis eine neuere stabile Version da ist.
+update-back = Zur stabilen { $version } zurück
+    .tip = Erst sage ich dir, was sich ändert, und frage nach
+update-back-any = Zur stabilen Version zurück
 
 update-version = { $beta ->
         [0] Du hast Version { $version }.

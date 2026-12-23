@@ -8,9 +8,9 @@ update-note-compact =
     { $note }
     { $button }
 
-update-note-getting = 新しいModiviをダウンロード中… { $percent }%
+update-note-getting = Modivi { $version } をダウンロード中… { $percent }%
 
-update-note-ready = 新しいModiviをダウンロードして確認しました
+update-note-ready = Modivi { $version } をダウンロードして確認しました
 
 update-window = { $beta ->
         [0] Modiviの新しいバージョン：{ $version }
@@ -42,18 +42,16 @@ update-getting = { $total }のうち{ $done }をダウンロードしました
 
 update-cancel = { common-stop }
 
-update-ready = 完了：新しいバージョンを入れて、確認しました。今すぐModiviを再起動しますか？
+update-ready = 完了：Modivi { $version } を入れて、確認しました。今すぐ再起動しますか？
 
-update-ready-later = 今でなければ、次にModiviを起動したときに新しいバージョンが開きます。
+update-ready-later = 今でなければ、次にModiviを起動したときにこのバージョンが開きます。
 
 update-restart = 再起動
     .busy = 変更が終わるまで待ってください
 
 update-not-now = { update-later }
 
-update-restarting = 新しいバージョンを開いています…
-
-update-failed = アップデートできませんでした：{ $error }
+update-restarting = Modivi { $version } を開いています…
 
 update-error-answer = GitHubからよくわからない答えが返ってきました
 
@@ -63,13 +61,13 @@ update-error-sums = このバージョンにはファイルを確かめるため
 
 update-error-damaged = ダウンロードしたファイルがGitHubのものと一致しません。途中で壊れたようです。何も変えていません
 
-update-error-folder = Modiviがあるフォルダーのファイルを変える許可がありません。GitHubのページから新しいバージョンをダウンロードして、今のものと置き換えてください
+update-error-folder = Modiviがあるフォルダーのファイルを変える許可がありません。GitHubのページから必要なバージョンをダウンロードして、今のものと置き換えてください
 
-update-error-start = 新しいバージョンが起動しなかったので、前のものに戻しました
+update-error-start = ダウンロードしたバージョンが起動しなかったので、元のものに戻しました
 
-update-error-start-file = 新しいバージョンが起動しませんでした。前のものはここにあります：{ $file }。名前から「.old」を消せば、また使えます
+update-error-start-file = ダウンロードしたバージョンが起動しませんでした。元のものはここにあります：{ $file }。名前から「.old」を消せば、また使えます
 
-update-done = Modiviをアップデートしました：今のバージョンは{ $version }です
+update-done = 完了：今のバージョンはModivi { $version } です
 
 update-news-kicker = { $version }の新しいところ
 
@@ -78,6 +76,13 @@ update-news-title = Modiviの新しいところ
 update-news-again = この記事は設定からもう一度開けます。
 
 update-news-ok = わかった
+
+update-back-title = 安定版 { $version } に戻しますか？
+update-back-stays = MOD、ワールド、設定、コピーはそのまま残ります。「{ history-title }」にある変更は、{ $version } でも元に戻せます。
+update-back-not = ベータ版にしかないものは、{ $version } にはありません。それを使ってしたことは残ります。そのボタンやページは、新しい安定版が出たらまた使えます。
+update-back-queue = 先に、順番待ちの変更を終わらせるか、取りやめてください。{ $version } では読めないことがあります。
+update-back-go = { $version }に戻す
+    .tip = GitHubからダウンロードして、壊れていないか確認し、今のものと入れ替えます。今のものは、そちらが起動するまで残しておきます。
 
 update-section = Modiviのアップデート
 
@@ -88,6 +93,9 @@ update-auto-hint = 1日に1回、新しいバージョンが出ていないかGi
 update-betas = Modiviのベータ版も知らせる
 update-betas-hint = ベータ版はほぼ完成ですが、エラーがあることもあります。チェックがないときは、安定版だけを知らせます。
 update-betas-stays = もっと新しい安定版が出るまで、Modiviはこのベータ版のままです。
+update-back = 安定版 { $version } に戻す
+    .tip = まず何が変わるかを説明して、確認します
+update-back-any = 安定版に戻す
 
 update-version = { $beta ->
         [0] 今のバージョンは{ $version }です。

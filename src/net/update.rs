@@ -11,7 +11,9 @@
 //!
 //! A release marked as a draft or as a pre-release is not offered: GitHub's "latest release" is never one. With betas
 //! chosen in the settings (`prefs::UPDATE_BETAS`), the newest of all its releases is: a beta, or an ordinary one newer
-//! than every beta. The note in the side menu, the window and the settings' part are `update_view.rs`.
+//! than every beta. A beta with that switched off can go back to the latest finished release, though it is older
+//! (`Found::stable`): only when the player asks, and by the same way. The note in the side menu, the windows and the
+//! settings' part are `update_view.rs`.
 
 use crate::game::version::{cmp_ver, pre_release};
 use crate::net;
@@ -50,7 +52,14 @@ pub(super) fn repo() -> Option<&'static str> {
 
 // ---------- asking GitHub ----------
 
-/// A newer release than this program.
+/// What GitHub's answer means for this program.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Found {
+    pub(super) newer: Option<Release>,
+    pub(super) stable: Option<Release>, // for a beta, betas not wanted: the latest finished version, older than it
+}
+
+/// A release of Modivi on GitHub.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Release {
     pub version: String, // "0.2.0"
@@ -60,7 +69,7 @@ pub struct Release {
     pub(super) file: Option<Asset>, // the file for this system, when the release has it and the sums to check it by
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub(super) struct Asset {
     name: String,
     url: String,
@@ -69,16 +78,16 @@ pub(super) struct Asset {
     digest: Option<[u8; 32]>, // the SHA-256 GitHub keeps of the file (it does for files put up since mid-2025)
 }
 
-/// Asks GitHub for the latest release, or with `betas` for all the recent ones. None: there is nothing newer (or no
-/// release at all yet).
-pub fn check(betas: bool) -> Result<Option<Release>, String> {
-    let Some(repo) = repo() else { return Ok(None) };
+/// Asks GitHub for the latest release, or with `betas` for all the recent ones. Nothing found: there is nothing newer (or
+/// no release at all yet).
+pub fn check(betas: bool) -> Result<Found, String> {
+    let Some(repo) = repo() else { return Ok(Found::default()) };
     let url = format!("https://api.github.com/repos/{repo}/releases{}", if betas { "" } else { "/latest" });
     let answer = net::AGENT.get(&url).header("Accept", "application/vnd.github+json").header("X-GitHub-Api-Version", "2022-11-28").call();
     let j: Value = match answer {
         Ok(mut r) => r.body_mut().with_config().limit(4 << 20).read_json().map_err(|e| e.to_string())?,
         // No release yet (and a private repository, to anyone outside it): nothing to update to.
-        Err(ureq::Error::StatusCode(404)) => return Ok(None),
+        Err(ureq::Error::StatusCode(404)) => return Ok(Found::default()),
         // Without signing in GitHub answers 60 questions an hour from one address, shared by every program on it.
         Err(ureq::Error::StatusCode(403 | 429)) => return Err(t!("update-error-busy")),
         Err(e) => return Err(net::told(&e)),
@@ -86,29 +95,34 @@ pub fn check(betas: bool) -> Result<Option<Release>, String> {
     if betas { newest(&j, repo, ASSET, CURRENT) } else { latest(&j, repo, ASSET, CURRENT) }
 }
 
-/// What GitHub's answer about the latest release means here.
-fn latest(j: &Value, repo: &str, asset: Option<&str>, current: &str) -> Result<Option<Release>, String> {
-    let offer = newer(j, repo, asset, current)?;
-    Ok(offer.filter(|_| j["draft"] != true && j["prerelease"] != true))
+/// What GitHub's answer about the latest release means here: offered when it is newer; when it is older, a beta can go
+/// back to it. Not a draft or a pre-release either way.
+fn latest(j: &Value, repo: &str, asset: Option<&str>, current: &str) -> Result<Found, String> {
+    let r = release(j, repo, asset)?;
+    if j["draft"] == true || j["prerelease"] == true {
+        return Ok(Found::default());
+    }
+    Ok(match cmp_ver(&r.version, current) {
+        Ordering::Greater => Found { newer: Some(r), stable: None },
+        Ordering::Less if pre_release(current) && !r.beta => Found { newer: None, stable: Some(r) },
+        _ => Found::default(),
+    })
 }
 
 /// What GitHub's list of releases means here, betas among them: the greatest version of all counts, so a finished
 /// 0.2.0 comes after 0.2.0-beta.2.
-fn newest(j: &Value, repo: &str, asset: Option<&str>, current: &str) -> Result<Option<Release>, String> {
+fn newest(j: &Value, repo: &str, asset: Option<&str>, current: &str) -> Result<Found, String> {
     let all = j.as_array().ok_or_else(|| t!("update-error-answer"))?;
     let tag = |r: &Value| r["tag_name"].as_str().unwrap_or_default().to_string();
     let top = all.iter().filter(|r| r["draft"] != true).max_by(|a, b| cmp_ver(&tag(a), &tag(b)));
-    top.map_or(Ok(None), |r| newer(r, repo, asset, current))
+    let top = top.map(|r| release(r, repo, asset)).transpose()?;
+    Ok(Found { newer: top.filter(|r| cmp_ver(&r.version, current) == Ordering::Greater), stable: None })
 }
 
-/// A release GitHub told of, when its version is newer than `current`: with the file `asset` and the sums to check it
-/// by, if the release has both.
-fn newer(j: &Value, repo: &str, asset: Option<&str>, current: &str) -> Result<Option<Release>, String> {
+/// A release GitHub told of: with the file `asset` and the sums to check it by, if the release has both.
+fn release(j: &Value, repo: &str, asset: Option<&str>) -> Result<Release, String> {
     let tag = j["tag_name"].as_str().filter(|t| !t.is_empty()).ok_or_else(|| t!("update-error-answer"))?;
     let version = tag.trim_start_matches(['v', 'V']).to_string();
-    if cmp_ver(&version, current) != Ordering::Greater {
-        return Ok(None);
-    }
     // Files only from this repository's releases: GitHub sends them on from there to its file servers itself.
     let from = format!("https://github.com/{repo}/releases/download/");
     let assets = j["assets"].as_array().map_or(&[][..], Vec::as_slice);
@@ -125,7 +139,7 @@ fn newer(j: &Value, repo: &str, asset: Option<&str>, current: &str) -> Result<Op
     };
     let page = j["html_url"].as_str().filter(|u| u.starts_with(&format!("https://github.com/{repo}/"))).map_or_else(|| format!("https://github.com/{repo}/releases"), String::from);
     let beta = j["prerelease"] == true || pre_release(&version);
-    Ok(Some(Release { version, beta, notes: j["body"].as_str().unwrap_or_default().trim().into(), page, file }))
+    Ok(Release { version, beta, notes: j["body"].as_str().unwrap_or_default().trim().into(), page, file })
 }
 
 /// 64 hex digits -> 32 bytes.
@@ -578,30 +592,58 @@ mod tests {
     #[test]
     fn reads_the_latest_release() {
         let j: Value = serde_json::from_str(LATEST).unwrap();
-        let r = latest(&j, "Reoptima/modivi", Some("Modivi.exe"), "0.1.0").unwrap().expect("0.2.0 is newer");
+        let r = latest(&j, "Reoptima/modivi", Some("Modivi.exe"), "0.1.0").unwrap().newer.expect("0.2.0 is newer");
         assert_eq!((r.version.as_str(), r.notes.as_str(), r.page.as_str()), ("0.2.0", "* Light theme\r\n* Faster lists", "https://github.com/Reoptima/modivi/releases/tag/v0.2.0"));
         let a = r.file.expect("a file for Windows");
         assert_eq!((a.size, a.url.as_str()), (12582912, "https://github.com/Reoptima/modivi/releases/download/v0.2.0/Modivi.exe"));
         assert_eq!(a.sums, "https://github.com/Reoptima/modivi/releases/download/v0.2.0/SHA256SUMS.txt");
         assert_eq!(a.digest.map(hex).as_deref(), Some("b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a"));
         // Linux has no digest (an older file): the sums file is enough. macOS's file is not where releases are.
-        let linux = newer(&j, "Reoptima/modivi", Some("modivi-linux-x86_64.tar.gz"), "0.1.0").unwrap().unwrap().file.unwrap();
+        let linux = release(&j, "Reoptima/modivi", Some("modivi-linux-x86_64.tar.gz")).unwrap().file.unwrap();
         assert!(linux.digest.is_none());
-        assert!(newer(&j, "Reoptima/modivi", Some("Modivi-macos.zip"), "0.1.0").unwrap().unwrap().file.is_none());
-        assert!(newer(&j, "Reoptima/modivi", None, "0.1.0").unwrap().unwrap().file.is_none(), "a system without builds: the page only");
+        assert!(release(&j, "Reoptima/modivi", Some("Modivi-macos.zip")).unwrap().file.is_none());
+        assert!(release(&j, "Reoptima/modivi", None).unwrap().file.is_none(), "a system without builds: the page only");
         // Not newer, or not a release for everyone: nothing.
         for current in ["0.2.0", "0.10.0", "1.0.0"] {
-            assert!(latest(&j, "Reoptima/modivi", Some("Modivi.exe"), current).unwrap().is_none(), "{current}");
+            assert_eq!(latest(&j, "Reoptima/modivi", Some("Modivi.exe"), current).unwrap(), Found::default(), "{current}");
         }
         let mut pre = j.clone();
         pre["prerelease"] = true.into();
-        assert!(latest(&pre, "Reoptima/modivi", Some("Modivi.exe"), "0.1.0").unwrap().is_none());
+        assert_eq!(latest(&pre, "Reoptima/modivi", Some("Modivi.exe"), "0.1.0").unwrap(), Found::default());
         let mut draft = j.clone();
         draft["draft"] = true.into();
-        assert!(latest(&draft, "Reoptima/modivi", Some("Modivi.exe"), "0.1.0").unwrap().is_none());
+        assert_eq!(latest(&draft, "Reoptima/modivi", Some("Modivi.exe"), "0.1.0").unwrap(), Found::default());
         // Files from another repository are not taken, whatever the answer says.
-        assert!(newer(&j, "someone/else", Some("Modivi.exe"), "0.1.0").unwrap().unwrap().file.is_none());
-        assert!(newer(&serde_json::json!({"message": "Not Found"}), "Reoptima/modivi", Some("Modivi.exe"), "0.1.0").is_err());
+        assert!(release(&j, "someone/else", Some("Modivi.exe")).unwrap().file.is_none());
+        assert!(latest(&serde_json::json!({"message": "Not Found"}), "Reoptima/modivi", Some("Modivi.exe"), "0.1.0").is_err());
+    }
+
+    /// Betas switched off on a beta: the finished version is there to go back to while it is the older one, and is offered
+    /// as any update once it is newer. A finished version has nothing to go back to, nor is a beta anything to go back
+    /// to. (No release at all: GitHub answers 404, which finds nothing.)
+    #[test]
+    fn a_beta_can_go_back() {
+        let look = |latest: &Value, current: &str| {
+            let f = super::latest(latest, "Reoptima/modivi", Some("Modivi.exe"), current).unwrap();
+            (f.newer.map(|r| r.version), f.stable.map(|r| r.version))
+        };
+        let v = |s: &str| Some(s.to_string());
+        assert_eq!(look(&listed("0.1.0"), "0.1.1-beta.1"), (None, v("0.1.0")), "the beta is newer");
+        assert_eq!(look(&listed("0.1.0"), "0.2.0-rc1"), (None, v("0.1.0")));
+        assert_eq!(look(&listed("0.1.1"), "0.1.1-beta.1"), (v("0.1.1"), None), "its finished version is out");
+        assert_eq!(look(&listed("0.1.2"), "0.1.1-beta.1"), (v("0.1.2"), None));
+        assert_eq!(look(&listed("0.1.0"), "0.1.1"), (None, None), "not a beta");
+        assert_eq!(look(&listed("0.1.0-beta.1"), "0.1.1-beta.1"), (None, None), "that is a beta too");
+        // The same file and sums as for an update; with betas on, nothing to go back to is looked for.
+        let back = super::latest(&listed("0.1.0"), "Reoptima/modivi", Some("Modivi.exe"), "0.1.1-beta.1").unwrap().stable.unwrap();
+        assert_eq!(back.file.unwrap().url, "https://github.com/Reoptima/modivi/releases/download/v0.1.0/Modivi.exe");
+        let all = Value::Array(vec![listed("0.1.0"), listed("0.1.1-beta.1")]);
+        assert_eq!(newest(&all, "Reoptima/modivi", Some("Modivi.exe"), "0.1.1-beta.1").unwrap(), Found::default());
+        for odd in [("draft", "0.1.0"), ("prerelease", "0.1.0")] {
+            let mut j = listed(odd.1);
+            j[odd.0] = true.into();
+            assert_eq!(look(&j, "0.1.1-beta.1"), (None, None), "{}", odd.0);
+        }
     }
 
     /// One release in GitHub's list, with the files for Windows and Linux; a version with a "-" is a pre-release, as
@@ -621,7 +663,7 @@ mod tests {
     fn picks_from_the_betas() {
         let look = |list: &[&str], current: &str| {
             let j = Value::Array(list.iter().map(|v| listed(v)).collect());
-            newest(&j, "Reoptima/modivi", Some("Modivi.exe"), current).unwrap().map(|r| (r.version, r.beta))
+            newest(&j, "Reoptima/modivi", Some("Modivi.exe"), current).unwrap().newer.map(|r| (r.version, r.beta))
         };
         let beta = |v: &str| Some((v.to_string(), true));
         let done = |v: &str| Some((v.to_string(), false));
@@ -636,19 +678,19 @@ mod tests {
         let mut draft = listed("0.3.0");
         draft["draft"] = true.into();
         let j = Value::Array(vec![draft, serde_json::json!({}), listed("0.2.0-beta.1")]);
-        assert_eq!(newest(&j, "Reoptima/modivi", Some("Modivi.exe"), "0.1.0").unwrap().unwrap().version, "0.2.0-beta.1");
+        assert_eq!(newest(&j, "Reoptima/modivi", Some("Modivi.exe"), "0.1.0").unwrap().newer.unwrap().version, "0.2.0-beta.1");
         assert!(newest(&listed("0.2.0"), "Reoptima/modivi", Some("Modivi.exe"), "0.1.0").is_err());
         // Marked by hand as a pre-release: a beta too, whatever its number.
         let mut marked = listed("0.2.0");
         marked["prerelease"] = true.into();
-        assert!(newest(&Value::Array(vec![marked]), "Reoptima/modivi", None, "0.1.0").unwrap().unwrap().beta);
+        assert!(newest(&Value::Array(vec![marked]), "Reoptima/modivi", None, "0.1.0").unwrap().newer.unwrap().beta);
     }
 
     /// A beta's file is held to the same: this repository's release only, with the sums to check it by. Without a file
     /// for this system there is the page alone.
     #[test]
     fn a_beta_is_checked_as_any() {
-        let look = |j: &Value, repo: &str, asset: &str| newest(&Value::Array(vec![j.clone()]), repo, Some(asset), "0.1.0").unwrap().unwrap();
+        let look = |j: &Value, repo: &str, asset: &str| newest(&Value::Array(vec![j.clone()]), repo, Some(asset), "0.1.0").unwrap().newer.unwrap();
         let j = listed("0.2.0-beta.1");
         let a = look(&j, "Reoptima/modivi", "Modivi.exe").file.expect("a file for Windows");
         assert_eq!((a.url.as_str(), a.sums.as_str()), ("https://github.com/Reoptima/modivi/releases/download/v0.2.0-beta.1/Modivi.exe", "https://github.com/Reoptima/modivi/releases/download/v0.2.0-beta.1/SHA256SUMS.txt"));
@@ -933,7 +975,7 @@ mod tests {
         // answers 60 questions an hour without signing in; past that it asks to wait.
         for betas in [false, true] {
             match check(betas) {
-                Ok(found) => assert!(found.is_none(), "{found:?}"),
+                Ok(found) => assert!(found.newer.is_none(), "{found:?}"),
                 Err(e) => assert_eq!(e, t!("update-error-busy")),
             }
         }

@@ -1,8 +1,8 @@
 //! Updating Modivi, in the window: GitHub asked once a day (or from the settings), the quiet note in the side menu,
-//! the window with what is new and «Обновить», and the settings' part. Asking GitHub, the download and the swap of
-//! the programs are `update.rs`.
+//! the window with what is new and «Обновить», the question before a beta goes back to the stable version, and the
+//! settings' part. Asking GitHub, the download and the swap of the programs are `update.rs`.
 
-use super::update::{CURRENT, DAY, NEWS, Release, built, check, clear, fetch, news_text, repo, restart, side, swap, tidy};
+use super::update::{CURRENT, DAY, Found, NEWS, Release, built, check, clear, fetch, news_text, repo, restart, side, swap, tidy};
 use crate::game::prefs;
 use crate::game::version::pre_release;
 use crate::time::now;
@@ -19,6 +19,7 @@ use std::time::{Duration, Instant};
 #[derive(Clone, Copy, PartialEq)]
 enum Showing {
     Release, // the new version on GitHub: its notes, «Обновить»
+    Back,    // the question before the beta goes back to the stable version
     News,    // the article about this version, built in: after an update, or from the settings
 }
 
@@ -33,6 +34,9 @@ struct Reading {
 #[derive(Default)]
 pub struct Update {
     found: Option<Release>,
+    stable: Option<Release>,          // for a beta, betas switched off: the finished version it can go back to
+    back: bool,                       // `stage` is about that one, not about `found`
+    back_asked: bool,                 // its button was pressed before GitHub had told which one it is
     stage: Stage,
     open: Option<Showing>,            // the window open
     reading: Option<Reading>,         // what it shows
@@ -61,8 +65,8 @@ enum Stage {
 
 /// What came back from the background.
 pub enum Event {
-    Checked(Result<Option<Release>, String>, bool), // bool: asked for in the settings
-    Got(Result<(), String>),                        // downloaded, checked and put in place
+    Checked(Result<Box<Found>, String>, bool), // bool: asked for in the settings
+    Got(Result<(), String>),                   // downloaded, checked and put in place
     Restarted(Result<(), String>),
 }
 
@@ -71,6 +75,24 @@ impl Update {
     /// lets no `update_frame` run under it (a small folder is read before the first frame, and the tour starts in it).
     pub(crate) fn start(root: &std::path::Path) -> Self {
         Update { news_due: news_new(root), ..Default::default() }
+    }
+
+    /// The release `stage` is about.
+    fn going(&self) -> Option<&Release> {
+        if self.back { self.stable.as_ref() } else { self.found.as_ref() }
+    }
+
+    fn under_way(&self) -> bool {
+        matches!(self.stage, Stage::Getting { .. } | Stage::Ready | Stage::Restarting)
+    }
+
+    /// Opens the window of the new version, or (`back`) of the stable one to go back to. While one of them is under way, it
+    /// is that one's; and what went wrong with one is not said of the other.
+    fn show(&mut self, back: bool) {
+        if self.back != back && !self.under_way() {
+            (self.back, self.stage) = (back, Stage::Idle);
+        }
+        self.open = Some(if self.back { Showing::Back } else { Showing::Release });
     }
 }
 
@@ -119,8 +141,8 @@ impl App {
         // Betas were switched on or off: what was found is forgotten and looked for anew (by itself only where Modivi may
         // ask by itself). Not from under a download, nor a version already in place: those go on. Nor from under the open
         // window, which may be telling why the update failed.
-        if u.looked != u.betas && matches!(u.stage, Stage::Idle | Stage::Failed(_)) && u.open != Some(Showing::Release) {
-            (u.looked, u.stage, u.found, u.said) = (u.betas, Stage::Idle, None, None);
+        if u.looked != u.betas && matches!(u.stage, Stage::Idle | Stage::Failed(_)) && matches!(u.open, None | Some(Showing::News)) {
+            (u.looked, u.stage, u.found, u.stable, u.said, u.back_asked) = (u.betas, Stage::Idle, None, None, None, false);
             u.asked |= u.auto;
         }
         let due = u.auto && u.next.is_some_and(|n| Instant::now() >= n);
@@ -129,7 +151,7 @@ impl App {
             (u.stage, u.said, u.next) = (Stage::Checking, None, Some(Instant::now() + Duration::from_secs(DAY)));
             prefs::save_setting(&self.root, prefs::UPDATE_CHECKED, now().into());
             let betas = u.betas;
-            self.spawn(move || Msg::Update(Event::Checked(check(betas), asked)));
+            self.spawn(move || Msg::Update(Event::Checked(check(betas).map(Box::new), asked)));
         }
         if matches!(self.update.stage, Stage::Getting { .. }) {
             self.ctx.request_repaint_after(Duration::from_millis(150)); // how far the download is
@@ -192,7 +214,16 @@ impl App {
                     self.update.asked |= asked;
                     return;
                 }
-                match found {
+                let back = std::mem::take(&mut self.update.back_asked);
+                if let Ok(f) = &found
+                    && !(self.update.back && self.update.under_way())
+                {
+                    self.update.stable = f.stable.clone();
+                    if back && f.stable.is_some() {
+                        self.update.show(true);
+                    }
+                }
+                match found.map(|f| f.newer) {
                     Ok(Some(r)) => {
                         if self.update.found.as_ref() != Some(&r) {
                             if self.update.open == Some(Showing::Release) {
@@ -213,8 +244,8 @@ impl App {
             Event::Got(Err(e)) => self.update.stage = if e.is_empty() { Stage::Idle } else { Stage::Failed(e) },
             Event::Restarted(Ok(())) => self.ctx.send_viewport_cmd(egui::ViewportCommand::Close),
             Event::Restarted(Err(e)) => {
+                self.update.show(self.update.back);
                 self.update.stage = Stage::Failed(e);
-                self.update.open = Some(Showing::Release);
             }
         }
     }
@@ -235,7 +266,7 @@ impl App {
     fn update_read(&self, showing: Showing) -> Reading {
         let glyph = |c| self.ctx.fonts_mut(|f| f.has_glyph(&egui::FontId::default(), c));
         let article = match showing {
-            Showing::Release => crate::ui::markdown::article(self.update.found.as_ref().map_or("", |r| &r.notes), glyph, None),
+            Showing::Release | Showing::Back => crate::ui::markdown::article(self.update.found.as_ref().map_or("", |r| &r.notes), glyph, None),
             Showing::News => {
                 for (name, bytes) in built::PICTURES {
                     self.ctx.include_bytes(format!("{NEWS}{name}"), *bytes);
@@ -247,13 +278,13 @@ impl App {
         Reading { showing, article, shelf: Default::default() }
     }
 
-    /// «Обновить»: the new version is downloaded, checked and put in place, in the background.
+    /// «Обновить» (or «Вернуть»): that version is downloaded, checked and put in place, in the background.
     fn update_get(&mut self) {
         // Once: a second download would write into the same file.
-        if matches!(self.update.stage, Stage::Getting { .. } | Stage::Ready | Stage::Restarting) {
+        if self.update.under_way() {
             return;
         }
-        let Some(a) = self.update.found.as_ref().and_then(|r| r.file.clone()) else { return };
+        let Some(a) = self.update.going().and_then(|r| r.file.clone()) else { return };
         let Ok(exe) = std::env::current_exe() else {
             self.update.stage = Stage::Failed(t!("update-error-folder"));
             return;
@@ -278,13 +309,18 @@ impl App {
         });
     }
 
-    /// A quiet note at the bottom of the side menu while there is a newer version.
+    /// A quiet note at the bottom of the side menu while there is a newer version, or one is being put in. The stable
+    /// version a beta can go back to has none till then.
     pub(crate) fn update_note(&mut self, ui: &mut egui::Ui) {
-        let Some(r) = &self.update.found else { return };
-        let (text, button) = match &self.update.stage {
-            Stage::Getting { done, total, .. } => (t!("update-note-getting", percent = (done.load(Relaxed) * 100 / (*total).max(1)).min(100)), Some(t!("update-note-open"))),
-            Stage::Ready => (t!("update-note-ready"), Some(t!("update-restart"))),
-            Stage::Restarting => (t!("update-restarting"), None),
+        let u = &self.update;
+        let Some(r) = (if u.under_way() { u.going() } else { u.found.as_ref() }) else { return };
+        let (text, button) = match &u.stage {
+            Stage::Getting { done, total, .. } => {
+                let percent = (done.load(Relaxed) * 100 / (*total).max(1)).min(100);
+                (t!("update-note-getting", version = &r.version, percent = percent), Some(if u.back { t!("common-more") } else { t!("update-note-open") }))
+            }
+            Stage::Ready => (t!("update-note-ready", version = &r.version), Some(t!("update-restart"))),
+            Stage::Restarting => (t!("update-restarting", version = &r.version), None),
             _ => (t!("update-note", version = &r.version, beta = r.beta as u8), Some(t!("update-note-open"))),
         };
         // Only a restart waits for the changes to end; reading about the new version does not.
@@ -315,7 +351,7 @@ impl App {
         if clicked {
             match self.update.stage {
                 Stage::Ready => self.update_restart(),
-                _ => self.update.open = Some(Showing::Release),
+                _ => self.update.show(false),
             }
         }
     }
@@ -324,10 +360,13 @@ impl App {
     /// GitHub, its notes, «Обновить», and then how it goes; for this version, what is new in it.
     pub(crate) fn update_window(&mut self, ctx: &egui::Context) {
         let Some(showing) = self.update.open else { return };
-        if showing == Showing::Release && self.update.found.is_none() {
+        if showing != Showing::News && self.update.going().is_none() {
             self.update.open = None;
             self.update_forget();
             return;
+        }
+        if showing == Showing::Back {
+            return self.back_window(ctx);
         }
         if self.update.reading.as_ref().is_none_or(|r| r.showing != showing) {
             self.update_forget();
@@ -369,23 +408,57 @@ impl App {
             }
             egui::Frame::new().inner_margin(egui::Margin { left: 32, right: 32, top: 14, bottom: 18 }).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                press = buttons(ui, showing, stage, found.as_ref(), busy);
+                press = buttons(ui, showing, stage, found.as_ref(), busy, true);
             });
             ctx.data_mut(|d| d.insert_temp(foot_key, ui.cursor().top() - top));
             if cross(ui, reading.article.has_cover() && scroll.state.clamped_offset().y < 160.0) {
                 press = Some(Press::Close);
             }
         });
-        let page_url = found.as_ref().map(|r| r.page.clone());
+        self.update_pressed(press, resp.should_close());
+    }
+
+    /// The question before the beta goes back to the stable version, and then how it goes: what stays, what the older
+    /// version does not have, and that the queue is to be empty (it may hold what the older one cannot read, and that one
+    /// would drop it).
+    fn back_window(&mut self, ctx: &egui::Context) {
+        let Some(r) = self.update.going() else { return };
+        let (busy, queue) = (self.busy(), self.queue.busy() || self.queue.left.is_some());
+        let mut press = None;
+        let title = t!("update-back-title", version = &r.version);
+        let closed = dialog(ctx, "update-back", 520.0, Some((Icon::Undo, ACCENT)), &title, |ui| {
+            if matches!(self.update.stage, Stage::Idle | Stage::Failed(_) | Stage::Checking) {
+                hint(ui, &t!("update-window-have", version = CURRENT));
+                ui.add_space(8.0);
+                for text in [t!("update-back-stays", version = &r.version), t!("update-back-not", version = &r.version)] {
+                    ui.add(egui::Label::new(text).wrap());
+                    ui.add_space(8.0);
+                }
+                if queue {
+                    ui.horizontal(|ui| {
+                        icons::show(ui, Icon::Info, 16.0, *ORANGE);
+                        ui.add(egui::Label::new(t!("update-back-queue", version = &r.version)).wrap());
+                    });
+                    ui.add_space(8.0);
+                }
+                ui.add_space(4.0);
+            }
+            press = buttons(ui, Showing::Back, &self.update.stage, Some(r), busy, !queue);
+        });
+        self.update_pressed(press, closed);
+    }
+
+    /// What a button of these windows does; `closed`: by Esc or a click outside.
+    fn update_pressed(&mut self, press: Option<Press>, closed: bool) {
         match press {
             Some(Press::Stop) => {
-                if let Stage::Getting { stop, .. } = &*stage {
+                if let Stage::Getting { stop, .. } = &self.update.stage {
                     stop.store(true, Relaxed);
                 }
             }
             Some(Press::Page) => {
-                if let Some(url) = page_url {
-                    crate::os::open(&url);
+                if let Some(r) = self.update.going() {
+                    crate::os::open(&r.page);
                 }
             }
             Some(Press::Go) => self.update_get(),
@@ -393,7 +466,7 @@ impl App {
             Some(Press::Close) | None => {}
         }
         // Closed while downloading, it goes on: the note in the menu shows how far it is.
-        if press == Some(Press::Close) || resp.should_close() {
+        if press == Some(Press::Close) || closed {
             self.update.open = None;
             self.update_forget();
         }
@@ -410,9 +483,11 @@ enum Press {
     Page, // the release on GitHub
 }
 
-/// The update window's buttons, under the article: as far as an update has got.
-fn buttons(ui: &mut egui::Ui, showing: Showing, stage: &Stage, found: Option<&Release>, busy: bool) -> Option<Press> {
+/// The buttons of the update window (under the article) and of the question before going back: as far as it has got.
+/// `may`: whether it may begin now.
+fn buttons(ui: &mut egui::Ui, showing: Showing, stage: &Stage, found: Option<&Release>, busy: bool, may: bool) -> Option<Press> {
     let (mut press, mut again) = (None, false);
+    let version = found.map_or("", |r| &r.version);
     let mut on = |r: egui::Response, p: Press| {
         if r.clicked() {
             press = Some(p);
@@ -434,7 +509,7 @@ fn buttons(ui: &mut egui::Ui, showing: Showing, stage: &Stage, found: Option<&Re
             on(ui.button(t!("update-cancel")), Press::Stop);
         }
         (_, Stage::Ready) => {
-            ui.add(egui::Label::new(t!("update-ready")).wrap());
+            ui.add(egui::Label::new(t!("update-ready", version = version)).wrap());
             hint(ui, &t!("update-ready-later"));
             ui.add_space(6.0);
             ui.horizontal(|ui| {
@@ -445,7 +520,7 @@ fn buttons(ui: &mut egui::Ui, showing: Showing, stage: &Stage, found: Option<&Re
         (_, Stage::Restarting) => {
             ui.horizontal(|ui| {
                 crate::ui::spinner(ui);
-                ui.label(t!("update-restarting"));
+                ui.label(t!("update-restarting", version = version));
             });
         }
         (_, other) => {
@@ -453,7 +528,7 @@ fn buttons(ui: &mut egui::Ui, showing: Showing, stage: &Stage, found: Option<&Re
             // After a failure «Повторить» under its words does what «Обновить» did, so that button is not there twice.
             let failed = matches!(other, Stage::Failed(_)) && file;
             if let Stage::Failed(e) = other {
-                again = crate::ui::failure(ui, &t!("update-failed", error = crate::net::say(e, "GitHub")), e, file);
+                again = crate::ui::failure(ui, &t!("main-failed-error", error = crate::net::say(e, "GitHub")), e, file && may);
                 ui.add_space(6.0);
             }
             if found.is_some_and(|r| r.beta) {
@@ -464,17 +539,20 @@ fn buttons(ui: &mut egui::Ui, showing: Showing, stage: &Stage, found: Option<&Re
                 hint(ui, &t!("update-no-file"));
                 ui.add_space(6.0);
             }
+            let back = showing == Showing::Back;
+            let (go, tip) = if back { (t!("update-back-go", version = version), t!("update-back-go.tip")) } else { (t!("update-go"), t!("update-go.tip")) };
+            let later = if back { t!("common-cancel") } else { t!("update-later") };
             ui.horizontal(|ui| {
                 // No file for this system: the page is the one way, so it is the green button.
                 if file {
                     if !failed {
-                        on(primary(ui, true, &t!("update-go"), ACCENT).tip(t!("update-go.tip")), Press::Go);
+                        on(primary(ui, may, &go, ACCENT).tip(tip), Press::Go);
                     }
-                    on(ui.button(t!("update-later")), Press::Close);
+                    on(ui.button(later), Press::Close);
                     on(ui.add(Button::new(RichText::new(t!("update-page")).weak()).frame(false)).tip(t!("update-page.tip")), Press::Page);
                 } else {
                     on(primary(ui, true, &t!("update-page"), ACCENT).tip(t!("update-page.tip")), Press::Page);
-                    on(ui.button(t!("update-later")), Press::Close);
+                    on(ui.button(later), Press::Close);
                 }
             });
         }
@@ -539,6 +617,7 @@ pub(crate) fn settings_part(ui: &mut egui::Ui, u: &mut Update) {
         let beta = pre_release(CURRENT);
         if beta && !u.betas {
             hint(ui, &t!("update-betas-stays"));
+            back_button(ui, u);
         }
         ui.add_space(4.0);
         ui.horizontal_wrapped(|ui| {
@@ -552,7 +631,7 @@ pub(crate) fn settings_part(ui: &mut egui::Ui, u: &mut Update) {
         match (&u.found, &u.said) {
             (Some(r), _) => {
                 if ui.link(t!("update-found", version = &r.version, beta = r.beta as u8)).clicked() {
-                    u.open = Some(Showing::Release);
+                    u.show(false);
                 }
             }
             (None, Some(Ok(()))) => {
@@ -573,9 +652,85 @@ pub(crate) fn settings_part(ui: &mut egui::Ui, u: &mut Update) {
     ui.add_space(6.0);
 }
 
+/// For a beta with betas switched off: back to the stable version, never offered by itself. GitHub tells which one that
+/// is; not asked yet, it is asked at the press. None: there is a newer one (offered as an update), or none at all.
+fn back_button(ui: &mut egui::Ui, u: &mut Update) {
+    if u.found.is_some() || u.stable.is_none() && matches!(u.said, Some(Ok(()))) {
+        return;
+    }
+    let text = match &u.stable {
+        Some(r) => t!("update-back", version = &r.version),
+        None => t!("update-back-any"),
+    };
+    let free = !matches!(u.stage, Stage::Checking | Stage::Restarting) && u.looked == u.betas;
+    if ui.add_enabled(free, Button::new((icons::atom(Icon::Undo, 15.0), text))).tip(t!("update-back.tip")).clicked() {
+        match &u.stable {
+            Some(_) => u.show(true),
+            None => (u.asked, u.back_asked) = (true, true),
+        }
+    }
+}
 
 #[cfg(test)]
 mod tests {
+    /// A beta's way back: found with the ordinary look, it opens nothing and shows no note; its button opens the question,
+    /// also when it was pressed before GitHub had answered. While changes wait, «Вернуть» cannot be pressed: the older
+    /// version may not read them, and would drop them. What went wrong with one release is not said of the other.
+    #[test]
+    fn a_beta_goes_back_only_when_asked() {
+        use super::*;
+        use crate::testkit::node;
+        crate::i18n::set("ru");
+        let ctx = egui::Context::default();
+        let root = crate::testkit::game_folder("update-back");
+        let mut app = App::before_check(&ctx, root.clone());
+        let mut w = crate::testkit::Window::new(&ctx, 1000.0, 800.0);
+        let stable = || Box::new(Found { newer: None, stable: Some(Release { version: "0.1.0".into(), beta: false, notes: String::new(), page: String::new(), file: Some(Default::default()) }) });
+        let title = t!("update-back-title", version = "0.1.0");
+        w.settle(&mut app);
+        app.update_event(Event::Checked(Ok(stable()), false));
+        let t = w.settle(&mut app);
+        assert!(app.update.open.is_none() && node(&t, &title).is_none(), "it is not offered");
+        assert!(node(&t, &t!("update-note", version = "0.1.0", beta = 0)).is_none());
+
+        // Pressed while it was not known yet.
+        app.update.stable = None;
+        app.update.back_asked = true;
+        app.update_event(Event::Checked(Err("no network".into()), true));
+        assert!(app.update.open.is_none(), "GitHub did not answer: that is said in the settings");
+        app.update.back_asked = true;
+        app.update_event(Event::Checked(Ok(stable()), true));
+        let t = w.settle(&mut app);
+        assert!(node(&t, &title).is_some());
+        let go = |t: &egui::accesskit::TreeUpdate| t.nodes.iter().find(|(_, n)| n.role() == egui::accesskit::Role::Button && n.label() == Some(&t!("update-back-go", version = "0.1.0"))).map(|(_, n)| !n.is_disabled());
+        assert_eq!(go(&t), Some(true));
+        assert!(node(&t, &t!("update-back-queue", version = "0.1.0")).is_none());
+
+        let left = crate::queue::Saved { title: String::new(), profile: String::new(), fixes: vec![crate::apply::Fix::CopyWorld { world: "Остров".into() }] };
+        app.queue.left = Some(crate::queue::Left { root: root.clone(), batch: None, tasks: vec![left] });
+        let t = w.settle(&mut app);
+        assert_eq!(go(&t), Some(false));
+        assert!(node(&t, &t!("update-back-queue", version = "0.1.0")).is_some());
+        app.queue.left = None;
+
+        // A failure is told in its own window only.
+        app.update.stage = Stage::Failed("no network".into());
+        app.update.show(true);
+        assert!(matches!(app.update.stage, Stage::Failed(_)));
+        app.update.show(false);
+        assert!(matches!(app.update.stage, Stage::Idle));
+        // Under way, the window is that one's, and the menu says so; the look of the next day does not take it away.
+        app.update.show(true);
+        app.update.stage = Stage::Ready;
+        app.update.show(false);
+        assert!(app.update.open == Some(Showing::Back));
+        app.update_event(Event::Checked(Ok(Box::default()), false));
+        app.update.open = None;
+        let t = w.settle(&mut app);
+        assert!(node(&t, &t!("update-note-ready", version = "0.1.0")).is_some());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     /// After an update the old program is let go only once the new one has drawn its first frame: had the new one
     /// fallen in it, the old one, still there, would have taken its name back (it was let go in the frame's very start).
     #[test]
@@ -629,10 +784,10 @@ mod tests {
         use super::*;
         let mut app = crate::App::before_check(&eframe::egui::Context::default(), crate::testkit::game_folder("update-look-ends"));
         app.update.stage = Stage::Getting { done: Arc::default(), total: 10, stop: Arc::default() };
-        app.update_event(Event::Checked(Ok(None), false));
+        app.update_event(Event::Checked(Ok(Box::default()), false));
         assert!(matches!(app.update.stage, Stage::Getting { .. }), "still downloading");
         app.update.stage = Stage::Checking;
-        app.update_event(Event::Checked(Ok(None), true));
+        app.update_event(Event::Checked(Ok(Box::default()), true));
         assert!(matches!(app.update.stage, Stage::Idle), "the look alone ends");
     }
 
@@ -662,7 +817,7 @@ mod tests {
             (app.update.stage, app.update.looked) = (Stage::Checking, true);
             switch(&mut app, false);
             app.update_frame();
-            app.update_event(Event::Checked(Ok(Some(release("0.2.0-beta.1"))), pressed));
+            app.update_event(Event::Checked(Ok(Box::new(Found { newer: Some(release("0.2.0-beta.1")), stable: None })), pressed));
             assert!(app.update.found.is_none() && matches!(app.update.stage, Stage::Idle));
             assert_eq!(std::mem::take(&mut app.update.asked), pressed);
             app.update_frame();

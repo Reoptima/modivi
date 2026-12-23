@@ -8,9 +8,9 @@ update-note-compact =
     { $note }
     { $button }
 
-update-note-getting = 새 Modivi를 내려받는 중… { $percent }%
+update-note-getting = Modivi { $version } 내려받는 중… { $percent }%
 
-update-note-ready = 새 Modivi를 내려받고 확인했어요
+update-note-ready = Modivi { $version } 버전을 내려받고 확인했어요
 
 update-window = { $beta ->
         [0] Modivi 새 버전: { $version }
@@ -42,18 +42,16 @@ update-getting = { $total } 중 { $done } 받음
 
 update-cancel = { common-stop }
 
-update-ready = 다 됐어요: 새 버전을 넣고 확인했어요. 지금 Modivi를 다시 시작할까요?
+update-ready = 다 됐어요: Modivi { $version } 버전을 넣고 확인했어요. 지금 다시 시작할까요?
 
-update-ready-later = 지금이 아니면, 다음에 Modivi를 실행할 때 새 버전이 저절로 열려요.
+update-ready-later = 지금이 아니면, 다음에 Modivi를 실행할 때 이 버전이 저절로 열려요.
 
 update-restart = 다시 시작
     .busy = 변경이 끝날 때까지 기다려 주세요
 
 update-not-now = { update-later }
 
-update-restarting = 새 버전을 여는 중…
-
-update-failed = 업데이트하지 못했어요: { $error }
+update-restarting = Modivi { $version } 여는 중…
 
 update-error-answer = GitHub가 알 수 없는 답을 보냈어요
 
@@ -63,13 +61,13 @@ update-error-sums = 이 버전에는 파일을 확인하는 목록이 없어요.
 
 update-error-damaged = 내려받은 파일이 GitHub에 있는 것과 달라요. 오는 길에 망가졌어요. 아무것도 바꾸지 않았어요
 
-update-error-folder = Modivi가 있는 폴더의 파일을 바꿀 권한이 없어요. GitHub 페이지에서 새 버전을 내려받아 지금 것과 바꿔 주세요
+update-error-folder = Modivi가 있는 폴더의 파일을 바꿀 권한이 없어요. GitHub 페이지에서 필요한 버전을 내려받아 지금 것과 바꿔 주세요
 
-update-error-start = 새 버전이 실행되지 않아서 이전 버전으로 되돌렸어요
+update-error-start = 내려받은 버전이 실행되지 않아서 원래 있던 버전으로 되돌렸어요
 
-update-error-start-file = 새 버전이 실행되지 않았어요. 이전 버전은 여기 있어요: { $file }. 이름에서 ‘.old’를 지우면 다시 쓸 수 있어요
+update-error-start-file = 내려받은 버전이 실행되지 않았어요. 원래 있던 버전은 여기 있어요: { $file }. 이름에서 ‘.old’를 지우면 다시 쓸 수 있어요
 
-update-done = Modivi를 업데이트했어요. 지금 버전: { $version }
+update-done = 다 됐어요. 지금 버전: Modivi { $version }
 
 update-news-kicker = { $version }의 새로운 점
 
@@ -78,6 +76,13 @@ update-news-title = Modivi의 새로운 점
 update-news-again = 이 글은 설정에서 다시 열 수 있어요.
 
 update-news-ok = 알겠어요
+
+update-back-title = 안정 버전 { $version }(으)로 돌아갈까요?
+update-back-stays = 모드, 월드, 설정, 복사본은 그대로 남아요. ‘{ history-title }’에 있는 변경은 { $version }에서도 되돌릴 수 있어요.
+update-back-not = 베타 버전에만 있는 것은 { $version }에 없어요. 그것으로 한 일은 남아 있고, 그 버튼과 페이지는 새 안정 버전이 나오면 다시 쓸 수 있어요.
+update-back-queue = 먼저 차례를 기다리는 변경을 끝내거나 취소하세요. { $version }에서는 읽지 못할 수 있어요.
+update-back-go = { $version } 버전으로 돌아가기
+    .tip = GitHub에서 내려받아 온전한지 확인하고 지금 것 대신 넣을게요. 지금 것은 그 버전이 실행될 때까지 남겨 둬요.
 
 update-section = Modivi 업데이트
 
@@ -88,6 +93,9 @@ update-auto-hint = 하루에 한 번 GitHub에 새 버전이 나왔는지 물어
 update-betas = Modivi 베타 버전도 알려 주기
 update-betas-hint = 베타는 거의 완성됐지만 오류가 있을 수 있어요. 체크하지 않으면 안정 버전만 알려 줄게요.
 update-betas-stays = 더 새로운 안정 버전이 나올 때까지 Modivi는 이 베타 버전으로 남아 있어요.
+update-back = 안정 버전 { $version }(으)로 돌아가기
+    .tip = 먼저 무엇이 바뀌는지 알려 주고 물어볼게요
+update-back-any = 안정 버전으로 돌아가기
 
 update-version = { $beta ->
         [0] 지금 버전: { $version }
