@@ -49,6 +49,11 @@ button.</p>
 <li>a launcher about to start another installation than the one Modivi checks (see below).</li>
 </ul>
 </li>
+<li><p>Mods are read as the game&#39;s own loader reads them. A jar made for several loaders is judged by its description for
+this one. Changes a modpack&#39;s author made to the mods&#39; rules count too (<code>config/fabric_loader_dependencies.json</code>,
+<code>config/quilt-loader-overrides.json</code>, <code>dependencyOverrides</code> in NeoForge&#39;s <code>config/fml.toml</code>), and with Sinytra
+Connector installed, Fabric mods on Forge and NeoForge are not reported as made for another loader.</p>
+</li>
 <li><p>Each problem has its own fix:</p>
 <ul>
 <li>remove the older copy;</li>
