@@ -5,6 +5,9 @@
 //! No mod is downloaded whole: of each jar only its descriptions are read, in pieces, and put into a hollow jar of the
 //! same names. They stay in `<temp>/modivi-popular`, so the next run needs no network; delete a pack's folder there to
 //! read it anew.
+//!
+//! `cargo test popular_updates -- --ignored --nocapture` updates every mod of those packs, but for the changes: which go
+//! in by themselves, which with others, which not and why (`together`), and that what is let in brings no problem.
 
 use super::checks::check;
 use super::model::{Kind, Level, Profile, Project, Remote, Report};
@@ -114,6 +117,10 @@ struct Kept {
     online: Option<HashMap<String, Said>>, // by SHA-1
     loader: Option<String>,
     found: HashMap<String, Option<(String, String)>>, // mod ids looked for on Modrinth
+    #[serde(default)]
+    updates: Option<HashMap<String, Remote>>, // the newest releases, by SHA-1 of what is there
+    #[serde(default)]
+    news: HashMap<String, Result<super::model::Local, String>>, // what they say of themselves, by version
 }
 
 fn get(root: &Path, slug: &str, loader: &str, mc: &str) -> Result<Kept, String> {
@@ -235,15 +242,11 @@ fn report(home: &Path, root: &Path, kept: &mut Kept) -> Result<Report, String> {
     Ok(r)
 }
 
-#[test]
-#[ignore]
-fn popular_packs() {
-    crate::i18n::set("en");
+/// Each pack (`MODIVI_PACKS`: only these) read, or taken from the run before, and what `look` makes of it.
+fn each_pack(mut look: impl FnMut(&mut Kept, Report)) {
     let home = std::env::temp_dir().join("modivi-popular");
     let only = std::env::var("MODIVI_PACKS").unwrap_or_default();
-    let packs: Vec<_> = PACKS.into_iter().filter(|(slug, ..)| only.is_empty() || only.split(',').any(|o| o == *slug)).collect();
-    let mut all = 0;
-    for (slug, loader, mc) in packs {
+    for (slug, loader, mc) in PACKS.into_iter().filter(|(slug, ..)| only.is_empty() || only.split(',').any(|o| o == *slug)) {
         let root = home.join(format!("{slug}{mc}"));
         let saved = home.join(format!("{slug}{mc}.json"));
         let mut kept: Kept = match read_json(&saved) {
@@ -257,14 +260,95 @@ fn popular_packs() {
             },
         };
         let r = report(&home, &root, &mut kept);
-        fs::write(&saved, serde_json::to_vec(&kept).unwrap()).unwrap();
-        let r = r.unwrap_or_else(|e| panic!("{slug}: {e}"));
+        let save = |kept: &Kept| fs::write(&saved, serde_json::to_vec(kept).unwrap()).unwrap();
+        save(&kept);
+        look(&mut kept, r.unwrap_or_else(|e| panic!("{slug}: {e}")));
+        save(&kept);
+    }
+}
+
+#[test]
+#[ignore]
+fn popular_packs() {
+    crate::i18n::set("en");
+    let mut all = 0;
+    each_pack(|kept, r| {
         let told: Vec<_> = r.issues.iter().filter(|i| i.level != Level::Info).collect();
         println!("\n== {}: {}, {} files, {} problems, {} notes", kept.name, r.profile.label(), r.items.len(), told.len(), r.issues.len() - told.len());
         for i in &r.issues {
             println!("{:?} | {:?} | {} | {:?}", i.level, i.cause, i.text, i.fix.as_ref().map(|f| &f.0));
         }
         all += told.len();
-    }
+    });
     println!("\n{all} problems in all");
+}
+
+#[test]
+#[ignore]
+fn popular_updates() {
+    use super::together::{Ask, Read, Why, study};
+    crate::i18n::set("en");
+    each_pack(|kept, mut r| {
+        if kept.updates.is_none() {
+            let mut items = r.items.clone();
+            modrinth::lookup(&mut items, &r.profile, "release").unwrap();
+            kept.updates = Some(items.into_iter().filter_map(|it| Some((it.local.sha1.clone(), Remote { changelog: String::new(), ..it.update? }))).collect());
+        }
+        for it in &mut r.items {
+            it.update = kept.updates.as_ref().and_then(|u| u.get(&it.local.sha1)).cloned();
+        }
+        relations(&mut r); // a spare copy is not updated
+        let ups: Vec<(PathBuf, Remote)> = r.items.iter().filter(|it| it.kind == Kind::Mod && it.enabled).filter_map(|it| Some((it.path.clone(), it.update.clone()?))).collect();
+        let lack: Vec<_> = ups.iter().filter(|(_, n)| !kept.news.contains_key(&n.version_id)).cloned().collect();
+        let reader = r.profile.reader();
+        for (id, l) in each(&lack, 24, |(_, n)| (n.version_id.clone(), modrinth::peek(n, reader).map(|x| x.0))) {
+            kept.news.insert(id, l);
+        }
+        let of = |path: &PathBuf| ups.iter().find(|(p, _)| p == path).map(|(_, n)| &kept.news[&n.version_id]);
+        let read = |list: Vec<(PathBuf, Remote)>| {
+            let (mut found, mut failed) = (Vec::new(), Vec::new());
+            for (p, _) in list {
+                match of(&p).unwrap() {
+                    Ok(l) => found.push((p, l.clone())),
+                    Err(e) => failed.push((p, e.clone())),
+                }
+            }
+            (found, failed)
+        };
+        let ask = Ask { asked: ups.clone(), more: Vec::new(), off: Vec::new() };
+        let start = std::time::Instant::now();
+        // Titles from the network once, before the clock starts.
+        let (had, _) = study(&r, &ask, Read::default(), read, modrinth::lacking);
+        let ms_all = start.elapsed().as_millis();
+        let start = std::time::Instant::now();
+        let (_, s) = study(&r, &ask, had, read, modrinth::lacking);
+        let ms = start.elapsed().as_millis();
+        let name = |p: &PathBuf| r.items.iter().find(|it| &it.path == p).unwrap().name();
+        let free: Vec<_> = s.ups.iter().filter(|u| u.why.is_none()).collect();
+        let alone = free.iter().filter(|u| u.with.is_empty()).count();
+        let unread = s.ups.iter().filter(|u| u.unread.is_some()).count();
+        println!("\n== {} | {} | {} mods | {} updates | {alone} alone | {} together | {} not | {} in the way | {} other reasons | {unread} unread | {ms} ms (first {ms_all})", kept.name, r.profile.label(), r.items.iter().filter(|it| it.kind == Kind::Mod).count(), ups.len(), free.len() - alone, s.ups.len() - free.len(), s.blockers.len(), s.others.len());
+        for u in &s.ups {
+            let with = u.with.iter().map(&name).collect::<Vec<_>>().join(", ");
+            match &u.why {
+                None if with.is_empty() => {}
+                None => println!("  together: {} + {with}", name(&u.path)),
+                Some(Why::Refuses(w)) => println!("  not: {} {} does not take {} {} (with {with})", name(&u.path), u.new.version, w.name, w.version),
+                Some(Why::Refused(w)) => println!("  not: {} {} is not taken by {} {} (with {with})", name(&u.path), u.new.version, w.name, w.version),
+                Some(Why::Needs(w)) => println!("  not: {} {} needs the new {} (with {with})", name(&u.path), u.new.version, w.name),
+                Some(Why::Other(i)) => println!("  not: {} {}: {} | {:?}", name(&u.path), u.new.version, i.text, i.fix.as_ref().map(|f| &f.0)),
+            }
+            if let Some(e) = &u.unread {
+                println!("  unread: {}: {e}", name(&u.path));
+            }
+        }
+        for b in &s.blockers {
+            println!("  in the way: {} {}, holds {}, needed {}, frees {}", b.who.name, b.who.version, b.holds, b.needed, b.frees.len());
+        }
+        // What is let in, all at once, brings no problem.
+        let new: Vec<_> = free.iter().filter_map(|u| Some((u.path.clone(), of(&u.path)?.clone().ok()?))).collect();
+        for i in super::checks::after_update(&r, &new) {
+            println!("  {}: {:?} {}", if i.level == Level::Info { "advice" } else { "BROKEN" }, i.cause, i.text);
+        }
+    });
 }

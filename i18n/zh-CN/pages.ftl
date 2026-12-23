@@ -96,6 +96,10 @@ pages-home-crash = 游戏在 { $when } 崩溃了
 pages-home-updates = { $n } 个更新
     .text = 不是必须的。更新前我会先告诉你有什么新内容。
     .button = 看看
+# The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
+pages-update-picked = 已选 { $all } 个更新中的 { $n } 个
+    .text = 更新前我会告诉你有什么新内容。
+    .button = 更新所选（{ $n }）
 
 pages-home-worlds = 你的世界
     .about = 每个世界都记得它需要哪些模组

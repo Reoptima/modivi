@@ -22,6 +22,7 @@ mod setupflow;
 pub mod space;
 pub mod support;
 pub mod tour;
+pub(crate) mod updating;
 pub mod upgrade;
 pub mod versions;
 pub mod wait;

@@ -871,6 +871,20 @@ pub fn try_resolve(ids: &[String]) -> Result<HashMap<String, (String, String)>, 
         .collect())
 }
 
+/// The mods new versions lack here (`together::Lack`), by the id they want: (project, title). Their page names the
+/// project it requires, so where only one of those is not here, that is it, whatever its address; else as `try_resolve`.
+pub(crate) fn lacking(list: Vec<crate::game::together::Lack>) -> HashMap<String, (String, String)> {
+    let one: Vec<(&str, &str)> = list.iter().filter_map(|l| if let [p] = &l.projects[..] { Some((l.id.as_str(), p.as_str())) } else { None }).collect();
+    let mut asked: Vec<&str> = one.iter().map(|(_, p)| *p).collect();
+    asked.sort_unstable();
+    asked.dedup();
+    let all = titles(&asked);
+    let mut out: HashMap<_, _> = one.iter().filter_map(|(id, p)| Some((id.to_string(), (p.to_string(), all.get(*p)?.0.clone())))).collect();
+    let rest: Vec<String> = list.iter().filter(|l| !out.contains_key(&l.id)).map(|l| l.id.clone()).collect();
+    out.extend(resolve(&rest));
+    out
+}
+
 // ---------- a new version's own description, without downloading it ----------
 
 /// A file on Modrinth's CDN, read in pieces the way a zip is read: its table of contents at the end, then

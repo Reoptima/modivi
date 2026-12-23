@@ -33,6 +33,9 @@ Modivi now reads dependencies the way the mod loader itself does, so there are f
 their names, not their IDs. For Forge and NeoForge, it finds an optional mod of the wrong version that would keep the game
 from starting. A server folder is checked by the server’s rules.
 
+Before you update, you can see right away which mods can only be updated together, which can’t be updated because of a
+conflict, and which mod they conflict with.
+
 ## Open Modivi from the Start menu
 
 There is now an installer for Windows. If all you have is the Modivi file, choose “Add to the Start menu” in “Settings” →

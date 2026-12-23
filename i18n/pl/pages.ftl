@@ -107,6 +107,10 @@ pages-home-updates = { $n } { $n ->
     }
     .text = To nieobowiązkowe. Przed aktualizacją pokażę, co nowego.
     .button = Zobacz
+# The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
+pages-update-picked = Wybrano { $n } z { $all } aktualizacji
+    .text = Przed aktualizacją pokażę, co nowego.
+    .button = Zaktualizuj wybrane { $n }
 
 pages-home-worlds = Twoje światy
     .about = Każdy świat pamięta, jakich modów potrzebuje

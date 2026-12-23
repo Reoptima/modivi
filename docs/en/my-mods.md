@@ -23,13 +23,14 @@ the same way.
     `incompatibleResourcePacks` there as well, as the game itself does it: otherwise the game would switch it off when it
     starts;
   - a shader is chosen in Iris' settings.
-- **Updates**, one at a time or all at once:
+- **Updates**, one at a time, all at once or only the selected ones: the button above the list updates the mods selected
+  in it, or all of them when none is selected:
   - the changelog of every version newer than yours is shown before updating;
   - "Update all" skips disabled files and never moves a release to a beta;
   - a version less than a day old comes unticked in a question about several updates, and the line under the mod says when
-    it came out: such versions have bugs more often. It is ticked when the update fixes a problem Modivi found, when
-    another ticked mod requires the new version (known when the pre-update check is on), and when the mod is updated by
-    itself. A version dated more than a day ahead of the computer's clock is treated as any other.
+    it came out: such versions have bugs more often. It is ticked when the mod was selected in the list or is updated by
+    itself, when the update fixes a problem Modivi found, and when a selected mod needs the new version. A version dated
+    more than a day ahead of the computer's clock is treated as any other.
 - **Versions and variants.** **Install** follows the update channel from Settings (a beta only where there is no
   release); **Other versions** picks a version for this game before installing (pinned unless unticked). A version in
   several files (Sildur's Vibrant Shaders 2.02: Lite … Extreme) asks which; an update keeps the variant installed.
@@ -39,7 +40,15 @@ the same way.
     Sodium 0.8 MB of 1.9 MB, Distant Horizons 4.9 MB of 28 MB. Fabric API, which is mostly nested jars, costs about
     its full 1.8 MB;
   - it then runs the same checks as if the updates were already installed, and reports what would break before
-    anything is downloaded.
+    anything is downloaded;
+  - mods that can only be updated together stand next to each other, and ticking one moves the ticks of the others. The
+    tie can go one way: an add-on is not updated without its library, while the library can go without the add-on. When
+    a selected mod needs more updates, Modivi adds them and says so;
+  - updates that do not fit another mod stand apart, unticked, and are not counted in "Update N files?". On the right is
+    the mod in the way and the rule, from its file or from the new version. If no other mod needs it, there is a button to
+    switch it off and update; such updates can also be ticked by hand. When the cause is the loader, the game version,
+    Java or a mod that is missing, that cause and its fix are shown instead;
+  - a new version that could not be read stays in the list, marked as not checked.
 - **Finding the affected mod.** Launch problems come before optional updates on the main page, and **My mods** has
   a **Problems** filter (libraries included) that works together with search and grouping.
 - **Going back to an older version.** When a mod needs another game version and has no fitting update, Modivi offers

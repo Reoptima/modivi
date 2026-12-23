@@ -498,19 +498,41 @@ impl App {
         let ids = visible_items(r, tab, &q, show, sort);
         let libs = if tab == Tab::Mods { visible_items(r, Tab::Libraries, &q, show, sort) } else { Vec::new() };
         let typed = !q.is_empty();
-        // The updates of this list and the button that does them all: seen at once, not only under the filter. Not
-        // while searching: it would push what was found down.
-        if !ups.is_empty() && matches!(show, Show::All | Show::Updates) && !typed {
+        let open_id = egui::Id::unique(("helpers-open", typed, show as u8));
+        let open = ui.ctx().data(|d| d.get_temp::<bool>(open_id)).unwrap_or(typed || show != Show::All);
+        let rows = self.queue.rows(&self.root);
+        let mut visible = lists::unfolded(ui.ctx(), r, &ids, tab, self.lists.view);
+        if open { visible.extend_from_slice(&libs); }
+        visible.retain(|&i| !rows.contains_key(&r.items[i].path));
+        // The updates of this list and the one button for them: all, or those ticked. Seen at once, not only under the
+        // filter. Not while searching: it would push what was found down.
+        let shown = !ups.is_empty() && matches!(show, Show::All | Show::Updates) && !typed;
+        if shown {
             ui.add_space(4.0);
-            let (title, text, button) = (t!("pages-home-updates", n = ups.len()), update_note(r), if ups.len() == 1 { t!("pages-update", tag = "") } else { t!("pages-update-all", n = ups.len()) });
-            let new: Vec<Fix> = ups.iter().filter(|f| !self.queue.has(&self.root, f)).cloned().collect();
-            if action_card(ui, Icon::Up, *BLUE, &title, &text, &button, true, !new.is_empty()).tip(t!("pages-update-all.tip")).clicked() {
-                fixes.extend(new);
+            let new = |f: &&Fix| !self.queue.has(&self.root, f);
+            let ticked = |f: &&Fix| matches!(f, Fix::Update { old, .. } if self.lists.checked.contains(old) && visible.iter().any(|&i| &r.items[i].path == old));
+            let picked: Vec<Fix> = ups.iter().filter(ticked).filter(new).cloned().collect();
+            let key = ui.scope_id().with(("updates-tall", ui.available_width() as i32));
+            let top = ui.cursor().top();
+            if picked.is_empty() {
+                let (title, button) = (t!("pages-home-updates", n = ups.len()), if ups.len() == 1 { t!("pages-update", tag = "") } else { t!("pages-update-all", n = ups.len()) });
+                let all: Vec<Fix> = ups.iter().filter(new).cloned().collect();
+                if action_card(ui, Icon::Up, *BLUE, &title, &update_note(r), &button, true, !all.is_empty()).tip(t!("pages-update-all.tip")).clicked() {
+                    fixes.extend(all);
+                }
+                let tall = ui.cursor().top() - top;
+                ui.data_mut(|d| d.insert_temp(key, tall));
+            } else {
+                let (title, button) = (t!("pages-update-picked", n = picked.len(), all = ups.len()), t!("pages-update-picked.button", n = picked.len()));
+                if picked_card(ui, &title, &t!("pages-update-picked.text"), &button).clicked() {
+                    fixes.extend(picked);
+                }
+                // As high as it was before: the list under it does not move as rows are ticked.
+                let tall = ui.data(|d| d.get_temp::<f32>(key)).unwrap_or(0.0);
+                ui.add_space((tall - (ui.cursor().top() - top)).max(0.0));
             }
         }
         ui.add_space(2.0);
-        let open_id = egui::Id::unique(("helpers-open", typed, show as u8));
-        let open = ui.ctx().data(|d| d.get_temp::<bool>(open_id)).unwrap_or(typed || show != Show::All);
         let total = r.items.iter().filter(|it| in_kind(it)).count();
         let mut way = None;
         if total == 0 || (ids.is_empty() && libs.is_empty()) {
@@ -521,12 +543,8 @@ impl App {
         } else if typed || show != Show::All {
             lists::counted(ui, ids.len() + libs.len(), total, other.then(|| q.words().join(" ")).as_deref());
         }
-        let rows = self.queue.rows(&self.root);
-        let mut visible = lists::unfolded(ui.ctx(), r, &ids, tab, self.lists.view);
-        if open { visible.extend_from_slice(&libs); }
-        visible.retain(|&i| !rows.contains_key(&r.items[i].path));
         if !visible.is_empty() {
-            bulk_bar(ui, r, &visible, fixes, &mut self.lists.checked);
+            bulk_bar(ui, r, &visible, fixes, &mut self.lists.checked, !shown);
         }
         ui.add_space(4.0);
 
@@ -781,7 +799,20 @@ fn update_note(r: &crate::game::model::Report) -> String {
 /// A card with an icon, a line, a grey line and one button (`main`: the green one). Returns the button.
 #[allow(clippy::too_many_arguments)]
 fn action_card(ui: &mut egui::Ui, icon: Icon, color: impl Into<Color32>, title: &str, text: &str, button: &str, main: bool, enabled: bool) -> egui::Response {
-    let color = color.into();
+    let b = if main && icon == Icon::Up {
+        Button::new((icons::atom(Icon::Up, 15.0), RichText::new(button).color(BLUE))).fill(BLUE.gamma_multiply(0.12))
+    } else if main { green_button(Icon::Up, 15.0, button) } else { Button::new(button) };
+    card_with(ui, icon, color.into(), title, text, b, enabled)
+}
+
+/// The updates' card while some are ticked in the list: its button does those, and stands out more than when it does
+/// all.
+fn picked_card(ui: &mut egui::Ui, title: &str, text: &str, button: &str) -> egui::Response {
+    let words = RichText::new(button).color(Color32::WHITE).strong();
+    card_with(ui, Icon::Up, *BLUE, title, text, filled(Button::new((icons::atom_white(Icon::Up, 15.0), words)), BLUE), true)
+}
+
+fn card_with(ui: &mut egui::Ui, icon: Icon, color: Color32, title: &str, text: &str, button: Button, enabled: bool) -> egui::Response {
     let mut b = None;
     tinted(ui, color, |ui| {
         egui::Sides::new().shrink_left().show(
@@ -795,10 +826,7 @@ fn action_card(ui: &mut egui::Ui, icon: Icon, color: impl Into<Color32>, title: 
                 });
             },
             |ui| {
-                let b_ = if main && icon == Icon::Up {
-                    Button::new((icons::atom(Icon::Up,15.0), RichText::new(button).color(BLUE))).fill(BLUE.gamma_multiply(0.12))
-                } else if main { green_button(Icon::Up, 15.0, button) } else { Button::new(button) };
-                b = Some(ui.add_enabled(enabled, b_.min_size(vec2(0.0, 34.0))));
+                b = Some(ui.add_enabled(enabled, button.min_size(vec2(0.0, 34.0))));
             },
         );
     });

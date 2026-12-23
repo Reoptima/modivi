@@ -102,6 +102,13 @@ pages-home-updates = { $n } { $n ->
     }
     .text = Не обязательно. Перед обновлением покажу, что нового.
     .button = Посмотреть
+# The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
+pages-update-picked = Выбрано { $n } из { $all } { $all ->
+        [one] обновления
+       *[other] обновлений
+    }
+    .text = Перед обновлением покажу, что нового.
+    .button = Обновить выбранные { $n }
 
 ## The first page: the worlds
 # .folder: in a world card's tip, when the world's name in the game differs from its folder's (renamed in the game).

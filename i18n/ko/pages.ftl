@@ -96,6 +96,10 @@ pages-home-crash = 게임이 튕겼어요: { $when }
 pages-home-updates = 업데이트 { $n }개
     .text = 꼭 안 해도 돼요. 업데이트하기 전에 새로운 점을 보여 줄게요.
     .button = 보기
+# The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
+pages-update-picked = 업데이트 { $all }개 중 { $n }개 선택
+    .text = 업데이트하기 전에 새로운 점을 보여 줄게요.
+    .button = 선택한 것 업데이트 ({ $n })
 
 pages-home-worlds = 내 세계
     .about = 세계마다 어떤 모드가 필요한지 기억해요

@@ -99,6 +99,10 @@ pages-home-crash = Oyun çöktü: { $when }
 pages-home-updates = { $n } güncelleme
     .text = Şart değil. Güncellemeden önce neyin yenilendiğini gösteririm.
     .button = Bak
+# The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
+pages-update-picked = { $all } güncellemeden { $n } tanesi seçili
+    .text = Güncellemeden önce neyin yenilendiğini gösteririm.
+    .button = Seçilenleri güncelle ({ $n })
 
 pages-home-worlds = Dünyaların
     .about = Her dünya hangi modlara ihtiyacı olduğunu hatırlar

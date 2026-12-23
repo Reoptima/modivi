@@ -131,8 +131,6 @@ main-update-line = { $name }：{ $from } から { $to } へ
 # Several kinds of change at once: each one is a ticked line under it. $n: how many changes.
 main-changes = { $n }件の変更をしますか？
     .ok = 変更する
-# The heading over the updates among them.
-main-group-update = アップデート
 main-group-off = Modiviが自分では直せないもの（オフにできます）
 main-changes-left = ボタンのない問題があと{ $n }個あります。どうすればいいかは「{ main-nav-home }」の問題に書いてあります。
 # Lines of such a question. $name: the mod (or pack); $file: its file's name.

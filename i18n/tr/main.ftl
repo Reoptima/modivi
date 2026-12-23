@@ -131,8 +131,6 @@ main-update-line = { $name }: { $from } yerine { $to }
 # Several kinds of change at once: each one is a ticked line under it. $n: how many changes.
 main-changes = { $n } değişiklik yapılsın mı?
     .ok = Değiştir
-# The heading over the updates among them.
-main-group-update = Güncelle
 main-group-off = Modivi'nin kendi çözemedikleri — kapatabilirsin
 main-changes-left = Düğmesi olmayan { $n } sorun daha var: ne yapılacağı “{ main-nav-home }” sayfasında sorunun kendisinde yazıyor.
 # Lines of such a question. $name: the mod (or pack); $file: its file's name.

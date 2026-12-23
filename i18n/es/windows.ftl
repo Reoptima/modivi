@@ -21,15 +21,6 @@ windows-news = Novedades:
 windows-news-of = Novedades: { $name }
 windows-news-fold = Novedades
 windows-careful = Cuidado
-windows-peek-waiting = Comprobando si algo se rompería tras la actualización…
-windows-peek-failed = No se pudo comprobar qué se rompería: { $error }
-windows-peek-fine = Comprobado: según lo que dicen los propios mods, tras la actualización no se rompe nada.
-windows-peek-breaks = Lo dicen las propias versiones nuevas: con lo que tienes instalado, el juego no arrancará.
-windows-peek-after = Tras actualizar: { $problem }
-windows-peek-update-too = Actualizar también “{ $name }”
-windows-peek-hold = Por ahora no actualizar “{ $name }”
-    .tip = Quitaré la marca. Lo actualizarás más tarde, cuando salgan versiones adecuadas de los demás mods
-windows-peek-unread = No se pudieron leer todas las versiones nuevas: { $errors }
 windows-kept = Lo dejaré como está ({ $n })
 windows-close-launcher = Antes de esto cierra el juego y el launcher de Minecraft.
 windows-close-game = El juego está abierto ahora: todo se pondrá cuando lo cierres. Si algo sale mal, puedes dejarlo todo como estaba en “{ history-title }”.
@@ -112,17 +103,3 @@ windows-way-close = Cierra { $launcher } si está abierto: Modivi escribe la nue
 windows-way-will-their-ready = { $launcher } ya tiene Minecraft { $mc } con { $loader } { $version }: la instalación queda lista para jugar al momento.
 
 windows-way-archive = El iniciador abrirá todo el archivo, incluidos los mods ajenos a Modrinth. Modivi no los analizará con el antivirus. Abre solo paquetes de confianza.
-
-## Updates less than a day old
-# Under a mod in the question before updating, while its new version is less than a day old. $ago: "2 hours ago" (ui-ago-…).
-windows-fresh = [Salió { $ago }](term-fresh)
-# The same, ticked all the same: another ticked mod cannot go without it. $name: that mod.
-windows-fresh-needed = [Salió { $ago }](term-fresh), pero «{ $name }» la necesita
-# Over the list: so new, they came unticked. $n: how many; $all: "yes" when it is every one of the list.
-windows-fresh-note = { $all ->
-        [yes] Todas estas actualizaciones salieron hace menos de un día y por eso no están marcadas. Puedes esperar a mañana o marcar lo que necesites.
-       *[no] { $n } { $n ->
-            [one] actualización salió hace menos de un día y por eso no está marcada. Si la necesitas ahora, márcala.
-           *[other] actualizaciones salieron hace menos de un día y por eso no están marcadas. Si las necesitas ahora, márcalas.
-        }
-    }

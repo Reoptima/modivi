@@ -231,51 +231,63 @@ pub fn empty(ui: &mut egui::Ui, tab: Tab, show: Show, typed: &str, total: usize,
 }
 
 /// "Select all" and actions for the ticked rows. The ticks stay until a change goes (`untick`): «Отмена» in its
-/// question keeps them, so more can be ticked and asked again.
-pub fn bulk_bar(ui: &mut egui::Ui, r: &Report, visible: &[usize], fixes: &mut Vec<Fix>, checked: &mut HashSet<PathBuf>) {
-    // Wraps in a narrow window: a line wider than the window would widen the whole list past its edge.
-    ui.horizontal_wrapped(|ui| {
-        let mut all = !visible.is_empty() && visible.iter().all(|&i| checked.contains(&r.items[i].path));
-        if tick(ui, &mut all, t!("common-bulk-all")).changed() {
-            for &i in visible {
-                if all {
-                    checked.insert(r.items[i].path.clone());
-                } else {
-                    checked.remove(&r.items[i].path);
-                }
+/// question keeps them, so more can be ticked and asked again. What cannot be done with those ticked has no button.
+/// `update`: the button to update them is here; not where the card over the list has it.
+pub fn bulk_bar(ui: &mut egui::Ui, r: &Report, visible: &[usize], fixes: &mut Vec<Fix>, checked: &mut HashSet<PathBuf>, update: bool) {
+    let picked: Vec<&Item> = visible.iter().map(|&i| &r.items[i]).filter(|it| checked.contains(&it.path)).collect();
+    let (mut all, mut flip, mut clear) = (!visible.is_empty() && picked.len() == visible.len(), false, false);
+    egui::Frame::new().fill(ui.visuals().faint_bg_color).corner_radius(10.0).inner_margin(egui::Margin::symmetric(10, 6)).show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        // As high as it was at its highest in a window this wide: the list under it does not move as rows are ticked.
+        let key = ui.scope_id().with(("bulk-tall", ui.available_width() as i32));
+        let tall = ui.data(|d| d.get_temp::<f32>(key)).unwrap_or(0.0);
+        let button = ui.text_style_height(&egui::TextStyle::Button) + 2.0 * ui.spacing().button_padding.y;
+        ui.set_min_height(tall.max(button));
+        // Wraps in a narrow window: a line wider than the window would widen the whole list past its edge.
+        let row = ui.horizontal_wrapped(|ui| {
+            flip = tick(ui, &mut all, t!("common-bulk-all")).changed();
+            if picked.is_empty() {
+                ui.add(egui::Label::new(RichText::new(t!("pages-bulk-hint")).weak()).wrap());
+                return;
+            }
+            ui.label(RichText::new(t!("common-bulk-picked", n = picked.len())).strong());
+            let toggle = |on: bool| -> Vec<Fix> {
+                picked.iter().filter(|it| it.enabled != on && it.kind != Kind::Datapack).map(|it| Fix::Toggle { kind: it.kind, path: it.path.clone(), on }).collect()
+            };
+            let (switch_on, switch_off) = (toggle(true), toggle(false));
+            let ups: Vec<Fix> = picked.iter().filter(|_| update).filter_map(|it| update_fix(it)).collect();
+            let many_shaders = switch_on.len() > 1 && picked[0].kind == Kind::Shader;
+            if many_shaders {
+                ui.add_enabled(false, Button::new(t!("pages-switch-on"))).on_disabled_hover_text(t!("pages-one-shader"));
+            } else if !switch_on.is_empty() && ui.button(t!("pages-switch-on")).clicked() {
+                fixes.extend(switch_on);
+            }
+            if !switch_off.is_empty() && ui.button(t!("pages-switch-off")).clicked() {
+                fixes.extend(switch_off);
+            }
+            if !ups.is_empty() && ui.button(t!("pages-bulk-update", n = ups.len())).clicked() {
+                fixes.extend(ups);
+            }
+            if ui.button(t!("pages-remove")).tip(t!("pages-remove-tip", n = picked.len())).clicked() {
+                fixes.extend(picked.iter().map(|it| Fix::Backup(it.path.clone())));
+            }
+            // At the right edge while the row has the room for it.
+            let words = t!("common-bulk-clear");
+            let wide = ui.painter().layout_no_wrap(words.clone(), egui::TextStyle::Button.resolve(ui.style()), egui::Color32::WHITE).size().x + 4.0;
+            ui.add_space((ui.available_size_before_wrap().x - wide - ui.spacing().item_spacing.x).max(0.0));
+            clear = link_button(ui, words).clicked();
+        });
+        ui.data_mut(|d| d.insert_temp(key, row.response.rect.height().max(tall)));
+    });
+    if flip || clear {
+        for &i in visible {
+            if flip && all {
+                checked.insert(r.items[i].path.clone());
+            } else {
+                checked.remove(&r.items[i].path);
             }
         }
-        let picked: Vec<&Item> = visible.iter().map(|&i| &r.items[i]).filter(|it| checked.contains(&it.path)).collect();
-        if picked.is_empty() {
-            ui.add(egui::Label::new(RichText::new(t!("pages-bulk-hint")).weak()).wrap());
-            return;
-        }
-        ui.label(RichText::new(t!("common-bulk-picked", n = picked.len())).strong());
-        let toggle = |on: bool| -> Vec<Fix> {
-            picked.iter().filter(|it| it.enabled != on && it.kind != Kind::Datapack).map(|it| Fix::Toggle { kind: it.kind, path: it.path.clone(), on }).collect()
-        };
-        let (switch_on, switch_off) = (toggle(true), toggle(false));
-        let ups: Vec<Fix> = picked.iter().filter_map(|it| update_fix(it)).collect();
-        let many_shaders = switch_on.len() > 1 && picked[0].kind == Kind::Shader;
-        let on = ui.add_enabled(!switch_on.is_empty() && !many_shaders, Button::new(t!("pages-switch-on")));
-        if many_shaders {
-            on.on_disabled_hover_text(t!("pages-one-shader"));
-        } else if on.clicked() {
-            fixes.extend(switch_on);
-        }
-        if ui.add_enabled(!switch_off.is_empty(), Button::new(t!("pages-switch-off"))).clicked() {
-            fixes.extend(switch_off);
-        }
-        if ui.add_enabled(!ups.is_empty(), Button::new(t!("pages-bulk-update", n = ups.len()))).clicked() {
-            fixes.extend(ups);
-        }
-        if ui.button(t!("pages-remove")).tip(t!("pages-remove-tip", n = picked.len())).clicked() {
-            fixes.extend(picked.iter().map(|it| Fix::Backup(it.path.clone())));
-        }
-        if ui.button(t!("common-bulk-clear")).clicked() {
-            for &i in visible { checked.remove(&r.items[i].path); }
-        }
-    });
+    }
 }
 
 /// The rows a change that goes touches lose their ticks: their files are renamed (switched off, updated) or moved
@@ -573,7 +585,9 @@ fn row(ui: &mut egui::Ui, id: egui::Id, r: &Report, i: usize, addon: bool, libra
     let resp = ui
         .scope_builder(egui::UiBuilder::new().scope_id(id).sense(egui::Sense::click()), |ui| {
             let hovered = ui.response().hovered();
+            let picked = checked.contains(&it.path);
             let fill = match issue {
+                _ if picked => chosen_fill(ui.visuals()).gamma_multiply(if hovered { 0.9 } else { 0.55 }),
                 _ if hovered => ui.visuals().widgets.hovered.weak_bg_fill,
                 Some(p) => level_color(p.level).gamma_multiply(0.09),
                 None => ui.visuals().faint_bg_color,
@@ -693,6 +707,9 @@ fn row(ui: &mut egui::Ui, id: egui::Id, r: &Report, i: usize, addon: bool, libra
             if let Some(p) = issue {
                 let rect = frame.response.rect.shrink2(egui::vec2(0.0, 6.0));
                 ui.painter().line_segment([rect.left_top(), rect.left_bottom()], egui::Stroke::new(3.0, *level_color(p.level)));
+            } else if picked {
+                let rect = frame.response.rect.shrink2(egui::vec2(0.0, 6.0));
+                ui.painter().line_segment([rect.left_top(), rect.left_bottom()], egui::Stroke::new(3.0, *ACCENT_TEXT));
             }
         })
         .response;
@@ -821,12 +838,12 @@ mod tests {
             it.enabled = false;
         }
         let mut checked = r.items.iter().map(|i| i.path.clone()).collect();
-        let mut out = ctx.run_ui(Default::default(), |ui| bulk_bar(ui, &r, &[1, 2], &mut Vec::new(), &mut checked));
+        let mut out = ctx.run_ui(Default::default(), |ui| bulk_bar(ui, &r, &[1, 2], &mut Vec::new(), &mut checked, true));
         out.textures_delta.clear();
         let tree = out.platform_output.accesskit_update.unwrap();
         assert!(crate::testkit::node(&tree, &t!("common-bulk-picked", n = 2)).is_some());
         assert!(crate::testkit::node(&tree, &t!("pages-switch-on")).unwrap().is_disabled());
-        assert!(crate::testkit::node(&tree, &t!("pages-switch-off")).unwrap().is_disabled());
+        assert!(crate::testkit::node(&tree, &t!("pages-switch-off")).is_none(), "both are off already");
     }
 
     /// Rows by page, by the words typed (in the name or the file's name), by state, and in the order chosen.

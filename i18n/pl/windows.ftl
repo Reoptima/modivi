@@ -32,23 +32,6 @@ windows-news-fold = Co nowego
 
 windows-careful = Ostrożnie
 
-windows-peek-waiting = Sprawdzam, czy coś się nie zepsuje po aktualizacji…
-
-windows-peek-failed = Nie udało się sprawdzić, co się zepsuje: { $error }
-
-windows-peek-fine = Sprawdzone: z tego, co piszą same mody, po aktualizacji nic się nie zepsuje.
-
-windows-peek-breaks = Tak jest napisane w samych nowych wersjach: z tym, co masz zainstalowane, gra się nie uruchomi.
-
-windows-peek-after = Po aktualizacji: { $problem }
-
-windows-peek-update-too = Zaktualizuj też „{ $name }”
-
-windows-peek-hold = Na razie nie aktualizuj „{ $name }”
-    .tip = Odznaczę pole. Zaktualizujesz później, gdy wyjdą pasujące wersje pozostałych modów
-
-windows-peek-unread = Nie udało się odczytać wszystkich nowych wersji: { $errors }
-
 windows-kept = Zostawię bez zmian ({ $n })
 
 windows-close-launcher = Wcześniej zamknij grę i launcher Minecraft.
@@ -138,18 +121,3 @@ windows-way-close = Zamknij { $launcher }, jeśli jest otwarty: Modivi wpisuje n
 windows-way-will-their-ready = { $launcher } ma już Minecraft { $mc } z { $loader } { $version }: instalacja od razu będzie gotowa do gry.
 
 windows-way-archive = Launcher otworzy całe archiwum, również mody spoza Modrinth. Modivi nie sprawdzi ich antywirusem. Otwieraj tylko zaufane paczki.
-
-## Updates less than a day old
-# Under a mod in the question before updating, while its new version is less than a day old. $ago: "2 hours ago" (ui-ago-…).
-windows-fresh = [Wyszła { $ago }](term-fresh)
-# The same, ticked all the same: another ticked mod cannot go without it. $name: that mod.
-windows-fresh-needed = [Wyszła { $ago }](term-fresh), ale potrzebuje jej „{ $name }”
-# Over the list: so new, they came unticked. $n: how many; $all: "yes" when it is every one of the list.
-windows-fresh-note = { $all ->
-        [yes] Wszystkie te aktualizacje mają mniej niż dobę, więc żadna nie jest zaznaczona. Możesz poczekać do jutra albo zaznaczyć to, czego potrzebujesz.
-       *[no] { $n } { $n ->
-            [one] aktualizacja ma mniej niż dobę, więc nie jest zaznaczona. Potrzebujesz jej teraz? Zaznacz ją.
-            [few] aktualizacje mają mniej niż dobę, więc nie są zaznaczone. Potrzebujesz ich teraz? Zaznacz je.
-           *[many] aktualizacji ma mniej niż dobę, więc nie są zaznaczone. Potrzebujesz ich teraz? Zaznacz je.
-        }
-    }

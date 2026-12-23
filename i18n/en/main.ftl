@@ -152,8 +152,6 @@ main-changes = Make { $n } { $n ->
        *[other] changes
     }?
     .ok = Make changes
-# The heading over the updates among them.
-main-group-update = Update
 main-group-off = Modivi can't fix these itself — you can turn them off
 main-changes-left = { $n ->
         [one] { $n } more problem has no button: on “{ main-nav-home }”, the problem itself says what to do.

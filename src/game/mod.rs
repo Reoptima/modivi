@@ -24,6 +24,7 @@ pub mod server;
 pub mod shaders;
 pub mod space;
 pub mod speed;
+pub(crate) mod together;
 pub mod variants;
 pub mod version;
 pub mod version_file;

@@ -37,7 +37,7 @@ use game::{care, changes, crash, model, options, prefs, scan};
 use launcher::{others, quiz_view, starter_view};
 use net::update_view;
 use screens::dialogs::Confirm;
-use screens::{catalog, crashes, dialogs, games, history, home, incoming, lists, mod_page, more, search, server, settings, setup, space, support, tour, upgrade};
+use screens::{catalog, crashes, dialogs, games, history, home, incoming, lists, mod_page, more, search, server, settings, setup, space, support, tour, updating, upgrade};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
@@ -52,7 +52,7 @@ enum Msg {
     Crashes(PathBuf, u64, crash::Stamp, Vec<crash::Group>), // the crashes read again (`crash::Watch`): the game folder, the report `scans` they are for, the files read
     RollbackFailed(u64, String),
     Running(PathBuf, PathBuf, bool), // whether the game is open (`App::game_probe`): its folder, jar and answer
-    Peek(u64, net::modrinth::Peeked), // new versions' own descriptions, for an update window
+    Updates(u64, Box<(game::together::Read, game::together::Study)>), // which updates go in and which not, for their question
     Log(String),
     Failed(String, String), // a failure's line for the log, and the error as it came, for its «Подробности»
     Upgrade(upgrade::Msg), // the newer game versions, and what is out for the one picked
@@ -1092,27 +1092,13 @@ impl App {
         // splits them).
         let back = !ups.is_empty()
             && ups.iter().all(|f| matches!(f, Fix::Update { old, new, .. } if find(old).and_then(|i| r.items[i].current.as_ref()).is_some_and(|c| new.date < c.date)));
-        // Versions less than a day old come unticked, to be ticked by hand: they break more often. Not where the player
-        // asked for this one update, nor where it mends a problem.
-        let alone = ups.len() == 1;
+        // Picked by hand: the one asked for by its own button, or those ticked in the list. They come ticked however new,
+        // and so does one that mends a problem.
+        let ticked = |p: &PathBuf| if at.is_some() { self.own.ticked(p) } else { self.lists.checked.contains(p) };
+        let picked = ups.len() == 1 || ups.iter().all(|f| matches!(f, Fix::Update { old, .. } if ticked(old)));
         let mends = |f: &Fix| r.issues.iter().any(|i| i.level != Level::Info && matches!((&i.fix, f), (Some((_, Fix::Update { old: a, .. })), Fix::Update { old: b, .. }) if a == b));
-        let now = time::now();
-        let hold = |f: &Fix| !alone && !back && matches!(f, Fix::Update { new, .. } if game::version::fresh(&new.date, now).is_some()) && !mends(f);
-        let choices: Vec<Choice> = ups
-            .into_iter()
-            .map(|f| {
-                let Fix::Update { old, new, .. } = &f else { unreachable!() };
-                let it = find(old).map(|i| &r.items[i]);
-                let name = it.map_or(new.file.as_str(), |it| it.name());
-                let from = it.map_or("", version_of);
-                let same = it.and_then(|i| i.current.as_ref()).filter(|c| c.version == new.version && c.file != new.file);
-                let from = same.map_or(from, |c| c.file.as_str());
-                let to = if same.is_some() { new.file.clone() } else { format!("{}{}", new.version, tag(&new.channel)) };
-                let text = t!("main-update-line", name = name, from = from, to = &to);
-                let look = it.map(|it| model::Look::of(it, t!("common-ver-update", from = from, to = &to)));
-                Choice { look, group: "", text, more: new.changelog.clone(), on: !hold(&f), fix: f }
-            })
-            .collect();
+        let mut choices: Vec<Choice> = ups.into_iter().map(|f| updating::choice(r, f, true)).collect();
+        let updates = (!back && !choices.is_empty()).then(|| updating::Updates::new(&mut choices, |f| picked || mends(f)));
         let backups = fixes.iter().filter(|f| matches!(f, Fix::Backup(_))).count();
         // A folder inside `mods` is no file of the list: the question names it too, with what the note says of it.
         let folders: Vec<(String, Face)> = fixes
@@ -1145,14 +1131,14 @@ impl App {
             return;
         }
         let (title, ok, lines, choices, fixes) = if several {
-            let (up, last) = (ts!("main-group-update"), ts!("main-group-off"));
+            let last = ts!("main-group-off");
             // A change of a mod of the game says it with the mod's picture and words; others (a mod to get) by their line.
             let look = |f: &Fix| match f {
                 Fix::Backup(p) | Fix::Toggle { path: p, .. } => find(p).map(|i| model::Look { name: change_line(r, &root, f), letter: r.items[i].name().to_string(), ..model::Look::of(&r.items[i], String::new()) }),
                 _ => None,
             };
             let mut all: Vec<Choice> = fixes.iter().filter(|f| !off(f)).map(|f| Choice { look: look(f), group: "", text: change_line(r, &root, f), more: String::new(), on: true, fix: f.clone() }).collect();
-            all.extend(choices.into_iter().map(|c| Choice { group: up, ..c }));
+            all.extend(choices);
             all.extend(fixes.iter().filter(|f| off(f)).map(|f| Choice { look: look(f), group: last, text: change_line(r, &root, f), more: String::new(), on: false, fix: f.clone() }));
             let ticked = all.iter().filter(|c| c.on).count().max(1);
             (t!("main-changes", n = ticked), t!("main-changes.ok"), Vec::new(), all, Vec::new())
@@ -1174,22 +1160,13 @@ impl App {
         };
         let danger = !warn.is_empty();
         let notes = if several && unfixed > 0 { vec![t!("main-changes-left", n = unfixed)] } else { Vec::new() };
-        let held = choices.iter().enumerate().filter(|(_, c)| !c.on && hold(&c.fix)).map(|(k, _)| (k, None)).collect();
-        // Updates: what changed in them (always: a little text), and what they would break (if the setting is on).
-        let updates: Vec<(PathBuf, model::Remote, Kind)> = choices
-            .iter()
-            .filter_map(|c| match &c.fix {
-                Fix::Update { kind, old, new } => Some((old.clone(), new.clone(), *kind)),
-                _ => None,
-            })
-            .collect();
-        self.want_news(updates.iter().map(|(_, n, k)| (n.project.clone(), *k)).collect());
-        // What the new versions would break is checked against the game; a server's are not checked.
-        let peek = if at.is_some() { Default::default() } else { self.start_peek(dialogs::peek_list(&choices)) };
+        // Updates: what changed in them (always: a little text), and which of them go in (if the setting is on).
+        let news = choices.iter().filter_map(|c| if let Fix::Update { kind, new, .. } = &c.fix { Some((new.project.clone(), *kind)) } else { None }).collect();
+        self.want_news(news);
         self.ask.open = Some(Confirm { title, counted: if several { Some(|n| t!("main-changes", n = n)) }
             else if back { Some(|n| t!("main-back-files", n = n)) }
-            else if !choices.is_empty() { Some(|n| t!("main-update-files", n = n)) }
-            else { None }, ok, danger, warn, notes, lines, faces, choices, held, fixes, peek, at, ..Default::default() });
+            else { None }, ok, danger, warn, notes, lines, faces, choices, updates, fixes, at, ..Default::default() });
+        self.look_updates();
     }
 
     /// The side menu: the name, the language, search, help and settings buttons under it, and five rows (the light
@@ -1668,7 +1645,7 @@ impl App {
             Msg::Crashes(root, scans, at, groups) => self.crashes_came(root, scans, at, groups),
             Msg::Running(root, jar, open) => self.running_came(root, jar, open),
             Msg::Page(m) => self.page_msg(m),
-            Msg::Peek(id, peeked) => self.peek_came(id, peeked),
+            Msg::Updates(id, came) => self.updates_came(id, *came),
             Msg::Upgrade(m) => self.upgrade_msg(m),
             Msg::Wait(came) => self.wait_came(came),
             Msg::Beside(came) => self.beside_came(came),
@@ -1737,6 +1714,7 @@ impl App {
             self.options_scanned();
             self.space_scanned(); // the disk, counted in the background
             self.quiz_scanned(); // a loader put in by its own installer: back to «Подобрать моды»
+            self.updates_scanned();
         }
     }
 
@@ -2291,7 +2269,7 @@ mod tests {
     }
 
     /// An update in its question is the mod as the lists show it: its tick says the whole line to a screen reader, and
-    /// «Что нового» under it says whose news it unfolds.
+    /// «Что нового» beside it says whose news it is.
     #[test]
     fn an_update_is_shown_as_its_mod() {
         use eframe::egui::accesskit::Role;
@@ -2314,7 +2292,7 @@ mod tests {
         let mut win = crate::testkit::Window::new(&ctx, 1280.0, 820.0);
         let t = win.settle(&mut app);
         assert!(crate::testkit::node(&t, &choice.text).is_some_and(|n| n.role() == Role::CheckBox), "the tick says the line");
-        assert!(crate::testkit::node(&t, &t!("windows-news-of", name = &choice.text)).is_some(), "«Что нового» says whose");
+        assert!(crate::testkit::node(&t, &t!("windows-news-of", name = "Sodium")).is_some(), "«Что нового» says whose");
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -3030,7 +3008,7 @@ mod tests {
         let c = app.ask.open.as_ref().expect("a question");
         assert_eq!(c.title, "Сделать 3 изменения?");
         let lines: Vec<(&str, &str)> = c.choices.iter().map(|ch| (ch.group, ch.text.as_str())).collect();
-        assert_eq!(lines, [("", "Убрать «sodium» (sodium-old.jar)"), ("", "Скачать «Balm»"), ("Обновить", "lithium: с 0.1 до 0.2")]);
+        assert_eq!(lines, [("", "Убрать «sodium» (sodium-old.jar)"), ("", "Скачать «Balm»"), ("", "lithium: с 0.1 до 0.2")]);
         assert!(c.choices.iter().all(|ch| ch.on) && c.fixes.is_empty(), "all ticked, nothing besides");
         let _ = std::fs::remove_dir_all(&root);
     }

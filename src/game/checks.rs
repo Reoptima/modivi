@@ -6,7 +6,7 @@ use super::scan::relations;
 use crate::apply::Fix;
 use crate::game::version::{allows, also, binds_optional, cmp_ver};
 use std::collections::{HashMap, HashSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 /// Does the file itself say it works on game version `mc`? None when it does not say.
 pub fn fits_game(it: &Item, mc: &str) -> Option<bool> {
@@ -609,14 +609,51 @@ fn broken_configs(c: &Ctx, out: &mut Out) {
 
 /// Problems that updating would bring: the checks run again as if the new versions were in place (`new`: the
 /// file, and what its new version says about itself). Only problems there are not now; notes are left out.
-pub fn after_update(r: &Report, new: &[(PathBuf, Local)]) -> Vec<Issue> {
-    let mut sim = r.clone();
-    sim.disabled = None;
-    for (path, l) in new {
-        if let Some(it) = sim.items.iter_mut().find(|it| &it.path == path) {
+#[cfg(test)]
+pub fn after_update(r: &Report, new: &[(std::path::PathBuf, Local)]) -> Vec<Issue> {
+    let new: Vec<Put> = new.iter().filter_map(|(path, l)| Some(Put { at: r.items.iter().position(|it| &it.path == path)?, local: l, remote: None })).collect();
+    Trial::new(r, HashMap::new()).brings(&new, &[])
+}
+
+/// A new version put in place of the file `at` for a try: what it says of itself, and Modrinth of it if told.
+pub(crate) struct Put<'a> {
+    pub at: usize,
+    pub local: &'a Local,
+    pub remote: Option<&'a Remote>,
+}
+
+/// The game tried on with other versions of its mods, over and over: which updates go in together is found by many tries
+/// (`game::together`), so the report is copied once, not for each.
+pub(crate) struct Trial<'a> {
+    was: &'a Report,
+    now: Report,
+    changed: Vec<usize>, // what the last try changed: put back before the next
+    causes: HashSet<Cause>,
+    found: HashMap<String, (String, String)>, // mods that are lacking, on Modrinth: as `check` takes them
+}
+
+impl<'a> Trial<'a> {
+    pub fn new(was: &'a Report, found: HashMap<String, (String, String)>) -> Self {
+        let mut now = was.clone();
+        now.disabled = None;
+        now.online = None; // no "could not find it on Modrinth": nobody asked
+        // An index means the same mod in both: a problem there is already may be told in other words for the new version.
+        let causes = was.issues.iter().filter_map(|i| i.cause.clone()).filter(|c| !matches!(c, Cause::Note(..))).collect();
+        Trial { was, now, changed: Vec::new(), causes, found }
+    }
+
+    /// The problems there would be with `new` in place and the mods `off` switched off, but for those there are now.
+    pub fn brings(&mut self, new: &[Put], off: &[usize]) -> Vec<Issue> {
+        let bridged = (0..self.now.items.len()).filter(|&i| self.now.items[i].bridged);
+        let back: Vec<usize> = self.changed.drain(..).chain(bridged).collect();
+        for i in back {
+            self.now.items[i] = self.was.items[i].clone();
+        }
+        for p in new {
+            let it = &mut self.now.items[p.at];
             // Big parts packed inside are not read from the internet: what the old file provided and the new one
             // did not show counts as still provided, at an unknown version (so it neither breaks nor satisfies a rule).
-            let mut l = l.clone();
+            let mut l = p.local.clone();
             for (id, _) in &it.local.provides {
                 if !l.provides.iter().any(|(p, _)| p == id) {
                     l.provides.push((id.clone(), String::new()));
@@ -624,13 +661,20 @@ pub fn after_update(r: &Report, new: &[(PathBuf, Local)]) -> Vec<Issue> {
             }
             it.local = l;
             it.update = None;
+            if let Some(r) = p.remote {
+                it.current = Some(r.clone()); // whom Modrinth says it does not get on with
+            }
+            self.changed.push(p.at);
         }
+        for &i in off {
+            self.now.items[i].enabled = false;
+            self.changed.push(i);
+        }
+        super::amend::apply(&mut self.now);
+        relations(&mut self.now);
+        let list = check(&self.now, &self.found).0;
+        brought(self.was, &self.now.items, list).into_iter().filter(|i| i.cause.as_ref().is_none_or(|c| !self.causes.contains(c))).collect()
     }
-    sim.online = None; // no "could not find it on Modrinth": nobody asked
-    super::amend::apply(&mut sim);
-    relations(&mut sim);
-    let list = check(&sim, &HashMap::new()).0;
-    brought(r, &sim.items, list)
 }
 
 /// Of the problems a game tried on would have (`list`, about `items`), the ones `r` does not have now; notes are left

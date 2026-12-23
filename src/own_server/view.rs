@@ -100,6 +100,10 @@ impl OwnServer {
         matches!(self.answer, Some(Answer::Got(Some(_), _)))
     }
 
+    pub(crate) fn ticked(&self, path: &PathBuf) -> bool {
+        self.checked.contains(path)
+    }
+
     /// A change goes: the plugins it touches are ticked no more (`lists::untick`).
     pub(crate) fn untick(&mut self, fixes: &[Fix]) {
         crate::screens::lists::untick(&mut self.checked, fixes);
@@ -698,7 +702,7 @@ fn plugins_part(ui: &mut egui::Ui, r: &Report, busy: bool, checked: &mut std::co
     let ticks = list.len() > 1;
     if ticks {
         let mut fixes = Vec::new();
-        ui.add_enabled_ui(!busy, |ui| crate::screens::lists::bulk_bar(ui, r, &list, &mut fixes, checked));
+        ui.add_enabled_ui(!busy, |ui| crate::screens::lists::bulk_bar(ui, r, &list, &mut fixes, checked, true));
         if !fixes.is_empty() {
             go = Some(Go::Fixes(fixes));
         }

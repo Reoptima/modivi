@@ -161,8 +161,6 @@ main-changes = Зробити { $n } { $n ->
        *[many] змін
     }?
     .ok = Зробити
-# The heading over the updates among them.
-main-group-update = Оновити
 main-group-off = Modivi не виправить сам — можна вимкнути
 main-changes-left = { $n ->
         [one] Ще { $n } проблема без кнопки: що робити, написано в самій проблемі на сторінці «{ main-nav-home }».

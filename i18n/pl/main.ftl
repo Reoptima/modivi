@@ -158,8 +158,6 @@ main-changes = Wprowadzić { $n } { $n ->
        *[many] zmian
     }?
     .ok = Wprowadź
-# The heading over the updates among them.
-main-group-update = Zaktualizuj
 main-group-off = Modivi nie naprawi ich sam — można je wyłączyć
 main-changes-left = { $n ->
         [one] Jeszcze { $n } problem nie ma przycisku: co zrobić, mówi sam problem w „{ main-nav-home }”.

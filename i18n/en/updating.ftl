@@ -1,0 +1,76 @@
+## The question before updating («Обновить N файлов?»). On the left the updates in groups, on the right what is in the way
+# The groups' titles, a count beside each.
+updating-can = Can be updated
+# While it is not checked which of them go in.
+updating-list = Updates
+# Updates nobody asked for, brought by those that need them. $n: how many were asked for.
+updating-needed = { $n ->
+        [1] Needed along with it
+       *[other] Needed along with them
+    }
+updating-held = Can't be updated because of a conflict
+updating-stuck = Can't be updated right now
+# Under «Можно обновить»: every one of them came out today; .ticked: when they are ticked.
+updating-today = [less than a day old](term-fresh), so not ticked
+    .ticked = [less than a day old](term-fresh)
+# Only some of them. $n: how many.
+updating-today-some = { $n } not ticked: [less than a day old](term-fresh)
+# Under a mod whose new version is less than a day old. $ago: "2 hours ago" (ui-ago-…).
+updating-fresh = [Came out { $ago }](term-fresh)
+# At the right of a mod's name: the version here and the new one.
+updating-versions = { $from } to { $to }
+# Under a mod's name, small. $names: a few mods' names, then "and 3 more"; $name, $version: a mod here.
+updating-with = together with: { $names }
+updating-refuses = doesn't work with “{ $name }” { $version }
+updating-refused = “{ $name }” { $version } doesn't work with this version
+updating-needs = needs the new version of “{ $name }”
+updating-unread = Not checked: couldn't read the new version
+# The title when not one can be updated.
+updating-none = Can't update right now
+updating-checking = Checking what can be updated together…
+# $error: what went wrong.
+updating-failed = Couldn't check what can be updated: { $error }
+updating-fine = I checked: going by what the mods themselves say, nothing will break after the update.
+# In red: ones that cannot be updated were ticked by hand.
+updating-breaks = If you update everything ticked, the game won't start: the mods themselves say so.
+# $errors: what went wrong, several joined.
+updating-not-read = Couldn't read all the new versions: { $errors }
+# On the right: what Modivi ticked or unticked itself, and why. $n: how many are in $names; $name: the one clicked.
+updating-said-added = Also needed: { $names }. Without { $n ->
+        [1] it
+       *[other] them
+    }, what you picked can't be updated, so { $n ->
+        [1] it is
+       *[other] they are
+    } already ticked.
+updating-said-on = Also ticked: { $names }. “{ $name }” can only be updated together with { $n ->
+        [1] it
+       *[other] them
+    }.
+updating-said-off = Also unticked: { $names }. Without the new version of “{ $name }”, { $n ->
+        [1] it
+       *[other] they
+    } can't be updated.
+# The card on the right. $n: how many updates.
+updating-card = Can't be updated right now because of a conflict: { $n }
+    .text = The new versions of these mods don't work with what you have installed. If you update even one of them, the game won't start. When versions without a conflict come out, I'll offer the update again.
+# Over the mods in the way. $n: how many.
+updating-blockers = { $n ->
+        [1] Conflict with this mod:
+       *[other] Conflict with these mods:
+    }
+# Under such a mod. $n: how many updates.
+updating-holds = blocks updates: { $n }
+updating-blocker-needed = Other mods need this one, so it can't be turned off
+updating-blocker-both = This mod isn't the only one holding these updates back
+# The button beside it.
+updating-off = Turn off and update { $n }
+# Under it once that was pressed, and the way back.
+updating-goes-off = will be turned off
+updating-keep = Keep it on
+# The other card: the loader is old, or a mod is lacking; a sentence and a button for each follow.
+updating-lacking = Can't be updated right now: { $n }
+# On the right until a mod is picked.
+updating-pick = Click a mod on the left to see what's new in it here.
+# At the bottom, beside the buttons.
+updating-back = You can undo everything in “{ history-title }”

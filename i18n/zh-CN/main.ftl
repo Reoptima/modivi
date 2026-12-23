@@ -131,8 +131,6 @@ main-update-line = { $name }：从 { $from } 升到 { $to }
 # Several kinds of change at once: each one is a ticked line under it. $n: how many changes.
 main-changes = 进行 { $n } 项更改？
     .ok = 进行更改
-# The heading over the updates among them.
-main-group-update = 更新
 main-group-off = Modivi 自己修不了的——可以关掉
 main-changes-left = 还有 { $n } 个问题没有按钮：怎么办写在“{ main-nav-home }”里的问题中。
 # Lines of such a question. $name: the mod (or pack); $file: its file's name.

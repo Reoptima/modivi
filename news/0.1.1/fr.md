@@ -36,6 +36,9 @@ inutiles. Il désigne les mods par leur nom, et non par leur identifiant. Pour F
 facultatif dont la mauvaise version empêcherait le jeu de démarrer. Il vérifie le dossier d’un serveur selon les
 règles du serveur.
 
+Avant une mise à jour, on voit tout de suite quels mods se mettent à jour seulement ensemble, lesquels sont bloqués
+par un conflit et avec quel mod.
+
 ## Ouvre Modivi depuis le menu Démarrer
 
 Il y a maintenant un programme d’installation pour Windows. Si tu n’as que le fichier de Modivi, clique sur « Ajouter

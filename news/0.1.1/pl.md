@@ -32,6 +32,9 @@ Modivi odczytuje teraz zależności tak samo jak loader modów, więc niepotrzeb
 a nie jako identyfikatory. W przypadku Forge i NeoForge wykrywa opcjonalny mod w niewłaściwej wersji, przez który gra
 się nie uruchomi. Folder serwera sprawdza według zasad serwera.
 
+Przed aktualizacją od razu widać, które mody można zaktualizować tylko razem, których nie można zaktualizować przez
+konflikt i z którym modem jest ten konflikt.
+
 ## Otwieraj Modivi z menu Start
 
 Jest już instalator dla systemu Windows. Jeśli masz tylko sam plik Modivi, kliknij „Dodaj do menu Start” w sekcji

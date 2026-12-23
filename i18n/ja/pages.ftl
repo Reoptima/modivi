@@ -96,6 +96,10 @@ pages-home-crash = { $when }にゲームがクラッシュしました
 pages-home-updates = アップデートが{ $n }個
     .text = 必ずしなくてもだいじょうぶです。アップデートの前に、何が新しくなるか見せます。
     .button = 見る
+# The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
+pages-update-picked = アップデート{ $all }個のうち{ $n }個を選びました
+    .text = アップデートの前に、何が新しくなるか見せます。
+    .button = 選んだものをアップデート（{ $n }）
 
 pages-home-worlds = あなたのワールド
     .about = ワールドごとに、どのModが必要か覚えています

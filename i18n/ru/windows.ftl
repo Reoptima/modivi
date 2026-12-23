@@ -36,19 +36,6 @@ windows-news-of = Что нового: { $name }
 windows-news-fold = Что нового
 # The title of a warning box.
 windows-careful = Осторожно
-windows-peek-waiting = Проверяю, не сломается ли что-нибудь после обновления…
-# $error: what went wrong.
-windows-peek-failed = Проверить, что сломается, не получилось: { $error }
-windows-peek-fine = Проверил: по тому, что пишут сами моды, после обновления ничего не сломается.
-windows-peek-breaks = Так написано в самих новых версиях: с тем, что у тебя стоит, игра не запустится.
-# $problem: one problem, as the list of problems says it.
-windows-peek-after = После обновления: { $problem }
-# $name: the mod.
-windows-peek-update-too = Обновить заодно «{ $name }»
-windows-peek-hold = Пока не обновлять «{ $name }»
-    .tip = Сниму галочку. Обновишь позже, когда выйдут подходящие версии остальных модов
-# $errors: what went wrong, several joined.
-windows-peek-unread = Не все новые версии удалось прочитать: { $errors }
 # A list that opens: what stays as it is. $n: how many things.
 windows-kept = Оставлю как есть ({ $n })
 # Under a game switch.
@@ -148,18 +135,3 @@ windows-way-close = Закрой { $launcher }, если он открыт: Modi
 windows-way-will-their-ready = Minecraft { $mc } с { $loader } { $version } у { $launcher } уже стоит: установка будет сразу готова к игре.
 
 windows-way-archive = Лаунчер откроет весь архив, включая моды не с Modrinth. Modivi не проверит их антивирусом. Открывай только сборку, которой доверяешь.
-
-## Updates less than a day old
-# Under a mod in the question before updating, while its new version is less than a day old. $ago: "2 hours ago" (ui-ago-…).
-windows-fresh = [Вышла { $ago }](term-fresh)
-# The same, ticked all the same: another ticked mod cannot go without it. $name: that mod.
-windows-fresh-needed = [Вышла { $ago }](term-fresh), но она нужна для «{ $name }»
-# Over the list: so new, they came unticked. $n: how many; $all: "yes" when it is every one of the list.
-windows-fresh-note = { $all ->
-        [yes] Все эти обновления вышли меньше суток назад, поэтому галочек нет. Можно подождать до завтра или отметить нужное.
-       *[no] Ещё { $n } { $n ->
-            [one] обновление без галочки: оно вышло меньше суток назад. Нужно сейчас — отметь.
-            [few] обновления без галочек: они вышли меньше суток назад. Нужны сейчас — отметь.
-           *[many] обновлений без галочек: они вышли меньше суток назад. Нужны сейчас — отметь.
-        }
-    }

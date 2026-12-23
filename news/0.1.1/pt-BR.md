@@ -35,6 +35,9 @@ Agora o Modivi lê as dependências do mesmo jeito que o próprio carregador de 
 chama os mods pelo nome, não pelo identificador. No Forge e no NeoForge, ele encontra um mod opcional na versão errada
 que impediria o jogo de abrir. A pasta de um servidor é verificada pelas regras do servidor.
 
+Antes de atualizar, dá para ver na hora quais mods só podem ser atualizados juntos, quais não dá para atualizar por
+causa de um conflito e com qual mod é o conflito.
+
 ## Abra o Modivi pelo menu Iniciar
 
 Agora há um instalador para Windows. Se você tem só o arquivo do Modivi, clique em “Adicionar ao menu Iniciar” em

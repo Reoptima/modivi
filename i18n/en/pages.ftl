@@ -105,6 +105,13 @@ pages-home-updates = { $n } { $n ->
     }
     .text = Optional. Before updating, I'll show what's new.
     .button = View
+# The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
+pages-update-picked = { $n } of { $all } { $all ->
+        [one] update
+       *[other] updates
+    } selected
+    .text = Before updating, I'll show what's new.
+    .button = Update selected { $n }
 
 pages-home-worlds = Your worlds
     .about = Each world remembers which mods it needs

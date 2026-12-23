@@ -180,8 +180,6 @@ main-changes = Сделать { $n } { $n ->
        *[many] изменений
     }?
     .ok = Сделать
-# The heading over the updates among them.
-main-group-update = Обновить
 # In «Исправить всё»: the heading over the mods it can only switch off; they come unticked.
 main-group-off = Modivi не исправит сам — можно выключить
 # Under it: problems with no button at all. $n: how many.
