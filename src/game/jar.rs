@@ -1,7 +1,7 @@
 //! What is inside a jar or a zipped pack: a mod's own description, a resource pack's, and the language files of
 //! the game and of mods.
 
-use crate::game::config::{Json, Val};
+use crate::game::config::{Json, Val, strip_codes};
 use crate::game::model::{Dep, Local};
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
@@ -53,6 +53,9 @@ pub(crate) fn read_mod<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, l: &mut Loc
         nested.extend(quilt(&q, l, top));
     }
     forge(zip, l, top);
+    if top && l.loaders.is_empty() {
+        mcmod_info(zip, l);
+    }
     if let Some(j) = entry(zip, "META-INF/jarjar/metadata.json").and_then(|b| json(&b)) {
         nested.extend(j["jars"].as_array().into_iter().flatten().filter_map(|x| x["path"].as_str()).map(String::from));
     }
@@ -289,6 +292,30 @@ fn forge<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, l: &mut Local, top: bool)
             }
         }
         break; // neoforge.mods.toml wins when a jar has both
+    }
+}
+
+/// The `mcmod.info` of mods for Forge up to 1.12, which that Forge only shows: the names in it, and nothing to check by.
+/// So neither the id nor the loader is taken, and the checks go on as for a jar that says nothing of itself.
+/// It is a list, or an object with the list in `modList`. What the author's build left unfilled is not shown.
+fn mcmod_info<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, l: &mut Local) {
+    let Some(j) = entry(zip, "mcmod.info").and_then(|b| json(&b)) else { return };
+    let list = j.as_array().or(j["modList"].as_array()).map_or(&[][..], |v| v);
+    // Parts of one mod name the main one as their `parent`.
+    let Some(m) = list.iter().find(|m| s(&m["parent"]).is_empty()).or(list.first()) else { return };
+    let filled = |text: &str| {
+        let text = strip_codes(text).trim().to_string();
+        let blank = text.contains("${") || (text.len() > 2 && ['@', '%'].iter().any(|&c| text.starts_with(c) && text.ends_with(c)));
+        if blank { String::new() } else { text }
+    };
+    l.name = filled(&s(&m["name"]));
+    l.version = Some(filled(&s(&m["version"]))).filter(|v| !v.is_empty()).unwrap_or_else(|| filled(&manifest_version(zip)));
+    l.description = filled(&s(&m["description"]));
+    let authors = ["authorList", "authors"].into_iter().map(|k| strings(&m[k])).find(|a| !a.is_empty()).unwrap_or_default();
+    l.authors = authors.iter().flat_map(|a| a.split(',')).map(filled).filter(|a| !a.is_empty()).collect();
+    let site = s(&m["url"]);
+    if site.starts_with("http") {
+        l.links.push((Link::Site, site));
     }
 }
 
@@ -611,6 +638,47 @@ mod tests {
         let mut z = open_jar(&jar).unwrap();
         assert_eq!(entry(&mut z, "fabric.mod.json").as_deref(), Some(&b"{}"[..]));
         assert_eq!(entry(&mut z, "big.json"), None);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Old Forge's description: a list or an object, with a raw line break inside a text; what the build did not fill in
+    /// is not shown, and nothing in it is for the checks.
+    #[test]
+    fn old_forge_descriptions() {
+        let root = crate::testkit::temp("jar-mcmod");
+        let read = |files: &[(&str, &str)]| {
+            let jar = root.join("mod.jar");
+            crate::testkit::zip(&jar, files);
+            let mut l = Local::default();
+            read_mod(&mut open_jar(&jar).unwrap(), &mut l, 0, u64::MAX);
+            assert!(l.id.is_empty() && l.loaders.is_empty() && l.provides.is_empty() && l.depends.is_empty(), "{l:?}");
+            l
+        };
+        let l = read(&[(
+            "mcmod.info",
+            "\u{feff}[{\"modid\":\"part\",\"name\":\"Part\",\"parent\":\"jei\"},{\"modid\":\"jei\",\"name\":\"§aJust Enough Items\",\"version\":\"4.16.1\",\"description\":\"Shows\nrecipes\",\"authorList\":[\"mezz\",\"Ann, Bob\"],\"url\":\"https://example.org\",\"requiredMods\":[\"forge\"]}]",
+        )]);
+        assert_eq!((l.name.as_str(), l.version.as_str(), l.description.as_str()), ("Just Enough Items", "4.16.1", "Shows recipes"));
+        assert_eq!(l.authors, ["mezz", "Ann", "Bob"]);
+        assert_eq!(l.links, [(Link::Site, "https://example.org".to_string())]);
+
+        let l = read(&[
+            ("mcmod.info", r#"{"modListVersion":2,"modList":[{"modid":"a","name":"100% Pure","version":"${version}","description":"@DESCRIPTION@","authors":"Ann","url":"${url}"}]}"#),
+            ("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\r\nImplementation-Version: 2.5\r\n"),
+        ]);
+        assert_eq!((l.name.as_str(), l.version.as_str(), l.description.as_str()), ("100% Pure", "2.5", ""));
+        assert!(l.authors == ["Ann"] && l.links.is_empty(), "{l:?}");
+
+        for broken in ["", "[]", "{}", "[1]", r#"[{"name":"Cut"#, r#"[{"name":"%NAME%","version":7,"authorList":null}]"#] {
+            let l = read(&[("mcmod.info", broken)]);
+            assert!(l.name.is_empty() && l.version.is_empty() && l.authors.is_empty(), "{broken}: {l:?}");
+        }
+        // A newer mod that kept the old file too is told by its own.
+        let jar = root.join("both.jar");
+        crate::testkit::zip(&jar, &[("mcmod.info", r#"[{"name":"Old"}]"#), ("META-INF/mods.toml", "[[mods]]\nmodId = \"new\"\ndisplayName = \"New\"")]);
+        let mut l = Local::default();
+        read_mod(&mut open_jar(&jar).unwrap(), &mut l, 0, u64::MAX);
+        assert_eq!(l.name, "New");
         let _ = std::fs::remove_dir_all(&root);
     }
 

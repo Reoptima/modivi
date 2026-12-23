@@ -76,7 +76,7 @@ pages-state-ok-text = 游戏应该可以顺利打开。
 # The same, for a game without a mod loader while there are mods in the folder.
 pages-state-ok-plain = 将启动普通的 Minecraft：模组会留在文件夹里，但不会生效。
 # The same, for Forge on Minecraft 1.12 and older, whose mods Modivi cannot read.
-pages-state-ok-old = 没有损坏的文件。Modivi 读不了 Minecraft 1.12 及更早版本的模组，所以不知道它们缺少什么。
+pages-state-ok-old = 没有损坏的文件。Modivi 不知道 Minecraft 1.12 及更早版本的模组缺少什么：模组自己不一定会写明。
 
 pages-home-play = 开始游戏
 
@@ -196,7 +196,10 @@ pages-issue-mod-page-tip = 会在浏览器里打开模组文件里写的那个�
 
 pages-issue-loader-site = { $loader } 官网
 
-pages-issue-loader-site-tip = 会在浏览器里打开 { $loader } 官网。请在那里下载安装程序，运行它，然后选择“Install client”。你的模组会留在原来的位置。
+pages-issue-loader-site-tip = 会在浏览器里打开 { $loader } 官网。请在那里下载安装程序，运行它，然后选择{ $place ->
+        [server] { common-install-server }，再选这个服务器的文件夹。安装程序会提醒文件夹不是空的，这没关系
+       *[game] { common-install-client }
+    }。你的模组会留在原来的位置。
     { $url }
 # The same, for Fabric and Quilt: their installers have no such button.
 pages-issue-loader-site-tip-own = 会在浏览器里打开 { $loader } 官网。请在那里下载安装程序并运行：新版本会出现在启动器里，和这个版本并列。你的模组会留在原来的位置。

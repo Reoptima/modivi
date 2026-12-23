@@ -21,6 +21,8 @@ upgrade-ok-text = 有 { $out } 个模组已经有适用于它的版本{ $likely 
        *[other] ，其余 { $likely } 个多半不用改也能运行
     }。
 
+# In place of it when there are no mods.
+upgrade-ok-none = 这个游戏里没有模组，没有需要检查的。
 upgrade-wait = Minecraft { $version } 的模组还没有全部准备好
 
 upgrade-wait-text = 已经有 { $out } / { $all } 个出了新版本{ $likely ->
@@ -34,6 +36,8 @@ upgrade-go-about = 我会更新已经出了新版本的，关掉在新版本里�
 
 upgrade-go-no-loader = { $loader } 还没有 { $version } 的版本——暂时不能换。
 
+# A game with no mod loader. $version: the new game version.
+upgrade-go-plain = Modivi 只能用一个按钮切换装有 Fabric 或 Quilt 的游戏，而这个游戏没有模组加载器。直接在启动器里选择 { $version } 就行。
 upgrade-go-only-fabric-quilt = 我只会用一个按钮切换 Fabric 和 Quilt 的游戏。
 # A version with a name of its own, made by hand. $loader: Fabric or Quilt.
 upgrade-go-own = 这个游戏版本看起来是手动设置过的。我不会自己切换它，否则加进去的内容会丢失。{ $loader } 的安装程序会在启动器里另外加一个新版本，这个版本会保留。

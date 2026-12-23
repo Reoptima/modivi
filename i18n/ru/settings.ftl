@@ -106,6 +106,8 @@ settings-shader-profile = Профиль
 settings-shader-own = Пользовательский
 
 ## Every settings file (from «Ещё»)
+# In place of the lists when there is nothing in them.
+settings-all-empty = Настроек пока нет. Моды создают свои файлы настроек, когда игра запускается вместе с ними.
 settings-all-broken = Сломаны
 settings-all-mods = Моды
 settings-all-shaders = Шейдеры

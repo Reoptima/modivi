@@ -1,16 +1,16 @@
 <!DOCTYPE html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Игра и моды · Modivi</title>
-<meta name="description" content="Инструменты в «Ещё» → «Игра и моды»: «Игра тормозит?» Моды для скорости, которые подходят к этой игре, что им мешает, и дальность прорисовки по памяти компьютера.">
+<meta name="description" content="Инструменты в «Ещё» → «Игра и моды»: «Игра тормозит?» Моды для скорости, которые подходят к этой игре, что им мешает, дальность прорисовки по памяти компьютера и память, которую может занять игра.">
 <link rel="canonical" href="https://modivi.me/guides/ru-game-and-mods.html">
 <link rel="alternate" hreflang="en" href="https://modivi.me/guides/en-game-and-mods.html">
 <link rel="alternate" hreflang="ru" href="https://modivi.me/guides/ru-game-and-mods.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Modivi">
 <meta property="og:title" content="Игра и моды · Modivi">
-<meta property="og:description" content="Инструменты в «Ещё» → «Игра и моды»: «Игра тормозит?» Моды для скорости, которые подходят к этой игре, что им мешает, и дальность прорисовки по памяти компьютера.">
+<meta property="og:description" content="Инструменты в «Ещё» → «Игра и моды»: «Игра тормозит?» Моды для скорости, которые подходят к этой игре, что им мешает, дальность прорисовки по памяти компьютера и память, которую может занять игра.">
 <meta property="og:url" content="https://modivi.me/guides/ru-game-and-mods.html">
 <meta property="og:locale" content="ru_RU">
 <meta property="og:locale:alternate" content="en_US">
-<meta property="og:image" content="https://modivi.me/assets/og.jpg">
+<meta property="og:image" content="https://modivi.me/assets/og-ru.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Modivi — менеджер модов для Minecraft: Java Edition">
@@ -18,8 +18,8 @@
 <link rel="icon" href="../assets/m.svg"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../guide.css"><body><header><a href="ru.html"><img width="32" alt="" src="../assets/m.svg"> Modivi · Справка</a><a href="en-game-and-mods.html">English</a></header><main><h1>Игра и моды</h1>
 <p>Инструменты в <strong>«Ещё» → «Игра и моды»</strong>:</p>
 <ul>
-<li><strong>«Игра тормозит?»</strong> Моды для скорости, которые подходят к этой игре, что им мешает, и дальность прорисовки по памяти
-компьютера.</li>
+<li><strong>«Игра тормозит?»</strong> Моды для скорости, которые подходят к этой игре, что им мешает, дальность прорисовки по памяти
+компьютера и память, которую может занять игра.</li>
 <li><strong>«Клавиши».</strong> Действия игры и модов на одной клавише и переназначение без запуска игры.</li>
 <li><strong>«Настройки модов».</strong> Файлы настроек модов и шейдер-паков правятся без запуска игры, с проверкой перед сохранением и
 возвратом сломанного файла.</li>
@@ -60,6 +60,10 @@ Forge и NeoForge — Embeddium и Canary там, где нет Sodium и Lithiu
 компьютера: до 4 ГБ — 6 и 5 чанков; до 8 ГБ — 8 и 6; до 16 ГБ — 12 и 8; больше — 16 и 10. Это грубый ориентир
 (память говорит, насколько компьютер большой, а не насколько быстрая видеокарта), поэтому Modivi значения только
 уменьшает. Одна кнопка пишет обе строки; остальной <code>options.txt</code> остаётся байт в байт, изменение можно отменить.</li>
+<li><strong>Память для игры</strong> — та же карточка, что в «Настройках»: сколько игра может занять сейчас, сколько памяти
+в компьютере и сколько дать. Больше половины памяти компьютера не предлагается. Перед изменением Modivi спрашивает,
+а вернуть его можно в «Что менял Modivi». Прибавка помогает, только если памяти не хватает: игра замирает рывками
+или вылетает. Для инстансов других лаунчеров карточка говорит, что память меняется в самом лаунчере.</li>
 <li><strong>Сеть:</strong> только пока открыт этот экран и один раз на версию игры, загрузчик и канал обновлений.</li>
 </ul>
 <h2 id="конфликты-клавиш">Конфликты клавиш</h2>
@@ -189,7 +193,8 @@ true/false, комментарии, разделы TOML). У полей и те�
 </li>
 <li>Версию, названную не так, как её называет установщик Fabric или Quilt, Modivi не переводит: пропали бы её собственные
 аргументы JVM и библиотеки.</li>
+<li>Игру без загрузчика модов переводить не нужно: новая версия выбирается в самом лаунчере, о чём страница и говорит.</li>
 <li>Миры с предметами из выключаемых модов называются заранее.</li>
 <li>Для инстансов других лаунчеров этой страницы нет: версию игры они меняют сами.</li>
 </ul>
-</main><footer><a href="ru.html">Все разделы</a> · <a href="../index.html?lang=ru">На главную</a> · <a href="https://github.com/Reoptima/modivi">GitHub</a> · <a href="../../docs/ru/game-and-mods.md">Markdown</a></footer></body></html>
+</main><footer><a href="ru.html">Все разделы</a> · <a href="../ru.html">На главную</a> · <a href="https://github.com/Reoptima/modivi">GitHub</a> · <a href="../../docs/ru/game-and-mods.md">Markdown</a></footer></body></html>

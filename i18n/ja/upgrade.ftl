@@ -21,6 +21,8 @@ upgrade-ok-text = { $out }個のModは、もうこのバージョン用が出て
        *[other] 。のこりの{ $likely }個は、たぶんそのまま動きます
     }。
 
+# In place of it when there are no mods.
+upgrade-ok-none = このゲームにはModがないので、確認するものはありません。
 upgrade-wait = Minecraft { $version } 用の準備ができていないModがあります
 
 upgrade-wait-text = { $all }個のうち{ $out }個が、もう出ています{ $likely ->
@@ -34,6 +36,8 @@ upgrade-go-about = もう出ているものをアップデートして、動か�
 
 upgrade-go-no-loader = { $version } 用の{ $loader }は、まだ出ていません。まだ切りかえられません。
 
+# A game with no mod loader. $version: the new game version.
+upgrade-go-plain = Modiviがボタンひとつで切りかえられるのはFabricかQuiltのゲームだけで、このゲームにはModローダーがありません。ランチャーで { $version } を選ぶだけです。
 upgrade-go-only-fabric-quilt = ボタンひとつで切りかえられるのは、FabricとQuiltのときだけです。
 # A version with a name of its own, made by hand. $loader: Fabric or Quilt.
 upgrade-go-own = このゲームのバージョンは、手作業で設定されたもののようです。追加されたものが消えてしまうので、自動では切りかえません。{ $loader }のインストーラーを使うと、ランチャーに新しいバージョンが追加され、このバージョンもそのまま残ります。

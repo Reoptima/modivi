@@ -3,13 +3,13 @@
 
 ## The card in «Ещё» and the row on the first page
 speed-tile = { speed-title }
-    .text = Hız modları ve bilgisayarın kaldırabileceği görüş mesafesi.
+    .text = Hız modları, bilgisayarın kaldırabileceği görüş mesafesi ve oyunun belleği.
 speed-home = Oyun kasıyor mu? Hangi modların hızlandıracağını ve neyi değiştirmen gerektiğini söyleyeyim.
     .button = Oyunu hızlandır
 
 ## The screen
 speed-title = Oyun kasıyor mu?
-speed-about = Oyunun daha hızlı çalışmasına ne yardım eder: hız modları, onu yavaşlatanlar ve dünyayı ne kadar uzağa kadar çizdiği.
+speed-about = Oyunun daha hızlı çalışmasına ne yardım eder: hız modları, onu yavaşlatanlar, dünyayı ne kadar uzağa kadar çizdiği ve ne kadar belleği olduğu.
 
 speed-trouble = Ne engelliyor
 # $with: Sodium, Embeddium, Iris or another mod that changes how the game draws.
@@ -70,5 +70,7 @@ speed-distance-pc = Bilgisayarda { $gb } GB bellek var. { $render } görüş mes
 speed-distance-ok = { $gb } GB belleği olan bir bilgisayar için tam kıvamında.
 speed-distance-set = { $render } ve { $sim } yap
     .tip = Sis yaklaşır ama oyun daha hızlı çalışır. “{ history-title }”nden geri alınabilir.
+## The game's memory: when more of it helps. The choice itself is the one of «Настройки».
+speed-memory-about = Bellek yetmediğinde oyun takılır veya çöker: o zaman daha fazla ver. Yetiyorsa fazlası oyunu hızlandırmaz. { setup-memory-hint }
 speed-no-file = Oyunun henüz kendi ayarları yok. Bir kez aç, mesafe burada değiştirilebilsin.
 speed-next-start = Oyun değişiklikleri bir sonraki açılışında kullanır. Her biri “{ history-title }”nden geri alınabilir.

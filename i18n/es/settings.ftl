@@ -83,6 +83,8 @@ settings-shader-profile = Perfil
     .tip = Conjuntos de ajustes listos del autor del shader: desde los más rápidos hasta los más bonitos
 settings-shader-own = Personalizado
 
+# In place of the lists when there is nothing in them.
+settings-all-empty = Todavía no hay ajustes. Los mods crean sus archivos de ajustes cuando el juego arranca con ellos.
 settings-all-broken = Rotos
 settings-all-mods = Mods
 settings-all-shaders = Shaders

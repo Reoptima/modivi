@@ -1419,6 +1419,16 @@ mod tests {
             best.first().map(|b| b.1)
         };
         assert_eq!(find("тормозит"), Some(Place::Speed));
+        for words in ["память", "ОЗУ", "RAM"] {
+            // Both pages that have the choice: «Настройки» and «Игра тормозит?».
+            let q = Query::new(words);
+            for page in [Place::Memory, Place::Speed] {
+                let e = index.places.iter().find(|e| matches!(e.go, Go::Place(p) if p == page)).unwrap();
+                let fields: Vec<(f32, &str)> = e.fields.iter().map(|(w, s)| (*w, s.as_str())).collect();
+                assert_eq!(q.rate(&fields, 0).0, q.toks().len(), "«{words}»");
+            }
+        }
+        assert_eq!(find("память"), Some(Place::Memory));
         assert_eq!(find("history"), Some(Place::History)); // English, in a Russian window
         assert_eq!(find("отменить"), Some(Place::History));
         assert_eq!(find("клавиши"), Some(Place::Keys));

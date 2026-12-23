@@ -1794,6 +1794,57 @@ mod tests {
         assert!(strange.is_empty(), "not on every Windows: {strange:?}");
     }
 
+    /// The exe says what it is in its Properties, asked the way Explorer asks. Of a test version (0.1.1-beta.1) the
+    /// numbers are 0.1.1.0 with the mark of one, and the words are whole. `MODIVI_EXE`: as above.
+    #[test]
+    fn the_exe_says_what_it_is() {
+        use std::ffi::c_void;
+        type Size = unsafe extern "system" fn(*const u16, *mut u32) -> u32;
+        type Read = unsafe extern "system" fn(*const u16, u32, u32, *mut c_void) -> i32;
+        type Ask = unsafe extern "system" fn(*const c_void, *const u16, *mut *const c_void, *mut u32) -> i32;
+        let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
+        let function = |name| system_function("version.dll", name).unwrap();
+        // SAFETY: these are the three functions of version.dll as its documentation declares them.
+        let (size, read, ask) = unsafe {
+            (
+                std::mem::transmute::<std::ptr::NonNull<c_void>, Size>(function(c"GetFileVersionInfoSizeW")),
+                std::mem::transmute::<std::ptr::NonNull<c_void>, Read>(function(c"GetFileVersionInfoW")),
+                std::mem::transmute::<std::ptr::NonNull<c_void>, Ask>(function(c"VerQueryValueW")),
+            )
+        };
+        let exe = std::env::var_os("MODIVI_EXE").map_or_else(|| std::env::current_exe().unwrap(), PathBuf::from);
+        let path = wide(&exe.to_string_lossy());
+        // SAFETY: the path ends with a zero; the buffer is as long as the first call said.
+        let info = unsafe {
+            let mut info = vec![0u8; size(path.as_ptr(), std::ptr::null_mut()) as usize];
+            assert!(!info.is_empty() && read(path.as_ptr(), 0, info.len() as u32, info.as_mut_ptr().cast()) != 0, "no version in {}", exe.display());
+            info
+        };
+        // The value under a name, as 16-bit numbers; `bytes`: its length is said in bytes, not in letters.
+        let value = |name: &str, bytes: bool| -> Vec<u16> {
+            let (mut at, mut len) = (std::ptr::null(), 0);
+            // SAFETY: on success the value is `len` long and lies in `info`, which lives on.
+            unsafe {
+                assert!(ask(info.as_ptr().cast(), wide(name).as_ptr(), &mut at, &mut len) != 0, "no {name}");
+                std::slice::from_raw_parts(at.cast::<u16>(), if bytes { len / 2 } else { len } as usize).to_vec()
+            }
+        };
+        assert_eq!(value("\\VarFileInfo\\Translation", true), [0x0409, 0x04B0]);
+        let said = |name: &str| String::from_utf16(&value(&format!("\\StringFileInfo\\040904B0\\{name}"), false)).unwrap().trim_end_matches('\0').to_string();
+        let version = env!("CARGO_PKG_VERSION");
+        assert_eq!([said("ProductName"), said("CompanyName"), said("OriginalFilename")], ["Modivi", "Reoptima", "Modivi.exe"]);
+        assert_eq!([said("FileVersion"), said("ProductVersion")], [version, version]);
+        assert!(said("FileDescription").contains("Minecraft") && said("LegalCopyright").contains("GPL-3.0-or-later"));
+        let fixed = value("\\", true);
+        let number = |part: &str| part.parse::<u16>().unwrap();
+        let core = [env!("CARGO_PKG_VERSION_MAJOR"), env!("CARGO_PKG_VERSION_MINOR"), env!("CARGO_PKG_VERSION_PATCH")].map(number);
+        // Each number's low half comes first: 0.1.2.0 lies as 1, 0, 0, 2.
+        for at in [4, 8] {
+            assert_eq!(fixed[at..at + 4], [core[1], core[0], 0, core[2]]);
+        }
+        assert_eq!(fixed[14] & 2 != 0, !env!("CARGO_PKG_VERSION_PRE").is_empty(), "the mark of a test version");
+    }
+
     /// A library or a function this Windows has not is no answer, not a program that does not start.
     #[test]
     fn a_missing_library_is_no_answer() {

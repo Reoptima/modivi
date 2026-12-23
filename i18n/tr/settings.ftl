@@ -83,6 +83,8 @@ settings-shader-profile = Profil
     .tip = Shader yapımcısının hazır ayar setleri: en hızlıdan en güzeline
 settings-shader-own = Özel
 
+# In place of the lists when there is nothing in them.
+settings-all-empty = Henüz ayar yok. Modlar ayar dosyalarını oyun onlarla çalışınca oluşturur.
 settings-all-broken = Bozuk
 settings-all-mods = Modlar
 settings-all-shaders = Shader'lar

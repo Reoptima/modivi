@@ -75,7 +75,7 @@ pages-state-ok-text = Игра должна запуститься без сюр
 # The same, for a game without a mod loader while there are mods in the folder.
 pages-state-ok-plain = Запустится обычный Minecraft: моды останутся в папке и работать не будут.
 # The same, for Forge on Minecraft 1.12 and older, whose mods Modivi cannot read.
-pages-state-ok-old = Повреждённых файлов нет. Моды для Minecraft 1.12 и старше Modivi читать не умеет, поэтому не знает, чего им не хватает.
+pages-state-ok-old = Повреждённых файлов нет. Чего не хватает модам для Minecraft 1.12 и старше, Modivi не знает: в самих модах это не всегда написано.
 
 ## The first page («Моя игра»): the buttons next to the headline
 # The big green button when nothing is in the way.
@@ -236,8 +236,11 @@ pages-issue-mod-page-tip = Открою в браузере сайт, котор
     { $url }
 # A button that opens the site of NeoForge or Forge ($loader), whose new version is put in by its own installer.
 pages-issue-loader-site = Сайт { $loader }
-# Hover text on it. "Install client" is the installer's own button (it is in English). $url: the address.
-pages-issue-loader-site-tip = Открою в браузере сайт { $loader }. Скачай там установщик, запусти его и выбери «Install client». Моды останутся на месте.
+# Hover text on it. $place: server for a server's folder, else game. $url: the address.
+pages-issue-loader-site-tip = Открою в браузере сайт { $loader }. Скачай там установщик, запусти его и выбери { $place ->
+        [server] { common-install-server }, а потом папку этого сервера. Установщик предупредит, что она не пустая: так и должно быть
+       *[game] { common-install-client }
+    }. Моды останутся на месте.
     { $url }
 # The same, for Fabric and Quilt: their installers have no such button.
 pages-issue-loader-site-tip-own = Открою в браузере сайт { $loader }. Скачай там установщик и запусти его: новая версия появится в лаунчере рядом с этой. Моды останутся на месте.

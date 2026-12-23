@@ -94,7 +94,7 @@ quiz-server-jei = Sunucuda tarifler yalnızca JEI orada da kuruluysa görünür.
 quiz-server-minimap = Bazı sunucular haritada diğer oyuncuları ve yaratıkları göstermeye izin vermez.
 
 quiz-bar-first = Önce { $loader } kur
-quiz-by-hand = Yükleyiciyi { $loader } sitesinden indir, aç, “Install client” seç ve onayla. Yükleyici bir .jar dosyasıdır; açılmazsa bilgisayarda Java yok demektir, o zaman Fabric'i seçmek daha kolay. Yükleyici kurulunca Modivi onu fark eder ve bu listeyi açar.
+quiz-by-hand = Yükleyiciyi { $loader } sitesinden indir, aç, { common-install-client } seç ve onayla. Yükleyici bir .jar dosyasıdır; açılmazsa bilgisayarda Java yok demektir, o zaman Fabric'i seçmek daha kolay. Yükleyici kurulunca Modivi onu fark eder ve bu listeyi açar.
 quiz-pick-fabric = Fabric'i seç
 
 quiz-bar = { $loader } ve Minecraft { $mc } için { $n } mod

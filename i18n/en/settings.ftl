@@ -83,6 +83,8 @@ settings-shader-profile = Profile
     .tip = Ready-made sets of settings from the shader's author: from the fastest to the most beautiful
 settings-shader-own = Custom
 
+# In place of the lists when there is nothing in them.
+settings-all-empty = No settings yet. Mods create their settings files when the game runs with them.
 settings-all-broken = Broken
 settings-all-mods = Mods
 settings-all-shaders = Shaders

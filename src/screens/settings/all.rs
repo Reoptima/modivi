@@ -18,6 +18,7 @@ pub(super) fn file_name(p: &Path) -> String {
 /// server.properties and the like) come after the broken ones, before its mods'. Returns what was clicked.
 pub(super) fn all_view(ui: &mut egui::Ui, r: &Report, own: &[PathBuf], q: &Query) -> Option<Target> {
     let mut open = None;
+    let top = ui.cursor().top();
     let fits = |text: &str| q.fits(&fold(text));
     let broken: Vec<&crate::game::model::Config> = r.configs.iter().filter(|c| c.broken.is_some()).collect();
     if !broken.is_empty() {
@@ -87,6 +88,9 @@ pub(super) fn all_view(ui: &mut egui::Ui, r: &Report, own: &[PathBuf], q: &Query
                 open = Some(Target::Mod { name: c.rel.clone(), jar: None, files: vec![c.path.clone()] });
             }
         }
+    }
+    if ui.cursor().top() == top {
+        hint(ui, &if q.is_empty() { t!("settings-all-empty") } else { t!("settings-nothing-found") });
     }
     open
 }

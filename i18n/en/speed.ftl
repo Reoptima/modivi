@@ -3,13 +3,13 @@
 
 ## The card in «Ещё» and the row on the first page
 speed-tile = { speed-title }
-    .text = Mods for speed, and a render distance your computer can handle.
+    .text = Mods for speed, a render distance your computer can handle, and memory for the game.
 speed-home = Is the game slow? I'll tell you which mods speed it up and what to change.
     .button = Speed up the game
 
 ## The screen
 speed-title = Is the game slow?
-speed-about = What helps the game run faster: mods for speed, what gets in its way, and how far it draws the world.
+speed-about = What helps the game run faster: mods for speed, what gets in its way, how far it draws the world, and how much memory it has.
 
 speed-trouble = What gets in the way
 # $with: Sodium, Embeddium, Iris or another mod that changes how the game draws.
@@ -76,5 +76,7 @@ speed-distance-pc = The computer has { $gb } GB of memory. It can handle render 
 speed-distance-ok = Just right for a computer with { $gb } GB of memory.
 speed-distance-set = Set { $render } and { $sim }
     .tip = The fog comes closer, and the game runs faster. It can be undone in “{ history-title }”.
+## The game's memory: when more of it helps. The choice itself is the one of «Настройки».
+speed-memory-about = When the game runs short of memory, it freezes in jerks or crashes: then give it more. If it has enough, extra memory won't make it faster. { setup-memory-hint }
 speed-no-file = The game has no settings of its own yet. Start it once, and the distance can be changed here.
 speed-next-start = The game picks up the changes the next time it starts. Any of them can be undone in “{ history-title }”.

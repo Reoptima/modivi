@@ -80,6 +80,8 @@ settings-shader-profile = 配置文件
     .tip = 光影作者准备好的成套设置：从最流畅到最好看
 settings-shader-own = 自定义
 
+# In place of the lists when there is nothing in them.
+settings-all-empty = 还没有设置。模组和游戏一起启动后，才会创建自己的设置文件。
 settings-all-broken = 已损坏
 settings-all-mods = 模组
 settings-all-shaders = 光影

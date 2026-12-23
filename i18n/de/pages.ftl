@@ -82,7 +82,7 @@ pages-state-ok-text = Das Spiel sollte ohne Überraschungen starten.
 # The same, for a game without a mod loader while there are mods in the folder.
 pages-state-ok-plain = Es startet das normale Minecraft: Die Mods bleiben im Ordner und wirken nicht.
 # The same, for Forge on Minecraft 1.12 and older, whose mods Modivi cannot read.
-pages-state-ok-old = Keine beschädigten Dateien. Mods für Minecraft 1.12 und älter kann Modivi nicht lesen und weiß deshalb nicht, was ihnen fehlt.
+pages-state-ok-old = Keine beschädigten Dateien. Was Mods für Minecraft 1.12 und älter fehlt, weiß Modivi nicht: In den Mods selbst steht es nicht immer.
 
 pages-home-play = Spielen
 
@@ -229,7 +229,10 @@ pages-issue-mod-page-tip = Ich öffne im Browser die Webseite, die in der Mod-Da
 
 pages-issue-loader-site = { $loader }-Seite
 
-pages-issue-loader-site-tip = Ich öffne im Browser die { $loader }-Seite. Lade dort den Installer herunter, starte ihn und wähle „Install client“. Deine Mods bleiben, wo sie sind.
+pages-issue-loader-site-tip = Ich öffne im Browser die { $loader }-Seite. Lade dort den Installer herunter, starte ihn und wähle { $place ->
+        [server] { common-install-server } und dann den Ordner dieses Servers. Der Installer warnt, dass er nicht leer ist: Das ist in Ordnung
+       *[game] { common-install-client }
+    }. Deine Mods bleiben, wo sie sind.
     { $url }
 # The same, for Fabric and Quilt: their installers have no such button.
 pages-issue-loader-site-tip-own = Ich öffne im Browser die { $loader }-Seite. Lade dort den Installer herunter und starte ihn: Die neue Version erscheint im Launcher neben dieser. Deine Mods bleiben, wo sie sind.

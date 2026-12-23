@@ -94,7 +94,7 @@ quiz-server-jei = 서버에서는 JEI가 서버에도 있어야만 레시피가 
 quiz-server-minimap = 어떤 서버는 지도에 다른 플레이어와 몹을 보여 주는 것을 허락하지 않아요.
 
 quiz-bar-first = 먼저 { $loader }을(를) 설치하세요
-quiz-by-hand = { $loader } 사이트에서 설치 프로그램을 내려받아 열고 ‘Install client’를 고른 다음 확인하세요. 설치 프로그램은 .jar 파일이에요. 열리지 않으면 컴퓨터에 Java가 없는 거라서, 그럴 땐 Fabric을 고르는 게 더 쉬워요. 로더가 설치되면 Modivi가 알아채고 이 목록을 열어요.
+quiz-by-hand = { $loader } 사이트에서 설치 프로그램을 내려받아 열고 { common-install-client }를 고른 다음 확인하세요. 설치 프로그램은 .jar 파일이에요. 열리지 않으면 컴퓨터에 Java가 없는 거라서, 그럴 땐 Fabric을 고르는 게 더 쉬워요. 로더가 설치되면 Modivi가 알아채고 이 목록을 열어요.
 quiz-pick-fabric = Fabric 고르기
 
 quiz-bar = { $loader }와 Minecraft { $mc }용 모드 { $n }개

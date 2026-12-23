@@ -45,7 +45,7 @@ answers-queue = 下载中断后怎么继续？
     .open = { tour-open } · { queue-title }
 
 answers-speed = 如何提高帧率？
-    .words = { speed-title } 卡顿 掉帧 慢 性能 优化 fps
+    .words = { speed-title } 卡顿 掉帧 慢 性能 优化 fps 内存 运存 RAM
     .answer = 缩短渲染距离能减少电脑需要绘制的地形。
     .steps = 在“{ main-nav-more }”打开“{ speed-title }”，查看“{ speed-distance }”下的建议。
         采用建议值，或点击兼容模组旁的“{ speed-install }”。重启后比较帧率。

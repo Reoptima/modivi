@@ -20,6 +20,17 @@ common-sort = Порядок
 common-more = Докладніше
 
 common-memory-unknown = Не вдалося дізнатися, скільки пам’яті в комп’ютері.
+# The options of the installers of NeoForge and Forge ($loader), word for word. Forge's is only in English; NeoForge's speaks
+# the system's language (`installer_*.xml` in neoforged/LegacyInstaller), older ones English. In the hint of the loader's
+# site and in «Подобрать моды».
+common-install-client = { $loader ->
+        [NeoForge] «Установити клієнт» («Install client»)
+       *[other] «Install client»
+    }
+common-install-server = { $loader ->
+        [NeoForge] «Установити сервер» («Install server»)
+       *[other] «Install server»
+    }
 
 common-group-off = Є в тебе, але вимкнені — увімкнути
 

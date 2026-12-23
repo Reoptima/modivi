@@ -143,8 +143,8 @@ the same way.
   There Modivi replaces only the loader's own libraries in the version's JSON and leaves the rest, as one change you can
   undo. If the loader's libraries in that file are not the ones its installer puts there, Modivi changes nothing and says
   so. If the loader comes from another version made by hand, it links to the installer's site instead.
-- Forge for Minecraft 1.12 and older is recognised, but the descriptions of its mods (`mcmod.info`) are not read. Modivi
-  does not know what those mods depend on; it still finds damaged files and mods for another loader.
+- Forge for Minecraft 1.12 and older is recognised. The name, version, authors and description of its mods come from
+  `mcmod.info`. Modivi does not know what those mods depend on; it still finds damaged files and mods for another loader.
 - Fabric is the most tested loader.
 
 ## Other launchers

@@ -115,7 +115,7 @@ impl App {
             _ => {}
         }
         let meta = fs::metadata(root.join("launcher_profiles.json")).ok();
-        self.starter.fresh = meta.is_none() && !root.join("launcher_profiles_microsoft_store.json").exists();
+        self.starter.fresh = never_opened(&root);
         let id = self.profile().filter(|p| p.official()).map(|p| format!("{}/{}", p.id, p.install)).unwrap_or_default();
         let key = (meta.as_ref().map_or(0, |m| m.len()), meta.and_then(|m| m.modified().ok()), id);
         let open = if self.starter.wrong.is_some() { launcher_open() } else { None };
@@ -214,6 +214,20 @@ impl App {
         }
     }
 
+    /// No game here at all: neither the official launcher's nor another's.
+    pub(crate) fn no_game(&self) -> bool {
+        self.profile().is_none() && self.report.as_ref().is_some_and(|r| r.profile.mc.is_empty())
+    }
+
+    /// On a page that needs to know the game: what to do first when there is none. False when there is one.
+    pub(crate) fn no_game_card(&self, ui: &mut egui::Ui) -> bool {
+        if self.no_game() {
+            let card = if self.starter.fresh { fresh_card } else { none_card };
+            card(ui, self.play.launcher.as_ref());
+        }
+        self.no_game()
+    }
+
     /// This module's cards on the first page, under the headline: the first start with mods (or what to do before
     /// it), and a game with a loader and no mods yet. Their buttons open «Подобрать моды»: at the loader for a first
     /// start, at what one wants for a game with a loader.
@@ -258,16 +272,38 @@ fn big(icon: Icon, text: String) -> Button<'static> {
     green_button(icon, 15.0, RichText::new(text).size(16.5)).min_size(vec2(SIDE, 44.0)).corner_radius(12.0)
 }
 
+/// Whether the official launcher has never been opened in this folder: it has no list of installations.
+fn never_opened(root: &std::path::Path) -> bool {
+    !root.join("launcher_profiles.json").exists() && !root.join("launcher_profiles_microsoft_store.json").exists()
+}
+
+impl Starter {
+    /// Known before the first frame: the tour is drawn over the first page before `starter_probe` looks.
+    pub(crate) fn load(root: &std::path::Path) -> Self {
+        Starter { fresh: never_opened(root), ..Default::default() }
+    }
+}
+
+/// The launcher has been opened, but no game has been run from it yet: choose one there.
+fn none_card(ui: &mut egui::Ui, launcher: Option<&(std::path::PathBuf, Vec<String>)>) {
+    launcher_card(ui, &t!("pages-state-missing"), &t!("pages-state-missing-text"), launcher);
+}
+
 /// The launcher has never been opened here: open it first. `launcher`: how, if it is installed.
 fn fresh_card(ui: &mut egui::Ui, launcher: Option<&(std::path::PathBuf, Vec<String>)>) {
     ui.add_space(14.0);
     let text = if launcher.is_some() { t!("starter-first.text") } else { format!("{} {}", t!("starter-first.text"), t!("starter-first.get")) };
+    launcher_card(ui, &t!("starter-first"), &text, launcher);
+}
+
+/// What to do in the launcher, with the button that opens it.
+fn launcher_card(ui: &mut egui::Ui, title: &str, text: &str, launcher: Option<&(std::path::PathBuf, Vec<String>)>) {
     card(
         ui,
         Icon::Play,
         BLUE,
-        &t!("starter-first"),
-        &text,
+        title,
+        text,
         SIDE,
         |ui| {
             if let Some((exe, args)) = launcher
@@ -320,4 +356,74 @@ fn set_card(ui: &mut egui::Ui, loader: &str, busy: bool) -> Option<bool> {
         |_| {},
     );
     go
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Tab;
+    use crate::testkit::{Window, node};
+
+    /// No game at all: every page that needs one says what to do first, with the button to do it, and no page names a
+    /// game that is not there. A launcher opened once, with nothing run from it, is told apart.
+    #[test]
+    fn no_game_says_what_to_do() {
+        crate::i18n::set("ru");
+        for opened in [false, true] {
+            let root = crate::testkit::game_folder(if opened { "no-game-opened" } else { "no-game" });
+            if opened {
+                fs::write(root.join("launcher_profiles.json"), r#"{"profiles":{}}"#).unwrap();
+            }
+            let ctx = egui::Context::default();
+            let mut app = App::before_check(&ctx, root.clone());
+            app.report = Some(Report::default());
+            app.play.probed = f64::MAX; // the look every few seconds is at the main folder, not at the test's
+            assert!(app.no_game() && app.starter.fresh != opened, "known before the first frame");
+            let mut w = Window::new(&ctx, 1000.0, 800.0);
+            let title = if opened { t!("pages-state-missing") } else { t!("starter-first") };
+            for tab in [Tab::Catalog, Tab::Upgrade, Tab::Mods, Tab::Share] {
+                app.tab = tab;
+                let t = w.settle(&mut app);
+                assert!(node(&t, &title).is_some() || matches!(tab, Tab::Mods | Tab::Share), "{opened}");
+                let half = t.nodes.iter().filter_map(|(_, n)| n.label().or(n.value())).find(|l| l.contains("\u{a0}— без модов") || l.contains(" — без модов"));
+                assert_eq!(half, None, "a version of nothing");
+            }
+            app.open_options(crate::game::options::Screen::Speed);
+            assert!(node(&w.settle(&mut app), &title).is_some(), "speed, {opened}");
+            if !opened {
+                app.open_quiz(false);
+                assert!(node(&w.settle(&mut app), &title).is_some(), "picking mods");
+            }
+            let _ = fs::remove_dir_all(root);
+        }
+    }
+
+    /// A game without a loader or mods is not left without a next step either: mods for speed come through «Подобрать
+    /// моды», a move to another version is made in the launcher, and empty lists of settings say why they are empty.
+    #[test]
+    fn a_plain_game_has_a_next_step() {
+        crate::i18n::set("ru");
+        let root = crate::testkit::game_folder("plain-steps");
+        fs::write(root.join("launcher_profiles.json"), r#"{"profiles":{}}"#).unwrap();
+        let ctx = egui::Context::default();
+        let mut app = App::before_check(&ctx, root.clone());
+        let plain = Profile { id: "26.3".into(), mc: "26.3".into(), no_loader: true, ..Default::default() };
+        (app.profiles, app.sel) = (vec![plain.clone()], 0);
+        app.report = Some(Report { profile: plain, ..Default::default() });
+        let mut w = Window::new(&ctx, 1000.0, 800.0);
+
+        app.open_options(crate::game::options::Screen::Speed);
+        let t = w.settle(&mut app);
+        assert!(node(&t, &t!("speed-no-loader")).is_some() && node(&t, &t!("quiz-title")).is_some());
+
+        app.sub_page(Tab::Upgrade);
+        app.upgrade.versions = Some(Ok(vec![("26.4".into(), true)])); // the network is not asked
+        app.upgrade.ready = Some(("26.4".into(), Default::default(), None));
+        let t = w.settle(&mut app);
+        assert!(node(&t, &t!("upgrade-ok-none")).is_some() && node(&t, &t!("upgrade-go-plain", version = "26.4")).is_some());
+
+        app.open_tune(crate::screens::settings::Target::All);
+        assert!(node(&w.settle(&mut app), &t!("settings-all-empty")).is_some());
+        let _ = fs::remove_dir_all(root);
+    }
 }

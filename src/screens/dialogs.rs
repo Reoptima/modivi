@@ -508,7 +508,7 @@ impl App {
         crate::i18n::fonts(ctx, now);
         // Keep the in-progress memory draft. The tour must not trigger a new game scan.
         if self.tour.is_none() {
-            self.setup.memory = None;
+            self.setup.memory.forget();
             self.run(Vec::new());
         }
     }

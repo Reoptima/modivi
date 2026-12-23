@@ -45,7 +45,7 @@ answers-queue = Como retomar um download interrompido?
     .open = { tour-open } · { queue-title }
 
 answers-speed = Como aumentar o FPS?
-    .words = { speed-title } lento lag travando desempenho
+    .words = { speed-title } lento lag travando desempenho memória RAM
     .answer = Uma distância de renderização menor reduz a carga.
     .steps = Em “{ main-nav-more }”, abra “{ speed-title }” e veja a sugestão em “{ speed-distance }”.
         Aplique os valores ou clique em “{ speed-install }” ao lado de um mod compatível. Compare após reiniciar.

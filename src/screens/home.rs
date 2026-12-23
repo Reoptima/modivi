@@ -4,7 +4,7 @@
 use super::lists::{self, Show, Sort, View, Way, bulk_bar, intro, list, visible_items};
 use crate::apply::Fix;
 use crate::game::crash;
-use crate::game::model::{Issue, Item, Level};
+use crate::game::model::{Issue, Item, Level, Site};
 use crate::screens::incoming::For;
 use crate::ui::find_box;
 use crate::ui::*;
@@ -96,7 +96,7 @@ impl App {
 
         // How things are: one headline, one sentence, and the main button.
         let crashed = errors == 0 && fresh.is_some();
-        let missing = self.profile().is_none() && r.profile.mc.is_empty();
+        let missing = self.no_game();
         let uncertain = missing || r.profile.unconfirmed;
         // Said as it is: every problem has a button that mends it; some only switch a mod off; some have none.
         let how = if problems.iter().any(|i| i.fix.is_none() || clash(i)) {
@@ -393,7 +393,7 @@ impl App {
             |ui| {
                 ui.vertical(|ui| {
                     ui.label(RichText::new(t!("main-nav-build")).size(26.0).strong());
-                    ui.add(egui::Label::new(RichText::new(t!("pages-build-about", game = r.profile.label())).weak()).wrap());
+                    ui.add(egui::Label::new(RichText::new(if self.no_game() { t!("pages-state-missing") } else { t!("pages-build-about", game = r.profile.label()) }).weak()).wrap());
                 });
             },
             |ui| {
@@ -696,9 +696,13 @@ pub(crate) fn fix_button(ui: &mut egui::Ui, button: Button, enabled: bool, tip: 
 pub(crate) fn site(i: &Issue) -> Option<(String, String, &str)> {
     let url = i.link.as_deref().filter(|u| u.starts_with("https://"))?;
     Some(match &i.site {
-        Some(loader) => {
+        Some(Site { loader, server }) => {
             let own = crate::net::loaders::INSTALLER_SITES.contains(&url);
-            let tip = if own { t!("pages-issue-loader-site-tip-own", loader = loader, url = url) } else { t!("pages-issue-loader-site-tip", loader = loader, url = url) };
+            let tip = if own {
+                t!("pages-issue-loader-site-tip-own", loader = loader, url = url)
+            } else {
+                t!("pages-issue-loader-site-tip", loader = loader, place = if *server { "server" } else { "game" }, url = url)
+            };
             (t!("pages-issue-loader-site", loader = loader), tip, url)
         }
         None => (t!("pages-issue-mod-page"), t!("pages-issue-mod-page-tip", url = url), url),
@@ -919,6 +923,27 @@ fn libraries_card(ui: &mut egui::Ui, n: usize, open: bool) -> bool {
 mod tests {
     use super::*;
     use crate::testkit;
+
+    /// The hint beside a loader's site names the installer's own option: for the game or for a server's folder, in the
+    /// words that loader's installer has.
+    #[test]
+    fn the_installers_option_for_a_server() {
+        crate::i18n::set("ru");
+        let tip = |loader: &str, server: bool| {
+            let url = crate::net::loaders::loader_site(&loader.to_lowercase(), "1.21.1");
+            let i = Issue { cause: None, level: Level::Info, text: String::new(), fix: None, link: url, site: Some(Site { loader: loader.into(), server }), off: false };
+            site(&i).unwrap().1
+        };
+        for (loader, server, says, not) in [
+            ("NeoForge", false, "«Установить на клиент» («Install client»). Моды", "сервер"),
+            ("NeoForge", true, "«Установить сервер» («Install server»), а потом папку", "client"),
+            ("Forge", false, "выбери «Install client». Моды", "Установить"),
+            ("Forge", true, "выбери «Install server», а потом папку", "client"),
+        ] {
+            let tip = tip(loader, server);
+            assert!(tip.contains(says) && !tip.contains(not) && tip.contains("https://"), "{loader}, {server}: {tip}");
+        }
+    }
 
     #[test]
     #[ignore] // switches the global language

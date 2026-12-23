@@ -347,6 +347,12 @@ impl App {
     pub(crate) fn catalog(&mut self, ui: &mut egui::Ui, fixes: &mut Vec<Fix>) -> Option<(String, String)> {
         let r = self.report.as_ref()?;
         let profile = r.profile.clone();
+        if self.no_game() {
+            // Modrinth is not asked: there is no version to look for.
+            page_title(ui, &t!("main-nav-catalog"), "");
+            self.no_game_card(ui);
+            return None;
+        }
         let loader = !profile.loader.is_empty();
         if self.catalog.kind == Kind::Datapack && !loader {
             self.catalog.kind = Kind::Mod;

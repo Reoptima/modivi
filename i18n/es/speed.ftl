@@ -3,13 +3,13 @@
 
 ## The card in «Ещё» and the row on the first page
 speed-tile = { speed-title }
-    .text = Mods de velocidad y un renderizado que tu ordenador aguante.
+    .text = Mods de velocidad, un renderizado que tu ordenador aguante y memoria para el juego.
 speed-home = ¿El juego va lento? Te digo qué mods lo aceleran y qué cambiar.
     .button = Acelerar el juego
 
 ## The screen
 speed-title = ¿El juego va lento?
-speed-about = Qué ayuda a que el juego vaya más rápido: mods de velocidad, lo que le estorba y hasta dónde dibuja el mundo.
+speed-about = Qué ayuda a que el juego vaya más rápido: mods de velocidad, lo que le estorba, hasta dónde dibuja el mundo y cuánta memoria tiene.
 
 speed-trouble = Lo que estorba
 # $with: Sodium, Embeddium, Iris or another mod that changes how the game draws.
@@ -76,5 +76,7 @@ speed-distance-pc = El ordenador tiene { $gb } GB de memoria. Aguanta un renderi
 speed-distance-ok = Justo lo que va bien con { $gb } GB de memoria.
 speed-distance-set = Poner { $render } y { $sim }
     .tip = La niebla estará más cerca y el juego irá más rápido. Se puede deshacer en “{ history-title }”.
+## The game's memory: when more of it helps. The choice itself is the one of «Настройки».
+speed-memory-about = Cuando al juego le falta memoria, va a tirones o se cierra solo: entonces dale más. Si le basta, la que sobra no lo hará ir más rápido. { setup-memory-hint }
 speed-no-file = El juego aún no tiene sus propios ajustes. Ábrelo una vez y aquí se podrá cambiar la distancia.
 speed-next-start = El juego usará los cambios la próxima vez que se abra. Cualquiera se puede deshacer en “{ history-title }”.

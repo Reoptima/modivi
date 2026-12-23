@@ -3,13 +3,13 @@
 
 ## The card in «Ещё» and the row on the first page
 speed-tile = { speed-title }
-    .text = Mods de velocidade e uma distância de renderização que o computador aguenta.
+    .text = Mods de velocidade, uma distância de renderização que o computador aguenta e memória para o jogo.
 speed-home = O jogo está lento? Eu digo quais mods deixam ele mais rápido e o que mudar.
     .button = Acelerar o jogo
 
 ## The screen
 speed-title = O jogo está lento?
-speed-about = O que ajuda o jogo a rodar mais rápido: mods de velocidade, o que atrapalha e até onde ele desenha o mundo.
+speed-about = O que ajuda o jogo a rodar mais rápido: mods de velocidade, o que atrapalha, até onde ele desenha o mundo e quanta memória ele tem.
 
 speed-trouble = O que atrapalha
 # $with: Sodium, Embeddium, Iris or another mod that changes how the game draws.
@@ -76,5 +76,7 @@ speed-distance-pc = O computador tem { $gb } GB de memória. Ele aguenta renderi
 speed-distance-ok = Na medida certa para um computador com { $gb } GB de memória.
 speed-distance-set = Colocar { $render } e { $sim }
     .tip = A névoa fica mais perto e o jogo roda mais rápido. Dá para desfazer em “{ history-title }”.
+## The game's memory: when more of it helps. The choice itself is the one of «Настройки».
+speed-memory-about = Quando falta memória, o jogo dá travadas ou fecha sozinho: nesse caso, dê mais a ele. Se já é suficiente, memória a mais não deixa o jogo mais rápido. { setup-memory-hint }
 speed-no-file = O jogo ainda não tem configurações próprias. Abra-o uma vez e aqui dá para mudar a distância.
 speed-next-start = O jogo usa as mudanças na próxima vez que abrir. Qualquer uma pode ser desfeita em “{ history-title }”.

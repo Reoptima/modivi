@@ -71,9 +71,9 @@ jobs:
           cargo build --release
           mkdir dist
           cp target/release/modivi.exe dist/Modivi.exe
-          # It needs only what every Windows has (the test is in src/os/mod.rs).
-          MODIVI_EXE=dist/Modivi.exe cargo test only_libraries_every_windows_has | tee libraries.txt
-          grep "1 passed" libraries.txt
+          # It needs only what every Windows has, and its Properties say what it is (the tests are in src/os/mod.rs).
+          MODIVI_EXE=dist/Modivi.exe cargo test -- only_libraries_every_windows_has the_exe_says_what_it_is | tee exe.txt
+          grep "2 passed" exe.txt
 
       - name: Build for Linux
         if: matrix.name == 'linux'

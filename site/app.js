@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s),root=$('#root'),dialog=$('dialog')
 const url=new URL(location.href)
 const git='https://github.com/Reoptima/modivi',docs='../docs/',md=docs+'readme/'
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
-let ru=url.searchParams.get('lang')==='ru',calm=url.searchParams.get('still')==='1',bold=url.searchParams.get('contrast')==='1'
+let ru=(url.searchParams.get('lang')||document.documentElement.lang)==='ru',calm=url.searchParams.get('still')==='1',bold=url.searchParams.get('contrast')==='1'
 let system=0
 const T=(en,rus)=>ru?rus:en
 const lang=()=>T('en','ru')
@@ -12,7 +12,6 @@ const quiet=()=>calm||motion.matches
 const platform=navigator.userAgentData?.platform||navigator.platform||''
 const handheld=/android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent)||(platform==='MacIntel'&&navigator.maxTouchPoints>1)
 const windows=!handheld&&/^win/i.test(platform)
-const about=$('meta[name=description]').content
 const act=(k,text,cls='',extra='')=>`<button type="button" class="${cls}" data-do="${k}" ${extra}>${text}</button>`
 const ico=(key,name,label,cls='')=>act(key,icon(name),'ic '+cls,`aria-label="${label}" title="${label}"`)
 const ext=(link,text,cls='')=>`<a href="${link}" class="${cls}" target="_blank" rel="noopener noreferrer">${text}</a>`
@@ -71,12 +70,9 @@ function render(){
  document.documentElement.id='top'
  document.body.classList.toggle('still',quiet())
  document.body.classList.toggle('contrast',bold)
- document.title=T('Modivi · Mod manager for Minecraft','Modivi · Менеджер модов для Minecraft')
- $('meta[name=description]').content=T(about,'Modivi — менеджер модов для Minecraft: Java Edition. Обновляй моды, находи конфликты и открывай миры в 3D. Modivi работает с твоим лаунчером.')
- // One file serves both languages, so the address of each is set here and not in index.html.
- const canonical=$('link[rel=canonical]')||document.head.appendChild(document.createElement('link'))
- canonical.rel='canonical'
- canonical.href='https://modivi.me/'+T('','?lang=ru')
+ document.title=front[lang()].title
+ $('meta[name=description]').content=front[lang()].text
+ $('link[rel=canonical]').href='https://modivi.me/'+T('',front.ru.file)
  root.innerHTML=header()+'<main id="main">'+revisedHome()+'</main>'+foot()+'<div class="toast" role="status"></div>'
  bindStory()
 }
@@ -141,10 +137,17 @@ function show(key){
   video.play().catch(()=>{})
  }
 }
-function setOpts(){
- for(let [k,v] of Object.entries({lang:lang(),still:calm?1:0,contrast:bold?1:0}))url.searchParams.set(k,v)
+// The address of the page in this language: copied from the browser, it shows the preview in this language too.
+// A page opened from a disk may not take another's address, so there `lang` keeps the choice.
+function address(){
+ const disk=url.protocol==='file:'
+ if(!disk)url.pathname=url.pathname.replace(/[^/]*$/,T('',front.ru.file))
+ for(let [k,v] of Object.entries({lang:disk&&lang(),still:calm&&1,contrast:bold&&1}))v?url.searchParams.set(k,v):url.searchParams.delete(k)
  url.hash=location.hash
  try{history.replaceState(null,'',url)}catch{}
+}
+function setOpts(){
+ address()
  const y=scrollY
  render()
  window.scrollTo({top:y,behavior:'instant'})
@@ -194,5 +197,6 @@ document.addEventListener('click',e=>{
 })
 function osSet(n){system=n;return os()}
 motion.addEventListener('change',()=>{render();if(dialog.open&&dialog.className==='prefs')show('prefs')})
+if(url.searchParams.has('lang'))address() // An older link: /?lang=ru.
 render()
 if(location.hash)requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView())

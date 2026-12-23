@@ -80,6 +80,8 @@ settings-shader-profile = 프로필
     .tip = 셰이더 제작자가 준비한 설정 묶음이에요. 가장 빠른 것부터 가장 예쁜 것까지 있어요
 settings-shader-own = 사용자 지정
 
+# In place of the lists when there is nothing in them.
+settings-all-empty = 아직 설정이 없어요. 모드는 게임이 함께 실행될 때 설정 파일을 만들어요.
 settings-all-broken = 망가짐
 settings-all-mods = 모드
 settings-all-shaders = 셰이더

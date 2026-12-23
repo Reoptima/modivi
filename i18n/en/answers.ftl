@@ -45,7 +45,7 @@ answers-queue = How do I resume a stalled download?
     .open = { tour-open } · { queue-title }
 
 answers-speed = How do I improve low FPS?
-    .words = { speed-title } lag lagging slow stutter performance speed freezing
+    .words = { speed-title } lag lagging slow stutter performance speed freezing memory RAM
     .answer = Shorter render distances reduce the amount of terrain the game draws.
     .steps = From “{ main-nav-more }”, open “{ speed-title }”. Check the recommendation under “{ speed-distance }”.
         Apply the suggested distances or select “{ speed-install }” by a compatible mod. Restart and compare FPS.

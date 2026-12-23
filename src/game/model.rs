@@ -225,6 +225,13 @@ impl Cause {
     }
 }
 
+/// A loader's own site, where its installer is downloaded to be run by hand.
+#[derive(Clone, Debug)]
+pub struct Site {
+    pub loader: String, // as it calls itself
+    pub server: bool,   // for a server's folder: the installer has an option of its own for it
+}
+
 #[derive(Clone, Debug)]
 pub struct Issue {
     pub cause: Option<Cause>,
@@ -232,7 +239,7 @@ pub struct Issue {
     pub text: String,
     pub fix: Option<(String, Fix)>,
     pub link: Option<String>, // a page to look at in the browser, next to the fix (only https://)
-    pub site: Option<String>, // the loader whose own site `link` is; None: the mod's page
+    pub site: Option<Site>,   // the loader whose own site `link` is; None: the mod's page
     // `fix` only switches the mod off, or takes it out where an earlier version may mend it: Modivi cannot mend this
     // itself, so the player presses it on its own card.
     pub off: bool,
@@ -312,7 +319,7 @@ impl Profile {
     }
 
     /// Forge for the games up to 1.12. A mod there need not describe itself: Forge finds it by its classes, and the
-    /// `mcmod.info` most have is only for show (`JarDiscoverer` in Forge). Modivi does not read it, so of such a jar it
+    /// `mcmod.info` most have is only for show (`JarDiscoverer` in Forge). Modivi only shows it too, so of such a jar it
     /// knows neither the id nor what it needs, and does not call it no mod.
     pub fn old_forge(&self) -> bool {
         self.loader == "forge" && crate::game::version::cmp_ver(&self.mc, "1.13").is_lt()
@@ -347,6 +354,7 @@ impl Profile {
     pub fn label(&self) -> String {
         match self.loader.as_str() {
             "fabric" | "quilt" | "forge" | "neoforge" => t!("scan-profile", mc = &self.mc, loader = loader_name(&self.loader), version = &self.loader_ver),
+            _ if self.mc.is_empty() => t!("pages-state-missing"), // no game at all
             _ => t!("scan-profile-plain", mc = &self.mc),
         }
     }

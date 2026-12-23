@@ -80,6 +80,8 @@ settings-shader-profile = プロファイル
     .tip = シェーダーの作者が用意した設定のセットです。軽いものからきれいなものまであります
 settings-shader-own = カスタム
 
+# In place of the lists when there is nothing in them.
+settings-all-empty = 設定はまだありません。Modは、いっしょにゲームが起動したときに設定ファイルを作ります。
 settings-all-broken = 壊れている
 settings-all-mods = Mod
 settings-all-shaders = シェーダー

@@ -79,7 +79,7 @@ pages-state-ok-text = Oyun sürprizsiz açılmalı.
 # The same, for a game without a mod loader while there are mods in the folder.
 pages-state-ok-plain = Normal Minecraft açılacak: modlar klasörde kalır ama çalışmaz.
 # The same, for Forge on Minecraft 1.12 and older, whose mods Modivi cannot read.
-pages-state-ok-old = Bozuk dosya yok. Modivi, Minecraft 1.12 ve daha eski sürümlerin modlarını okuyamaz, bu yüzden neyin eksik olduğunu bilmez.
+pages-state-ok-old = Bozuk dosya yok. Modivi, Minecraft 1.12 ve daha eski sürümlerin modlarında neyin eksik olduğunu bilmez: bu, modların içinde her zaman yazmaz.
 
 pages-home-play = Oyna
 
@@ -205,7 +205,10 @@ pages-issue-mod-page-tip = Modun dosyasında yazan siteyi tarayıcıda açarım:
 
 pages-issue-loader-site = { $loader } sitesi
 
-pages-issue-loader-site-tip = Tarayıcıda { $loader } sitesini açarım. Oradan yükleyiciyi indir, çalıştır ve “Install client” düğmesini seç. Modların yerinde kalır.
+pages-issue-loader-site-tip = Tarayıcıda { $loader } sitesini açarım. Oradan yükleyiciyi indir, çalıştır ve { $place ->
+        [server] { common-install-server } düğmesini, sonra bu sunucunun klasörünü seç. Yükleyici klasörün boş olmadığını söyler: sorun değil
+       *[game] { common-install-client } düğmesini seç
+    }. Modların yerinde kalır.
     { $url }
 # The same, for Fabric and Quilt: their installers have no such button.
 pages-issue-loader-site-tip-own = Tarayıcıda { $loader } sitesini açarım. Oradan yükleyiciyi indir ve çalıştır: yeni sürüm başlatıcıda bunun yanında görünür. Modların yerinde kalır.

@@ -3,13 +3,13 @@
 
 ## The card in «Ещё» and the row on the first page
 speed-tile = { speed-title }
-    .text = 軽量化Modと、パソコンに合った描画距離。
+    .text = 軽量化Mod、パソコンに合った描画距離、ゲームのメモリ。
 speed-home = ゲームが重いですか？どのModで速くなるか、何を変えればいいか教えます。
     .button = ゲームを速くする
 
 ## The screen
 speed-title = ゲームが重いですか？
-speed-about = ゲームを速くするもの：軽量化Mod、じゃまをしているもの、そして世界をどこまで描くか。
+speed-about = ゲームを速くするもの：軽量化Mod、じゃまをしているもの、世界をどこまで描くか、そしてゲームが使えるメモリ。
 
 speed-trouble = じゃまをしているもの
 # $with: Sodium, Embeddium, Iris or another mod that changes how the game draws.
@@ -70,5 +70,7 @@ speed-distance-pc = このパソコンのメモリは{ $gb } GBです。描画�
 speed-distance-ok = メモリ{ $gb } GBのパソコンにちょうどいい設定です。
 speed-distance-set = { $render }と{ $sim }にする
     .tip = 霧が近くなりますが、ゲームは速くなります。「{ history-title }」で元に戻せます。
+## The game's memory: when more of it helps. The choice itself is the one of «Настройки».
+speed-memory-about = メモリが足りないと、ゲームがカクカク止まったり落ちたりします。そのときは増やしてください。足りていれば、増やしても速くはなりません。{ setup-memory-hint }
 speed-no-file = ゲームにはまだ自分の設定がありません。一度起動すると、ここで距離を変えられます。
 speed-next-start = 変更は、次にゲームを起動したときに反映されます。どれも「{ history-title }」で元に戻せます。

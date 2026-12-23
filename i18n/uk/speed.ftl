@@ -3,13 +3,13 @@
 
 ## The card in «Ещё» and the row on the first page
 speed-tile = { speed-title }
-    .text = Моди для швидкості й дальність промальовування до снаги комп’ютеру.
+    .text = Моди для швидкості, дальність промальовування до снаги комп’ютеру й пам’ять для гри.
 speed-home = Гра гальмує? Підкажу, які моди її пришвидшать і що змінити.
     .button = Пришвидшити гру
 
 ## The screen
 speed-title = Гра гальмує?
-speed-about = Що допоможе грі йти швидше: моди для швидкості, що їй заважає і як далеко вона малює світ.
+speed-about = Що допоможе грі йти швидше: моди для швидкості, що їй заважає, як далеко вона малює світ і скільки в неї пам’яті.
 
 speed-trouble = Що заважає
 # $with: Sodium, Embeddium, Iris or another mod that changes how the game draws.
@@ -78,5 +78,7 @@ speed-distance-pc = У комп’ютера { $gb } ГБ пам’яті. Йо�
 speed-distance-ok = Для комп’ютера з { $gb } ГБ пам’яті це саме те.
 speed-distance-set = Поставити { $render } і { $sim }
     .tip = Туман стане ближчим, а гра піде швидше. Повернути можна у вікні «{ history-title }».
+## The game's memory: when more of it helps. The choice itself is the one of «Настройки».
+speed-memory-about = Коли пам’яті не вистачає, гра завмирає ривками або вилітає: тоді дай їй більше. Якщо вистачає, зайва гру не пришвидшить. { setup-memory-hint }
 speed-no-file = У гри ще немає своїх налаштувань. Запусти її хоч раз — і тут можна буде змінити дальність.
 speed-next-start = Гра підхопить зміни, коли запуститься наступного разу. Будь-яку з них можна повернути у вікні «{ history-title }».

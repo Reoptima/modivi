@@ -25,6 +25,8 @@ upgrade-ok-text = Für { $out } { $out ->
        *[other] , die anderen { $likely } starten wahrscheinlich auch so
     }.
 
+# In place of it when there are no mods.
+upgrade-ok-none = In diesem Spiel sind keine Mods, es gibt also nichts zu prüfen.
 upgrade-wait = Für Minecraft { $version } sind nicht alle Mods bereit
 
 upgrade-wait-text = Schon erschienen sind { $out } von { $all }{ $likely ->
@@ -42,6 +44,8 @@ upgrade-go-about = Ich aktualisiere, was schon erschienen ist, schalte aus, was 
 
 upgrade-go-no-loader = { $loader } für { $version } gibt es noch nicht – du kannst noch nicht wechseln.
 
+# A game with no mod loader. $version: the new game version.
+upgrade-go-plain = Mit einem Klick wechselt Modivi nur Spiele mit Fabric oder Quilt, und dieses hat keinen Mod-Loader. Wähle einfach { $version } im Launcher aus.
 upgrade-go-only-fabric-quilt = Mit einem Klick kann ich nur von Fabric und Quilt aus wechseln.
 # A version with a name of its own, made by hand. $loader: Fabric or Quilt.
 upgrade-go-own = Diese Spielversion wurde anscheinend von Hand eingerichtet. Ich stelle sie nicht selbst um: Was hinzugefügt wurde, ginge verloren. Der Installer von { $loader } legt im Launcher eine neue Version daneben an, und diese bleibt.

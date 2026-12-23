@@ -94,7 +94,7 @@ quiz-server-jei = サーバーでは、JEIがサーバーにも入っている�
 quiz-server-minimap = サーバーによっては、地図にほかのプレイヤーやMobを出すのがゆるされていません。
 
 quiz-bar-first = まず{ $loader }を入れてください
-quiz-by-hand = { $loader }のサイトからインストーラーをダウンロードして開き、「Install client」をえらんで決定してください。インストーラーは .jar ファイルです。開かないときはパソコンにJavaがないので、Fabricをえらぶほうがかんたんです。ローダーが入ったら、Modiviが気づいてこの一覧を開きます。
+quiz-by-hand = { $loader }のサイトからインストーラーをダウンロードして開き、{ common-install-client }をえらんで決定してください。インストーラーは .jar ファイルです。開かないときはパソコンにJavaがないので、Fabricをえらぶほうがかんたんです。ローダーが入ったら、Modiviが気づいてこの一覧を開きます。
 quiz-pick-fabric = Fabricをえらぶ
 
 quiz-bar = { $loader }とMinecraft { $mc }用のMod { $n }こ

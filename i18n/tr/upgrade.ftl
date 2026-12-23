@@ -21,6 +21,8 @@ upgrade-ok-text = { $out } modun yeni sürüm için hazır sürümleri var{ $lik
        *[other] , kalan { $likely } tanesi büyük ihtimalle böyle de açılır
     }.
 
+# In place of it when there are no mods.
+upgrade-ok-none = Bu oyunda mod yok, kontrol edilecek bir şey de yok.
 upgrade-wait = Minecraft { $version } için bütün modlar hazır değil
 
 upgrade-wait-text = Çıkanlar: { $out } / { $all }{ $likely ->
@@ -34,6 +36,8 @@ upgrade-go-about = Çıkanları güncellerim, orada açılmayanları kapatırım
 
 upgrade-go-no-loader = { $version } için { $loader } henüz çıkmadı — şimdilik geçilemez.
 
+# A game with no mod loader. $version: the new game version.
+upgrade-go-plain = Modivi tek düğmeyle sadece Fabric veya Quilt olan oyunları geçirebilir, bu oyunda ise mod yükleyici yok. Launcher'da { $version } sürümünü seçmen yeterli.
 upgrade-go-only-fabric-quilt = Tek düğmeyle sadece Fabric ve Quilt'ten geçebilirim.
 # A version with a name of its own, made by hand. $loader: Fabric or Quilt.
 upgrade-go-own = Bu oyun sürümü elle ayarlanmış gibi görünüyor. Onu kendim değiştirmem: içine eklenenler kaybolurdu. { $loader } yükleyicisi başlatıcıda yanına yeni bir sürüm kurar, bu da yerinde kalır.

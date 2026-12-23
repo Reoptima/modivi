@@ -21,6 +21,8 @@ upgrade-ok-text = 모드 { $out }개는 이미 이 버전용이 나왔어요{ $l
        *[other] , 나머지 { $likely }개는 아마 그대로 실행돼요
     }.
 
+# In place of it when there are no mods.
+upgrade-ok-none = 이 게임에는 모드가 없어서 확인할 게 없어요.
 upgrade-wait = Minecraft { $version }용 모드가 아직 다 준비되지 않았어요
 
 upgrade-wait-text = { $all }개 중 { $out }개가 나왔어요{ $likely ->
@@ -34,6 +36,8 @@ upgrade-go-about = 나온 것은 업데이트하고, 새 버전에서 실행되�
 
 upgrade-go-no-loader = { $loader }의 { $version } 버전이 아직 나오지 않아서 아직 넘어갈 수 없어요.
 
+# A game with no mod loader. $version: the new game version.
+upgrade-go-plain = Modivi가 버튼 하나로 바꿀 수 있는 건 Fabric이나 Quilt가 있는 게임뿐인데, 이 게임에는 모드 로더가 없어요. 런처에서 { $version } 버전을 고르기만 하면 돼요.
 upgrade-go-only-fabric-quilt = 버튼 하나로 넘어가는 건 Fabric과 Quilt에서만 할 수 있어요.
 # A version with a name of its own, made by hand. $loader: Fabric or Quilt.
 upgrade-go-own = 이 게임 버전은 직접 설정한 것 같아요. 추가한 것이 사라질 수 있어서 제가 바꾸지 않아요. { $loader } 설치 프로그램을 쓰면 런처에 새 버전이 따로 생기고, 이 버전은 그대로 남아요.

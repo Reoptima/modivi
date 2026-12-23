@@ -67,6 +67,7 @@ enum Msg {
     World(world::Msg),                      // the world's window: a world read, a region drawn, a trim done
     Tune(u64, settings::Target, Option<settings::Loaded>), // a mod's or a shader pack's settings, read
     Options(options::Msg),                            // options.txt read (the keys), mods for speed found
+    Memory(setup::MemoryRead), // how much the launcher lets the game take, and the computer has
     Access(access::System),                           // the system's accessibility settings, read again
     Own(own_server::view::Msg),                       // «Свой сервер»: a folder picked, the server read, its answer
 }
@@ -244,7 +245,7 @@ fn print_report(root: &Path) {
             let mut fix = i.fix.as_ref().map(|f| format!("  [{}]", f.0)).unwrap_or_default();
             if let Some(url) = &i.link {
                 let page = match &i.site {
-                    Some(loader) => t!("main-check-site", loader = loader, url = url),
+                    Some(s) => t!("main-check-site", loader = &s.loader, url = url),
                     None => t!("main-check-page", url = url),
                 };
                 fix.push_str(&format!("  [{page}]"));
@@ -525,6 +526,7 @@ impl App {
         images::WebImages::install(egui_ctx, prefs::shared(&root).join("icons"));
         let (profiles, sel) = scan::profiles(&root);
         let games = launcher::games(&root);
+        let starter = starter_view::Starter::load(&root);
         // The game shown last time. At first the official launcher's; without it, the other launcher's played last.
         let game = match prefs::setting(&root, prefs::GAME).as_str() {
             Some(dir) => games.iter().position(|g| g.dir == Path::new(dir)),
@@ -579,7 +581,7 @@ impl App {
             play: Play::new(launcher),
             catalog: Default::default(),
             setup: Default::default(),
-            starter: Default::default(),
+            starter,
             quiz: Default::default(),
             own: Default::default(),
             space: Default::default(),
@@ -1616,6 +1618,7 @@ impl App {
             Msg::World(m) => self.world_msg(m),
             Msg::Tune(round, target, loaded) => self.tune_answer(round, target, loaded),
             Msg::Options(m) => self.options_msg(m),
+            Msg::Memory(m) => self.memory_read(m),
             Msg::Access(s) => self.access_came(s),
             Msg::Own(m) => self.own_msg(m),
         }
@@ -1724,7 +1727,7 @@ impl App {
         };
         self.lan_blocked(id, &dangers);
         self.ask.danger.extend(dangers); // their window says why they did not go in
-        self.setup.memory = None; // the launcher's settings may have changed
+        self.setup.memory.forget(); // the launcher's settings may have changed
         self.tune_applied(id); // the settings shown may have been saved or put back
         let now = self.ctx.input(|i| i.time);
         match batch.as_deref().and_then(changes::batch) {

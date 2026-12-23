@@ -62,7 +62,7 @@ impl App {
         u.fetching = false;
         u.checking = false;
         u.error = None;
-        self.setup.memory = None;
+        self.setup.memory.forget();
     }
 
     /// The "new game version" page: which mods are already out for the version you want to move to.
@@ -72,6 +72,9 @@ impl App {
             self.sub_back();
         }
         page_width(ui, PAGE_MAX);
+        if self.no_game_card(ui) {
+            return;
+        }
         let generation = self.upgrade.generation;
         let mc = self.profile().map(|p| p.mc.clone()).unwrap_or_default();
         if self.upgrade.versions.is_none() && !self.upgrade.fetching {
@@ -152,7 +155,9 @@ impl App {
         let mods: Vec<(&Item, checks::Ready)> = r.items.iter().filter(|it| it.kind == Kind::Mod && it.enabled).map(|it| (it, checks::ready_for(it, t, ready))).collect();
         let count = |s: checks::Ready| mods.iter().filter(|(_, x)| *x == s).count();
         let (out, likely, not_yet, unknown) = (count(checks::Ready::Out), count(checks::Ready::Likely), count(checks::Ready::NotYet), count(checks::Ready::Unknown));
-        if not_yet + unknown == 0 {
+        if mods.is_empty() {
+            banner(ui, GREEN, &t!("upgrade-ok", version = t), &t!("upgrade-ok-none"));
+        } else if not_yet + unknown == 0 {
             banner(ui, GREEN, &t!("upgrade-ok", version = t), &t!("upgrade-ok-text", out = out, likely = likely));
         } else {
             let wait = not_yet;
@@ -176,6 +181,7 @@ impl App {
                             (true, Some(_)) => t!("upgrade-go-about"),
                             (true, None) => t!("upgrade-go-no-loader", loader = model::loader_name(&r.profile.loader), version = t),
                             _ if net::loaders::made_by_hand(&r.profile) => t!("upgrade-go-own", loader = model::loader_name(&r.profile.loader)),
+                            _ if r.profile.plain() && r.profile.official() => t!("upgrade-go-plain", version = t),
                             _ => t!("upgrade-go-only-fabric-quilt"),
                         };
                         ui.add(egui::Label::new(RichText::new(about).weak()).wrap());
@@ -192,8 +198,10 @@ impl App {
         });
         let order = [checks::Ready::Out, checks::Ready::Likely, checks::Ready::NotYet, checks::Ready::Unknown];
         let parts: Vec<(usize, Color32)> = order.iter().map(|&s| (count(s), look(s).0)).collect();
-        ready_bar(ui, &parts, grow).tip(t!("upgrade-bar-tip"));
-        ui.add_space(8.0);
+        if !mods.is_empty() {
+            ready_bar(ui, &parts, grow).tip(t!("upgrade-bar-tip"));
+            ui.add_space(8.0);
+        }
         // Cards to pick a group; its mods are listed below. The ones that need a decision come first.
         let shown: Vec<checks::Ready> = order.into_iter().filter(|&s| count(s) > 0).collect();
         let pick_id = egui::Id::unique("upgrade-pick");
@@ -356,12 +364,11 @@ impl App {
 fn old_installation_answers_are_ignored() {
     let ctx = egui::Context::default();
     let mut app = App::before_check(&ctx, crate::testkit::game_folder("old-upgrade"));
-    app.setup.memory = Some((Some(4096), 8192));
     app.upgrade.fetching = true;
     app.upgrade.checking = true;
     let old = app.upgrade.generation;
     app.reset_upgrade();
-    assert!(app.setup.memory.is_none() && !app.upgrade.fetching && !app.upgrade.checking);
+    assert!(!app.upgrade.fetching && !app.upgrade.checking);
     app.upgrade_msg(Msg::Versions(old, Ok(vec![])));
     app.upgrade_msg(Msg::Ready(old, "old".into(), HashMap::new(), None));
     assert!(app.upgrade.ready.is_none() && app.upgrade.versions.is_none());

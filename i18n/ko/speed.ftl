@@ -3,13 +3,13 @@
 
 ## The card in «Ещё» and the row on the first page
 speed-tile = { speed-title }
-    .text = 최적화 모드와 컴퓨터에 맞는 렌더 거리.
+    .text = 최적화 모드, 컴퓨터에 맞는 렌더 거리, 게임 메모리.
 speed-home = 게임이 느린가요? 어떤 모드가 빠르게 해 주는지, 무엇을 바꾸면 되는지 알려 줄게요.
     .button = 게임 빠르게 하기
 
 ## The screen
 speed-title = 게임이 느린가요?
-speed-about = 게임을 더 빠르게 하는 것: 최적화 모드, 방해하는 것, 그리고 세상을 얼마나 멀리까지 그리는지.
+speed-about = 게임을 더 빠르게 하는 것: 최적화 모드, 방해하는 것, 세상을 얼마나 멀리까지 그리는지, 그리고 게임이 쓸 수 있는 메모리.
 
 speed-trouble = 방해하는 것
 # $with: Sodium, Embeddium, Iris or another mod that changes how the game draws.
@@ -70,5 +70,7 @@ speed-distance-pc = 이 컴퓨터의 메모리는 { $gb } GB예요. 렌더 거�
 speed-distance-ok = 메모리 { $gb } GB인 컴퓨터에 딱 맞아요.
 speed-distance-set = { $render }, { $sim }으로 바꾸기
     .tip = 안개가 가까워지지만 게임은 빨라져요. ‘{ history-title }’에서 되돌릴 수 있어요.
+## The game's memory: when more of it helps. The choice itself is the one of «Настройки».
+speed-memory-about = 메모리가 부족하면 게임이 뚝뚝 끊기거나 튕겨요. 그럴 때는 늘려 주세요. 충분하다면 더 늘려도 빨라지지 않아요. { setup-memory-hint }
 speed-no-file = 게임에 아직 자기 설정이 없어요. 한 번 실행하면 여기서 거리를 바꿀 수 있어요.
 speed-next-start = 바꾼 것은 다음에 게임을 실행할 때 적용돼요. 무엇이든 ‘{ history-title }’에서 되돌릴 수 있어요.

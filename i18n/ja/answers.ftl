@@ -45,7 +45,7 @@ answers-queue = 止まったダウンロードを再開するには？
     .open = { tour-open } · { queue-title }
 
 answers-speed = FPSを上げるには？
-    .words = { speed-title } 重い 遅い カクつく ラグ 高速化
+    .words = { speed-title } 重い 遅い カクつく ラグ 高速化 メモリ RAM
     .answer = 描画距離を短くすると負荷が下がります。
     .steps = 「{ main-nav-more }」の「{ speed-title }」を開き、「{ speed-distance }」の推奨値を確認します。
         推奨値を適用するか、対応MODの「{ speed-install }」を押します。再起動後にFPSを比べます。

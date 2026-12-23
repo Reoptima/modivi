@@ -2,6 +2,7 @@
 const fs=require('node:fs'),path=require('node:path')
 const {marked}=require('marked')
 const release=require('./release.js')
+const front=require('./front.js')
 process.chdir(__dirname)
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 // The first words of a page, whole sentences where they fit: search results and link previews show them.
@@ -25,12 +26,22 @@ function head(lang,title,text,pages){
 <meta property="og:url" content="${url+pages[lang]}">
 <meta property="og:locale" content="${ru?'ru_RU':'en_US'}">
 <meta property="og:locale:alternate" content="${ru?'en_US':'ru_RU'}">
-<meta property="og:image" content="${url}assets/og.jpg">
+<meta property="og:image" content="${url}assets/${ru?'og-ru':'og'}.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="${ru?'Modivi — менеджер модов для Minecraft: Java Edition':'Modivi, a mod manager for Minecraft: Java Edition'}">
 <meta name="twitter:card" content="summary_large_image">
 `
+}
+// The home page: index.html is written by hand, but for the lines about the page itself, and the Russian one is its copy.
+// The scripts draw the rest in the language of the page.
+{
+ const about=/<title>.*(?=<link rel="icon")/s,home=fs.readFileSync('index.html','utf8').replace(/\r/g,'')
+ if(!about.test(home))throw Error('index.html: no lines from <title> to the icon')
+ for(const [lang,{file,title,text}] of Object.entries(front)){
+  const lines=`<title>${title}</title>\n${head(lang,title,text,{en:'',ru:front.ru.file})}<link rel="alternate" hreflang="x-default" href="https://modivi.me/">\n`
+  fs.writeFileSync(file,home.replace(about,()=>lines).replace(/<html lang="\w+">/,`<html lang="${lang}">`))
+ }
 }
 const base='../docs/'
 fs.mkdirSync('guides',{recursive:true})
@@ -39,7 +50,7 @@ function html(lang,title,body,text,page,orig=''){
  const pages={en:'guides/en'+page+'.html',ru:'guides/ru'+page+'.html'},twin=(lang==='ru'?'en':'ru')+page
  const t=(en,ru)=>lang==='ru'?ru:en
  return `<!DOCTYPE html><html lang="${lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · Modivi</title>
-${head(lang,title+' · Modivi',text,pages)}<link rel="icon" href="../assets/m.svg"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../guide.css"><body><header><a href="${lang}.html"><img width="32" alt="" src="../assets/m.svg"> Modivi · ${t('Guides','Справка')}</a><a href="${twin}.html">${t('Русский','English')}</a></header><main>${body}</main><footer><a href="${lang}.html">${t('All guides','Все разделы')}</a> · <a href="../index.html?lang=${lang}">${t('Modivi home','На главную')}</a> · <a href="https://github.com/Reoptima/modivi">GitHub</a>${orig?' · <a href="'+orig+'">Markdown</a>':''}</footer></body></html>`
+${head(lang,title+' · Modivi',text,pages)}<link rel="icon" href="../assets/m.svg"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../guide.css"><body><header><a href="${lang}.html"><img width="32" alt="" src="../assets/m.svg"> Modivi · ${t('Guides','Справка')}</a><a href="${twin}.html">${t('Русский','English')}</a></header><main>${body}</main><footer><a href="${lang}.html">${t('All guides','Все разделы')}</a> · <a href="../${front[lang].file}">${t('Modivi home','На главную')}</a> · <a href="https://github.com/Reoptima/modivi">GitHub</a>${orig?' · <a href="'+orig+'">Markdown</a>':''}</footer></body></html>`
 }
 for(const lang of ['ru','en']){
  const title=lang==='ru'?'Справка по Modivi':'Modivi guides',names=[]
@@ -116,13 +127,13 @@ for(const lang of ['en','ru']){
 <title>${title}</title>
 ${head(lang,title,text,{en:'updates-en.html',ru:'updates-ru.html'})}<link rel="icon" href="assets/m.svg"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="updates.css"></head>
 <body>
-<header><a href="index.html?lang=${lang}"><img src="assets/m.svg" width="34" alt="">Modivi</a>
+<header><a href="${front[lang].file}"><img src="assets/m.svg" width="34" alt="">Modivi</a>
 <nav><a href="guides/${lang}.html">${t('Guides','Справка')}</a><a href="updates-${other}.html" lang="${other}">${t('Русский','English')}</a></nav></header>
 <main data-release="${release.version}"><h1>${title}</h1>${toc.length>1?'<nav class="versions">'+toc.join('')+'</nav>':''}
 ${stories.join('\n')}
-<div class="more"><a class="btn primary" href="index.html?lang=${lang}#support">${t('Support Modivi','Поддержать Modivi')}</a>
+<div class="more"><a class="btn primary" href="${front[lang].file}#support">${t('Support Modivi','Поддержать Modivi')}</a>
 <a class="btn ghost" href="https://github.com/Reoptima/modivi/releases">GitHub Releases</a></div></main>
-<footer><a href="index.html?lang=${lang}">${t('Back to Modivi','На главную')}</a> · Reoptima · GPL-3.0-or-later</footer>
+<footer><a href="${front[lang].file}">${t('Back to Modivi','На главную')}</a> · Reoptima · GPL-3.0-or-later</footer>
 </body></html>`
  fs.writeFileSync('updates-'+lang+'.html',body+'\n')
 }

@@ -84,6 +84,8 @@ settings-shader-profile = Профіль
     .tip = Готові набори налаштувань від автора шейдера: від найшвидших до найгарніших
 settings-shader-own = Користувацький
 
+# In place of the lists when there is nothing in them.
+settings-all-empty = Налаштувань поки немає. Моди створюють свої файли налаштувань, коли гра запускається разом із ними.
 settings-all-broken = Зламані
 settings-all-mods = Моди
 settings-all-shaders = Шейдери

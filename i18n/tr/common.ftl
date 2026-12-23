@@ -20,6 +20,17 @@ common-sort = Sıralama
 common-more = Daha fazla
 
 common-memory-unknown = Bilgisayarda ne kadar bellek olduğu öğrenilemedi.
+# The options of the installers of NeoForge and Forge ($loader), word for word. Forge's is only in English; NeoForge's speaks
+# the system's language (`installer_*.xml` in neoforged/LegacyInstaller), older ones English. In the hint of the loader's
+# site and in «Подобрать моды».
+common-install-client = { $loader ->
+        [NeoForge] “İstemci yükle” (“Install client”)
+       *[other] “Install client”
+    }
+common-install-server = { $loader ->
+        [NeoForge] “Sunucu yükle” (“Install server”)
+       *[other] “Install server”
+    }
 
 common-group-off = Sende var ama kapalı — aç
 

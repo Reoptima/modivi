@@ -189,6 +189,7 @@ impl App {
         self.page_in();
         self.options_scanned(); // the game may have changed the file since the last check
         if screen == Screen::Speed {
+            self.setup.memory.forget(); // it may have been changed in the launcher since
             self.speed_open();
         }
     }

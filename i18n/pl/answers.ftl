@@ -45,7 +45,7 @@ answers-queue = Jak wznowić przerwane pobieranie?
     .open = { tour-open } · { queue-title }
 
 answers-speed = Jak zwiększyć FPS?
-    .words = { speed-title } lag zacina wolno wydajność przyspieszyć
+    .words = { speed-title } lag zacina wolno wydajność przyspieszyć pamięć RAM
     .answer = Mniejszy zasięg renderowania odciąża komputer.
     .steps = W „{ main-nav-more }” otwórz „{ speed-title }” i sprawdź zalecenia w „{ speed-distance }”.
         Zastosuj wartości lub kliknij „{ speed-install }” obok zgodnego moda. Porównaj FPS po ponownym uruchomieniu.

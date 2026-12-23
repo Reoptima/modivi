@@ -195,7 +195,7 @@ impl App {
         self.quiz_answers();
         if start && self.starter_steps() == Some(Steps::Fresh) {
             // The launcher has never been opened here: nothing to put a loader in yet.
-            hint(ui, &t!("starter-first.text"));
+            self.starter_cards(ui);
             return;
         }
         if !p.official() && p.loader.is_empty() {

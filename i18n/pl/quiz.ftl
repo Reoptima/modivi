@@ -94,7 +94,7 @@ quiz-server-jei = Na serwerze receptury są widoczne tylko wtedy, gdy JEI jest z
 quiz-server-minimap = Niektóre serwery nie pozwalają pokazywać na mapie innych graczy i mobów.
 
 quiz-bar-first = Najpierw zainstaluj { $loader }
-quiz-by-hand = Pobierz instalator ze strony { $loader }, otwórz go, wybierz „Install client” i potwierdź. Instalator to plik .jar; jeśli się nie otwiera, na komputerze nie ma Javy i wtedy łatwiej wybrać Fabric. Gdy loader będzie zainstalowany, Modivi go zauważy i otworzy tę listę.
+quiz-by-hand = Pobierz instalator ze strony { $loader }, otwórz go, wybierz { common-install-client } i potwierdź. Instalator to plik .jar; jeśli się nie otwiera, na komputerze nie ma Javy i wtedy łatwiej wybrać Fabric. Gdy loader będzie zainstalowany, Modivi go zauważy i otworzy tę listę.
 quiz-pick-fabric = Wybierz Fabric
 
 quiz-bar = { $n ->

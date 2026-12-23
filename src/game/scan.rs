@@ -358,8 +358,8 @@ pub(super) fn forget_cached(root: &Path, old: &Path, new: &Path) {
 /// cache per language, and the one of another language goes when the language changes.
 fn cache_file(root: &Path) -> PathBuf {
     let name = match crate::i18n::current() {
-        "ru" => "cache-v8.json".to_string(),
-        lang => format!("cache-v8-{lang}.json"),
+        "ru" => "cache-v9.json".to_string(),
+        lang => format!("cache-v9-{lang}.json"),
     };
     for e in fs::read_dir(home(root)).into_iter().flatten().flatten() {
         let file = e.file_name().to_string_lossy().into_owned();
@@ -849,6 +849,9 @@ mod tests {
             fs::write(root.join("launcher_profiles.json"), j.to_string()).unwrap();
             assert_eq!(profiles(&root).1, n, "{played}");
         }
+        // They go by their own names, of which nothing is checked.
+        let names: Vec<String> = scan_local(&root, forge).items.iter().map(|it| it.name().to_string()).collect();
+        assert!(names.contains(&"JEI".to_string()), "{names:?}");
         // Their ids are not known, so none is said to be missing for a server that names its mods.
         let refused = crate::game::crash::Refusal { host: "x".into(), port: 1, ids: vec!["jei".into()] };
         assert!(crate::game::server::lacking(&refused, &scan_local(&root, forge)).is_empty());

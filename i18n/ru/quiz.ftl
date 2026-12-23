@@ -136,10 +136,9 @@ quiz-mod-voice = Голос с теми, кто играет в твоём ми�
 quiz-server-jei = На сервере рецепты видны, только если JEI стоит и там.
 quiz-server-minimap = Некоторые серверы не разрешают показывать на карте других игроков и мобов.
 
-## NeoForge or Forge picked for a first start: their own installer puts them in. «Install client» is the installer's
-## own option: it stays in English. $loader: NeoForge or Forge.
+## NeoForge or Forge ($loader) picked for a first start: their own installer puts them in.
 quiz-bar-first = Сначала поставь { $loader }
-quiz-by-hand = Скачай установщик с сайта { $loader }, открой его, выбери «Install client» и подтверди. Установщик — это файл .jar; если он не открывается, на компьютере нет Java, и тогда проще выбрать Fabric. Когда загрузчик встанет, Modivi заметит его и откроет этот список.
+quiz-by-hand = Скачай установщик с сайта { $loader }, открой его, выбери { common-install-client } и подтверди. Установщик — это файл .jar; если он не открывается, на компьютере нет Java, и тогда проще выбрать Fabric. Когда загрузчик встанет, Modivi заметит его и откроет этот список.
 quiz-pick-fabric = Выбрать Fabric
 
 ## The bar at the foot of the second step. $n: how many mods go in; $loader, $mc: the game.

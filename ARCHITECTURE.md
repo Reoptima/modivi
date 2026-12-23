@@ -139,7 +139,7 @@ Every module and what it does.
 | `src/screens/tour.rs` | Window tours, highlights, resume points and inline tips |
 | `src/screens/tour_help.rs`, `answers.rs` | Searchable questions and answers, the glossary and the practice exercise |
 | `src/screens/support.rs` | Supporting Modivi: a card at the bottom of More (a star on GitHub, the link, help without money); the places to donate in one list (`LINKS`), shown on the card and in a rare note on the main page only once the list has any |
-| `src/ui/mod.rs`, `icons.rs`, `app_icon.rs` | Theme, text size and widgets, vector icons, the app icon (`build.rs` embeds it in the exe) |
+| `src/ui/mod.rs`, `icons.rs`, `app_icon.rs` | Theme, text size and widgets, vector icons, the app icon (`build.rs` embeds it in the exe, with the version shown in its Properties) |
 | `src/ui/motion.rs` | The playful animations, with their own switch; like every animation, they stop when the system asks for reduced motion |
 | `src/ui/wait.rs` | The question whose button opens after a few seconds, and the kinds of deletion and hints whose wait can be switched off |
 | `src/ui/emoji.rs` | Emoji and other characters of mod, world and server names, from the system's fonts |

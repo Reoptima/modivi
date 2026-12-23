@@ -1,7 +1,7 @@
 //! The checks that turn a read game folder into a list of problems, each with the button that fixes it; what an
 //! update would break; and which mods are ready for another game version.
 
-use super::model::{Cause, Dep, Issue, Item, Kind, Level, Local, Note, Profile, Remote, Report, client_only, is_library, loader_name, loader_title, mod_page};
+use super::model::{Cause, Dep, Issue, Item, Kind, Level, Local, Note, Profile, Remote, Report, Site, client_only, is_library, loader_name, loader_title, mod_page};
 use super::scan::relations;
 use crate::apply::Fix;
 use crate::game::version::{allows, cmp_ver, neoforge_also};
@@ -244,7 +244,7 @@ fn newer_loader(c: &Ctx, out: &mut Out) {
         t!("scan-loader-new-other", loader = &c.loader, version = v, have = &p.loader_ver, launcher = crate::launcher::others::title(&p.launcher))
     };
     let link = c.site().filter(|_| c.loader_fix.is_none());
-    let site = link.as_ref().map(|_| c.loader.clone());
+    let site = link.as_ref().map(|_| Site { loader: c.loader.clone(), server: p.server() });
     out.list.push(Issue { cause: Some(Cause::Note(Note::Loader, 0)), level: Level::Info, text, fix: c.loader_fix.clone(), link, site, off: false });
 }
 
@@ -388,7 +388,7 @@ fn dependencies(c: &Ctx, out: &mut Out) {
                 t!("scan-dep-version", name = name, dep = dep, rule = versions, have = v, installer = installer)
             };
             match c.site().filter(|_| fix.is_none() && prov.is_none() && d.id == p.loader) {
-                Some(url) => out.by_hand.push(Issue { cause: Some(Cause::Version(i, d.id.clone())), level: Level::Error, text, fix: None, link: Some(url), site: Some(c.loader.clone()), off: false }),
+                Some(url) => out.by_hand.push(Issue { cause: Some(Cause::Version(i, d.id.clone())), level: Level::Error, text, fix: None, link: Some(url), site: Some(Site { loader: c.loader.clone(), server: p.server() }), off: false }),
                 None => {
                     out.add_or_off(c, Level::Error, text, fix, i);
                     out.mark(Cause::Version(i, d.id.clone()));

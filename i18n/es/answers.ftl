@@ -45,7 +45,7 @@ answers-queue = ¿Cómo reanudo una descarga interrumpida?
     .open = { tour-open } · { queue-title }
 
 answers-speed = ¿Cómo mejoro los FPS?
-    .words = { speed-title } lento tirones lag rendimiento acelerar
+    .words = { speed-title } lento tirones lag rendimiento acelerar memoria RAM
     .answer = Reducir la distancia de renderizado aligera la carga.
     .steps = En «{ main-nav-more }», abre «{ speed-title }» y consulta «{ speed-distance }».
         Aplica los valores sugeridos o pulsa «{ speed-install }» junto a un mod compatible. Compara tras reiniciar.

@@ -1,5 +1,5 @@
-//! Packs the window's texts, lists the article about what is new, and puts the app's icon into the exe on Windows.
-//! The icon's resource file is written here, byte by byte, so no resource compiler is needed: the linker takes a
+//! Packs the window's texts, lists the article about what is new, and puts the app's icon and what it says of itself
+//! (its Properties) into the exe on Windows. Their resource file is written here, byte by byte, so no resource compiler is needed: the linker takes a
 //! `.res` file as it is.
 
 #[path = "src/ui/app_icon.rs"]
@@ -25,8 +25,8 @@ fn main() {
     if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }
-    let path = PathBuf::from(env::var("OUT_DIR").expect("cargo sets OUT_DIR")).join("icon.res");
-    fs::write(&path, res()).expect("the icon resource is written");
+    let path = PathBuf::from(env::var("OUT_DIR").expect("cargo sets OUT_DIR")).join("modivi.res");
+    fs::write(&path, res()).expect("the resources are written");
     println!("cargo:rustc-link-arg-bins={}", path.display());
 }
 
@@ -107,7 +107,8 @@ fn news() {
     fs::write(out, code).expect("the article's list is written");
 }
 
-/// A `.res` file: an empty first entry (the format wants it), one icon image per size, and the group that lists them.
+/// A `.res` file: an empty first entry (the format wants it), one icon image per size, the group that lists them, and
+/// the version.
 fn res() -> Vec<u8> {
     let mut out = Vec::new();
     entry(&mut out, 0, 0, 0, &[]);
@@ -128,7 +129,70 @@ fn res() -> Vec<u8> {
         group.extend((n as u16 + 1).to_le_bytes());
     }
     entry(&mut out, 14, 1, 0x1030, &group); // RT_GROUP_ICON
+    entry(&mut out, 16, 1, 0x0030, &version()); // RT_VERSION
     out
+}
+
+/// What the exe's Properties say (VS_VERSIONINFO). The version is four numbers for Windows and words for people:
+/// 0.1.1-beta.1 is 0.1.1.0 marked as a test version, and whole in the words.
+fn version() -> Vec<u8> {
+    let var = |name: &str| env::var(name).expect("cargo sets the package's variables");
+    let words = var("CARGO_PKG_VERSION");
+    let [major, minor, patch] = ["MAJOR", "MINOR", "PATCH"].map(|p| var(&format!("CARGO_PKG_VERSION_{p}")).parse::<u32>().expect("a version is numbers"));
+    let test = !var("CARGO_PKG_VERSION_PRE").is_empty();
+    let (high, low) = (major << 16 | minor, patch << 16);
+    let mut fixed = Vec::new();
+    // VS_FIXEDFILEINFO: its mark and format, the file's version, the product's, which flags count, the flags
+    // (VS_FF_PRERELEASE), the system (VOS_NT_WINDOWS32), the kind (VFT_APP), no subkind, no date.
+    for v in [0xFEEF_04BD, 0x0001_0000, high, low, high, low, 0x3F, if test { 2 } else { 0 }, 0x0004_0004, 1, 0, 0, 0] {
+        fixed.extend(v.to_le_bytes());
+    }
+    let license = format!("Copyright (C) 2026 Reoptima. License: {}", var("CARGO_PKG_LICENSE"));
+    let strings: Vec<u8> = [
+        ("CompanyName", "Reoptima"),
+        ("FileDescription", "Modivi, a mod manager for Minecraft"), // the Task Manager shows it as the name
+        ("FileVersion", &words),
+        ("InternalName", "modivi"),
+        ("LegalCopyright", &license),
+        ("OriginalFilename", "Modivi.exe"),
+        ("ProductName", "Modivi"),
+        ("ProductVersion", &words),
+    ]
+    .iter()
+    .flat_map(|(key, value)| {
+        let value: Vec<u8> = wide(value);
+        padded(block(key, value.len() / 2, true, &value))
+    })
+    .collect();
+    let table = block("040904B0", 0, true, &strings); // English, Unicode
+    let mut parts = padded(block("StringFileInfo", 0, true, &table));
+    parts.extend(block("VarFileInfo", 0, true, &block("Translation", 4, false, &[0x09, 0x04, 0xB0, 0x04])));
+    fixed.extend(parts); // 52 bytes come before it: no padding between
+    block("VS_VERSION_INFO", 52, false, &fixed)
+}
+
+/// A block of VS_VERSIONINFO: its length, its value's (in letters, when it is words), whether it is words, its name;
+/// then its value and the blocks in it, from a multiple of four bytes on.
+fn block(key: &str, value: usize, words: bool, body: &[u8]) -> Vec<u8> {
+    let mut out = vec![0, 0];
+    out.extend((value as u16).to_le_bytes());
+    out.extend(u16::from(words).to_le_bytes());
+    out.extend(wide(key));
+    out = padded(out);
+    out.extend(body);
+    let size = out.len() as u16;
+    out[..2].copy_from_slice(&size.to_le_bytes());
+    out
+}
+
+/// Windows' own letters (UTF-16), with the zero at the end.
+fn wide(s: &str) -> Vec<u8> {
+    s.encode_utf16().chain([0]).flat_map(u16::to_le_bytes).collect()
+}
+
+fn padded(mut b: Vec<u8>) -> Vec<u8> {
+    b.resize(b.len().next_multiple_of(4), 0);
+    b
 }
 
 /// One resource: its header (type and name are numbers), then its data, padded to four bytes.

@@ -3,13 +3,13 @@
 
 ## The card in «Ещё» and the row on the first page
 speed-tile = { speed-title }
-    .text = 优化模组，以及电脑带得动的渲染距离。
+    .text = 优化模组、电脑带得动的渲染距离，以及游戏内存。
 speed-home = 游戏卡吗？我来告诉你哪些模组能让它变快，以及该改什么。
     .button = 让游戏变快
 
 ## The screen
 speed-title = 游戏卡吗？
-speed-about = 能让游戏跑得更快的东西：优化模组、拖慢它的东西，以及它把世界画到多远。
+speed-about = 能让游戏跑得更快的东西：优化模组、拖慢它的东西、它把世界画到多远，以及它有多少内存。
 
 speed-trouble = 拖慢游戏的东西
 # $with: Sodium, Embeddium, Iris or another mod that changes how the game draws.
@@ -70,5 +70,7 @@ speed-distance-pc = 这台电脑有 { $gb } GB 内存。渲染距离 { $render }
 speed-distance-ok = 对 { $gb } GB 内存的电脑来说正合适。
 speed-distance-set = 设为 { $render } 和 { $sim }
     .tip = 雾会离得更近，但游戏会更快。可以在“{ history-title }”里撤销。
+## The game's memory: when more of it helps. The choice itself is the one of «Настройки».
+speed-memory-about = 内存不够时，游戏会一卡一卡的，或者崩溃：这时就多给它一些。如果已经够用，再多也不会让游戏变快。{ setup-memory-hint }
 speed-no-file = 游戏还没有自己的设置。启动一次，这里就能改距离了。
 speed-next-start = 游戏下次启动时才会用上这些改动。每一项都可以在“{ history-title }”里撤销。

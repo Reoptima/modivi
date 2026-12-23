@@ -45,7 +45,7 @@ answers-queue = Wie setze ich einen Download fort?
     .open = { tour-open } · { queue-title }
 
 answers-speed = Wie bekomme ich mehr FPS?
-    .words = { speed-title } ruckelt langsam lag leistung schneller
+    .words = { speed-title } ruckelt langsam lag leistung schneller Speicher Arbeitsspeicher RAM
     .answer = Eine geringere Sichtweite entlastet den Rechner.
     .steps = Öffne unter „{ main-nav-more }“ den Punkt „{ speed-title }“. Prüfe den Vorschlag bei „{ speed-distance }“.
         Übernimm die Werte oder wähle „{ speed-install }“ neben einer passenden Mod. Vergleiche die FPS nach dem Neustart.

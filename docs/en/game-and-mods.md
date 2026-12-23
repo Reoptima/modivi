@@ -3,8 +3,8 @@
 # Game and mods
 
 The tools under **More → Game and mods**:
-- **Is the game slow?** Mods for speed that fit this game, what gets in their way, and render distance by the
-  computer's memory.
+- **Is the game slow?** Mods for speed that fit this game, what gets in their way, render distance by the
+  computer's memory, and how much memory the game may take.
 - **Keys.** Actions of the game and of mods that share one key, and rebinding without starting the game.
 - **Mod settings.** The settings files of mods and shader packs, edited without starting the game, with a check before
   saving and a way back for a broken file.
@@ -42,6 +42,10 @@ is there and Sodium or Embeddium is not on, or two mods get in each other's way)
   memory: up to 4 GB: 6 and 5 chunks; up to 8 GB: 8 and 6; up to 16 GB: 12 and 8; more: 16 and 10. This is a rough
   guide (memory says how big the computer is, not how fast its GPU is), so Modivi only ever lowers values. One button
   writes both lines; the rest of `options.txt` stays byte for byte, and the change can be undone.
+- **Memory for the game,** the same card as in the settings: how much the game may take now, how much the computer has,
+  and how much to give. No more than half of the computer's memory is offered. Modivi asks before the change, and it can
+  be undone in **What Modivi changed**. More memory helps only when the game runs short of it: it freezes in jerks or
+  crashes. For other launchers' instances the card says that the memory is set in that launcher.
 - **Network:** only while this screen is open, and once per game version, loader and update channel.
 
 ## Key conflicts
@@ -147,5 +151,6 @@ lets you give one of them another key.
   - disables what declares it will not run there.
 - A version whose name is not the one the Fabric or Quilt installer gives is not migrated: its own JVM arguments and
   libraries would be lost.
+- A game without a mod loader needs no migration: the page says to choose the new version in the launcher itself.
 - The worlds that hold items from mods being disabled are named in advance.
 - For other launchers' instances this page is not shown: they change the game version themselves.

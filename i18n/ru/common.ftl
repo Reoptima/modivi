@@ -31,6 +31,17 @@ common-more = Подробнее
 ## Words several pages say
 # The memory in the settings, and the view distance in «Игра тормозит?».
 common-memory-unknown = Не получилось узнать, сколько памяти в компьютере.
+# The options of the installers of NeoForge and Forge ($loader), word for word. Forge's is only in English; NeoForge's speaks
+# the system's language (`installer_*.xml` in neoforged/LegacyInstaller), older ones English. In the hint of the loader's
+# site and in «Подобрать моды».
+common-install-client = { $loader ->
+        [NeoForge] «Установить на клиент» («Install client»)
+       *[other] «Install client»
+    }
+common-install-server = { $loader ->
+        [NeoForge] «Установить сервер» («Install server»)
+       *[other] «Install server»
+    }
 # A group of mods to tick in the question before getting them, from a friend's server or a friend's pack.
 common-group-off = Есть у тебя, но выключены — включить
 # Hover text of a button that changes the game's own settings while the game is open (a key, the view distance).

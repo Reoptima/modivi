@@ -26,6 +26,8 @@ upgrade-ok-text = Для { $out } { $out ->
        *[other] , ще { $likely } найімовірніше запустяться й так
     }.
 
+# In place of it when there are no mods.
+upgrade-ok-none = Модів у цій грі немає, звіряти нічого.
 upgrade-wait = Для Minecraft { $version } готові не всі моди
 
 upgrade-wait-text = Уже вийшли версії для { $out } з { $all }{ $likely ->
@@ -40,6 +42,8 @@ upgrade-go-about = Оновлю те, що вже вийшло, вимкну т�
 
 upgrade-go-no-loader = Для { $version } поки немає { $loader } — перейти поки не можна.
 
+# A game with no mod loader. $version: the new game version.
+upgrade-go-plain = Однією кнопкою Modivi переводить тільки гру з Fabric або Quilt, а в цій немає завантажувача модів. Просто вибери { $version } у лаунчері.
 upgrade-go-only-fabric-quilt = Однією кнопкою вмію переходити тільки з Fabric і Quilt.
 # A version with a name of its own, made by hand. $loader: Fabric or Quilt.
 upgrade-go-own = Схоже, цю версію гри налаштовували вручну. Сам її не перемикаю: зникло б те, що до неї додали. Нову версію з { $loader } ставить його встановлювач: вона з’явиться в лаунчері поруч, а ця залишиться.

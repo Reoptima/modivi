@@ -4,9 +4,10 @@
 // Every link, picture and button is followed; the first one that leads nowhere stops the build.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
 const release=require('./release.js')
+const front=require('./front.js')
 const home='https://modivi.me/',code='https://github.com/Reoptima/modivi/blob/main/'
 const repo=path.resolve(__dirname,'..'),out=path.join(repo,'_site')
-const pages=['index.html','404.html','updates-en.html','updates-ru.html',
+const pages=['index.html','ru.html','404.html','updates-en.html','updates-ru.html',
  ...fs.readdirSync(path.join(__dirname,'guides')).map(name=>'guides/'+name)]
 const written=new Map(),anchors=[]
 
@@ -66,7 +67,7 @@ function follow(ref,file){
 }
 
 // The home page is drawn by its scripts. Run them on a stand-in document, press every button and return the markup.
-function draw(lang){
+function draw(lang,file,search=''){
  const markup=[],listeners=[],pressed=new Set(['lang'])
  const node=new Proxy(function(){},{
   get:(_,key)=>key===Symbol.toPrimitive?()=>'':key===Symbol.iterator?()=>[].values():node,
@@ -77,14 +78,16 @@ function draw(lang){
   },
   apply:()=>node,construct:()=>node
  })
- const document={hidden:true,documentElement:node,body:node,head:node,querySelector:()=>node,getElementById:()=>node,
+ const document={hidden:true,documentElement:{lang:written.get(file).match(/<html lang="(\w+)">/)[1],classList:node},body:node,head:node,querySelector:()=>node,getElementById:()=>node,
   createElement:()=>node,addEventListener:(type,listener)=>{if(type==='click')listeners.push(listener)}}
- const page={document,URL,location:{href:home+'?lang='+lang,hash:''},navigator:{userAgent:'',platform:'Win32',clipboard:node},
-  matchMedia:()=>node,history:node,IntersectionObserver:node,VTTCue:node,scrollY:0,innerHeight:800,
+ const page={document,URL,location:{href:home+(file==='index.html'?'':file)+search,hash:''},navigator:{userAgent:'',platform:'Win32',clipboard:node},
+  matchMedia:()=>node,history:{replaceState:(state,title,url)=>{address=String(url)}},IntersectionObserver:node,VTTCue:node,scrollY:0,innerHeight:800,
   addEventListener(){},scrollTo(){},requestAnimationFrame(){},setTimeout(){},clearTimeout(){}}
+ let address=home+(file==='index.html'?'':file)
  page.window=page
  vm.createContext(page)
- for(const [,file] of written.get('index.html').matchAll(/<script defer src="([^"]+)"/g))vm.runInContext(written.get(file),page,{filename:file})
+ for(const [,script] of written.get(file).matchAll(/<script defer src="([^"]+)"/g))vm.runInContext(written.get(script),page,{filename:script})
+ if(!markup[0].includes(`href="guides/${lang}-`)||address!==home+(lang==='en'?'':front[lang].file))throw Error(`${file}${search}: not the page in “${lang}”`)
  for(let i=0;i<markup.length;i++){
   for(const [,key] of markup[i].matchAll(/data-do="([^"]+)"/g)){
    if(pressed.has(key))continue
@@ -98,13 +101,20 @@ function draw(lang){
 
 fs.rmSync(out,{recursive:true,force:true})
 for(const page of pages)follow('/'+page,page)
-const drawn=['en','ru'].map(draw).join('\n')
+const drawn=draw('en','index.html')+draw('ru',front.ru.file)
+// The links given out before the Russian page had its own address.
+for(const lang of ['en','ru'])draw(lang,'index.html','?lang='+lang)
 for(const ref of references(drawn,'index.html'))follow(ref,'index.html')
 for(const [file,ref,target,anchor] of anchors){
- const text=target==='index.html'?drawn+' id="top"':written.get(target)
+ const text=target==='index.html'||target===front.ru.file?drawn+' id="top"':written.get(target)
  if(!text.includes(`id="${anchor}"`))throw Error(`${file}: ${ref} has no such place`)
 }
-const addresses=[home,home+'?lang=ru']
+for(const [lang,{file,title}] of Object.entries(front)){
+ const text=written.get(file)
+ if(!text.includes(`<html lang="${lang}">`)||!text.includes(`<meta property="og:title" content="${title}">`))throw Error(`${file}: run node site/build-pages.cjs after changing front.js or index.html`)
+ if(text.split('<link rel="icon"')[1]!==written.get('index.html').split('<link rel="icon"')[1])throw Error(`${file}: run node site/build-pages.cjs after changing index.html`)
+}
+const addresses=[home]
 for(const page of pages.filter(name=>name!=='index.html'&&name!=='404.html')){
  const address=home+page
  if(!written.get(page).includes(`<link rel="canonical" href="${address}">`))throw Error(`${page}: the canonical address is not ${address}`)

@@ -94,7 +94,7 @@ quiz-server-jei = 在服务器上，只有服务器也装了 JEI 才能看到配
 quiz-server-minimap = 有些服务器不允许在地图上显示其他玩家和生物。
 
 quiz-bar-first = 先装 { $loader }
-quiz-by-hand = 从 { $loader } 官网下载安装程序，打开它，选“Install client”并确认。安装程序是一个 .jar 文件；如果打不开，说明电脑上没有 Java，那样还是选 Fabric 更简单。加载器装好后，Modivi 会发现它并打开这个列表。
+quiz-by-hand = 从 { $loader } 官网下载安装程序，打开它，选{ common-install-client }并确认。安装程序是一个 .jar 文件；如果打不开，说明电脑上没有 Java，那样还是选 Fabric 更简单。加载器装好后，Modivi 会发现它并打开这个列表。
 quiz-pick-fabric = 选择 Fabric
 
 quiz-bar = 适用于 { $loader } 和 Minecraft { $mc } 的 { $n } 个模组

@@ -94,7 +94,7 @@ quiz-server-jei = Sur un serveur, les recettes ne s'affichent que si JEI y est i
 quiz-server-minimap = Certains serveurs n'autorisent pas à afficher les autres joueurs et les créatures sur la carte.
 
 quiz-bar-first = Installe d'abord { $loader }
-quiz-by-hand = Télécharge l'installateur depuis le site de { $loader }, ouvre-le, choisis « Install client » et confirme. L'installateur est un fichier .jar ; s'il ne s'ouvre pas, il n'y a pas Java sur l'ordinateur, et il vaut mieux choisir Fabric. Une fois le loader installé, Modivi le remarquera et ouvrira cette liste.
+quiz-by-hand = Télécharge l'installateur depuis le site de { $loader }, ouvre-le, choisis { common-install-client } et confirme. L'installateur est un fichier .jar ; s'il ne s'ouvre pas, il n'y a pas Java sur l'ordinateur, et il vaut mieux choisir Fabric. Une fois le loader installé, Modivi le remarquera et ouvrira cette liste.
 quiz-pick-fabric = Choisir Fabric
 
 quiz-bar = { $n ->

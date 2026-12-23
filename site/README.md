@@ -16,7 +16,9 @@ After editing the Markdown guides or bundled news, run `node site/build-pages.cj
 
 `node site/publish.cjs` builds the published site in `_site/`: the pages, the pictures they use from `docs/` and `news/`, `robots.txt` and `sitemap.xml`. It needs Node.js only. It follows every link and button and stops at the first link or picture that leads nowhere. Links to the project’s other files go to GitHub.
 
-`assets/og.jpg` (1200×630) is the picture in link previews, made from `docs/readme/cover-en.webp`.
+The home page has a file for each language, `index.html` and `ru.html`: messengers and search engines read a page without running its scripts, so its title, description and preview picture must be written in it. Edit the page in `index.html` and those words in `front.js`; `build-pages.cjs` writes them into `index.html` and makes `ru.html` from it. An older link, https://modivi.me/?lang=ru, still opens the page in Russian, and the address changes to https://modivi.me/ru.html. A messenger shows the English preview for the older link.
+
+`assets/og.jpg` and `assets/og-ru.jpg` (1200×630) are the pictures in link previews, made from `docs/readme/cover-en.webp`.
 
 ## Setting up the publishing
 

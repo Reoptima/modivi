@@ -45,7 +45,7 @@ answers-queue = Comment reprendre un téléchargement bloqué ?
     .open = { tour-open } · { queue-title }
 
 answers-speed = Comment gagner des FPS ?
-    .words = { speed-title } lent rame saccades lag performances
+    .words = { speed-title } lent rame saccades lag performances mémoire RAM
     .answer = Réduire la distance d’affichage diminue la charge graphique.
     .steps = Dans « { main-nav-more } », ouvre « { speed-title } » et regarde la recommandation sous « { speed-distance } ».
         Applique les valeurs ou clique sur « { speed-install } » près d’un mod compatible. Compare après redémarrage.

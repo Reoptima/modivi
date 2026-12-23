@@ -8,7 +8,7 @@
 </h1>
 
 <p align="center">
-  <a href="https://modivi.me/?lang=ru">Сайт</a> &nbsp; · &nbsp; <a href="https://modivi.me/docs/readme/trailer.mp4">▶ Трейлер (2:02)</a> &nbsp; · &nbsp; <a href="#установка">Установка</a> &nbsp; · &nbsp; <a href="#справочник">Справочник</a> &nbsp; · &nbsp; <a href="#поддержать-modivi">Поддержать</a> &nbsp; · &nbsp; <a href="README.md">English</a>
+  <a href="https://modivi.me/ru.html">Сайт</a> &nbsp; · &nbsp; <a href="https://modivi.me/docs/readme/trailer.mp4">▶ Трейлер (2:02)</a> &nbsp; · &nbsp; <a href="#установка">Установка</a> &nbsp; · &nbsp; <a href="#справочник">Справочник</a> &nbsp; · &nbsp; <a href="#поддержать-modivi">Поддержать</a> &nbsp; · &nbsp; <a href="README.md">English</a>
 </p>
 
 <p align="center">

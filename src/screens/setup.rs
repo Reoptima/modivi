@@ -9,15 +9,13 @@ use crate::ui::*;
 use crate::{App, Tab};
 use eframe::egui::{self, RichText, vec2};
 
-/// The page's state: the language settings (read while a list of languages is open), the game's memory (MB, if the
-/// launcher has it; the computer's) and the GB picked there.
+/// The page's state: the language settings (read while a list of languages is open) and the game's memory.
 #[derive(Default)]
 pub(crate) struct Setup {
     pub(crate) chosen: Option<Chosen>,
-    pub(crate) memory: Option<(Option<u32>, u32)>,
+    pub(crate) memory: Memory,
     part: Part,
     draft: Option<&'static str>,
-    pick: u32,
     pub(crate) card: String, // the graphics card that draws the window
     pub(crate) again: bool, // closing to be opened anew
     cards: Option<(Vec<crate::os::Card>, Card, Card)>, // the computer's; the choice Modivi started with, and the one made now
@@ -63,6 +61,83 @@ pub(crate) fn language_list(ui: &mut egui::Ui, root: &std::path::Path, chosen: &
     out
 }
 
+/// How much memory the launcher lets the game take, picked the same way here and in «Игра тормозит?».
+#[derive(Default)]
+pub(crate) struct Memory {
+    known: Option<(Option<u32>, u32)>, // MB: the game's, if the launcher has its installation; the computer's
+    asked: bool,                       // being read, off the window's thread
+    round: u64,                        // which reading: an answer from before `forget` is dropped
+    pick: u32,                         // the GB picked
+}
+
+/// The memory as it was read: which reading, the game's and the computer's (MB).
+pub(crate) type MemoryRead = (u64, Option<u32>, u32);
+
+/// The game the memory is for: its version in the launcher, or another launcher's name; whether a new amount for it is in
+/// the queue already.
+pub(crate) struct MemoryOf {
+    version: Option<String>,
+    other: &'static str,
+    queued: bool,
+}
+
+impl Memory {
+    /// The launcher's settings may have changed, or another game is shown: read again when it is next looked at.
+    pub(crate) fn forget(&mut self) {
+        (self.known, self.asked) = (None, false);
+        self.round += 1;
+    }
+
+    #[cfg(test)]
+    pub(crate) fn pick_gb(&mut self, gb: u32) {
+        self.pick = gb;
+    }
+
+    /// What the game may take now, the amounts that fit the computer, and the button: the change it asks for.
+    pub(crate) fn choice(&mut self, ui: &mut egui::Ui, of: &MemoryOf) -> Option<Fix> {
+        // Another launcher keeps its games' memory in its own settings.
+        if !of.other.is_empty() {
+            hint(ui, &t!("setup-memory-other", launcher = of.other));
+            return None;
+        }
+        let Some((now, pc)) = self.known else {
+            waiting(ui, &t!("main-loading"));
+            return None;
+        };
+        let (Some(mb), Some(version)) = (now, &of.version) else {
+            hint(ui, &t!("setup-memory-none"));
+            return None;
+        };
+        let most = crate::launcher::official::gb_text(mb);
+        ui.label(if pc > 0 { t!("setup-memory-now-pc", now = most, pc = (pc + 512) / 1024) } else { t!("setup-memory-now", now = most) });
+        let steps = crate::launcher::official::memory_steps(pc);
+        if steps.last().is_some_and(|&top| mb > top * 1024) {
+            ui.add(egui::Label::new(RichText::new(t!("setup-memory-too-much")).color(ORANGE)).wrap());
+        }
+        if steps.is_empty() {
+            hint(ui, &t!("common-memory-unknown"));
+            return None;
+        }
+        ui.horizontal_wrapped(|ui| {
+            for s in steps {
+                let label = t!("setup-memory-gb", gb = s);
+                let choice = chip(ui, self.pick == s, &label);
+                choice_name(&choice, &t!("setup-memory-title"), &label);
+                if choice.clicked() {
+                    self.pick = s;
+                }
+            }
+        });
+        let gb = self.pick;
+        if pc > 0 {
+            memory_bar(ui, gb, mb, pc);
+        }
+        let text = if gb * 1024 == mb { t!("setup-memory-is", gb = gb) } else { t!("setup-memory-set", gb = gb) };
+        let set = primary(ui, !of.queued && gb * 1024 != mb, &text, ACCENT).tip(t!("setup-memory-set.tip")).clicked();
+        set.then(|| Fix::Memory { version: version.clone(), gb }) // asks first, and says to close the launcher
+    }
+}
+
 /// The computer's memory as a bar. The green part is what the game would get; it glides to the size picked, so
 /// one sees how much is left for Windows. A thin mark shows what the game has now. `pick` in GB, the rest in MB.
 fn memory_bar(ui: &mut egui::Ui, pick: u32, now: u32, pc: u32) {
@@ -89,7 +164,6 @@ struct Asked {
     channel: Option<&'static str>,
     looked: bool,
     access: bool,
-    memory: bool,
     tour: bool,
     waits: bool, // a wait before deleting switched on or off
     card: Option<Card>,
@@ -99,7 +173,7 @@ struct Asked {
 impl App {
     /// Opens «Настройки»; the game's memory is read again from the launcher.
     pub(crate) fn open_settings(&mut self) {
-        self.setup.memory = None;
+        self.setup.memory.forget();
         self.setup.draft = None;
         self.sub_page(Tab::Settings);
     }
@@ -115,17 +189,6 @@ impl App {
         let tabs = ui.scope(|ui| setupflow::tabs(ui, &mut self.setup.part));
         self.spots.insert("setup-tabs", tabs.response.rect);
         let ctx = ui.ctx().clone();
-        // The game's memory: read once when the page opens (it is in the launcher's files).
-        let official = self.profile().filter(|p| p.official()).cloned();
-        let version = official.as_ref().map(|p| p.id.clone());
-        let other = self.profile().map(|p| crate::launcher::others::title(&p.launcher)).filter(|l| !l.is_empty());
-        if self.setup.memory.is_none() && ui.is_enabled() {
-            let now = official.as_ref().and_then(|p| crate::launcher::official::memory(&self.root, p));
-            let pc = crate::os::pc_memory();
-            self.setup.memory = Some((now, pc));
-            self.setup.pick = crate::launcher::official::memory_start(now, pc);
-            ctx.animate_value_with_time(egui::Id::unique("memory-bar"), 0.0, 0.0); // the bar grows in from empty
-        }
         let mut asked = Asked::default();
         let mut precheck = self.ask.precheck;
         match self.setup.part {
@@ -260,50 +323,55 @@ impl App {
                 });
             }
             Part::Game => {
-                let (now, pc) = self.setup.memory.unwrap_or_default();
-                let mut gb = self.setup.pick;
-                section_card(ui, Icon::Chip, &t!("setup-memory-title"), &t!("setup-memory-hint"), |ui| match now {
-                    // Another launcher keeps its games' memory in its own settings.
-                    None if other.is_some() => hint(ui, &t!("setup-memory-other", launcher = other.unwrap_or_default())),
-                    None => hint(ui, &t!("setup-memory-none")),
-                    Some(mb) => {
-                        let most = crate::launcher::official::gb_text(mb);
-                        ui.label(if pc > 0 { t!("setup-memory-now-pc", now = most, pc = (pc + 512) / 1024) } else { t!("setup-memory-now", now = most) });
-                        let steps = crate::launcher::official::memory_steps(pc);
-                        if steps.last().is_some_and(|&top| mb > top * 1024) {
-                            ui.add(egui::Label::new(RichText::new(t!("setup-memory-too-much")).color(ORANGE)).wrap());
-                        }
-                        if steps.is_empty() {
-                            hint(ui, &t!("common-memory-unknown"));
-                            return;
-                        }
-                        ui.horizontal_wrapped(|ui| {
-                            for s in steps {
-                                let label = t!("setup-memory-gb", gb = s);
-                                let choice = chip(ui, gb == s, &label);
-                                choice_name(&choice, &t!("setup-memory-title"), &label);
-                                if choice.clicked() {
-                                    gb = s;
-                                }
-                            }
-                        });
-                        if pc > 0 {
-                            memory_bar(ui, gb, mb, pc);
-                        }
-                        let text = if gb * 1024 == mb { t!("setup-memory-is", gb = gb) } else { t!("setup-memory-set", gb = gb) };
-                        let pending = self.queue.waiting().any(|t| t.game.root == self.root && t.fixes.iter().any(|f| matches!(f, Fix::Memory { version: v, .. } if Some(v) == version.as_ref())));
-                        asked.memory = primary(ui, !pending && gb * 1024 != mb, &text, ACCENT).tip(t!("setup-memory-set.tip")).clicked();
-                    }
-                });
+                let of = self.memory_of();
+                section_card(ui, Icon::Chip, &t!("setup-memory-title"), &t!("setup-memory-hint"), |ui| fixes.extend(self.setup.memory.choice(ui, &of)));
                 section_card(ui, Icon::Help, &t!("setup-tour-title"), "", |ui| {
                     asked.tour = ui.button((icons::atom(Icon::Help, 15.0), t!("setup-tour-again"))).tip(t!("setup-tour-again.tip")).clicked();
                 });
-                self.setup.pick = gb;
                 crate::net::update_view::settings_part(ui, &mut self.update);
             }
         }
-        let gb = self.setup.pick;
-        self.settings_asked(&ctx, asked, precheck, version.map(|v| (v, gb)), fixes);
+        self.settings_asked(&ctx, asked, precheck);
+    }
+
+    /// The game the memory is picked for. What the launcher and the computer say is read once, as the choice is first drawn.
+    pub(crate) fn memory_of(&mut self) -> MemoryOf {
+        let p = self.profile().cloned().unwrap_or_default();
+        let version = p.official().then(|| p.id.clone()).filter(|v| !v.is_empty());
+        let m = &mut self.setup.memory;
+        if m.known.is_none() && !m.asked {
+            m.asked = true;
+            let (round, root, p) = (m.round, self.root.clone(), p.clone());
+            self.spawn(move || {
+                let now = if p.official() { crate::launcher::official::memory(&root, &p) } else { None };
+                crate::Msg::Memory((round, now, crate::os::pc_memory()))
+            });
+        }
+        let ours = |f: &Fix| matches!(f, Fix::Memory { version: v, .. } if Some(v) == version.as_ref());
+        let queued = self.queue.waiting().any(|t| t.game.root == self.root && t.fixes.iter().any(ours));
+        MemoryOf { queued, other: crate::launcher::others::title(&p.launcher), version }
+    }
+
+    /// The answer a test gives in place of the launcher's file and the computer.
+    #[cfg(test)]
+    pub(crate) fn memory_came(&mut self, now: Option<u32>, pc: u32) {
+        self.memory_read((self.setup.memory.round, now, pc));
+    }
+
+    #[cfg(test)]
+    pub(crate) fn open_setup_game(&mut self) {
+        self.open_settings();
+        self.setup.part = Part::Game;
+    }
+
+    pub(crate) fn memory_read(&mut self, (round, now, pc): MemoryRead) {
+        let m = &mut self.setup.memory;
+        if round != m.round {
+            return;
+        }
+        m.known = Some((now, pc));
+        m.pick = crate::launcher::official::memory_start(now, pc);
+        self.ctx.animate_value_with_time(egui::Id::unique("memory-bar"), 0.0, 0.0); // the bar grows in from empty
     }
 
     /// A kind of question that waits, ticked while it waits: its words, what it is before under them, its card's title
@@ -382,14 +450,11 @@ impl App {
         }
     }
 
-    /// Does what was asked for on the page. `memory`: the launcher's version and the GB to set, if it has one.
-    fn settings_asked(&mut self, ctx: &egui::Context, asked: Asked, precheck: bool, memory: Option<(String, u32)>, fixes: &mut Vec<Fix>) {
+    /// Does what was asked for on the page.
+    fn settings_asked(&mut self, ctx: &egui::Context, asked: Asked, precheck: bool) {
         if precheck != self.ask.precheck {
             self.ask.precheck = precheck;
             prefs::save_setting(&self.root, prefs::PRECHECK, precheck.into());
-        }
-        if let (true, Some((version, gb))) = (asked.memory, memory) {
-            fixes.push(Fix::Memory { version, gb }); // asks first, and says to close the launcher
         }
         if let Some(c) = asked.channel {
             self.save_update_channel(c);
@@ -443,8 +508,7 @@ mod tests {
         app.sel = 0;
         app.report = Some(Report { profile: app.profiles[0].clone(), channel: "release".into(), online: Some(String::new()), ..Default::default() });
         app.open_settings();
-        app.setup.memory = Some((Some(4096), 16384));
-        app.setup.pick = 4;
+        app.memory_came(Some(4096), 16384);
         app.setup.cards = Some((Vec::new(), None, None));
         app
     }

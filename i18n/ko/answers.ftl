@@ -45,7 +45,7 @@ answers-queue = 중단된 다운로드를 계속하려면?
     .open = { tour-open } · { queue-title }
 
 answers-speed = FPS를 높이려면?
-    .words = { speed-title } 느림 렉 끊김 프레임 성능 최적화
+    .words = { speed-title } 느림 렉 끊김 프레임 성능 최적화 메모리 램 RAM
     .answer = 렌더 거리를 줄이면 컴퓨터의 부담이 줄어듭니다.
     .steps = ‘{ main-nav-more }’에서 ‘{ speed-title }’를 열고 ‘{ speed-distance }’의 권장 값을 확인하세요.
         권장 값을 적용하거나 호환 모드 옆 ‘{ speed-install }’를 누르세요. 재시작 후 FPS를 비교하세요.

@@ -343,8 +343,15 @@ impl App {
 
     pub(crate) fn speed_view(&mut self, ui: &mut egui::Ui, fixes: &mut Vec<Fix>) {
         let back = sub_page_head(ui, Icon::Gauge, &t!("speed-title"), &t!("speed-about"));
+        if self.no_game_card(ui) {
+            if back {
+                self.close_options();
+            }
+            return;
+        }
         // The game version may have been switched meanwhile: ask about the one shown.
         self.speed_ask(false);
+        let memory = self.memory_of();
         let Some(r) = self.report.as_ref() else {
             crate::ui::spinner(ui);
             if back {
@@ -356,7 +363,7 @@ impl App {
         let running = self.play.running;
         let h = here(r);
         let trouble = troubles(r, &h);
-        let (mut retry, mut page) = (false, None);
+        let (mut retry, mut page, mut quiz) = (false, None, false);
         let game = r.profile.label();
         page_scroll(ui, "speed", |ui| {
             page_width(ui, PAGE_MAX);
@@ -385,6 +392,15 @@ impl App {
                 }
             }
             ui.add_space(16.0);
+
+            caption(ui, &t!("setup-memory-title"));
+            ui.add_space(2.0);
+            card(ui, |ui| {
+                hint(ui, &t!("speed-memory-about"));
+                ui.add_space(6.0);
+                fixes.extend(self.setup.memory.choice(ui, &memory));
+            });
+            ui.add_space(12.0);
 
             let s = &self.opts.speed;
             let shown = s.offers.as_ref().filter(|o| o.key == key_of(&r.profile, &r.channel));
@@ -417,6 +433,8 @@ impl App {
             ui.add_space(2.0);
             if r.profile.loader.is_empty() {
                 hint(ui, &t!("speed-no-loader"));
+                ui.add_space(4.0);
+                quiz = ui.add(green_button(Icon::Choose, 15.0, t!("quiz-title")).min_size(vec2(0.0, 32.0))).clicked();
             } else if let Some(Offers { list: Ok(_), .. }) = shown {
                 if offered.is_empty() {
                     ui.label(RichText::new(t!("speed-all-set")).color(GREEN));
@@ -454,6 +472,9 @@ impl App {
         }
         if let Some(project) = page {
             self.open_page(Page { item: None, project, kind: Kind::Mod, author: String::new(), back: self.tab, from: None });
+        }
+        if quiz {
+            self.open_quiz(false); // puts in a loader too
         }
         if back {
             self.close_options();
@@ -548,6 +569,73 @@ mod tests {
 
     fn at(project: &str) -> usize {
         KNOWN.iter().position(|k| k.project == project).unwrap()
+    }
+
+    /// The game's memory is the choice of «Настройки»: what is set now is picked at first, the button asks the same
+    /// question, and where nothing can be set here the card says why.
+    #[test]
+    fn memory_as_in_the_settings() {
+        use crate::testkit::{Window, node};
+        use egui::accesskit::{Action, ActionRequest, TreeId, TreeUpdate};
+        crate::i18n::set("ru");
+        let root = crate::testkit::game_folder("speed-memory");
+        let ctx = egui::Context::default();
+        let mut app = App::before_check(&ctx, root.clone());
+        app.play.probed = f64::MAX;
+        app.queue.pause();
+        let mut w = Window::new(&ctx, 1000.0, 1200.0);
+        let show = |app: &mut App, w: &mut Window, launcher: &str, now: Option<u32>, pc: u32| {
+            let p = Profile { launcher: launcher.into(), ..crate::testkit::fabric_game() };
+            (app.profiles, app.sel) = (vec![p.clone()], 0);
+            app.report = Some(Report { profile: p, ..Default::default() });
+            app.open_options(crate::game::options::Screen::Speed);
+            app.memory_came(now, pc);
+            w.settle(app)
+        };
+        let said = |t: &TreeUpdate, words: &str| t.nodes.iter().any(|(_, n)| n.label().or(n.value()).is_some_and(|l| l.contains(words)));
+
+        let t = show(&mut app, &mut w, "", None, 16384);
+        assert!(node(&t, &t!("setup-memory-none")).is_some(), "no installation in the launcher");
+        let t = show(&mut app, &mut w, "prism", None, 16384);
+        assert!(said(&t, &t!("setup-memory-other", launcher = "Prism Launcher")), "that launcher's own settings");
+        let t = show(&mut app, &mut w, "", Some(4096), 0);
+        assert!(node(&t, &t!("common-memory-unknown")).is_some(), "the computer's is not known");
+        let t = show(&mut app, &mut w, "", Some(12288), 16384);
+        assert!(node(&t, &t!("setup-memory-too-much")).is_some());
+
+        // What is set now is picked: there is nothing to set yet.
+        let t = show(&mut app, &mut w, "", Some(4096), 16384);
+        assert!(node(&t, &t!("setup-memory-is", gb = 4)).is_some_and(|n| n.is_disabled()));
+        // An answer about another game, asked before this one was opened, changes nothing.
+        app.memory_read((0, Some(2048), 4096));
+        assert!(node(&w.settle(&mut app), &t!("setup-memory-is", gb = 4)).is_some());
+
+        let click = |t: &TreeUpdate, label: &str| {
+            let (id, _) = t.nodes.iter().find(|(_, n)| n.supports_action(Action::Click) && n.label().is_some_and(|l| l == label)).unwrap_or_else(|| panic!("no «{label}»"));
+            vec![egui::Event::AccessKitActionRequest(ActionRequest { action: Action::Click, target_tree: TreeId::ROOT, target_node: *id, data: None })]
+        };
+        let set = |app: &mut App, w: &mut Window| {
+            let six = w.settle(app).nodes.iter().filter_map(|(_, n)| n.label()).find(|l| l.contains(&t!("setup-memory-gb", gb = 6))).map(String::from).expect("6 GB to pick");
+            let t = w.settle(app);
+            w.draw_with(app, click(&t, &six));
+            let t = w.settle(app);
+            w.draw_with(app, click(&t, &t!("setup-memory-set", gb = 6)));
+            app.ask.open.take().map(|c| (c.title, c.notes, c.fixes)).expect("asked first")
+        };
+        let here = set(&mut app, &mut w);
+        assert!(matches!(here.2.as_slice(), [Fix::Memory { version, gb: 6 }] if *version == app.profiles[0].id));
+        app.close_options();
+        app.open_setup_game();
+        app.memory_came(Some(4096), 16384);
+        assert!(set(&mut app, &mut w) == here, "one question on both pages");
+
+        // In the queue already: not asked for twice.
+        let game = crate::queue::Game { root: root.clone(), p: app.profiles[0].clone(), at: None, name: String::new() };
+        app.queue.push("Память".to_string().into(), game, here.2, Default::default());
+        show(&mut app, &mut w, "", Some(4096), 16384);
+        app.setup.memory.pick_gb(6);
+        assert!(node(&w.settle(&mut app), &t!("setup-memory-set", gb = 6)).is_some_and(|n| n.is_disabled()));
+        let _ = std::fs::remove_dir_all(root);
     }
 
     /// What is here is not offered, nor what does the same job, nor what does not go with what is here; a mod

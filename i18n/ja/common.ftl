@@ -20,6 +20,17 @@ common-sort = 並び順
 common-more = くわしく
 
 common-memory-unknown = パソコンにメモリがどれだけあるか、わかりませんでした。
+# The options of the installers of NeoForge and Forge ($loader), word for word. Forge's is only in English; NeoForge's speaks
+# the system's language (`installer_*.xml` in neoforged/LegacyInstaller), older ones English. In the hint of the loader's
+# site and in «Подобрать моды».
+common-install-client = { $loader ->
+        [NeoForge] 「クライアントをインストール」（「Install client」）
+       *[other] 「Install client」
+    }
+common-install-server = { $loader ->
+        [NeoForge] 「サーバーをインストール」（「Install server」）
+       *[other] 「Install server」
+    }
 
 common-group-off = 持っているけどオフ — オンにする
 

@@ -76,7 +76,7 @@ pages-state-ok-text = 게임이 문제없이 실행될 거예요.
 # The same, for a game without a mod loader while there are mods in the folder.
 pages-state-ok-plain = 일반 Minecraft가 실행돼요. 모드는 폴더에 그대로 있지만 작동하지 않아요.
 # The same, for Forge on Minecraft 1.12 and older, whose mods Modivi cannot read.
-pages-state-ok-old = 망가진 파일은 없어요. Modivi는 Minecraft 1.12 이하의 모드를 읽지 못해서 무엇이 빠졌는지는 알 수 없어요.
+pages-state-ok-old = 망가진 파일은 없어요. Minecraft 1.12 이하의 모드에 무엇이 빠졌는지는 Modivi가 알 수 없어요. 모드 안에 적혀 있지 않을 때가 있기 때문이에요.
 
 pages-home-play = 플레이
 
@@ -196,7 +196,10 @@ pages-issue-mod-page-tip = 모드 파일에 적힌 사이트를 브라우저에�
 
 pages-issue-loader-site = { $loader } 사이트
 
-pages-issue-loader-site-tip = 브라우저에서 { $loader } 사이트를 열어요. 거기서 설치 프로그램을 내려받아 실행하고 ‘Install client’를 골라 주세요. 모드는 있던 자리에 그대로 남아요.
+pages-issue-loader-site-tip = 브라우저에서 { $loader } 사이트를 열어요. 거기서 설치 프로그램을 내려받아 실행하고 { $place ->
+        [server] { common-install-server }를 고른 다음 이 서버의 폴더를 골라 주세요. 폴더가 비어 있지 않다고 알려 주는데, 괜찮아요
+       *[game] { common-install-client }를 골라 주세요
+    }. 모드는 있던 자리에 그대로 남아요.
     { $url }
 # The same, for Fabric and Quilt: their installers have no such button.
 pages-issue-loader-site-tip-own = 브라우저에서 { $loader } 사이트를 열어요. 거기서 설치 프로그램을 내려받아 실행하면 런처에서 이 버전 옆에 새 버전이 생겨요. 모드는 있던 자리에 그대로 남아요.

@@ -45,7 +45,7 @@ answers-queue = Yarım kalan indirmeye nasıl devam ederim?
     .open = { tour-open } · { queue-title }
 
 answers-speed = FPS nasıl artar?
-    .words = { speed-title } donma kasıyor yavaş performans hız
+    .words = { speed-title } donma kasıyor yavaş performans hız bellek RAM
     .answer = Görüş mesafesini azaltmak yükü hafifletir.
     .steps = “{ main-nav-more }” altında “{ speed-title }” bölümünü aç. “{ speed-distance }” önerisine bak.
         Öneriyi uygula veya uygun modun yanındaki “{ speed-install }” düğmesine bas. Yeniden başlatıp FPS değerini karşılaştır.
