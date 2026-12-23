@@ -1,0 +1,11 @@
+name: Idea · Идея
+description: Something Modivi could do. · Чего не хватает в Modivi.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What is missing, and when would it help? · Чего не хватает и когда это пригодилось бы?
+      description: You can write in English or Russian. · Можно писать по-русски или по-английски.
+    validations:
+      required: true

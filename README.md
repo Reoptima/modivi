@@ -8,7 +8,7 @@
 </h1>
 
 <p align="center">
-  <a href="https://modivi.me">Website</a> &nbsp; · &nbsp; <a href="https://modivi.me/docs/readme/trailer.mp4">▶ Trailer (2:02)</a> &nbsp; · &nbsp; <a href="#installation">Installation</a> &nbsp; · &nbsp; <a href="#reference">Reference</a> &nbsp; · &nbsp; <a href="#support-modivi">Support</a> &nbsp; · &nbsp; <a href="README.ru.md">Русский</a>
+  <a href="https://github.com/Reoptima/modivi/releases/latest">Download</a> &nbsp; · &nbsp; <a href="https://modivi.me">Website</a> &nbsp; · &nbsp; <a href="https://modivi.me/docs/readme/trailer.mp4">▶ Trailer (2:02)</a> &nbsp; · &nbsp; <a href="#installation">Installation</a> &nbsp; · &nbsp; <a href="#reference">Reference</a> &nbsp; · &nbsp; <a href="#support-modivi">Support</a> &nbsp; · &nbsp; <a href="README.ru.md">Русский</a>
 </p>
 
 <p align="center">
@@ -153,7 +153,7 @@ Modivi is free and open source. You can support development on Ko-fi or Patreon.
 
 <a href="https://ko-fi.com/reoptima"><img src="docs/readme/ko-fi.png" width="218" alt="Support Modivi on Ko-fi"></a> &nbsp; <a href="https://www.patreon.com/c/Reoptima"><img src="docs/readme/patreon.svg" width="120" alt="Support Modivi on Patreon"></a>
 
-[Suggest an idea](https://github.com/Reoptima/modivi/issues/new) · [How reminders work](docs/en/modivi.md)
+[Suggest an idea](https://github.com/Reoptima/modivi/issues/new?template=idea.yml) · [How reminders work](docs/en/modivi.md)
 
 ## Reference
 

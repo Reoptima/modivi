@@ -8,7 +8,7 @@
 </h1>
 
 <p align="center">
-  <a href="https://modivi.me/ru.html">Сайт</a> &nbsp; · &nbsp; <a href="https://modivi.me/docs/readme/trailer.mp4">▶ Трейлер (2:02)</a> &nbsp; · &nbsp; <a href="#установка">Установка</a> &nbsp; · &nbsp; <a href="#справочник">Справочник</a> &nbsp; · &nbsp; <a href="#поддержать-modivi">Поддержать</a> &nbsp; · &nbsp; <a href="README.md">English</a>
+  <a href="https://github.com/Reoptima/modivi/releases/latest">Скачать</a> &nbsp; · &nbsp; <a href="https://modivi.me/ru.html">Сайт</a> &nbsp; · &nbsp; <a href="https://modivi.me/docs/readme/trailer.mp4">▶ Трейлер (2:02)</a> &nbsp; · &nbsp; <a href="#установка">Установка</a> &nbsp; · &nbsp; <a href="#справочник">Справочник</a> &nbsp; · &nbsp; <a href="#поддержать-modivi">Поддержать</a> &nbsp; · &nbsp; <a href="README.md">English</a>
 </p>
 
 <p align="center">
@@ -153,7 +153,7 @@ Modivi работает с установками Minecraft Launcher, Prism Laun
 
 <a href="https://ko-fi.com/reoptima"><img src="docs/readme/ko-fi.png" width="218" alt="Поддержать Modivi на Ko-fi"></a> &nbsp; <a href="https://www.patreon.com/c/Reoptima"><img src="docs/readme/patreon.svg" width="120" alt="Поддержать Modivi на Patreon"></a>
 
-[Предложить идею](https://github.com/Reoptima/modivi/issues/new) · [Как работают напоминания](docs/ru/modivi.md)
+[Предложить идею](https://github.com/Reoptima/modivi/issues/new?template=idea.yml) · [Как работают напоминания](docs/ru/modivi.md)
 
 ## Справочник
 

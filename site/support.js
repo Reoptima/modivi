@@ -14,7 +14,7 @@ function supportBlock(){
  <h2>${badgeIcon()}${T('Support Modivi','Поддержать Modivi')}</h2>
  <p>${T('A GitHub star or a link sent to a friend helps more players find Modivi.','Звезда на GitHub или ссылка в чате помогут другим игрокам найти Modivi.')}</p>
  <div class="supActions">${ext(git,badgeIcon(true)+T('Star on GitHub','Звезда на GitHub')+icon('out',15),'btn ghost')}${act('copy',icon('copy',16)+T('Copy project link','Скопировать ссылку'),'btn ghost')}</div>
- <div class="ways">${ext(git+'/issues/new',T('Suggest an idea','Предложить идею')+icon('out',15),'ref')} ${ext('../CONTRIBUTING.md',T('Help translate','Помочь с переводом')+icon('out',15),'ref')}</div>
+ <div class="ways">${ext(git+'/issues/new?template=idea.yml',T('Suggest an idea','Предложить идею')+icon('out',15),'ref')} ${ext('../CONTRIBUTING.md',T('Help translate','Помочь с переводом')+icon('out',15),'ref')}</div>
  </div>
  <div class="supCreator"><b>${T('Support development','Поддержать разработку')}</b>
  <p>${T('All features are free. Support is optional.','Все функции бесплатны. Поддержка по желанию.')}</p>
