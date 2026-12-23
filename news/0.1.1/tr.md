@@ -45,8 +45,8 @@ bölümünde “Başlat menüsüne ekle”ye bas.
 
 ## Ayrıca
 
-Prism Launcher, Modivi ile güncellenen modları tanımaya devam eder. Birden fazla mod güncellerken, çıkalı bir gün
-olmamış sürümler işaretsiz gelir. Oyunun belleğini “Oyun kasıyor mu?” bölümünde değiştirebilirsin.
+Prism Launcher, Modivi ile güncellenen modları tanımaya devam eder. Oyunun belleğini “Oyun kasıyor mu?” bölümünde
+değiştirebilirsin.
 
 Modivi bir hata yüzünden kapanırsa bir sonraki açılışta bunu söyler ve raporu göstermeyi önerir. Sürüm numarası
 logonun altında görünür. 15 Aralık ile 14 Ocak arasında logonun üstünde kar olur; ayarlardan kapatabilirsin.

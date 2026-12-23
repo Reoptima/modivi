@@ -48,8 +48,8 @@ au menu Démarrer » dans « Paramètres » → « Jeu et Modivi ».
 
 ## Et aussi
 
-Prism Launcher reconnaît toujours les mods mis à jour avec Modivi. Quand tu mets à jour plusieurs mods, une version
-sortie depuis moins d’un jour n’est pas cochée. Tu peux changer la mémoire du jeu dans « Le jeu rame ? ».
+Prism Launcher reconnaît toujours les mods mis à jour avec Modivi. Tu peux changer la mémoire du jeu dans
+« Le jeu rame ? ».
 
 Si Modivi se ferme à cause d’une erreur, il te le dit au prochain démarrage et propose de voir le rapport. Le numéro
 de version se trouve sous le logo. Du 15 décembre au 14 janvier, il y a de la neige sur le logo ; tu peux l’enlever

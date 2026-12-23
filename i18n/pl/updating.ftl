@@ -10,17 +10,8 @@ updating-needed = { $n ->
     }
 updating-held = Nie można zaktualizować przez konflikt
 updating-stuck = Teraz nie można zaktualizować
-# Under «Можно обновить»: every one of them came out today; .ticked: when they are ticked.
-updating-today = [mają mniej niż dobę](term-fresh), więc nie są zaznaczone
-    .ticked = [mają mniej niż dobę](term-fresh)
-# Only some of them. $n: how many.
-updating-today-some = { $n } { $n ->
-        [one] bez zaznaczenia: [ma mniej niż dobę](term-fresh)
-        [few] bez zaznaczenia: [mają mniej niż dobę](term-fresh)
-       *[many] bez zaznaczenia: [mają mniej niż dobę](term-fresh)
-    }
 # Under a mod whose new version is less than a day old. $ago: "2 hours ago" (ui-ago-…).
-updating-fresh = [Wyszła { $ago }](term-fresh)
+updating-fresh = Wyszła { $ago }
 # At the right of a mod's name: the version here and the new one.
 updating-versions = { $from } na { $to }
 # Under a mod's name, small. $names: a few mods' names, then "and 3 more"; $name, $version: a mod here.

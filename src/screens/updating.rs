@@ -29,8 +29,6 @@ pub(crate) struct Updates {
     check: Check,
     read: Read,
     study: Option<Study>, // kept while it is worked out again
-    hand: HashSet<PathBuf>, // picked one by one by the player, or mending a problem: ticked, however new
-    today: usize,           // how many came without a tick, being less than a day old
     added: HashSet<PathBuf>, // not asked for: brought by those that need them
     off: Vec<Off>,
     shown: Option<PathBuf>, // the one whose news is on the right
@@ -88,23 +86,11 @@ pub(crate) fn choice(r: &Report, f: Fix, on: bool) -> Choice {
 }
 
 impl Updates {
-    /// `hand`: the updates picked by hand among `choices`, or mending a problem. The others less than a day old come
-    /// without a tick.
-    pub(crate) fn new(choices: &mut [Choice], hand: impl Fn(&Fix) -> bool) -> Updates {
-        let mut u = Updates::default();
-        let ups = choices.iter().filter(|c| old(c).is_some()).count();
-        for c in choices.iter_mut() {
-            let Some(path) = old(c).cloned() else { continue };
-            if hand(&c.fix) {
-                u.hand.insert(path.clone());
-            } else if age(c).is_some() {
-                (c.on, u.today) = (false, u.today + 1);
-            }
-            if ups == 1 {
-                u.shown = Some(path); // one alone: what is new in it at once
-            }
-        }
-        u
+    pub(crate) fn new(choices: &[Choice]) -> Updates {
+        let mut ups = choices.iter().filter_map(old);
+        // One alone: what is new in it at once.
+        let shown = ups.next().filter(|_| ups.next().is_none()).cloned();
+        Updates { shown, ..Default::default() }
     }
 
     fn up(&self, c: &Choice) -> Option<&Up> {
@@ -158,25 +144,9 @@ impl Updates {
         self.off.iter().for_each(|o| set(choices, &o.who.path, false));
         let free = || study.ups.iter().filter(|u| u.why.is_none());
         let whole = |list: &mut [Choice], up: &Up| up.with.iter().for_each(|w| set(list, w, true));
-        if first {
-            for up in free().filter(|u| self.hand.contains(&u.path)) {
-                if ticked(choices, &up.path) {
-                    whole(choices, up);
-                }
-            }
-            // One just out stays without a tick, and so do those that would take it along.
-            for up in free().filter(|u| !self.hand.contains(&u.path)) {
-                let new = up.with.iter().any(|p| is(p, choices).is_some_and(|k| !choices[k].on && age(&choices[k]).is_some()));
-                if new {
-                    set(choices, &up.path, false);
-                }
-            }
-        }
         // What it lacked is here now (its button was pressed): it goes with the rest.
         for up in free().filter(|u| held.contains(&u.path)) {
-            if self.hand.contains(&up.path) || is(&up.path, choices).is_some_and(|k| age(&choices[k]).is_none()) {
-                set(choices, &up.path, true);
-            }
+            set(choices, &up.path, true);
         }
         for up in free() {
             if ticked(choices, &up.path) {
@@ -264,7 +234,7 @@ impl Updates {
     }
 
     /// The grey or orange lines under a mod's name: with which it goes in, or why it does not; how new it is.
-    fn lines(&self, c: &Choice, choices: &[Choice], ages: bool) -> Vec<(String, bool)> {
+    fn lines(&self, c: &Choice, choices: &[Choice]) -> Vec<(String, bool)> {
         let mut out = Vec::new();
         if let Some(u) = self.up(c) {
             match &u.why {
@@ -280,8 +250,8 @@ impl Updates {
                 Some(Why::Other(i)) => out.push((term::plain(&i.text), true)),
             }
         }
-        if let Some(secs) = age(c).filter(|_| ages) {
-            out.push((term::plain(&t!("updating-fresh", ago = ago(secs))), true));
+        if let Some(secs) = age(c) {
+            out.push((t!("updating-fresh", ago = ago(secs)), false));
         }
         out
     }
@@ -551,28 +521,18 @@ fn rows(ui: &mut egui::Ui, c: &mut Confirm, r: Option<&Report>, news: &Page, ins
     let mut act = None;
     let u = c.updates.as_mut()?;
     let groups = u.groups(&c.choices);
-    let main = groups.iter().find(|g| g.main).map_or(0, |g| g.rows.len());
-    let all_new = u.today > 0 && u.today >= main; // said once over them, not by each
     for (n, g) in groups.iter().enumerate() {
         if n > 0 {
             ui.add_space(8.0);
         }
         if !g.title.is_empty() {
-            // How many of them stay without a tick now; the line keeps its room when none does, or the list would jump.
-            let bare = g.rows.iter().filter(|&&k| !c.choices[k].on && age(&c.choices[k]).is_some()).count();
-            let note = (g.main && u.today > 0).then(|| match bare {
-                0 if all_new => t!("updating-today.ticked"),
-                0 => String::new(),
-                n if all_new && n == g.rows.len() => t!("updating-today"),
-                n => t!("updating-today-some", n = n),
-            });
             let all_on = u.all_on(&c.choices);
-            if heading(ui, g, note, (g.main && g.rows.len() > 1).then_some(all_on)) {
+            if heading(ui, g, (g.main && g.rows.len() > 1).then_some(all_on)) {
                 u.tick_all(&mut c.choices, !all_on);
             }
         }
         for &k in &g.rows {
-            let lines = u.lines(&c.choices[k], &c.choices, !(all_new && g.main));
+            let lines = u.lines(&c.choices[k], &c.choices);
             let shown = old(&c.choices[k]).is_some() && u.shown.as_ref() == old(&c.choices[k]);
             let (ticked, clicked) = row(ui, &mut c.choices[k], &lines, shown, inside);
             if ticked {
@@ -590,9 +550,9 @@ fn rows(ui: &mut egui::Ui, c: &mut Confirm, r: Option<&Report>, news: &Page, ins
     act
 }
 
-/// A group's title with how many it has, a note beside or under it, and on the right «Отметить всё» or «Снять всё»
+/// A group's title with how many it has, and on the right «Отметить всё» or «Снять всё»
 /// (`all`: whether all are ticked; None: no such link). True when that was pressed.
-fn heading(ui: &mut egui::Ui, g: &Group, note: Option<String>, all: Option<bool>) -> bool {
+fn heading(ui: &mut egui::Ui, g: &Group, all: Option<bool>) -> bool {
     let mut pressed = false;
     egui::Sides::new().shrink_left().show(
         ui,
@@ -607,11 +567,6 @@ fn heading(ui: &mut egui::Ui, g: &Group, note: Option<String>, all: Option<bool>
             }
         },
     );
-    match note {
-        Some(note) if note.is_empty() => _ = ui.label(RichText::new(" ").small()),
-        Some(note) => _ = term::text(ui, &note, |r| r.small().color(*ORANGE)),
-        None => {}
-    }
     pressed
 }
 
@@ -1018,35 +973,43 @@ mod tests {
 
     const FREE: Mod = ("free", &[], &[], &[], &[], 200);
 
-    /// Versions less than a day old come without a tick when all are updated at once. Those picked in the list by hand,
-    /// one asked for by itself and one that mends a problem come ticked; how old they are is said all the same.
+    /// How new a version is moves no tick: one just out comes ticked with the rest, whether all are updated or problems
+    /// mended, and it is said under the mod. Only what cannot go in comes without a tick.
     #[test]
     fn versions_just_out() {
-        let mut c = Case::new("updating-fresh", (1280.0, 820.0), &[FREE, ("two", &[], &[], &[], &[], 2), ("now", &[], &[], &[], &[], 0)]);
-        c.ask(&["free", "two", "now"]);
+        let mods: &[Mod] = &[FREE, ("two", &[], &[], &[], &[], 1), ("now", &[], &[], &[], &[], 0), ("held", &[], &[], &[], &[], 1), ("voxel", &[], &[("held", ">=2")], &[], &[], -1)];
+        let mut c = Case::new("updating-fresh", (1280.0, 820.0), mods);
+        c.ask(&["free", "two", "now", "held"]);
+        assert_eq!(c.on(), ["free", "held", "now", "two"]);
+        c.study();
+        assert_eq!(c.on(), ["free", "now", "two"], "«voxel» does not take the new one");
+        let t = c.tree();
+        assert!(has(&t, "Вышла 1 час назад") && has(&t, "Вышла только что") && has(&t, "Обновить 3 файла?") && has(&t, &t!("windows-untick-all")));
+        c.press(Role::Button, &t!("updating-off", n = 1).add_name("voxel"));
+        c.study();
+        assert_eq!(c.on(), ["free", "held", "now", "two"]);
+        c.press(Role::Button, &t!("updating-keep").add_name("voxel"));
+        c.study();
+        assert_eq!(c.on(), ["free", "now", "two"]);
+        // «Исправить всё»: another change beside the updates.
+        let mut fixes: Vec<Fix> = c.app.ask.open.take().unwrap().choices.into_iter().map(|c| c.fix).collect();
+        fixes.insert(0, Fix::Backup(c.path("voxel")));
+        c.app.request(fixes);
+        assert!(c.app.ask.open.as_ref().unwrap().choices.iter().all(|c| c.on));
+    }
+
+    /// An update that lacked a mod gets its tick once that mod is in, however new it is.
+    #[test]
+    fn what_it_lacked_came() {
+        let mut c = Case::new("updating-lacked", (1280.0, 820.0), &[FREE, ("needy", &[], &[], &[("core", "*")], &[], 1)]);
+        c.ask(&["free", "needy"]);
+        c.study();
         assert_eq!(c.on(), ["free"]);
-        let t = c.tree();
-        assert!(has(&t, "Вышла 2 часа назад") && has(&t, "Вышла только что") && has(&t, "2 без галочек") && has(&t, "Обновить 3 файла?"));
-        c.app.lists.checked = ["free", "two", "now"].iter().map(|id| c.path(id)).collect();
-        c.ask(&["free", "two", "now"]);
-        assert_eq!(c.on(), ["free", "now", "two"], "picked by hand");
-        assert!(has(&c.tree(), "Вышла 2 часа назад"));
-        c.app.lists.checked.clear();
-        c.ask(&["two", "now"]);
-        assert!(c.on().is_empty());
-        let t = c.tree();
-        assert!(has(&t, "поэтому без галочек") && !has(&t, "Вышла 2 часа назад"), "said once over them all");
-        c.tick("two");
-        assert!(has(&c.tree(), "1 без галочки"));
-        c.tick("now");
-        let t = c.tree();
-        assert!(has(&t, "вышли меньше суток назад") && !has(&t, "без галоч"));
-        c.ask(&["two"]);
-        assert_eq!(c.on(), ["two"], "by its own button");
-        let fix = c.app.ask.open.as_ref().unwrap().choices[0].fix.clone();
-        c.app.report.as_mut().unwrap().issues = vec![crate::game::model::Issue { cause: None, level: crate::game::model::Level::Error, text: String::new(), fix: Some((String::new(), fix)), link: None, site: None, off: false }];
-        c.ask(&["free", "two", "now"]);
-        assert_eq!(c.on(), ["free", "two"], "it mends a problem");
+        let r = c.app.report.as_mut().unwrap();
+        r.items.push(fabric_mod("core.jar", "core", "1", &[], &[]));
+        r.copy_of.push(None);
+        c.study();
+        assert_eq!(c.on(), ["free", "needy"]);
     }
 
     /// One picked by hand that does not go without two others: they are brought, ticked and said. A tick moves those
@@ -1070,11 +1033,11 @@ mod tests {
         assert!(has(&c.tree(), &t!("updating-fine")));
         c.tick("end");
         assert_eq!(c.on(), ["end", "lib"]);
-        // All at once: «lib» is just out, so neither it nor what needs it is ticked.
+        // All at once: each of them is ticked, and none is an extra.
         c.app.lists.checked.clear();
         c.ask(&["free", "end", "lib"]);
         c.study();
-        assert_eq!(c.on(), ["free"]);
+        assert_eq!(c.on(), ["end", "free", "lib"]);
     }
 
     /// A mod in the way: what it holds is told apart and not counted; it can be switched off with the update, and left on

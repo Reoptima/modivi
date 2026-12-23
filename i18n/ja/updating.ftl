@@ -7,13 +7,8 @@ updating-list = アップデート
 updating-needed = いっしょに必要なもの
 updating-held = ぶつかるのでアップデートできません
 updating-stuck = 今はアップデートできません
-# Under «Можно обновить»: every one of them came out today; .ticked: when they are ticked.
-updating-today = [公開から1日たっていない](term-fresh)ので、チェックを外してあります
-    .ticked = [公開から1日たっていません](term-fresh)
-# Only some of them. $n: how many.
-updating-today-some = { $n }個はチェックなし：[公開から1日たっていません](term-fresh)
 # Under a mod whose new version is less than a day old. $ago: "2 hours ago" (ui-ago-…).
-updating-fresh = [公開：{ $ago }](term-fresh)
+updating-fresh = 公開：{ $ago }
 # At the right of a mod's name: the version here and the new one.
 updating-versions = { $from } から { $to } へ
 # Under a mod's name, small. $names: a few mods' names, then "and 3 more"; $name, $version: a mod here.

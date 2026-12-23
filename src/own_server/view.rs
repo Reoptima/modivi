@@ -100,10 +100,6 @@ impl OwnServer {
         matches!(self.answer, Some(Answer::Got(Some(_), _)))
     }
 
-    pub(crate) fn ticked(&self, path: &PathBuf) -> bool {
-        self.checked.contains(path)
-    }
-
     /// A change goes: the plugins it touches are ticked no more (`lists::untick`).
     pub(crate) fn untick(&mut self, fixes: &[Fix]) {
         crate::screens::lists::untick(&mut self.checked, fixes);

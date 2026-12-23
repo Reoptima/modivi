@@ -47,9 +47,8 @@ Für Windows gibt es jetzt ein Installationsprogramm. Hast du nur die einzelne M
 
 ## Außerdem
 
-Der Prism Launcher erkennt Mods auch dann noch, wenn du sie mit Modivi aktualisiert hast. Aktualisierst du mehrere
-Mods auf einmal, ist eine Version, die vor weniger als einem Tag erschienen ist, nicht angehakt. Den Arbeitsspeicher
-für das Spiel kannst du unter „Ruckelt das Spiel?“ ändern.
+Der Prism Launcher erkennt Mods auch dann noch, wenn du sie mit Modivi aktualisiert hast. Den Arbeitsspeicher für das
+Spiel kannst du unter „Ruckelt das Spiel?“ ändern.
 
 Schließt sich Modivi wegen eines Fehlers, sagt es dir das beim nächsten Start und bietet an, den Bericht zu zeigen.
 Die Versionsnummer steht unter dem Logo. Vom 15. Dezember bis zum 14. Januar liegt Schnee auf dem Logo. In den

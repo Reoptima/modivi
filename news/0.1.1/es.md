@@ -47,8 +47,8 @@ Ya hay un instalador para Windows. Si solo tienes el archivo de Modivi, pulsa «
 
 ## Y además
 
-Prism Launcher sigue reconociendo los mods que actualizas con Modivi. Al actualizar varios mods, las versiones que
-salieron hace menos de un día aparecen sin marcar. Puedes cambiar la memoria del juego en «¿El juego va lento?».
+Prism Launcher sigue reconociendo los mods que actualizas con Modivi. Puedes cambiar la memoria del juego en «¿El juego
+va lento?».
 
 Si Modivi se cierra por un error, te lo dirá la próxima vez que lo abras y te ofrecerá ver el informe. El número de
 versión está debajo del logotipo. Del 15 de diciembre al 14 de enero hay nieve sobre el logotipo; puedes quitarla en

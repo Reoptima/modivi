@@ -7,13 +7,8 @@ updating-list = 更新
 updating-needed = 需要一起更新
 updating-held = 因为冲突，不能更新
 updating-stuck = 现在不能更新
-# Under «Можно обновить»: every one of them came out today; .ticked: when they are ticked.
-updating-today = [发布不到一天](term-fresh)，所以没有勾选
-    .ticked = [发布不到一天](term-fresh)
-# Only some of them. $n: how many.
-updating-today-some = { $n } 个没有勾选：[发布不到一天](term-fresh)
 # Under a mod whose new version is less than a day old. $ago: "2 hours ago" (ui-ago-…).
-updating-fresh = [{ $ago }发布](term-fresh)
+updating-fresh = { $ago }发布
 # At the right of a mod's name: the version here and the new one.
 updating-versions = { $from } 升到 { $to }
 # Under a mod's name, small. $names: a few mods' names, then "and 3 more"; $name, $version: a mod here.

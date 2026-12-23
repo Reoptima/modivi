@@ -1092,13 +1092,8 @@ impl App {
         // splits them).
         let back = !ups.is_empty()
             && ups.iter().all(|f| matches!(f, Fix::Update { old, new, .. } if find(old).and_then(|i| r.items[i].current.as_ref()).is_some_and(|c| new.date < c.date)));
-        // Picked by hand: the one asked for by its own button, or those ticked in the list. They come ticked however new,
-        // and so does one that mends a problem.
-        let ticked = |p: &PathBuf| if at.is_some() { self.own.ticked(p) } else { self.lists.checked.contains(p) };
-        let picked = ups.len() == 1 || ups.iter().all(|f| matches!(f, Fix::Update { old, .. } if ticked(old)));
-        let mends = |f: &Fix| r.issues.iter().any(|i| i.level != Level::Info && matches!((&i.fix, f), (Some((_, Fix::Update { old: a, .. })), Fix::Update { old: b, .. }) if a == b));
-        let mut choices: Vec<Choice> = ups.into_iter().map(|f| updating::choice(r, f, true)).collect();
-        let updates = (!back && !choices.is_empty()).then(|| updating::Updates::new(&mut choices, |f| picked || mends(f)));
+        let choices: Vec<Choice> = ups.into_iter().map(|f| updating::choice(r, f, true)).collect();
+        let updates = (!back && !choices.is_empty()).then(|| updating::Updates::new(&choices));
         let backups = fixes.iter().filter(|f| matches!(f, Fix::Backup(_))).count();
         // A folder inside `mods` is no file of the list: the question names it too, with what the note says of it.
         let folders: Vec<(String, Face)> = fixes

@@ -47,8 +47,8 @@ Agora há um instalador para Windows. Se você tem só o arquivo do Modivi, cliq
 
 ## E mais
 
-O Prism Launcher continua reconhecendo os mods atualizados pelo Modivi. Ao atualizar vários mods, uma versão que saiu
-há menos de um dia aparece desmarcada. Você pode mudar a memória do jogo em “O jogo está lento?”.
+O Prism Launcher continua reconhecendo os mods atualizados pelo Modivi. Você pode mudar a memória do jogo em “O jogo
+está lento?”.
 
 Se o Modivi fechar por causa de um erro, ele avisa na próxima vez que abrir e se oferece para mostrar o relatório. O
 número da versão fica embaixo do logotipo. De 15 de dezembro a 14 de janeiro há neve sobre o logotipo; dá para

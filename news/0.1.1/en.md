@@ -45,8 +45,8 @@ There is now an installer for Windows. If all you have is the Modivi file, choos
 
 ## And more
 
-Prism Launcher still recognizes mods you’ve updated with Modivi. When you update several mods, a mod version that came out
-less than a day ago starts unticked. You can change the game’s memory in “Is the game slow?”.
+Prism Launcher still recognizes mods you’ve updated with Modivi. You can change the game’s memory in “Is the game
+slow?”.
 
 If Modivi closes because of an error, it tells you the next time it opens and offers to show the report. The version number
 is under the logo. From December 15 to January 14 there is snow on the logo; you can turn it off in the settings.

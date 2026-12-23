@@ -44,8 +44,7 @@ Jest już instalator dla systemu Windows. Jeśli masz tylko sam plik Modivi, kli
 
 ## I jeszcze
 
-Prism Launcher nadal rozpoznaje mody zaktualizowane przez Modivi. Gdy aktualizujesz kilka modów naraz, wersja, która
-wyszła mniej niż dobę temu, nie jest zaznaczona. Pamięć dla gry można zmienić w sekcji „Gra się tnie?”.
+Prism Launcher nadal rozpoznaje mody zaktualizowane przez Modivi. Pamięć dla gry można zmienić w sekcji „Gra się tnie?”.
 
 Jeśli Modivi zamknie się z powodu błędu, przy następnym uruchomieniu poinformuje o tym i zaproponuje pokazanie
 raportu. Numer wersji widać pod logo. Od 15 grudnia do 14 stycznia na logo leży śnieg, który można wyłączyć w
