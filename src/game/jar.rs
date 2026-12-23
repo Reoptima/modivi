@@ -61,10 +61,15 @@ const NEOFORGE: &str = "META-INF/neoforge.mods.toml";
 const FORGE: &str = "META-INF/mods.toml";
 const JARJAR: &str = "META-INF/jarjar/metadata.json";
 
+/// `Profile::reader` in two: the loader, and the side that is not this one ("client" in a server's folder).
+fn side(reader: &str) -> (&str, &'static str) {
+    reader.strip_suffix(" server").map_or((reader, "server"), |loader| (loader, "client"))
+}
+
 /// The descriptions a jar may have, in the order the game's loader (`Profile::reader`) looks for its own; it reads only
 /// the first of them that is its own. One jar for several loaders has several, and each names what it needs there.
 fn descriptions(reader: &str) -> [&'static str; 4] {
-    match reader {
+    match side(reader).0 {
         "quilt" => [QUILT, FABRIC, NEOFORGE, FORGE],
         "neoforge" => [NEOFORGE, FORGE, FABRIC, QUILT],
         "forge" | "neoforge 1.20.1" | "neoforge 1.20.4" => [FORGE, NEOFORGE, FABRIC, QUILT],
@@ -82,7 +87,7 @@ pub(crate) fn read_mod<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, l: &mut Loc
         l.read_for = reader.into();
     }
     // One that cannot be read says nothing: the next one is better than none.
-    let told = here.iter().find_map(|d| description(zip, d, l, top));
+    let told = here.iter().find_map(|d| description(zip, d, l, top, side(reader).1));
     let nested = told.unwrap_or_else(|| packed_by_forge(zip));
     if top {
         l.loaders = loaders(zip, &here, reader);
@@ -124,12 +129,13 @@ pub(crate) fn read_mod<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, l: &mut Loc
     }
 }
 
-/// Reads one of a jar's descriptions; the jars it says are packed inside. None: it cannot be read.
-fn description<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, file: &str, l: &mut Local, top: bool) -> Option<Vec<String>> {
+/// Reads one of a jar's descriptions, but for what is said of the `other` side alone ("server", "client"); the jars it
+/// says are packed inside. None: it cannot be read.
+fn description<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, file: &str, l: &mut Local, top: bool, other: &str) -> Option<Vec<String>> {
     match file {
-        FABRIC => Some(fabric(&json(&entry(zip, FABRIC)?)?, l, top)),
-        QUILT => Some(quilt(&json(&entry(zip, QUILT)?)?, l, top)),
-        _ => forge(zip, file, l, top).then(|| packed_by_forge(zip)),
+        FABRIC => Some(fabric(&json(&entry(zip, FABRIC)?)?, l, top, other)),
+        QUILT => Some(quilt(&json(&entry(zip, QUILT)?)?, l, top, other)),
+        _ => forge(zip, file, l, top, other).then(|| packed_by_forge(zip)),
     }
 }
 
@@ -147,6 +153,7 @@ fn packed_by_forge<R: Read + Seek>(zip: &mut zip::ZipArchive<R>) -> Vec<String> 
 /// The loaders a jar has a description for. NeoForge read Forge's file too up to 1.20.4: a mod in it is for NeoForge
 /// when it asks for it. NeoForge for 1.20.1 runs Forge's mods as they are.
 fn loaders<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, here: &[&str], reader: &str) -> Vec<String> {
+    let (reader, _) = side(reader);
     let mut out = Vec::new();
     for d in here {
         match *d {
@@ -213,6 +220,7 @@ pub(super) fn checked_mod(path: &Path, reader: &str) -> Option<(Local, Vec<Local
 fn checked_part<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, reader: &str, depth: usize, parts: &mut Vec<Local>) -> Option<Local> {
     let mut local = Local::default();
     let loader = reader.split(' ').next().unwrap_or_default();
+    let other = side(reader).1;
     let has = |name: &str| zip.file_names().flatten().any(|n| n == name);
     let here: Vec<&str> = descriptions(reader).into_iter().filter(|d| has(d)).collect();
     let (fabric_file, quilt_file) = (here.contains(&FABRIC), here.contains(&QUILT));
@@ -232,19 +240,19 @@ fn checked_part<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, reader: &str, dept
             }
         }
         if let Some(jars) = meta.get("jars") && !jars.as_array()?.iter().all(Value::is_string) { return None; }
-        nested = quilt(&q, &mut local, true);
+        nested = quilt(&q, &mut local, true, other);
     } else if fabric_file && (matches!(loader, "fabric" | "quilt") || !forge_file) {
         let j = json(&entry(zip, "fabric.mod.json")?)?;
         for field in ["depends", "breaks", "conflicts"] {
             if let Some(rules) = j.get(field) && !rules.as_object()?.values().all(simple_range) { return None; }
         }
         if let Some(jars) = j.get("jars") && !jars.as_array()?.iter().all(|v| v["file"].is_string()) { return None; }
-        nested = fabric(&j, &mut local, true);
+        nested = fabric(&j, &mut local, true, other);
     } else if let Some(file) = toml_file {
         // The shared parser attributes rules to the first mod. Refuse a second rule set
         // that it cannot represent instead of treating a partial check as conclusive.
         let table = String::from_utf8(entry(zip, file)?).ok()?.parse::<toml::Table>().ok()?;
-        forge(zip, file, &mut local, true);
+        forge(zip, file, &mut local, true, other);
         if let Some(deps) = table.get("dependencies") {
             for (id, rules) in deps.as_table()? {
                 if id != &local.id { return None; }
@@ -270,7 +278,7 @@ fn checked_part<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, reader: &str, dept
     }
     local.loaders = loaders(zip, &here, reader);
     if local.id.is_empty() || local.version.is_empty() { return None; }
-    if !local.loaders.iter().any(|l| super::model::runs_on(l, loader)) || local.env == "server" {
+    if !local.loaders.iter().any(|l| super::model::runs_on(l, loader)) || local.env == other {
         return Some(local);
     }
     local.packages = packages(zip);
@@ -278,7 +286,7 @@ fn checked_part<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, reader: &str, dept
         if depth >= 3 || parts.len() >= 1024 { return None; }
         let mut child = inside(zip, &file)?;
         let part = checked_part(&mut child, reader, depth + 1, parts)?;
-        if part.env != "server" && part.loaders.iter().any(|l| super::model::runs_on(l, loader)) {
+        if part.env != other && part.loaders.iter().any(|l| super::model::runs_on(l, loader)) {
             parts.push(part);
         }
     }
@@ -291,7 +299,7 @@ fn simple_range(v: &Value) -> bool {
 }
 
 /// `fabric.mod.json`: who the mod is (for the jar itself, `top`) and what it provides. The jars packed in it.
-fn fabric(j: &Value, l: &mut Local, top: bool) -> Vec<String> {
+fn fabric(j: &Value, l: &mut Local, top: bool, other: &str) -> Vec<String> {
     let (id, ver) = (s(&j["id"]), s(&j["version"]));
     if top {
         (l.id, l.name, l.version) = (id.clone(), s(&j["name"]), ver.clone());
@@ -316,8 +324,8 @@ fn fabric(j: &Value, l: &mut Local, top: bool) -> Vec<String> {
         l.optional = [&j["recommends"], &j["suggests"]].iter().flat_map(|v| v.as_object().into_iter().flatten()).map(|(k, _)| k.clone()).collect();
     }
     // A part packed inside for servers only (Voxy carries a stand-in that calls itself Sodium) is not loaded
-    // in the game, so it provides nothing there.
-    if !top && j["environment"].as_str() == Some("server") {
+    // in the game, so it provides nothing there; nor on a server one for the game only.
+    if !top && j["environment"].as_str() == Some(other) {
         return Vec::new();
     }
     provide(l, &id, &ver);
@@ -328,15 +336,19 @@ fn fabric(j: &Value, l: &mut Local, top: bool) -> Vec<String> {
 }
 
 /// `quilt.mod.json`: who the mod is (for the jar itself, `top`) and what it provides. The jars packed in it.
-fn quilt(q: &Value, l: &mut Local, top: bool) -> Vec<String> {
+fn quilt(q: &Value, l: &mut Local, top: bool, other: &str) -> Vec<String> {
     let ql = &q["quilt_loader"];
     let (id, ver) = (s(&ql["id"]), s(&ql["version"]));
+    let env = match q["minecraft"]["environment"].as_str() {
+        Some("dedicated_server") => "server",
+        e => e.unwrap_or("*"),
+    };
+    if !top && env == other {
+        return Vec::new(); // as in `fabric`
+    }
     if top {
         (l.id, l.name, l.version) = (id.clone(), s(&ql["metadata"]["name"]), ver.clone());
-        l.env = match q["minecraft"]["environment"].as_str() {
-            Some("dedicated_server") => "server".into(),
-            e => e.unwrap_or("*").into(),
-        };
+        l.env = env.into();
         (l.depends, l.optional) = quilt_deps(&ql["depends"]);
         l.breaks = quilt_deps(&ql["breaks"]).0;
         l.mixins = strings(&q["mixin"]);
@@ -360,7 +372,7 @@ fn quilt(q: &Value, l: &mut Local, top: bool) -> Vec<String> {
 
 /// NeoForge's `neoforge.mods.toml` or Forge's `mods.toml` (`file`): the mods in the jar and what they provide; for the
 /// jar itself (`top`), who its first mod is and what that one needs, breaks and does not like. False: it cannot be read.
-fn forge<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, file: &str, l: &mut Local, top: bool) -> bool {
+fn forge<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, file: &str, l: &mut Local, top: bool, other: &str) -> bool {
     let Some(t) = entry(zip, file).and_then(|b| String::from_utf8_lossy(&b).parse::<toml::Table>().ok()) else { return false };
     let get = |v: &toml::Value, k: &str| v.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string();
     let mods = t.get("mods").and_then(|v| v.as_array()).cloned().unwrap_or_default();
@@ -373,7 +385,8 @@ fn forge<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, file: &str, l: &mut Local
         provide(l, &id, &ver);
         if top && l.id.is_empty() {
             (l.id, l.name, l.version, l.maven) = (id, get(m, "displayName"), ver, true);
-            l.env = "*".into();
+            // Forge's word; NeoForge has none for the whole file.
+            l.env = if t.get("clientSideOnly").and_then(|v| v.as_bool()) == Some(true) { "client" } else { "*" }.into();
             l.description = get(m, "description").trim().to_string();
             l.authors = get(m, "authors").split(',').map(|a| a.trim().to_string()).filter(|a| !a.is_empty()).collect();
             l.license = t.get("license").and_then(|v| v.as_str()).unwrap_or("").to_string();
@@ -392,7 +405,7 @@ fn forge<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, file: &str, l: &mut Local
     if top && l.maven {
         let deps = t.get("dependencies").and_then(|d| d.get(&l.id)).and_then(|v| v.as_array()).cloned();
         for d in deps.unwrap_or_default() {
-            if get(&d, "side").eq_ignore_ascii_case("server") {
+            if get(&d, "side").eq_ignore_ascii_case(other) {
                 continue;
             }
             let dep = Dep { id: get(&d, "modId"), any: vec![get(&d, "versionRange")] };
@@ -933,6 +946,53 @@ mod tests {
         assert!(matches!(&l.bounds[..], [Dep { id, any }] if id == "jei" && any[0] == "[19.8,)"), "{:?}", l.bounds);
         let old = ["[[mods]]\nmodId = \"a\"\n".to_string(), rule("jei", "mandatory = false\nversionRange = \"[15,16)\"")].concat();
         assert_eq!(told(&[(FORGE, old.as_bytes())], "forge").bounds.len(), 1);
+    }
+
+    /// A server's loader passes by what is for the game alone, the game's what is for servers alone: rules of any kind
+    /// (Forge, NeoForge), and parts packed inside (Fabric, Quilt).
+    #[test]
+    fn read_for_a_server_or_for_the_game() {
+        let sides = ["CLIENT", "SERVER", "BOTH", ""];
+        let rules = |kind: &str| -> String {
+            sides.iter().map(|s| {
+                let side = if s.is_empty() { String::new() } else { format!("side = \"{s}\"\n") };
+                let need = if kind == "required" { "true" } else { "false" };
+                format!("[[dependencies.a]]\nmodId = \"{kind}{}\"\ntype = \"{kind}\"\nmandatory = {need}\nversionRange = \"[1,2)\"\n{side}", s.to_lowercase())
+            }).collect()
+        };
+        let toml = format!("[[mods]]\nmodId = \"a\"\n{}{}{}{}", rules("required"), rules("optional"), rules("incompatible"), rules("discouraged"));
+        let ids = |l: &[Dep]| -> Vec<String> { l.iter().map(|d| d.id.clone()).collect() };
+        let kept = |kind: &str, other: &str| -> Vec<String> { sides.iter().filter(|s| **s != other).map(|s| format!("{kind}{}", s.to_lowercase())).collect() };
+        for (file, loader) in [(FORGE, "forge"), (FORGE, "neoforge 1.20.1"), (FORGE, "neoforge 1.20.4"), (NEOFORGE, "neoforge")] {
+            for (reader, other) in [(loader.to_string(), "SERVER"), (format!("{loader} server"), "CLIENT")] {
+                let l = told(&[(file, toml.as_bytes())], &reader);
+                assert_eq!(ids(&l.depends), kept("required", other), "{reader}");
+                assert_eq!((ids(&l.bounds), l.optional.clone()), (kept("optional", other), kept("optional", other)), "{reader}");
+                if file == NEOFORGE {
+                    assert_eq!((ids(&l.breaks), ids(&l.conflicts)), (kept("incompatible", other), kept("discouraged", other)), "{reader}");
+                }
+            }
+        }
+
+        let part = |id: &str, env: &str| made(&[(FABRIC, format!(r#"{{"schemaVersion":1,"id":"{id}","version":"1","environment":"{env}"}}"#).as_bytes())]);
+        let quilt_part = |id: &str, env: &str| made(&[(QUILT, format!(r#"{{"schema_version":1,"quilt_loader":{{"id":"{id}","version":"1"}},"minecraft":{{"environment":"{env}"}}}}"#).as_bytes())]);
+        let given = |l: &Local| -> Vec<String> { l.provides.iter().map(|(id, _)| id.clone()).filter(|id| id != "a").collect() };
+        let top = br#"{"schemaVersion":1,"id":"a","version":"1","jars":[{"file":"c.jar"},{"file":"s.jar"},{"file":"b.jar"}]}"#;
+        let (c, s, b) = (part("c", "client"), part("s", "server"), part("b", "*"));
+        let files: Vec<(&str, &[u8])> = vec![(FABRIC, top), ("c.jar", &c), ("s.jar", &s), ("b.jar", &b)];
+        for (reader, want) in [("fabric", ["c", "b"]), ("fabric server", ["s", "b"]), ("quilt", ["c", "b"]), ("quilt server", ["s", "b"])] {
+            assert_eq!(given(&told(&files, reader)), want, "{reader}");
+        }
+        let top = br#"{"schema_version":1,"quilt_loader":{"id":"a","version":"1","jars":["c.jar","s.jar","b.jar"]}}"#;
+        let (c, s, b) = (quilt_part("c", "client"), quilt_part("s", "dedicated_server"), quilt_part("b", "*"));
+        let files: Vec<(&str, &[u8])> = vec![(QUILT, top), ("c.jar", &c), ("s.jar", &s), ("b.jar", &b)];
+        for (reader, want) in [("quilt", ["c", "b"]), ("quilt server", ["s", "b"])] {
+            assert_eq!(given(&told(&files, reader)), want, "{reader}");
+        }
+
+        // Forge's word for the whole file.
+        let word = b"clientSideOnly = true\n[[mods]]\nmodId = \"a\"";
+        assert_eq!((told(&[(FORGE, word)], "forge").env, told(&[(FORGE, b"[[mods]]\nmodId = \"a\"")], "forge").env), ("client".into(), "*".into()));
     }
 
     /// Forge and NeoForge take jars with no description too: a library or a language by the word in its manifest, a

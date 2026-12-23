@@ -506,8 +506,8 @@ pub(crate) fn pack_game(deps: &serde_json::Value) -> Profile {
     let (loader, ver) = found.unwrap_or_default();
     let id = match loader {
         "fabric" | "quilt" => crate::launcher::starter::target(loader, &mc, ver).id,
-        "neoforge" => format!("neoforge-{ver}"),
-        "forge" => format!("{mc}-forge-{ver}"),
+        "neoforge" if mc != "1.20.1" => format!("neoforge-{ver}"),
+        "neoforge" | "forge" => format!("{mc}-forge-{ver}"), // the first NeoForge kept Forge's names
         _ => mc.clone(),
     };
     Profile { id, mc, loader: loader.into(), loader_ver: ver.into(), ..Default::default() }
@@ -581,7 +581,7 @@ fn warnings(deps: &serde_json::Value, p: &Profile) -> Vec<String> {
     }
     if let Some(l) = ["fabric-loader", "quilt-loader", "forge", "neoforge"].iter().find(|k| deps[**k].is_string()) {
         let l = l.trim_end_matches("-loader");
-        if l != p.loader {
+        if l != p.loader && !(l == "forge" && p.runs(l)) {
             warn.push(t!("share-other-loader", theirs = model::loader_name(l), mine = model::loader_name(&p.loader)));
         }
     }
@@ -1158,6 +1158,12 @@ mod tests {
         assert_eq!(game(json!({"minecraft": "26.2", "quilt-loader": "0.30.0"})).0, "quilt-loader-0.30.0-26.2");
         assert_eq!(game(json!({"minecraft": "1.21.1", "neoforge": "21.1.77"})).0, "neoforge-21.1.77");
         assert_eq!(game(json!({"minecraft": "1.20.1", "forge": "47.3.0"})).0, "1.20.1-forge-47.3.0");
+        let first = pack_game(&json!({"minecraft": "1.20.1", "neoforge": "47.1.106"}));
+        assert_eq!((first.id.as_str(), first.loader.as_str()), ("1.20.1-forge-47.1.106", "neoforge"));
+        // It runs Forge's packs; Forge does not run its.
+        let forge = json!({"minecraft": "1.20.1", "forge": "47.3.0"});
+        assert!(warnings(&forge, &first).is_empty());
+        assert_eq!(warnings(&json!({"minecraft": "1.20.1", "neoforge": "47.1.106"}), &pack_game(&forge)).len(), 1);
         assert_eq!(game(json!({"minecraft": "26.3"})), (s("26.3"), s("26.3"), String::new(), String::new()));
         for good in ["config/sodium-options.json", "options.txt", "config/xaero/minimap.txt", "servers.dat"] {
             assert!(setting(good), "{good}");

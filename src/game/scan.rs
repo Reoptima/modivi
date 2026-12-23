@@ -38,7 +38,7 @@ pub fn root(r: &Report, mut i: usize) -> usize {
 pub fn relations(r: &mut Report) {
     let n = r.items.len();
     let mixed = r.ambiguous_loader();
-    let loaded = |it: &Item| !mixed && it.kind == Kind::Mod && it.enabled && r.profile.accepts(it);
+    let loaded = |it: &Item| !mixed && it.kind == Kind::Mod && it.enabled && r.profile.accepts(it) && !r.profile.skips(&it.local);
     // id -> the file providing it. The mod's own file comes before the ones that have it packed inside; of several, the
     // one with the newer copy.
     let mut best: HashMap<&str, (usize, &str)> = HashMap::new();
@@ -362,8 +362,8 @@ pub(super) fn forget_cached(root: &Path, old: &Path, new: &Path) {
 /// cache per language, and the one of another language goes when the language changes.
 fn cache_file(root: &Path) -> PathBuf {
     let name = match crate::i18n::current() {
-        "ru" => "cache-v12.json".to_string(),
-        lang => format!("cache-v12-{lang}.json"),
+        "ru" => "cache-v13.json".to_string(),
+        lang => format!("cache-v13-{lang}.json"),
     };
     for e in fs::read_dir(home(root)).into_iter().flatten().flatten() {
         let file = e.file_name().to_string_lossy().into_owned();
@@ -501,7 +501,9 @@ fn read_local(it: &Item, cache: &HashMap<String, Local>, reader: &str) -> (Local
     let size = meta.as_ref().map_or(0, |m| m.len());
     let mtime = meta.and_then(|m| m.modified().ok()).map_or(0, crate::time::secs);
     let kept = cache.get(it.path.to_string_lossy().as_ref()).filter(|c| sure && c.size == size && c.mtime == mtime);
-    if let Some(c) = kept.filter(|c| c.read_for.is_empty() || c.read_for == reader) {
+    // Read in a server's folder, any file may tell other things: its entry always says so.
+    let server = reader.ends_with(" server");
+    if let Some(c) = kept.filter(|c| c.read_for == reader || c.read_for.is_empty() && !server) {
         return (c.clone(), true);
     }
     // Read for another loader: only the description is another, the file is the same.
@@ -514,6 +516,9 @@ fn read_local(it: &Item, cache: &HashMap<String, Local>, reader: &str) -> (Local
             return (Local { size, mtime, busy: true, ..Default::default() }, false);
         }
         l.problem = e.why;
+    }
+    if server {
+        l.read_for = reader.into();
     }
     (l, sure)
 }
@@ -983,6 +988,24 @@ mod tests {
             let r = scan_local(&root, &Profile { mc: "1.21.1".into(), loader: loader.into(), ..Default::default() });
             let needs: Vec<&str> = r.items[0].local.depends.iter().map(|d| d.id.as_str()).collect();
             assert_eq!(needs, [need], "{loader}");
+        }
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    /// A folder shown as the game's and as a server's: what a mod says to the one is not what the other is told.
+    #[test]
+    fn a_jar_is_read_for_the_side_shown() {
+        let root = crate::testkit::temp("scan-two-sides");
+        let rule = |id: &str, side: &str| format!("[[dependencies.a]]\nmodId = \"{id}\"\nversionRange = \"[1,)\"\nmandatory = true\nside = \"{side}\"\n");
+        let toml = format!("[[mods]]\nmodId = \"a\"\nversion = \"1\"\n{}{}", rule("hud", "CLIENT"), rule("admin", "SERVER"));
+        let game = |loader: &str, mc: &str, launcher: &str| Profile { mc: mc.into(), loader: loader.into(), launcher: launcher.into(), ..Default::default() };
+        for (loader, mc, file) in [("forge", "1.20.1", "META-INF/mods.toml"), ("neoforge", "1.20.1", "META-INF/mods.toml"), ("neoforge", "1.21.1", "META-INF/neoforge.mods.toml")] {
+            crate::testkit::zip(&root.join("mods/a.jar"), &[(file, &toml)]);
+            for (launcher, need) in [("", "hud"), (crate::game::model::SERVER, "admin"), (crate::game::model::SERVER, "admin"), ("", "hud")] {
+                let r = scan_local(&root, &game(loader, mc, launcher));
+                let needs: Vec<&str> = r.items[0].local.depends.iter().map(|d| d.id.as_str()).collect();
+                assert_eq!(needs, [need], "{loader} {mc} {launcher}");
+            }
         }
         let _ = fs::remove_dir_all(&root);
     }

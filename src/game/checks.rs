@@ -129,7 +129,7 @@ impl<'a> Ctx<'a> {
             "fabric" => &["fabricloader"],
             "quilt" => &["quilt_loader", "fabricloader"],
             "forge" => &["forge", "javafml", "lowcodefml"],
-            "neoforge" if p.reader() == "neoforge 1.20.1" => &["forge", "javafml", "lowcodefml"],
+            "neoforge" if p.reads() == "neoforge 1.20.1" => &["forge", "javafml", "lowcodefml"],
             "neoforge" => &["neoforge", "javafml", "lowcodefml"],
             _ => &[],
         };
@@ -137,14 +137,14 @@ impl<'a> Ctx<'a> {
             builtin(id, &p.loader_ver);
         }
         builtin("mixinextras", ""); // bundled with every modern loader
-        for &i in &mods {
+        for &i in mods.iter().filter(|&&i| !p.skips(&items[i].local)) {
             for (id, v) in &items[i].local.provides {
                 have.entry(id.clone()).or_default().push((v.clone(), Some(i)));
             }
         }
         let mut by_id: HashMap<&str, Vec<usize>> = HashMap::new();
         for &i in &mods {
-            if !items[i].local.id.is_empty() {
+            if !items[i].local.id.is_empty() && !p.skips(&items[i].local) {
                 by_id.entry(&items[i].local.id).or_default().push(i);
             }
         }
@@ -188,8 +188,7 @@ impl<'a> Ctx<'a> {
     /// A mod the game (or the server) would load: not one of those `cannot_run` tells about.
     fn runs(&self, i: usize) -> bool {
         let m = &self.items[i].local;
-        let side = if self.p.server() { !client_only(&self.items[i]) } else { m.env != "server" };
-        !m.loaders.is_empty() && side
+        !m.loaders.is_empty() && !self.p.skips(m) && !(self.p.server() && client_only(&self.items[i]))
     }
 
     /// A mod nothing here has: its title if Modrinth told it, else its id. The report's title comes first, so the checks
@@ -409,8 +408,8 @@ fn dependencies(c: &Ctx, out: &mut Out) {
             } else {
                 let dep = prov.map_or_else(|| builtin_name(&d.id).to_string(), |o| c.items[o].name().to_string());
                 // The loader's installer: not for another launcher's game, which puts in the loader itself, nor where
-                // the problem's own button puts it in.
-                let installer = if prov.is_none() && d.id != "java" && p.official() && fix.is_none() { "yes" } else { "no" };
+                // the problem's own button puts it in; nor Forge's for the first NeoForge, which only answers for it.
+                let installer = if prov.is_none() && d.id != "java" && p.official() && fix.is_none() && !(d.id == "forge" && p.loader == "neoforge") { "yes" } else { "no" };
                 t!("scan-dep-version", name = name, dep = dep, rule = versions, have = v, installer = installer)
             };
             match c.site().filter(|_| fix.is_none() && prov.is_none() && d.id == p.loader) {
@@ -451,7 +450,7 @@ fn rules(c: &Ctx, out: &mut Out) {
         }
         if let Some(cur) = &c.items[i].current {
             for pid in &cur.incompatible {
-                if let Some(&o) = c.mods.iter().find(|&&o| c.items[o].current.as_ref().is_some_and(|x| &x.project == pid)) {
+                if let Some(&o) = c.mods.iter().find(|&&o| !c.p.skips(&c.items[o].local) && c.items[o].current.as_ref().is_some_and(|x| &x.project == pid)) {
                     out.clash(c, Level::Error, t!("scan-incompatible", name = name, other = c.items[o].name()), i, o, Cause::Pair("modrinth", i, o, pid.clone()));
                 }
             }
@@ -461,7 +460,8 @@ fn rules(c: &Ctx, out: &mut Out) {
 
 /// Incompatibilities the mods do not declare themselves (a list inside Modivi), and abandoned mods.
 fn known_trouble(c: &Ctx, out: &mut Out) {
-    out.list.extend(crate::game::care::check(c.r, &c.mods));
+    let loaded: Vec<usize> = c.mods.iter().copied().filter(|&i| !c.p.skips(&c.items[i].local)).collect();
+    out.list.extend(crate::game::care::check(c.r, &loaded));
 }
 
 /// Libraries no mod here needs: those that call themselves one in their own file, or that the player marked so.
@@ -760,6 +760,40 @@ mod tests {
             _ => None,
         }).collect();
         assert_eq!(said, [vec!["Sodium".to_string()], vec!["lone.json".to_string()]]);
+    }
+
+    /// In a server's folder the rules of a mod for the game alone do not count where the loader passes it by, and it is
+    /// nobody's need met; one for servers does its work there. In the game it is the other way round.
+    #[test]
+    fn a_mod_for_the_other_side_is_not_there() {
+        let ask = |loader: &str, ver: &str, launcher: &str, env: &str| {
+            let mut hud = item("hud.jar", "hud", "1", &[("lib", "*")], &[("app", "*")]);
+            hud.local.env = env.into();
+            let app = item("app.jar", "app", "1", &[("hud", "*")], &[]);
+            let mut r = Report { profile: Profile { loader: loader.into(), loader_ver: ver.into(), launcher: launcher.into(), ..Default::default() }, items: vec![hud, app], ..Default::default() };
+            for it in &mut r.items {
+                it.local.loaders = vec![loader.into()];
+            }
+            relations(&mut r);
+            let (issues, missing) = check(&r, &HashMap::new());
+            let clash = issues.iter().any(|i| matches!(i.cause, Some(Cause::Pair(..))));
+            assert_eq!(r.requires[1].is_empty(), missing == ["hud"], "{loader} {ver} {launcher} {env}");
+            (missing.join(" "), clash)
+        };
+        let (there, not) = (("lib".to_string(), true), ("hud".to_string(), false));
+        let server = crate::game::model::SERVER;
+        for (loader, ver) in [("fabric", "0.16"), ("quilt", "0.26"), ("forge", "47.4.0"), ("forge", "49.0.6")] {
+            assert_eq!(ask(loader, ver, server, "client"), not, "{loader} {ver}");
+        }
+        for loader in ["fabric", "quilt"] {
+            assert_eq!(ask(loader, "1", server, "server"), there, "{loader}");
+            assert_eq!(ask(loader, "1", "", "server"), not, "{loader}");
+            assert_eq!(ask(loader, "1", "", "client"), there, "{loader}");
+        }
+        // Older Forge and NeoForge load it: it is there for the others, though it is told of as one to take out.
+        for (loader, ver) in [("forge", "47.3.0"), ("forge", "48.1.0"), ("neoforge", "21.1.200")] {
+            assert_eq!(ask(loader, ver, server, "client").0, "", "{loader} {ver}");
+        }
     }
 
     #[test]

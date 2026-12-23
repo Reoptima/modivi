@@ -32,6 +32,13 @@ pub(crate) fn binds_optional(loader: &str, version: &str) -> bool {
     }
 }
 
+/// Whether this Forge leaves out on a server the mods that say `clientSideOnly`: since 49.0.6, and 47.3.25 for 1.20.1
+/// (its changelog).
+pub(crate) fn knows_client_only(forge: &str) -> bool {
+    let from = |v| cmp_ver(forge, v).is_ge();
+    from("49.0.6") || from("47.3.25") && cmp_ver(forge, "48").is_lt()
+}
+
 /// Does version `v` satisfy dependency `d`? None when we can't tell.
 pub(crate) fn allows(d: &Dep, v: &str, maven: bool) -> Option<bool> {
     if d.any.is_empty() {

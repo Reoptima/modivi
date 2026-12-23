@@ -199,7 +199,10 @@ jar or its mods are held open by Java. While it runs, its files are not changed:
 <li><strong>The server&#39;s own problems,</strong> each with its button: the same checks as for the game, from the server&#39;s side. A
 client-side mod (Modrinth&#39;s <code>server_side: unsupported</code>, or <code>&quot;environment&quot;: &quot;client&quot;</code> in the mod) is a problem
 there, &quot;may keep the server from starting&quot;, with <strong>Remove</strong>; a server-side mod is fine. The same rule decides
-what Share → Server mods leaves out (<code>model::client_only</code>).</li>
+what Share → Server mods leaves out (<code>model::client_only</code>).
+Dependencies and incompatibilities a mod declares for the client alone do not count on a server, and those for a
+server alone do. A mod the server&#39;s loader does not load (<code>&quot;environment&quot;: &quot;client&quot;</code> in Fabric and Quilt,
+<code>clientSideOnly</code> in Forge 47.3.25+ for 1.20.1 and 49.0.6+) does not count as an installed dependency of others.</li>
 <li><strong>Against the client pack</strong> (the mods of your game): one verdict (players with the client pack can join, may not be
 let in, can&#39;t join, another game version or mod loader) and the mods in four groups: <strong>Client and server</strong> (the
 same, other versions, missing on either side), <strong>Server-side mods</strong>, <strong>Client-side mods</strong>, <strong>Side not specified</strong>

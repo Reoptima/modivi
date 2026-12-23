@@ -352,12 +352,38 @@ impl Profile {
     /// Whether the game runs mods made for `loader`, as Modrinth calls it. NeoForge for 1.20.1 is still Forge inside
     /// (`reader`), and most of its mods have only a build for Forge there.
     pub fn runs(&self, loader: &str) -> bool {
-        runs_on(loader, &self.loader) || loader == "forge" && self.reader() == "neoforge 1.20.1"
+        runs_on(loader, &self.loader) || loader == "forge" && self.reads() == "neoforge 1.20.1"
     }
 
-    /// Whose description of a mod this game's loader reads (`jar::read_mod`), as one jar may be for several. NeoForge
-    /// went on with Forge's file up to 1.20.4, and for 1.20.1 it was still Forge by its name too.
+    /// For whom a mod's jar is read (`jar::read_mod`): the loader (`reads`), and " server" after it in a server's folder,
+    /// where what a mod says of the game alone is passed by, as elsewhere what it says of servers.
     pub fn reader(&self) -> &'static str {
+        match (self.reads(), self.server()) {
+            ("fabric", true) => "fabric server",
+            ("quilt", true) => "quilt server",
+            ("forge", true) => "forge server",
+            ("neoforge", true) => "neoforge server",
+            ("neoforge 1.20.1", true) => "neoforge 1.20.1 server",
+            ("neoforge 1.20.4", true) => "neoforge 1.20.4 server",
+            (loader, _) => loader,
+        }
+    }
+
+    /// Whether the game's loader (or the server's) does not load this mod, as one for the other side: then it needs
+    /// nothing, is in nobody's way and gives nothing to others. NeoForge, and Forge before it had such a word, load a mod
+    /// for the game alone on a server too.
+    pub fn skips(&self, m: &Local) -> bool {
+        let told = match self.loader.as_str() {
+            "fabric" | "quilt" => true,
+            "forge" => crate::game::version::knows_client_only(&self.loader_ver),
+            _ => false,
+        };
+        if self.server() { told && m.env == "client" } else { m.env == "server" }
+    }
+
+    /// Whose description of a mod this game's loader reads, as one jar may be for several. NeoForge went on with Forge's
+    /// file up to 1.20.4, and for 1.20.1 it was still Forge by its name too.
+    pub fn reads(&self) -> &'static str {
         let before = |mc| !self.mc.is_empty() && crate::game::version::cmp_ver(&self.mc, mc).is_lt();
         match self.loader.as_str() {
             "fabric" => "fabric",

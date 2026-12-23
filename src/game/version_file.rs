@@ -74,13 +74,11 @@ fn by_libraries(j: &Value) -> Option<Named> {
         }
     }
     // NeoForge's own version is only in the arguments: the library, its loader of mods, is numbered apart. The one for
-    // 1.20.1 calls itself Forge there and in its name ("1.20.1-forge-47.1.106"), and runs Forge's mods.
+    // 1.20.1 calls itself Forge there and in its name ("1.20.1-forge-47.1.106", and Forge had the same numbers): only its
+    // libraries tell. Forge's own versions have `net.minecraftforge:fmlloader` there.
     if lib("net.neoforged.fancymodloader:loader").is_some() {
-        let (loader, ver) = match arg("--fml.neoForgeVersion") {
-            Some(v) => ("neoforge", v),
-            None => ("forge", arg("--fml.forgeVersion").unwrap_or_default()),
-        };
-        return Some(Named { loader, ver, mc: arg("--fml.mcVersion") });
+        let ver = arg("--fml.neoForgeVersion").or_else(|| arg("--fml.forgeVersion")).unwrap_or_default();
+        return Some(Named { loader: "neoforge", ver, mc: arg("--fml.mcVersion") });
     }
     // "1.7.10-10.13.4.1614-1.7.10": the game, Forge's own version, and its branch, if any. From 1.17 to 1.20 only its
     // loader of mods is there, numbered the same.
@@ -192,7 +190,6 @@ mod tests {
             ("1.20.1-forge-47.3.0", &forge, "1.20.1", "forge", "47.3.0"),
             ("1.21.1-forge-52.0.40", &last, "1.21.1", "forge", "52.0.40"),
             ("neoforge-21.1.200", &neo, "1.21.1", "neoforge", "21.1.200"),
-            ("1.20.1-forge-47.1.106", &neo_first, "1.20.1", "forge", "47.1.106"),
             ("fabric-loader-0.16.5-1.21.1", &fabric, "1.21.1", "fabric", "0.16.5"),
             ("quilt-loader-0.26.0-1.21.1", &quilt, "1.21.1", "quilt", "0.26.0"),
         ] {
@@ -200,6 +197,12 @@ mod tests {
                 version(&root, id, &json);
                 assert_eq!(told(&root, id), is(mc, loader, ver, false), "{json}");
             }
+        }
+        // The first NeoForge and the Forge it came from have the same name: the libraries tell, and with none it is Forge.
+        let forge = over("1.20.1", boot, &["net.minecraftforge:fmlloader:1.20.1-47.1.106"], &["--fml.forgeVersion", "47.1.106", "--fml.mcVersion", "1.20.1"]);
+        for (json, loader) in [(neo_first, "neoforge"), (forge, "forge"), (r#"{"inheritsFrom":"1.20.1"}"#.into(), "forge")] {
+            version(&root, "1.20.1-forge-47.1.106", &json);
+            assert_eq!(told(&root, "1.20.1-forge-47.1.106"), is("1.20.1", loader, "47.1.106", false), "{json}");
         }
         let _ = std::fs::remove_dir_all(&root);
     }

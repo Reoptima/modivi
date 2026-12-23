@@ -46,7 +46,9 @@ ticked and removed in one go.
   fits, update the mod that asks for it, or switch one of the two off. The same is checked before an install and before
   an update.
 - **NeoForge for 1.20.1** also runs mods made for Forge, so for that version they count as compatible, and search,
-  updates and missing mods take Forge builds too. Where a mod has a NeoForge build, that one is taken.
+  updates and missing mods take Forge builds too. Where a mod has a NeoForge build, that one is taken. In the official
+  launcher this version calls itself Forge (`1.20.1-forge-47.1.106`); Modivi tells it from Forge by the libraries in its
+  version file.
 - Each problem has its own fix:
   - remove the older copy;
   - download the missing mod from Modrinth;
