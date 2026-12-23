@@ -3,6 +3,7 @@
 
 use crate::game::config::{Json, Val, strip_codes};
 use crate::game::model::{Dep, Local};
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::fs::File;
@@ -570,7 +571,7 @@ pub(crate) fn pack_meta(b: &[u8], l: &mut Local) {
     };
     let p = &j["pack"];
     // A format is a number or [major, minor]. An upper bound without minor means "any minor".
-    let one = |v: &Value, hi: bool| -> Option<(u32, u32)> {
+    let one = |v: &Value, hi: bool| -> Option<Format> {
         let any_minor = if hi { u32::MAX } else { 0 };
         match v {
             Value::Number(n) => Some((n.as_f64()? as u32, any_minor)),
@@ -578,7 +579,7 @@ pub(crate) fn pack_meta(b: &[u8], l: &mut Local) {
             _ => None,
         }
     };
-    let range = |v: &Value| -> Option<((u32, u32), (u32, u32))> {
+    let range = |v: &Value| -> Option<(Format, Format)> {
         match v {
             Value::Array(a) if a.len() == 2 => Some((one(&a[0], false)?, one(&a[1], true)?)),
             Value::Object(_) => Some((one(&v["min_inclusive"], false)?, one(&v["max_inclusive"], true)?)),
@@ -586,10 +587,61 @@ pub(crate) fn pack_meta(b: &[u8], l: &mut Local) {
             _ => None,
         }
     };
-    l.formats = match (one(&p["min_format"], false), one(&p["max_format"], true)) {
-        (Some(a), Some(b)) => Some((a, b)),
-        _ => range(&p["supported_formats"]).or_else(|| range(&p["pack_format"])),
-    };
+    l.formats = Formats { one: range(&p["pack_format"]), many: range(&p["supported_formats"]), least: one(&p["min_format"], false), most: one(&p["max_format"], true) };
+}
+
+/// A format of packs: its number, and the smaller one after the dot.
+pub type Format = (u32, u32);
+
+/// Which formats a pack says it is for: `pack_format`, `supported_formats`, `min_format` and `max_format`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Formats {
+    pub one: Option<(Format, Format)>,
+    pub many: Option<(Format, Format)>,
+    pub least: Option<Format>,
+    pub most: Option<Format>,
+}
+
+/// The first resource format of a game that reads `supported_formats` (1.20.2), and of one that reads `min_format` and
+/// `max_format` (1.21.9). Below 15 a pack for several versions is an error to the newer game.
+const SEVERAL: u32 = 16;
+const BOUNDS: u32 = 65;
+const FIRST: u32 = 15;
+
+impl Formats {
+    /// The formats it is for, as its author wrote them.
+    pub fn range(&self) -> Option<(Format, Format)> {
+        self.least.zip(self.most).or(self.many).or(self.one)
+    }
+
+    /// The same, as far as the game with packs of format `game` reads it.
+    pub fn read_by(&self, game: Format) -> Option<(Format, Format)> {
+        if game.0 >= BOUNDS { self.range() } else if game.0 >= SEVERAL { self.many.or(self.one) } else { self.one }
+    }
+
+    /// Does the game with resource packs of format `game` take this resource pack for its own? As the game itself
+    /// decides it (`PackMetadataSection`, `PackCompatibility`; read in 1.20.1, 1.21.1 and 26.3): a pack it does not
+    /// take is switched off at the start, unless the player agreed to it. A pack that says it wrongly is not taken.
+    pub fn fit(&self, game: Format) -> bool {
+        let major = |r: Option<(Format, Format)>| r.map(|(lo, hi)| (lo.0, hi.0));
+        let (one, many) = (self.one.map(|(lo, _)| lo.0), major(self.many));
+        let within = |n: u32, (lo, hi): (u32, u32)| lo <= n && n <= hi;
+        if game.0 < BOUNDS {
+            // `supported_formats` that leave `pack_format` out are passed over.
+            let many = many.filter(|&m| game.0 >= SEVERAL && one.is_some_and(|o| within(o, m)));
+            return many.map_or(one == Some(game.0), |m| within(game.0, m));
+        }
+        let (Some(least), Some(most)) = (self.least, self.most) else { return false };
+        let main = one.map(|o| o >= FIRST && within(o, (least.0, most.0)));
+        let said = if least.0 >= BOUNDS {
+            many.is_none() && main != Some(false)
+        } else {
+            // For the games before too: these need their own two fields, and the same formats in them.
+            main == Some(true) && many.is_some_and(|m| m.0 == least.0 && (m.1 == most.0 || m.1 == BOUNDS - 1))
+        };
+        said && least <= game && game <= most
+    }
 }
 
 /// Files under `assets/` in a zipped pack (unpacked folders are skipped — rare, and slow to walk).
@@ -810,13 +862,44 @@ mod tests {
         }
     }
 
+    /// Which packs a game takes for its own, by what they say: 1.20.1 (format 15) reads `pack_format` alone, 1.21.1 (34)
+    /// `supported_formats` too, and the games since 1.21.9 (69 and on) `min_format` and `max_format`, with the rest right.
+    #[test]
+    fn a_pack_fits_as_the_game_reads_it() {
+        for (says, fits) in [
+            (r#""pack_format":15"#, [true, false, false]),
+            (r#""pack_format":34"#, [false, true, false]),
+            (r#""pack_format":90"#, [false, false, false]),
+            (r#""pack_format":15,"supported_formats":[15,46]"#, [true, true, false]),
+            (r#""pack_format":34,"supported_formats":{"min_inclusive":15,"max_inclusive":46}"#, [false, true, false]),
+            (r#""pack_format":15,"supported_formats":[16,46]"#, [true, false, false]), // not of each other: the first counts
+            (r#""pack_format":34,"supported_formats":[15,20]"#, [false, true, false]),
+            (r#""min_format":69,"max_format":99"#, [false, false, true]),
+            (r#""pack_format":90,"min_format":69,"max_format":99"#, [false, false, true]),
+            (r#""pack_format":34,"min_format":69,"max_format":99"#, [false, true, false]),
+            (r#""min_format":69,"max_format":99,"supported_formats":[69,99]"#, [false, false, false]), // an error to it
+            (r#""min_format":[90,1],"max_format":99"#, [false, false, false]),
+            (r#""min_format":[69,0],"max_format":[90,0]"#, [false, false, true]),
+            (r#""min_format":15,"max_format":99"#, [false, false, false]), // for old games too, and not in their words
+            (r#""pack_format":15,"supported_formats":[15,99],"min_format":15,"max_format":99"#, [true, true, true]),
+            (r#""pack_format":34,"supported_formats":[15,64],"min_format":15,"max_format":99"#, [false, true, true]),
+            (r#""pack_format":15,"supported_formats":[15,46],"min_format":15,"max_format":99"#, [true, true, false]),
+            (r#""pack_format":9,"supported_formats":[9,99],"min_format":9,"max_format":99"#, [false, true, false]),
+            (r#""description":"a""#, [false, false, false]),
+        ] {
+            let mut l = Local::default();
+            pack_meta(format!(r#"{{"pack":{{{says}}}}}"#).as_bytes(), &mut l);
+            assert_eq!([15, 34, 90].map(|g| l.formats.fit((g, 0))), fits, "{says}");
+        }
+    }
+
     /// The game and Fabric Loader read one object and go no further: a brace too many does not spoil a pack or a mod. A
     /// file cut short does.
     #[test]
     fn a_brace_too_many() {
         let mut l = Local::default();
         pack_meta(b"{\"pack\":{\"min_format\":65,\"max_format\":99,\"description\":\"a\"\n}\n}\n}", &mut l);
-        assert!(l.problem.is_empty() && l.formats.is_some(), "{}", l.problem);
+        assert!(l.problem.is_empty() && l.formats.range().is_some(), "{}", l.problem);
         assert_eq!(told(&[(FABRIC, br#"{"id":"a","version":"1"}}"#)], "fabric").id, "a");
         pack_meta(b"{\"pack\":{\"pack_format\":15", &mut l);
         assert!(!l.problem.is_empty());

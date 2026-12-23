@@ -828,7 +828,15 @@ pub fn run(job: &Job, shared: &Shared, told: &(dyn Fn(&Fix, Result<String, Strin
         }
     };
     failed.fetch_add(held.len(), Relaxed);
-    let steps = tried.into_inner().map(|t| t.0).unwrap_or_default();
+    let (steps, tried) = tried.into_inner().unwrap_or_default();
+    // The resource packs put in, switched on, updated or put back: the game keeps on those that are.
+    let packs = plan.fixes.iter().zip(tried).filter(|(_, tried)| *tried).filter_map(|(f, _)| match f {
+        Fix::Toggle { kind: Kind::Pack, path, on: true } => Some(changes::name(path)),
+        Fix::On { kind: Kind::Pack, file } => Some(file.clone()),
+        _ => None,
+    });
+    let packs: Vec<String> = packs.chain(steps.iter().filter(|s| s.dir == Kind::Pack.dir() && s.base.is_none()).filter_map(|s| s.new.clone())).collect();
+    changes::agree(&job.root, &job.p, &packs);
     // The running journal already contains the full set of steps. If finalizing
     // fails, leave it reachable rather than throwing away its recovery data.
     if journals && steps.is_empty() { changes::finish_empty(&job.root, &job.stamp); }
@@ -1401,6 +1409,81 @@ mod tests {
         apply(&Fix::Restore(root.join("modivi/backup/t")), &root, &p, "u", &Default::default()).unwrap();
         let left: Vec<String> = fs::read_dir(&mods).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
         assert_eq!(left, vec![old.file.clone()]);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    /// The game's two lists of resource packs go together, as its own start leaves them: one made for another version is
+    /// in both while it is on, and in neither once it is off; an update to a file that fits, and «Вернуть», change the
+    /// second list too. Where the game's version is not known, it stays as it is.
+    #[test]
+    fn a_pack_of_another_format_stays_on() {
+        let root = crate::testkit::game_folder("packs-agreed");
+        let p = crate::testkit::fabric_game();
+        let meta = |says: &str| format!(r#"{{"pack":{{"description":"",{says}}}}}"#);
+        let (old, new) = (meta(r#""pack_format":15"#), meta(r#""min_format":69,"max_format":99"#));
+        let packs = root.join("resourcepacks");
+        crate::testkit::zip(&packs.join("Old.zip"), &[("pack.mcmeta", &old)]);
+        crate::testkit::zip(&packs.join("New.zip"), &[("pack.mcmeta", &new)]);
+        crate::testkit::zip(&root.join("from/Old-2.zip"), &[("pack.mcmeta", &new)]);
+        let game = p.game_jar(&root);
+        crate::testkit::zip(&game, &[("version.json", r#"{"pack_version":{"resource_major":90,"resource_minor":0,"data_major":100}}"#)]);
+        let lists = |on: &str, agreed: &str| format!("version:4556\r\nresourcePacks:[{on}]\r\nlang:ru_ru\r\nincompatibleResourcePacks:[{agreed}]\r\n");
+        let options = || fs::read_to_string(root.join("options.txt")).unwrap();
+        let put = |text: &str| fs::write(root.join("options.txt"), text).unwrap();
+        let go = |stamp: &str, fix: Fix| {
+            let job = Job { root: root.clone(), p: p.clone(), stamp: stamp.into(), what: changes::What::Change, fixes: vec![fix] };
+            assert_eq!(run(&job, &Shared::default(), &|_, r| assert!(r.is_ok(), "{r:?}")).failed, 0);
+        };
+        let toggle = |file: &str, on: bool| Fix::Toggle { kind: Kind::Pack, path: packs.join(file), on };
+        let back = |stamp: &str| Fix::Restore(changes::backup_dir(&root).join(stamp));
+
+        put(&lists(r#""vanilla""#, ""));
+        go("a", toggle("Old.zip", true));
+        assert_eq!(options(), lists(r#""vanilla","file/Old.zip""#, r#""file/Old.zip""#));
+        go("b", toggle("New.zip", true));
+        assert_eq!(options(), lists(r#""vanilla","file/Old.zip","file/New.zip""#, r#""file/Old.zip""#), "one that fits is in the first alone");
+        go("c", toggle("Old.zip", false));
+        assert_eq!(options(), lists(r#""vanilla","file/New.zip""#, ""));
+
+        // On already, and not agreed to: it keeps its place among the others («Оставить включённым»).
+        put(&lists(r#""file/Old.zip","file/New.zip""#, r#""file/Other.zip""#));
+        go("d", toggle("Old.zip", true));
+        let both = lists(r#""file/Old.zip","file/New.zip""#, r#""file/Other.zip","file/Old.zip""#);
+        assert_eq!(options(), both);
+
+        // The newer file fits: left on the second list, the game would not take it at its next start. Back again, and
+        // back once more.
+        let updated = lists(r#""file/Old-2.zip","file/New.zip""#, r#""file/Other.zip""#);
+        go("e", Fix::Extract { pack: root.join("from"), entry: "Old-2.zip".into(), kind: Kind::Pack, old: Some(packs.join("Old.zip")) });
+        assert_eq!(options(), updated);
+        go("f", back("e"));
+        assert_eq!(options(), both);
+        go("g", back("f"));
+        assert_eq!(options(), updated);
+
+        // Put in and switched on by one change: its undo gives both lists back.
+        put(&lists(r#""vanilla""#, ""));
+        crate::testkit::zip(&root.join("from/Third.zip"), &[("pack.mcmeta", &old)]);
+        let two = vec![Fix::Extract { pack: root.join("from"), entry: "Third.zip".into(), kind: Kind::Pack, old: None }, Fix::On { kind: Kind::Pack, file: "Third.zip".into() }];
+        let job = Job { root: root.clone(), p: p.clone(), stamp: "h".into(), what: changes::What::Change, fixes: two };
+        assert_eq!(run(&job, &Shared::default(), &|_, _| ()).failed, 0);
+        assert_eq!(options(), lists(r#""vanilla","file/Third.zip""#, r#""file/Third.zip""#));
+        go("i", back("h"));
+        assert_eq!(options(), lists(r#""vanilla""#, ""));
+        assert!(!packs.join("Third.zip").exists());
+
+        // No second list yet: it is added. No game to ask: nothing is said of it.
+        put("resourcePacks:[]\n");
+        crate::testkit::zip(&packs.join("Old.zip"), &[("pack.mcmeta", &old)]);
+        go("j", toggle("Old.zip", true));
+        assert_eq!(options(), "resourcePacks:[\"file/Old.zip\"]\nincompatibleResourcePacks:[\"file/Old.zip\"]\n");
+        fs::remove_file(&game).unwrap();
+        put(&lists("", ""));
+        go("k", toggle("Old.zip", true));
+        assert_eq!(options(), lists(r#""file/Old.zip""#, ""));
+        put(&lists(r#""file/New.zip""#, r#""file/New.zip""#));
+        go("l", toggle("New.zip", true));
+        assert_eq!(options(), lists(r#""file/New.zip""#, r#""file/New.zip""#));
         let _ = fs::remove_dir_all(&root);
     }
 

@@ -28,9 +28,11 @@ ticked and removed in one go.
   - missing dependencies;
   - dependency versions out of range;
   - mods built for another game version or another loader;
-  - declared incompatibilities (`breaks` / `conflicts` / `incompatible`);
+  - declared incompatibilities (`breaks` / `incompatible`, and those Modrinth lists);
   - incompatibilities the mods do not declare (see below);
-  - files the game ignores in `mods`, `resourcepacks` or `shaderpacks`;
+  - files the game ignores in `mods`, `resourcepacks` or `shaderpacks`: an archive, an unfinished download, a jar in
+    the wrong folder;
+  - a resource pack made for another game version that is on and that the game will switch off when it starts;
   - settings files in `config/` that no longer parse;
   - a launcher about to start another installation than the one Modivi checks (see below).
 - Mods are read as the game's own loader reads them. A jar made for several loaders is judged by its description for
@@ -46,11 +48,14 @@ ticked and removed in one go.
   - select the right installation in the launcher.
 - **Just so you know.** What does not stop the game from starting is kept in a block of its own and is not counted as
   a problem. Closed, the block says what there is and how many; open, it has the notes in groups:
-  - libraries no mod needs any more;
-  - files that are not on Modrinth;
+  - libraries no mod needs any more: those that call themselves a library in their own file, or that you marked as one;
+  - files that are not on Modrinth; more than five are folded into one line with their number and a button that shows
+    them;
   - mods abandoned by their authors;
-  - the rest: a folder inside `mods`, a new loader version, a pack made for another game version, a pack on top of
-    another pack, a server-only mod.
+  - the rest: two mods whose author advises against using them together (`conflicts`, `discouraged`: the loader only
+    warns of it), a folder inside `mods`, a text or system file there, a new loader version, a resource pack that is on
+    but whose file is gone (the game takes it off its list itself), a pack made for another game version that is off, a
+    pack on top of another pack, a server-only mod.
 
   Rows with something to remove have a tick box. The ticked files go to the backup as one change, and one **Undo** brings
   them all back; for several files Modivi asks first. Where there is something else to do, the row has a button for

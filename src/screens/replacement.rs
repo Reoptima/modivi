@@ -346,14 +346,14 @@ mod tests {
     }
 
     /// The words of a clash name the version that is wrong, on the row of either mod; «keep just one of them» stays where
-    /// there is nothing else to do, and a milder word where the mod says only that.
+    /// there is nothing else to do. Where the mod only advises against the other, it is a note and no problem of either.
     #[test]
     fn the_words_of_a_clash_fit_its_buttons() {
         crate::i18n::set("ru");
-        let look = |mild: bool, previous: bool| {
+        let look = |previous: bool| {
             let mut a = testkit::fabric_mod("mods/a.jar", "Tectonic", "3", &[], &[]);
             let rule = vec![crate::game::model::Dep { id: "Terralith".into(), any: vec!["*".into()] }];
-            if mild { a.local.conflicts = rule } else { a.local.breaks = rule }
+            a.local.breaks = rule;
             a.previous = previous.then(Default::default);
             let mut r = Report { profile: testkit::fabric_game(), items: vec![testkit::fabric_mod("mods/b.jar", "Terralith", "2", &[], &[]), a], online: Some(String::new()), ..Default::default() };
             r.issues = crate::game::checks::check(&r, &Default::default()).0;
@@ -361,11 +361,14 @@ mod tests {
             assert_eq!(said[0], said[1]);
             (said[0].clone(), r.issues[0].text.clone())
         };
-        assert_eq!(look(false, true).0, "Эта версия «Tectonic» не работает вместе с «Terralith».");
-        for (mild, previous) in [(false, false), (true, false), (true, true)] {
-            let (said, text) = look(mild, previous);
-            assert_eq!(said, text, "{mild} {previous}");
-        }
+        assert_eq!(look(true).0, "Эта версия «Tectonic» не работает вместе с «Terralith».");
+        let (said, text) = look(false);
+        assert_eq!(said, text);
+        let mut a = testkit::fabric_mod("mods/a.jar", "Tectonic", "3", &[], &[]);
+        a.local.conflicts = vec![crate::game::model::Dep { id: "Terralith".into(), any: vec!["*".into()] }];
+        let mut r = Report { profile: testkit::fabric_game(), items: vec![testkit::fabric_mod("mods/b.jar", "Terralith", "2", &[], &[]), a], ..Default::default() };
+        r.issues = crate::game::checks::check(&r, &Default::default()).0;
+        assert!(r.issues.len() == 1 && [0, 1].iter().all(|&i| r.problems(i).next().is_none()), "{:?}", r.issues);
     }
 
     /// Two mods that clash since one was updated: the page of the other one, too, offers that one's earlier version, by its

@@ -155,6 +155,9 @@ pages-notes-over = Reemplaza { $n } { $n ->
        *[other] imágenes
     } de “{ $other }”. Es normal: así funcionan los paquetes
 pages-notes-server = Solo sirve para servidores: en el juego normal no hace nada
+pages-notes-clash = Puede llevarse mal con “{ $other }”, según el autor de uno de los dos
+pages-notes-stray = Está en la carpeta “{ $folder }”. El juego no lo necesita y no molesta
+pages-notes-gone = Activado en el juego, pero falta su archivo. Al iniciarse, el propio juego lo quitará de la lista
 pages-notes-similar-tip = Abriré la página del mod donde están los mods parecidos
 pages-remove-tip = { $n ->
     [1] El archivo no se borra: puedes dejarlo como estaba en “{ history-title }”

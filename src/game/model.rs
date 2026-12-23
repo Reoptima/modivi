@@ -61,7 +61,7 @@ pub struct Local {
     pub packages: Vec<String>, // java package prefixes, to recognise the mod in stack traces
     pub content: Vec<String>,  // folders under assets/ and data/: the namespaces its things may live under
     pub things: Vec<String>,   // those of them with blocks, items or creatures of their own
-    pub formats: Option<((u32, u32), (u32, u32))>, // resource pack: supported format range
+    pub formats: super::jar::Formats, // resource pack, datapack: the formats it is for
     #[serde(skip)]
     pub busy: bool, // incomplete read, never a verdict about the file
     pub problem: String,
@@ -202,6 +202,8 @@ pub enum Cause {
     File(usize),
     Missing(usize, String),
     Version(usize, String),
+    /// Who says it («breaks», «conflicts», «modrinth», «duplicate»), of which other. «conflicts» is only a note: the
+    /// loader warns of it and starts the game.
     Pair(&'static str, usize, usize, String),
     Note(Note, usize), // nothing to mend; the item it is about (`Folder`: which of `Report::nested`; `Loader`: 0)
 }
@@ -218,6 +220,9 @@ pub enum Note {
     Format,             // a pack switched off, made for another game version
     Over(usize, usize), // a pack over another: how many pictures, and which it covers
     Server,             // a mod for servers alone
+    Clash(usize),       // its author, or the other's, advises against having both (`Issue::note`)
+    Stray,              // a text or a file of the system's own in a folder of the game's (which of `Report::stray`)
+    Gone,               // a pack chosen in the game whose file is not there (which of `Report::missing_packs`)
 }
 
 impl Cause {
@@ -229,7 +234,7 @@ impl Cause {
             Cause::Missing(i, id) => Cause::Missing(at(*i)?, id.clone()),
             Cause::Version(i, id) => Cause::Version(at(*i)?, id.clone()),
             Cause::Pair(by, i, j, id) => Cause::Pair(by, at(*i)?, at(*j)?, id.clone()),
-            Cause::Note(Note::Folder | Note::Loader, _) => self.clone(),
+            Cause::Note(Note::Folder | Note::Loader | Note::Stray | Note::Gone, _) => self.clone(),
             Cause::Note(Note::Over(n, other), i) => Cause::Note(Note::Over(*n, at(*other)?), at(*i)?),
             Cause::Note(note, i) => Cause::Note(*note, at(*i)?),
         })
@@ -264,6 +269,25 @@ impl Issue {
             Some(Cause::Pair("breaks" | "conflicts" | "modrinth", a, b, _)) => Some((a, b)),
             _ => None,
         }
+    }
+
+    /// What kind of note it is, and the item it is about (see `Note`); None: a problem.
+    pub fn note(&self, items: &[Item]) -> Option<(Note, usize)> {
+        match (&self.cause, &self.fix) {
+            (Some(Cause::Note(note, at)), _) => Some((*note, *at)),
+            // Of the two, the one its button takes out.
+            (Some(Cause::Pair("conflicts", a, b, _)), Some((_, Fix::Backup(path)))) if self.level == Level::Info => {
+                let (it, other) = if items.get(*a).is_some_and(|i| &i.path == path) { (*a, *b) } else { (*b, *a) };
+                Some((Note::Clash(other), it))
+            }
+            _ => None,
+        }
+    }
+
+    /// Worth a word before a change that would bring it: a problem, or two mods whose author advises against having
+    /// both. Once they are in, that is only a note.
+    pub fn warns(&self) -> bool {
+        self.level != Level::Info || self.clash().is_some()
     }
 }
 
@@ -402,6 +426,7 @@ pub struct Report {
     pub nested: Vec<(PathBuf, usize)>, // folders inside `mods` with mods in them: the game does not look there
 
     pub missing_packs: Vec<String>,
+    pub agreed: Vec<String>, // resource packs of another format the player agreed to in the game itself
     pub overlaps: Vec<(usize, usize, usize)>, // (higher pack, lower pack, files covered)
     pub worlds: Vec<crate::world::mods::World>,    // what each world remembers about mods
     pub online: Option<String>,               // None: not asked yet, "": ok, else the error
@@ -528,7 +553,7 @@ impl Report {
         self.problem_rows.take();
         for n in 0..self.issues.len() {
             let i = &self.issues[n];
-            if let Some((a, b)) = i.clash() {
+            if let Some((a, b)) = i.clash().filter(|_| i.level != Level::Info) {
                 // Its button is right as it is, the other mod's file may be a new one. What was learned of it: whether
                 // an earlier version mends it, or that there is none.
                 let found = [a, b].iter().any(|&x| self.items[x].previous.is_some());
@@ -623,19 +648,20 @@ mod tests {
     #[test]
     fn first_look_keeps_what_modrinth_said() {
         let file = |path: &str, sha: &str| item(path, Local { sha1: sha.into(), id: path[5..6].into(), loaders: vec!["fabric".into()], ..Default::default() });
-        let first = |sha: &str| Report { profile: crate::testkit::fabric_game(), items: vec![file("mods/a.jar", sha), file("mods/b.jar", "b")], ..Default::default() };
+        let first = |sha: &str| Report { profile: crate::testkit::fabric_game(), items: vec![file("mods/a.jar", sha), file("mods/b.jar", "b"), file("mods/c.jar", sha)], ..Default::default() };
         let looked = |r: &mut Report| {
             crate::game::scan::relations(r);
             r.issues = crate::game::checks::check(r, &HashMap::new()).0;
         };
         let texts = |r: &Report| r.issues.iter().map(|i| i.text.clone()).collect::<Vec<_>>();
-        // «a» is a library nobody needs by Modrinth's word alone, and «b» is not there.
+        // By Modrinth's word alone «a» is left by its authors and «c» is a library; «b» is not there.
         let mut old = first("1");
         old.online = Some(String::new());
-        old.items[0].project = Some(Project { categories: vec!["library".into()], ..Default::default() });
-        old.items[0].current = Some(Remote::default());
+        old.items[0].project = Some(Project { archived: true, ..Default::default() });
+        old.items[2].project = Some(Project { categories: vec!["library".into()], ..Default::default() });
+        (old.items[0].current, old.items[2].current) = (Some(Remote::default()), Some(Remote::default()));
         looked(&mut old);
-        assert!(old.items[0].library && old.issues.len() == 2, "{:?}", texts(&old));
+        assert!(old.items[2].library && old.issues.len() == 2, "{:?}", texts(&old));
 
         let kept = |mut r: Report, old: &Report| {
             looked(&mut r);
@@ -644,17 +670,17 @@ mod tests {
             r
         };
         let same = kept(first("1"), &old);
-        assert!(same.items[0].library && same.items[0].project.is_some());
+        assert!(same.items[2].library && same.items[0].project.is_some());
         assert_eq!(texts(&same), texts(&old));
         assert_eq!(texts(&kept(first("1"), &same)), texts(&old), "two changes in a row");
         // Another file in its place: Modrinth was not asked about it, so it is not one that Modrinth does not know.
         let changed = kept(first("2"), &old);
-        assert!(!changed.items[0].library && changed.items[0].project.is_none());
-        assert_eq!(texts(&changed), texts(&old)[1..]);
-        assert_eq!(texts(&kept(first("2"), &changed)), texts(&old)[1..], "two changes in a row");
+        assert!(!changed.items[2].library && changed.items[0].project.is_none());
+        assert_eq!(texts(&changed), texts(&old)[..1]);
+        assert_eq!(texts(&kept(first("2"), &changed)), texts(&old)[..1], "two changes in a row");
         let mut marked = first("1");
-        marked.marks.insert("a".into(), false);
-        assert!(!kept(marked, &old).items[0].library);
+        marked.marks.insert("c".into(), false);
+        assert!(!kept(marked, &old).items[2].library);
         old.online = Some("connection failed".into());
         assert!(kept(first("1"), &old).issues.len() < 2, "no answer: no word on where it is from");
     }

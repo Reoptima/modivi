@@ -184,6 +184,9 @@ pages-notes-format = { $kind ->
 pages-notes-over = 「{ $other }」の画像を{ $n }枚置きかえています。これは問題ありません。パックはそういうものです
 
 pages-notes-server = サーバー専用です。ふつうのゲームでは何もしません
+pages-notes-clash = 「{ $other }」といっしょだとうまく動かないかもしれません。どちらかを作った人がそう書いています
+pages-notes-stray = 「{ $folder }」フォルダーにあります。ゲームには必要ありませんが、じゃまにもなりません
+pages-notes-gone = ゲームでオンになっていますが、ファイルがありません。ゲームが起動するときに、リストから自動で外れます
 
 pages-notes-similar-tip = Modのページの、にたModのところを開きます
 

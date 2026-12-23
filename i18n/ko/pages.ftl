@@ -184,6 +184,9 @@ pages-notes-format = { $kind ->
 pages-notes-over = ‘{ $other }’ 리소스 팩의 그림 { $n }개를 덮어써요. 괜찮아요. 팩은 원래 그렇게 작동해요
 
 pages-notes-server = 서버 전용이에요. 보통 게임에서는 아무 일도 하지 않아요
+pages-notes-clash = ‘{ $other }’ 모드와 함께 쓰면 문제가 생길 수 있어요. 둘 중 하나를 만든 사람이 그렇게 적었어요
+pages-notes-stray = ‘{ $folder }’ 폴더에 있어요. 게임에 필요하지 않고, 방해도 되지 않아요
+pages-notes-gone = 게임에서 켜져 있는데 파일이 없어요. 게임이 시작할 때 목록에서 알아서 빼요
 
 pages-notes-similar-tip = 모드 페이지에서 비슷한 모드가 있는 곳을 열어요
 

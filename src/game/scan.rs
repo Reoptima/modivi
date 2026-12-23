@@ -308,12 +308,8 @@ pub fn scan_local(root: &Path, profile: &Profile) -> Report {
 
     // Which resource packs are switched on, in game order (last one wins).
     let options = crate::game::options::read(root).unwrap_or_default();
-    let on: Vec<String> = crate::game::options::get(&options, "resourcePacks")
-        .and_then(|v| serde_json::from_str::<Vec<String>>(v).ok())
-        .unwrap_or_default()
-        .into_iter()
-        .filter_map(|p| p.strip_prefix("file/").map(String::from))
-        .collect();
+    let packs = |list| crate::game::options::packs(&options, list).into_iter().filter_map(|p| p.strip_prefix("file/").map(String::from)).collect::<Vec<_>>();
+    let on = packs(crate::game::options::PACKS);
     let shader = active_shader(root);
     for it in items.iter_mut() {
         match it.kind {
@@ -334,6 +330,7 @@ pub fn scan_local(root: &Path, profile: &Profile) -> Report {
         stray,
         nested,
         missing_packs,
+        agreed: packs(crate::game::options::AGREED),
         overlaps,
         marks: load_marks(root),
         channel: load_channel(root),
@@ -365,8 +362,8 @@ pub(super) fn forget_cached(root: &Path, old: &Path, new: &Path) {
 /// cache per language, and the one of another language goes when the language changes.
 fn cache_file(root: &Path) -> PathBuf {
     let name = match crate::i18n::current() {
-        "ru" => "cache-v10.json".to_string(),
-        lang => format!("cache-v10-{lang}.json"),
+        "ru" => "cache-v11.json".to_string(),
+        lang => format!("cache-v11-{lang}.json"),
     };
     for e in fs::read_dir(home(root)).into_iter().flatten().flatten() {
         let file = e.file_name().to_string_lossy().into_owned();
@@ -725,7 +722,7 @@ mod tests {
         assert_eq!(dps.len(), 2);
         assert!(dps.iter().all(|i| i.world == "My World"));
         let zipped = dps.iter().find(|i| i.file == "zipped.zip").unwrap();
-        assert_eq!(zipped.local.formats, Some(((80, 0), (121, 0))));
+        assert_eq!(zipped.local.formats.range(), Some(((80, 0), (121, 0))));
         let _ = fs::remove_dir_all(&root);
     }
 

@@ -222,6 +222,12 @@ pages-notes-over = Заменяет { $n } { $n ->
        *[many] картинок
     } из «{ $other }». Это нормально — так паки и работают
 pages-notes-server = Нужен только для серверов: в обычной игре ничего не делает
+# A mod whose author, or the other mod's ($other), advises against having both; the loader only warns of it.
+pages-notes-clash = Вместе с «{ $other }» может работать плохо: так пишет автор одного из них
+# A text or a file of the system's own in a folder of the game's ($folder: scan-folder-mods and the like).
+pages-notes-stray = Лежит в папке «{ $folder }». Игре не нужен и не мешает
+# A resource pack on the game's list whose file is not there.
+pages-notes-gone = Включён в игре, но его файла нет. При запуске игра сама уберёт его из списка
 # Hover text of «Похожие моды» there: the mod's page opens at its similar mods.
 pages-notes-similar-tip = Открою страницу мода там, где похожие на него моды
 # Hover text of «Убрать»: nothing is deleted. $n: how many files (one: [1]).

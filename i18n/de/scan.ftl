@@ -49,6 +49,7 @@ scan-library-choice = Für „{ $mod }“ konnte keine Mod ausgewählt werden. P
 scan-enable-changed = Die Mod konnte nicht eingeschaltet werden. Prüfe das Spiel und die Dateien erneut.
 scan-fix-enable = „{ $name }“ einschalten
 scan-fix-off = „{ $name }“ ausschalten
+scan-fix-keep-on = Eingeschaltet lassen
 
 scan-fix-config-back = Wiederherstellen
 
@@ -113,9 +114,15 @@ scan-bad-file = Im Ordner „{ $folder }“ liegt „{ $file }“: { $problem }.
 
 scan-datapack-format = Das Datenpaket „{ $name }“ in der Welt „{ $world }“ ist für eine andere Spielversion gemacht – es funktioniert vielleicht nicht (Format { $lo }–{ $hi }, nötig ist { $want }).
 
-scan-pack-format = Das Ressourcenpaket „{ $name }“ ist für eine andere Spielversion gemacht – manche Bilder sehen vielleicht falsch aus (Format { $lo }–{ $hi }, nötig ist { $want }).
+scan-pack-format = { $state ->
+        [on] Für das Spiel ist das Ressourcenpaket „{ $name }“ für eine andere Version gemacht, deshalb schaltet es das Paket beim Start aus. Du kannst es eingeschaltet lassen, aber manche Bilder sehen dann vielleicht falsch aus
+       *[off] Das Ressourcenpaket „{ $name }“ ist für eine andere Spielversion gemacht – manche Bilder sehen vielleicht falsch aus
+    }{ $told ->
+        [no] {""}
+       *[yes] {" "}(Format { $lo }–{ $hi }, nötig ist { $want })
+    }.
 
-scan-pack-missing = Das Ressourcenpaket „{ $name }“ ist eingeschaltet, aber die Datei selbst fehlt.
+scan-pack-missing = Das Ressourcenpaket „{ $name }“ ist im Spiel eingeschaltet, aber seine Datei fehlt. Beim Start nimmt das Spiel es selbst aus der Liste.
 
 scan-project-gone = Der Mod „{ $name }“ ist ganz von Modrinth verschwunden, obwohl er früher dort war. Das passiert, wenn in einem Mod ein Virus gefunden wird – oder der Entwickler ihn einfach gelöscht hat. Entferne ihn lieber, bis du weißt, was los ist.
 

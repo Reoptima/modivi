@@ -32,6 +32,7 @@ scan-library-choice = Não foi possível escolher um mod para “{ $mod }”. Co
 scan-enable-changed = Não foi possível ativar o mod. Verifique o jogo e os arquivos novamente.
 scan-fix-enable = Ativar “{ $name }”
 scan-fix-off = Desativar “{ $name }”
+scan-fix-keep-on = Deixar ativado
 scan-fix-config-back = Voltar como estava
 scan-fix-config-reset = Redefinir configurações
 
@@ -74,8 +75,14 @@ scan-incompatible = “{ $name }” e “{ $other }” não funcionam juntos (as
 scan-unused-library = “{ $name }” é uma biblioteca de outros mods, mas agora nenhum deles precisa dela. Dá para tirá-la.
 scan-bad-file = Na pasta “{ $folder }” há “{ $file }”: { $problem }.
 scan-datapack-format = O pacote de dados “{ $name }” do mundo “{ $world }” foi feito para outra versão do jogo — pode não funcionar (formato { $lo }–{ $hi }, o jogo pede { $want }).
-scan-pack-format = O pacote de recursos “{ $name }” foi feito para outra versão do jogo — parte das imagens pode ficar errada (formato { $lo }–{ $hi }, o jogo pede { $want }).
-scan-pack-missing = O pacote de recursos “{ $name }” está ativado, mas o arquivo não existe.
+scan-pack-format = { $state ->
+        [on] Para o jogo, o pacote de recursos “{ $name }” é de outra versão, então ele vai desativar o pacote ao iniciar. Você pode deixá-lo ativado, mas parte das imagens pode ficar errada
+       *[off] O pacote de recursos “{ $name }” foi feito para outra versão do jogo — parte das imagens pode ficar errada
+    }{ $told ->
+        [no] {""}
+       *[yes] {" "}(formato { $lo }–{ $hi }, o jogo pede { $want })
+    }.
+scan-pack-missing = O pacote de recursos “{ $name }” está ativado no jogo, mas o arquivo dele não existe. Ao iniciar, o próprio jogo vai tirá-lo da lista.
 scan-project-gone = O mod “{ $name }” sumiu inteiro do Modrinth, embora antes estivesse lá. Isso acontece quando encontram um vírus no mod — ou quando o autor simplesmente o apaga. É melhor tirá-lo até você saber o que aconteceu.
 scan-version-gone = A sua versão do mod “{ $name }” foi tirada do Modrinth. Normalmente tiram assim as versões antigas, mas às vezes as que têm vírus. É melhor instalar outra.
 scan-unknown-origin = Não sei de onde vem o mod “{ $name }”: no Modrinth não há um arquivo assim. Foi você que baixou, do CurseForge, do GitHub ou do site do autor? Então está tudo certo. Se não lembra de onde veio, é melhor tirar.

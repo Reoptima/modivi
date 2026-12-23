@@ -4,6 +4,7 @@
 use super::home::{fix_button, site};
 use crate::apply::Fix;
 use crate::game::model::{self, Cause, Issue, Item, Kind, Level, Note, Report};
+use crate::game::rollback::Request;
 use crate::os::open;
 use crate::queue::Row;
 use crate::ui::*;
@@ -15,6 +16,7 @@ use std::path::{Path, PathBuf};
 #[derive(Default)]
 pub(crate) struct Notes {
     pub(crate) open: bool,
+    pub(crate) unknown: bool, // the mods not from Modrinth, many of them, are shown one by one
     pub(crate) ticked: HashSet<PathBuf>, // the files (a folder inside `mods` too) ticked to be taken out
     laid: HashMap<Id, Laid>,             // the rows as they were laid out, for `look`
     look: (f32, f32, &'static str),      // the card's width, the size of its letters, the language
@@ -40,6 +42,11 @@ const LEAST: f32 = 30.0;
 /// Narrower than this, a row's button is its icon alone: its words would leave the name no room.
 const NARROW: f32 = 430.0;
 
+/// The group of the mods not from Modrinth, and how many of them there are at most in sight at once: more of them wait
+/// under a button, as they need nothing done and would push the other notes far down.
+const UNKNOWN: usize = 1;
+const FEW: usize = 5;
+
 /// A note in its group.
 struct Told<'a> {
     issue: &'a Issue,
@@ -53,27 +60,29 @@ struct Told<'a> {
 fn groups<'a>(r: &'a Report, key: Id) -> [Vec<Told<'a>>; 4] {
     let mut out: [Vec<(u8, Told)>; 4] = Default::default();
     for issue in r.issues.iter().filter(|i| i.level == Level::Info) {
-        let (note, at) = match issue.cause {
-            Some(Cause::Note(note, at)) => (Some(note), at),
-            _ => (None, usize::MAX),
-        };
+        let (note, at) = issue.note(&r.items).map_or((None, usize::MAX), |(note, at)| (Some(note), at));
         let (group, order) = match note {
             Some(Note::Unused) => (0, 0),
-            Some(Note::Unknown) => (1, 0),
+            Some(Note::Unknown) => (UNKNOWN, 0),
             Some(Note::Old(_)) => (2, 0),
             Some(Note::Archived) => (2, 1),
-            Some(Note::Folder) => (3, 0),
-            Some(Note::Loader) => (3, 1),
-            Some(Note::Format) => (3, 2),
-            Some(Note::Over(..)) => (3, 3),
-            Some(Note::Server) => (3, 4),
-            None => (3, 5),
+            Some(Note::Clash(_)) => (3, 0),
+            Some(Note::Folder) => (3, 1),
+            Some(Note::Stray) => (3, 2),
+            Some(Note::Loader) => (3, 3),
+            Some(Note::Gone) => (3, 4),
+            Some(Note::Format) => (3, 5),
+            Some(Note::Over(..)) => (3, 6),
+            Some(Note::Server) => (3, 7),
+            None => (3, 8),
         };
-        let item = (!matches!(note, None | Some(Note::Folder | Note::Loader))).then_some(at).filter(|&i| i < r.items.len());
+        let item = (!matches!(note, None | Some(Note::Folder | Note::Stray | Note::Loader | Note::Gone))).then_some(at).filter(|&i| i < r.items.len());
         let id = key.with((group, order)).with(match note {
             None => (Path::new(issue.text.as_str()), None),
             Some(Note::Folder) => (r.nested.get(at).map(|n| n.0.as_path()).unwrap_or(Path::new("")), None),
-            Some(Note::Over(_, other)) => (item.map_or(Path::new(""), |i| r.items[i].path.as_path()), r.items.get(other).map(|it| it.path.as_path())),
+            Some(Note::Stray) => (r.stray.get(at).map(|n| n.1.as_path()).unwrap_or(Path::new("")), None),
+            Some(Note::Gone) => (r.missing_packs.get(at).map(Path::new).unwrap_or(Path::new("")), None),
+            Some(Note::Over(_, other) | Note::Clash(other)) => (item.map_or(Path::new(""), |i| r.items[i].path.as_path()), r.items.get(other).map(|it| it.path.as_path())),
             _ => (item.map_or(Path::new(""), |i| r.items[i].path.as_path()), None),
         } as (&Path, Option<&Path>));
         out[group].push((order, Told { issue, note, item, id }));
@@ -115,6 +124,15 @@ fn words(r: &Report, t: &Told) -> (String, String) {
             let folder = path.file_name().unwrap_or_default().to_string_lossy();
             (t!("pages-notes-folder", folder = &folder, mods = t!("scan-folder-mods")), t!("pages-notes-folder.why", n = *n))
         }
+        (Some(Note::Stray), _) => {
+            let Some((_, Fix::Backup(path))) = &t.issue.fix else { return Default::default() };
+            let kind = r.stray.iter().find(|(_, p)| p == path).map_or(Kind::Mod, |(kind, _)| *kind);
+            (path.file_name().unwrap_or_default().to_string_lossy().into_owned(), t!("pages-notes-stray", folder = crate::game::checks::folder_name(kind)))
+        }
+        (Some(Note::Gone), _) => {
+            let Some(Cause::Note(_, k)) = t.issue.cause else { return Default::default() };
+            (r.missing_packs.get(k).cloned().unwrap_or_default(), t!("pages-notes-gone"))
+        }
         (Some(Note::Loader), _) => {
             let launcher = crate::launcher::others::title(&r.profile.launcher);
             let how = if t.issue.fix.is_none() && crate::net::loaders::made_by_hand(&r.profile) { "own" } else if launcher.is_empty() || r.profile.official() { "here" } else { "launcher" };
@@ -131,7 +149,8 @@ fn words(r: &Report, t: &Told) -> (String, String) {
                 Note::Format => t!("pages-notes-format", kind = if it.kind == Kind::Datapack { "data" } else { "pack" }, world = &it.world),
                 Note::Over(n, other) => t!("pages-notes-over", n = n, other = r.items.get(other).map_or("", Item::name)),
                 Note::Server => t!("pages-notes-server"),
-                Note::Folder | Note::Loader => String::new(),
+                Note::Clash(other) => t!("pages-notes-clash", other = r.items.get(other).map_or("", Item::name)),
+                Note::Folder | Note::Stray | Note::Loader | Note::Gone => String::new(),
             };
             (name(i), sub)
         }
@@ -201,16 +220,22 @@ fn head(ui: &mut egui::Ui, counts: &str, open: bool) -> egui::Response {
         });
     };
     let button = |ui: &mut egui::Ui| {
-        let words = if open { t!("pages-libraries-fold.hide") } else { t!("pages-libraries-fold.show") };
-        let b = ui.add(Button::new(words.as_str()).min_size(vec2(0.0, 34.0)));
-        name_for_reader(&b, || t!("pages-row-button", button = words.as_str(), name = title.as_str()));
-        b.ctx.accesskit_node_builder(b.id, |n| n.set_expanded(open));
+        let b = fold(ui, &title, 34.0, open);
         if b.gained_focus() && keyboard_used(ui.ctx()) && !ui.clip_rect().contains_rect(b.rect) {
             b.scroll_to_me(None);
         }
         b
     };
     egui::Sides::new().shrink_left().show(ui, left, button).1
+}
+
+/// «Показать» or «Спрятать» what is under `title`.
+fn fold(ui: &mut egui::Ui, title: &str, tall: f32, open: bool) -> egui::Response {
+    let words = if open { t!("pages-libraries-fold.hide") } else { t!("pages-libraries-fold.show") };
+    let b = ui.add(Button::new(words.as_str()).min_size(vec2(0.0, tall)));
+    name_for_reader(&b, || t!("pages-row-button", button = words.as_str(), name = title));
+    b.ctx.accesskit_node_builder(b.id, |n| n.set_expanded(open));
+    b
 }
 
 /// The bar and the groups under the card's own row.
@@ -224,8 +249,13 @@ fn body(ui: &mut egui::Ui, r: &Report, s: &mut Notes, groups: &[Vec<Told>; 4], (
     ui.add_space(8.0);
     ui.separator();
     ui.add_space(4.0);
+    // Many mods not from Modrinth are folded: only what the player sees can be ticked, by «Выбрать все» too.
+    let folds = groups[UNKNOWN].len() > FEW;
+    let hidden = |g: usize| g == UNKNOWN && folds && !s.unknown;
+    let shown: Vec<(usize, &[Told])> = groups.iter().enumerate().map(|(g, notes)| (g, if hidden(g) { &[][..] } else { &notes[..] })).collect();
+    let seen = || shown.iter().flat_map(|(_, notes)| notes.iter());
     let mut can: Vec<&PathBuf> = Vec::new();
-    for path in groups.iter().flatten().filter_map(|t| leaves(t.issue)).filter(|p| !rows.contains_key(*p)) {
+    for path in seen().filter_map(|t| leaves(t.issue)).filter(|p| !rows.contains_key(*p)) {
         if !can.contains(&path) {
             can.push(path); // a library not from Modrinth is in two groups
         }
@@ -233,19 +263,39 @@ fn body(ui: &mut egui::Ui, r: &Report, s: &mut Notes, groups: &[Vec<Told>; 4], (
     s.ticked.retain(|p| can.contains(&p));
     // How far down the page's top edge is covered: a row the keyboard comes to is brought out from under the bar.
     let (top, mut covered) = (ui.cursor().top(), 0.0);
-    if groups.iter().flatten().any(|t| leaves(t.issue).is_some()) {
+    if seen().any(|t| leaves(t.issue).is_some()) {
         covered = bar(ui, s, &can, fixes, stops);
     } else {
         s.tick = 0.0;
     }
-    let count: usize = groups.iter().map(Vec::len).sum();
-    let at = s.held.and_then(|h| groups.iter().flatten().position(|t| t.id == h));
+    let count = seen().count();
+    let at = s.held.and_then(|h| seen().position(|t| t.id == h));
     let heard = reader(ui);
     let (mut out, mut n) = (None, 0);
+    // What the keyboard comes to is brought out from under the bar.
+    let follow = |ui: &egui::Ui, id: Id, rect: egui::Rect| {
+        let seen = ui.clip_rect().with_min_y(ui.clip_rect().top() + covered);
+        if ui.ctx().read_response(id).is_some_and(|f| f.gained_focus()) && keyboard_used(ui.ctx()) && !seen.contains_rect(rect) {
+            ui.scroll_to_rect(rect.with_min_y(rect.top() - covered), None);
+        }
+    };
     s.held = None;
-    for (g, notes) in groups.iter().enumerate().filter(|(_, g)| !g.is_empty()) {
+    let (id, mut above) = (ui.unique_id(), None);
+    for (g, notes) in shown.into_iter().filter(|(g, _)| !groups[*g].is_empty()) {
         ui.add_space(10.0);
-        group(ui, g, notes.len());
+        // Named, as the rows are: the button keeps the keyboard's focus as rows above it come and go.
+        let head = UiBuilder::new().scope_id(id.with(("group", g)));
+        if let Some(b) = ui.scope_builder(head, |ui| group(ui, g, groups[g].len(), (g == UNKNOWN && folds).then_some(s.unknown))).inner {
+            stops.push(b.id);
+            follow(ui, b.id, b.rect);
+            if b.has_focus() {
+                s.held = notes.first().map(|t| t.id).or(above); // the rows on both sides of it are drawn too
+            }
+            if b.clicked() && !held_down(ui) {
+                s.unknown = !s.unknown;
+            }
+        }
+        above = notes.last().map(|t| t.id).or(above);
         for t in notes {
             // Rows out of sight are only their place, so a hundred notes cost as little as ten. The ones by the keyboard's
             // focus and at both ends are drawn: Tab stops in them.
@@ -262,11 +312,7 @@ fn body(ui: &mut egui::Ui, r: &Report, s: &mut Notes, groups: &[Vec<Told>; 4], (
             out = out.or(to);
             if let Some(f) = ui.memory(|m| m.focused()).filter(|f| stops[from..].contains(f)) {
                 s.held = Some(t.id);
-                let clip = ui.clip_rect();
-                let seen = clip.with_min_y(clip.top() + covered);
-                if ui.ctx().read_response(f).is_some_and(|f| f.gained_focus()) && keyboard_used(ui.ctx()) && !seen.contains_rect(rect) {
-                    ui.scroll_to_rect(rect.with_min_y(rect.top() - covered), None);
-                }
+                follow(ui, f, rect);
             }
         }
     }
@@ -274,15 +320,15 @@ fn body(ui: &mut egui::Ui, r: &Report, s: &mut Notes, groups: &[Vec<Told>; 4], (
     out
 }
 
-/// A group's name with how many it has, and what they are.
-fn group(ui: &mut egui::Ui, g: usize, n: usize) {
+/// A group's name with how many it has, and what they are. `open`: of a group that folds; its button comes back.
+fn group(ui: &mut egui::Ui, g: usize, n: usize, open: Option<bool>) -> Option<egui::Response> {
     let (title, why) = match g {
         0 => (t!("pages-notes-unused"), t!("pages-notes-unused.why")),
         1 => (t!("pages-notes-unknown"), t!("pages-notes-unknown.why")),
         2 => (t!("pages-notes-old"), t!("pages-notes-old.why")),
         _ => (t!("pages-notes-rest"), String::new()), // each row says its own
     };
-    egui::Frame::new().inner_margin(egui::Margin { left: 14, right: 8, top: 0, bottom: 2 }).show(ui, |ui| {
+    let words = |ui: &mut egui::Ui| {
         ui.spacing_mut().item_spacing.y = 2.0;
         let mut job = egui::text::LayoutJob::default();
         let font = egui::TextStyle::Body.resolve(ui.style());
@@ -291,10 +337,21 @@ fn group(ui: &mut egui::Ui, g: usize, n: usize) {
         let words = ui.label(job);
         as_heading(&words, 3);
         name_for_reader(&words, || format!("{title}: {n}"));
-        if !why.is_empty() {
-            ui.add(egui::Label::new(RichText::new(why).small().weak()).wrap());
+        if !why.is_empty() && open != Some(false) {
+            ui.add(egui::Label::new(RichText::new(&why).small().weak()).wrap());
         }
-    });
+    };
+    egui::Frame::new().inner_margin(egui::Margin { left: 14, right: 8, top: 0, bottom: 2 }).show(ui, |ui| match open {
+        Some(open) => {
+            // Folded, its one line stands level with the button.
+            let left = |ui: &mut egui::Ui| if open { ui.vertical(words).inner } else { words(ui) };
+            Some(egui::Sides::new().height(LEAST).shrink_left().show(ui, left, |ui| fold(ui, &title, LEAST, open)).1)
+        }
+        None => {
+            words(ui);
+            None
+        }
+    }).inner
 }
 
 /// «Выбрать все» and what to do with the ticked. It stays at the page's top edge while the card is in sight: for the
@@ -402,7 +459,8 @@ fn row(ui: &mut egui::Ui, r: &Report, t: &Told, s: &mut Notes, (rows, queued): (
                 }
                 match (t.note, t.item) {
                     (_, Some(i)) => { icon(ui, icon_of(&r.items[i]), &name, LEAST); }
-                    (Some(Note::Folder), _) => { icons::show(ui, Icon::Folder, LEAST, weak); }
+                    (Some(Note::Folder | Note::Stray), _) => { icons::show(ui, Icon::Folder, LEAST, weak); }
+                    (Some(Note::Gone), _) => { icons::show(ui, Icon::Picture, LEAST, weak); }
                     (Some(Note::Loader), _) => { icons::show(ui, Icon::Up, LEAST, weak); }
                     _ => { icons::show(ui, Icon::Info, LEAST, weak); }
                 }
@@ -420,7 +478,7 @@ fn row(ui: &mut egui::Ui, r: &Report, t: &Told, s: &mut Notes, (rows, queued): (
                 if let Some(state) = waits {
                     super::queue::row_state(ui, state);
                 } else {
-                    to = action(ui, t, &name, narrow, queued, fixes, right_stops);
+                    to = action(ui, r, t, &name, narrow, queued, fixes, right_stops);
                 }
                 if let Some(i) = t.item {
                     let b = ui.add(Button::new(icons::atom(Icon::Next, 15.0)).min_size(vec2(LEAST, LEAST)).frame(false));
@@ -454,8 +512,10 @@ fn row(ui: &mut egui::Ui, r: &Report, t: &Told, s: &mut Notes, (rows, queued): (
     (rect, to)
 }
 
-/// A note's own button: the update, the mod's site, or the similar mods (they are on the mod's page, above its description).
-fn action(ui: &mut egui::Ui, t: &Told, name: &str, narrow: bool, queued: &[Fix], fixes: &mut Vec<Fix>, stops: &mut Vec<Id>) -> Option<usize> {
+/// A note's own button: the update, the earlier version that gets on with the other mod, the mod's site, or the similar
+/// mods (they are on the mod's page, above its description).
+#[allow(clippy::too_many_arguments)] // the row's own things, for this one part of it
+fn action(ui: &mut egui::Ui, r: &Report, t: &Told, name: &str, narrow: bool, queued: &[Fix], fixes: &mut Vec<Fix>, stops: &mut Vec<Id>) -> Option<usize> {
     let mut add = |ui: &mut egui::Ui, icon: Icon, words: &str, tip: &str| {
         let b = if narrow { Button::new(icons::atom(icon, 15.0)) } else { Button::new((icons::atom(icon, 14.0), words)) };
         let b = ui.add(b.min_size(vec2(0.0, LEAST)));
@@ -466,11 +526,15 @@ fn action(ui: &mut egui::Ui, t: &Told, name: &str, narrow: bool, queued: &[Fix],
     if let (Some(Note::Old(_) | Note::Archived), Some(i)) = (t.note, t.item) {
         return add(ui, Icon::Search, &t!("care-similar"), &t!("pages-notes-similar-tip")).then_some(i);
     }
+    let back = t.item.filter(|_| matches!(t.note, Some(Note::Clash(_)))).and_then(|i| {
+        let v = r.items[i].previous.as_deref()?;
+        Some((t!("versions-back", version = &v.version), Request::make(&r.items[i], &r.profile, v.clone(), true)?))
+    });
     if let Some((label, tip, url)) = site(t.issue) {
         if add(ui, Icon::Out, &label, &tip) {
             open(url);
         }
-    } else if let Some((label, fix)) = t.issue.fix.as_ref().filter(|_| leaves(t.issue).is_none()) {
+    } else if let Some((label, fix)) = back.as_ref().or(t.issue.fix.as_ref().filter(|_| leaves(t.issue).is_none())) {
         let words = match fix {
             Fix::Update { new, .. } => t!("pages-update", tag = tag(&new.channel)),
             Fix::Loader { .. } => t!("pages-update", tag = ""),
@@ -478,7 +542,7 @@ fn action(ui: &mut egui::Ui, t: &Told, name: &str, narrow: bool, queued: &[Fix],
         };
         let (id, free) = (ui.next_auto_id(), !queued.contains(fix));
         stops.extend(free.then_some(id));
-        let b = if narrow { Button::new(icons::atom(Icon::Up, 15.0)) } else { Button::new(words.as_str()) };
+        let b = if narrow { Button::new(icons::atom(if back.is_some() { Icon::Undo } else { Icon::Up }, 15.0)) } else { Button::new(words.as_str()) };
         if fix_button(ui, b.min_size(vec2(0.0, LEAST)), free, narrow.then(|| words.clone()), &t.issue.text) {
             fixes.push(fix.clone());
         }
@@ -510,13 +574,34 @@ mod tests {
                 "gone" => (Note::Archived, i, None),
                 "server" => (Note::Server, i, None),
                 "loader" => (Note::Loader, 0, Some(("up".into(), Fix::Loader { version: "0.21.0".into(), mc: "26.3".into() }))),
+                // Two mods whose author advises against having both: about the first, that has an earlier version.
+                "clash" => {
+                    r.items.push(testkit::item(&path.to_string_lossy(), fabric(name, "1.0")));
+                    r.items.push(testkit::item("mods/Other.jar", fabric("Other", "1.0")));
+                    r.copy_of.extend([None, None]);
+                    let it = &mut r.items[i];
+                    it.current = Some(model::Remote { project: "p".into(), version: "1.0".into(), date: "2026-02-01".into(), sha1: "a".repeat(40), ..Default::default() });
+                    it.local.sha1 = "a".repeat(40);
+                    it.previous = Some(Box::new(model::Remote { project: "p".into(), version: "0.9".into(), version_id: "v".into(), date: "2026-01-01".into(), sha1: "b".repeat(40), file: format!("{name}-0.9.jar"), url: "https://cdn.modrinth.com/a.jar".into(), ..Default::default() }));
+                    r.issues.push(Issue { cause: Some(Cause::Pair("conflicts", i + 1, i, name.into())), level: Level::Info, text: format!("note {n}"), fix: out(&path), link: None, site: None, off: false });
+                    continue;
+                }
+                "stray" => {
+                    let path = Path::new("mods").join(name);
+                    r.stray.push((Kind::Mod, path.clone()));
+                    (Note::Stray, r.stray.len() - 1, out(&path))
+                }
+                "nofile" => {
+                    r.missing_packs.push(name.into());
+                    (Note::Gone, r.missing_packs.len() - 1, None)
+                }
                 "folder" => {
                     r.nested.push((Path::new("mods").join(name), 2));
                     (Note::Folder, r.nested.len() - 1, out(&Path::new("mods").join(name)))
                 }
                 _ => panic!("{kind}"),
             };
-            if !matches!(note, Note::Folder | Note::Loader) {
+            if !matches!(note, Note::Folder | Note::Loader | Note::Stray | Note::Gone) {
                 r.items.push(testkit::item(&path.to_string_lossy(), fabric(name, "1.0")));
                 r.copy_of.push(None);
             }
@@ -626,6 +711,118 @@ mod tests {
             rows.push((n.bounds().unwrap().x0.round(), name.into()));
         }
         assert!(rows.iter().all(|r| r.0 == rows[0].0), "the names stand in line: {rows:?}");
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// The small complaints that are notes now: a file the game does not need and the mod another one's author advises
+    /// against have a tick, a pack whose file is gone has nothing to press. The mod's earlier version is a press away.
+    #[test]
+    fn small_complaints_are_among_the_rest() {
+        let (root, mut app, mut w) = page("notes-small", &["nofile:Gone.zip", "stray:readme.txt", "clash:Hopper"], 1000.0);
+        let t = w.settle(&mut app);
+        assert!(node(&t, &t!("pages-state-ok")).is_some(), "nothing here keeps the game from starting");
+        let mut said: Vec<(i64, String)> = Vec::new();
+        for text in ["Hopper", "readme.txt", "Gone.zip", "Вместе с «Other» может работать плохо: так пишет автор одного из них", "Лежит в папке «моды». Игре не нужен и не мешает", "Включён в игре, но его файла нет. При запуске игра сама уберёт его из списка"] {
+            let n = t.nodes.iter().map(|(_, n)| n).find(|n| n.value() == Some(text)).unwrap_or_else(|| panic!("«{text}»"));
+            said.push((n.bounds().unwrap().y0 as i64, text.into()));
+        }
+        assert!(said[..3].is_sorted(), "{said:?}");
+        let boxes: HashSet<&str> = t.nodes.iter().filter(|(_, n)| n.role() == Role::CheckBox).filter_map(|(_, n)| n.label()).collect();
+        assert_eq!(boxes, HashSet::from([t!("common-bulk-all").as_str(), "Hopper", "readme.txt"]));
+        let back = button(t!("versions-back", version = "0.9"), "Hopper");
+        click(&mut w, &mut app, Role::Button, &back);
+        assert!(app.ask.open.is_some() || !app.queue.tasks.is_empty(), "its earlier version is asked for");
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// Many mods not from Modrinth are one line with their number until the player asks for them; a few are in sight at
+    /// once. What is folded is not ticked by «Выбрать все», nor taken out by «Убрать».
+    #[test]
+    fn many_unknown_mods_are_folded() {
+        let odd = |n: usize| (0..n).map(|k| format!("odd:wind{k}")).chain(["lib:alib".into(), "lib:wind0".into()]).collect::<Vec<_>>();
+        let of = |v: &[String]| report(&v.iter().map(String::as_str).collect::<Vec<_>>());
+        let (root, mut app, mut w) = page("notes-folded", &[], 1000.0);
+        let title = t!("pages-notes-unknown");
+        let (show, hide) = (button(t!("pages-libraries-fold.show"), &title), button(t!("pages-libraries-fold.hide"), &title));
+        app.report = Some(of(&odd(FEW)));
+        let t = w.settle(&mut app);
+        assert!(node(&t, &show).is_none() && node(&t, &hide).is_none() && node(&t, "wind4").is_some(), "{FEW} are in sight");
+        app.report = Some(of(&odd(FEW + 1)));
+        let t = w.settle(&mut app);
+        assert!(node(&t, "wind5").is_none() && node(&t, &t!("pages-notes-unknown.why")).is_none());
+        assert!(node(&t, &format!("{title}: {}", FEW + 1)).is_some(), "their number is there");
+        assert_eq!(of_role(&t, Role::Button, &show).1.is_expanded(), Some(false));
+        let boxes = |t: &TreeUpdate| t.nodes.iter().filter(|(_, n)| n.role() == Role::CheckBox).count();
+        assert_eq!(boxes(&t), 3, "«Выбрать все» and the two libraries");
+        let picked = |app: &App| {
+            let mut all: Vec<String> = app.home.notes.ticked.iter().map(|p| p.file_stem().unwrap().to_string_lossy().into_owned()).collect();
+            all.sort();
+            all
+        };
+        click(&mut w, &mut app, Role::CheckBox, &t!("common-bulk-all"));
+        assert_eq!(picked(&app), ["alib", "wind0"], "a library not from Modrinth is in sight among the libraries");
+        // Shown, they can be ticked; hidden again, they are let go of, as «Убрать» would take what is not seen.
+        let t = click(&mut w, &mut app, Role::Button, &show);
+        assert_eq!((of_role(&t, Role::Button, &hide).1.is_expanded(), boxes(&t)), (Some(true), 3 + FEW + 1));
+        assert!(node(&t, &t!("pages-notes-unknown.why")).is_some());
+        click(&mut w, &mut app, Role::CheckBox, &t!("common-bulk-all"));
+        assert_eq!(picked(&app).len(), FEW + 2);
+        click(&mut w, &mut app, Role::Button, &hide);
+        assert_eq!(picked(&app), ["alib", "wind0"]);
+        click(&mut w, &mut app, Role::Button, &t!("pages-remove"));
+        agree(&mut w, &mut app);
+        assert_eq!(app.queue.tasks.iter().map(|t| t.fixes.len()).collect::<Vec<_>>(), [2]);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// The button of the folded mods by the keyboard: it comes after the rows above it and before its own, keeps the
+    /// focus as it folds and as the rows above go, and a key held down presses it once.
+    #[test]
+    fn the_folded_keep_the_keyboard() {
+        let odd: Vec<String> = (0..40).map(|k| format!("odd:wind{k:02}")).collect();
+        let with = |more: &[&str]| report(&more.iter().copied().chain(odd.iter().map(String::as_str)).chain(["old:Bees"]).collect::<Vec<_>>());
+        let (root, mut app, mut w) = page("notes-fold-keys", &[], 560.0);
+        let title = t!("pages-notes-unknown");
+        let (show, hide) = (button(t!("pages-libraries-fold.show"), &title), button(t!("pages-libraries-fold.hide"), &title));
+        let more = |m: &str| button(t!("common-more"), m);
+        app.report = Some(with(&["lib:alib", "lib:blib"]));
+        w.settle(&mut app);
+        let mut press = |app: &mut App, k: Key, m: Modifiers| {
+            w.draw_with(app, key(k, false, m));
+            w.settle(app)
+        };
+        let (none, shift) = (Modifiers::NONE, Modifiers::SHIFT);
+        for _ in 0..60 {
+            if on(&press(&mut app, Key::Tab, none)) == more("blib") {
+                break;
+            }
+        }
+        let t = press(&mut app, Key::Tab, none);
+        assert_eq!(on(&t), show);
+        assert_eq!(on(&press(&mut app, Key::Tab, none)), button(t!("care-similar"), "Bees"), "folded, they are passed by");
+        assert_eq!(on(&press(&mut app, Key::Tab, shift)), show);
+        let t = press(&mut app, Key::Enter, none);
+        assert_eq!((on(&t), focused(&t).unwrap().is_expanded()), (hide.as_str(), Some(true)));
+        assert_eq!(on(&press(&mut app, Key::Tab, none)), "wind00");
+        assert_eq!(on(&press(&mut app, Key::Tab, shift)), hide);
+        assert_eq!(on(&press(&mut app, Key::Tab, shift)), more("blib"));
+        assert_eq!(on(&press(&mut app, Key::Tab, none)), hide);
+        // The rows above go: the button keeps the focus, and is in sight.
+        app.report = Some(with(&["lib:blib"]));
+        let t = w.settle(&mut app);
+        assert_eq!(on(&t), hide);
+        let b = focused(&t).unwrap().bounds().unwrap();
+        assert!(b.y0 >= 0.0 && b.y1 <= 560.0, "{b:?}");
+        // Held down, it folds once.
+        w.draw_with(&mut app, vec![key(Key::Space, false, none).remove(0)]);
+        for _ in 0..5 {
+            w.draw_with(&mut app, key(Key::Space, true, none));
+        }
+        let t = w.draw_with(&mut app, vec![key(Key::Space, false, none).remove(1)]);
+        assert_eq!((on(&t), app.home.notes.unknown), (show.as_str(), false));
+        // So few are left that they do not fold: the button is gone, the focus is not.
+        app.report = Some(report(&["lib:blib", "odd:wind00"]));
+        assert_eq!(on(&w.settle(&mut app)), t!("common-bulk-all"));
         let _ = std::fs::remove_dir_all(root);
     }
 
@@ -822,7 +1019,7 @@ mod tests {
             if reads {
                 ctx.enable_accesskit();
             }
-            (ctx, Notes { open: true, ..Default::default() })
+            (ctx, Notes { open: true, unknown: true, ..Default::default() })
         };
         let ((all, mut whole), (part, mut some)) = (ready(true), ready(false));
         let (mut a, mut b) = ((0.0, 0), (0.0, 0));
@@ -832,13 +1029,13 @@ mod tests {
         assert_eq!(a.0, b.0, "as tall");
         assert!(a.0 > 4000.0 && b.1 * 3 < a.1, "{} stops of {} drawn", b.1, a.1);
         // Tab from the first to the last, and back: a tick and an arrow in 80 rows, a button and an arrow in 40, before
-        // them the card's button and the bar.
+        // them the card's button and the bar, among them the button of the mods not from Modrinth.
         let step = |ctx: &Context, s: &mut Notes, at: f64, m: Modifiers| {
             draw(ctx, s, at, key(Key::Tab, false, m));
             draw(ctx, s, at + 0.5, Vec::new());
             ctx.memory(|m| m.focused())
         };
-        for (n, m) in [(242, Modifiers::NONE), (241, Modifiers::SHIFT)] {
+        for (n, m) in [(243, Modifiers::NONE), (242, Modifiers::SHIFT)] {
             let mut last = None;
             for k in 0..n {
                 let (x, y) = (step(&all, &mut whole, 10.0 + k as f64, m), step(&part, &mut some, 10.0 + k as f64, m));

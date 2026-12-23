@@ -49,6 +49,8 @@ scan-enable-changed = Не удалось включить мод. Провер�
 scan-fix-enable = Включить «{ $name }»
 # A problem Modivi cannot mend: its button switches the mod off. $name: the mod.
 scan-fix-off = Выключить «{ $name }»
+# Beside a resource pack made for another game version that is on.
+scan-fix-keep-on = Оставить включённым
 # A broken settings file: put back its last good copy, or let the mod write it anew.
 scan-fix-config-back = Вернуть как было
 scan-fix-config-reset = Сбросить настройки
@@ -116,8 +118,15 @@ scan-unused-library = «{ $name }» — библиотека для других
 scan-bad-file = В папке «{ $folder }» лежит «{ $file }»: { $problem }.
 # $lo, $hi: the pack formats the pack is made for; $want: the game's format.
 scan-datapack-format = Датапак «{ $name }» в мире «{ $world }» сделан для другой версии игры — может не работать (формат { $lo }–{ $hi }, нужен { $want }).
-scan-pack-format = Ресурспак «{ $name }» сделан для другой версии игры — часть картинок может выглядеть неправильно (формат { $lo }–{ $hi }, нужен { $want }).
-scan-pack-missing = Включён ресурспак «{ $name }», но самого файла нет.
+# $state: "on" while the pack is on: the game switches it off as it starts, unless the player lets it stay (the button is scan-fix-keep-on). $told: "no" when its author wrote its versions wrongly.
+scan-pack-format = { $state ->
+        [on] Игра считает, что ресурспак «{ $name }» сделан для другой её версии, и при запуске выключит его. Можно оставить его включённым, но часть картинок может выглядеть неправильно
+       *[off] Ресурспак «{ $name }» сделан для другой версии игры — часть картинок может выглядеть неправильно
+    }{ $told ->
+        [no] {""}
+       *[yes] {" "}(формат { $lo }–{ $hi }, нужен { $want })
+    }.
+scan-pack-missing = Ресурспак «{ $name }» включён в игре, но его файла нет. При запуске игра сама уберёт его из списка.
 scan-project-gone = Мод «{ $name }» целиком пропал с Modrinth, хотя раньше там был. Так бывает, когда в моде находят вирус, — или автор просто удалил его. Лучше убери, пока не узнаешь, в чём дело.
 scan-version-gone = Твою версию мода «{ $name }» убрали с Modrinth. Обычно так убирают старые версии, но иногда — версии с вирусами. Лучше поставь другую.
 scan-unknown-origin = Не знаю, откуда мод «{ $name }»: на Modrinth такого файла нет. Скачал его сам — с CurseForge, GitHub или сайта автора? Тогда всё в порядке. Не помнишь откуда — лучше убери.

@@ -49,6 +49,7 @@ scan-library-choice = “{ $mod }” için bir mod seçilemedi. Listedeki kapal�
 scan-enable-changed = Mod açılamadı. Oyunu ve dosyaları tekrar kontrol et.
 scan-fix-enable = “{ $name }” modunu aç
 scan-fix-off = “{ $name }” modunu kapat
+scan-fix-keep-on = Açık bırak
 
 scan-fix-config-back = Eski haline döndür
 
@@ -110,9 +111,15 @@ scan-bad-file = “{ $folder }” klasöründe “{ $file }” duruyor: { $probl
 
 scan-datapack-format = “{ $world }” dünyasındaki “{ $name }” veri paketi başka bir oyun sürümü için yapılmış — çalışmayabilir (biçim { $lo }–{ $hi }, gereken { $want }).
 
-scan-pack-format = “{ $name }” kaynak paketi başka bir oyun sürümü için yapılmış — bazı resimler yanlış görünebilir (biçim { $lo }–{ $hi }, gereken { $want }).
+scan-pack-format = { $state ->
+        [on] Oyuna göre “{ $name }” kaynak paketi başka bir sürüm için yapılmış, bu yüzden oyun açılırken onu kapatır. Açık bırakabilirsin ama bazı resimler yanlış görünebilir
+       *[off] “{ $name }” kaynak paketi başka bir oyun sürümü için yapılmış — bazı resimler yanlış görünebilir
+    }{ $told ->
+        [no] {""}
+       *[yes] {" "}(biçim { $lo }–{ $hi }, gereken { $want })
+    }.
 
-scan-pack-missing = “{ $name }” kaynak paketi açık ama dosyanın kendisi yok.
+scan-pack-missing = “{ $name }” kaynak paketi oyunda açık ama dosyası yok. Oyun açılırken onu listeden kendisi çıkarır.
 
 scan-project-gone = “{ $name }” modu Modrinth'ten tamamen kaybolmuş, oysa eskiden oradaydı. Bir modda virüs bulununca böyle olabilir — ya da yapımcı kendisi silmiştir. Nedenini öğrenene kadar kaldırmak iyi olur.
 

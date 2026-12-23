@@ -49,6 +49,7 @@ scan-library-choice = ‘{ $mod }’에 필요한 모드를 선택할 수 없어
 scan-enable-changed = 모드를 켤 수 없어요. 게임과 파일을 다시 확인하세요.
 scan-fix-enable = ‘{ $name }’ 켜기
 scan-fix-off = ‘{ $name }’ 끄기
+scan-fix-keep-on = 켜진 채로 두기
 
 scan-fix-config-back = 원래대로 되돌리기
 
@@ -110,9 +111,15 @@ scan-bad-file = ‘{ $folder }’ 폴더에 ‘{ $file }’ 파일이 있어요:
 
 scan-datapack-format = ‘{ $world }’ 세계의 ‘{ $name }’ 데이터 팩은 다른 게임 버전용이라 작동하지 않을 수 있어요 (형식 { $lo }–{ $hi }, 필요한 형식 { $want }).
 
-scan-pack-format = ‘{ $name }’ 리소스 팩은 다른 게임 버전용이라 일부 그림이 이상하게 보일 수 있어요 (형식 { $lo }–{ $hi }, 필요한 형식 { $want }).
+scan-pack-format = { $state ->
+        [on] 게임은 ‘{ $name }’ 리소스 팩을 다른 버전용으로 보기 때문에 시작할 때 꺼 버려요. 켜진 채로 둘 수 있지만 일부 그림이 이상하게 보일 수 있어요
+       *[off] ‘{ $name }’ 리소스 팩은 다른 게임 버전용이라 일부 그림이 이상하게 보일 수 있어요
+    }{ $told ->
+        [no] {""}
+       *[yes] {" "}(형식 { $lo }–{ $hi }, 필요한 형식 { $want })
+    }.
 
-scan-pack-missing = ‘{ $name }’ 리소스 팩이 켜져 있는데 파일이 없어요.
+scan-pack-missing = ‘{ $name }’ 리소스 팩이 게임에서 켜져 있는데 파일이 없어요. 게임이 시작할 때 목록에서 알아서 빼요.
 
 scan-project-gone = ‘{ $name }’ 모드가 Modrinth에서 통째로 사라졌어요. 전에는 있었는데요. 모드에서 바이러스가 발견됐거나, 만든 사람이 그냥 지웠을 수 있어요. 이유를 알 때까지는 빼는 게 좋아요.
 

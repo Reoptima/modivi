@@ -214,6 +214,9 @@ pages-notes-over = Ersetzt { $n } { $n ->
     } aus „{ $other }“. Das ist normal – so funktionieren Pakete
 
 pages-notes-server = Nur für Server: Im normalen Spiel tut er nichts
+pages-notes-clash = Funktioniert zusammen mit „{ $other }“ vielleicht nicht gut – so schreibt es der Entwickler von einem der beiden
+pages-notes-stray = Liegt im Ordner „{ $folder }“. Das Spiel braucht diese Datei nicht, und sie stört auch nicht
+pages-notes-gone = Im Spiel eingeschaltet, aber die Datei fehlt. Beim Start nimmt das Spiel es selbst aus der Liste
 
 pages-notes-similar-tip = Ich öffne die Seite des Mods dort, wo ähnliche Mods stehen
 

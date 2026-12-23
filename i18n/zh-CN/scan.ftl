@@ -49,6 +49,7 @@ scan-library-choice = 无法为“{ $mod }”选择模组。请检查列表中�
 scan-enable-changed = 无法启用模组。请重新检查游戏和文件。
 scan-fix-enable = 启用“{ $name }”
 scan-fix-off = 关闭“{ $name }”
+scan-fix-keep-on = 保持启用
 
 scan-fix-config-back = 恢复原样
 
@@ -110,9 +111,15 @@ scan-bad-file = “{ $folder }”文件夹里有“{ $file }”：{ $problem }�
 
 scan-datapack-format = 世界“{ $world }”里的数据包“{ $name }”是为另一个游戏版本做的——可能不能用（格式 { $lo }–{ $hi }，需要 { $want }）。
 
-scan-pack-format = 资源包“{ $name }”是为另一个游戏版本做的——有些图片可能显示不对（格式 { $lo }–{ $hi }，需要 { $want }）。
+scan-pack-format = { $state ->
+        [on] 游戏认为资源包“{ $name }”是为另一个版本做的，所以启动时会把它关掉。可以让它保持启用，但有些图片可能显示不对
+       *[off] 资源包“{ $name }”是为另一个游戏版本做的——有些图片可能显示不对
+    }{ $told ->
+        [no] {""}
+       *[yes] （格式 { $lo }–{ $hi }，需要 { $want }）
+    }。
 
-scan-pack-missing = 资源包“{ $name }”已启用，但文件不存在。
+scan-pack-missing = 资源包“{ $name }”在游戏里已启用，但它的文件不存在。游戏启动时会自己把它从列表里去掉。
 
 scan-project-gone = 模组“{ $name }”整个从 Modrinth 消失了，可是以前它在那里。有时是因为发现模组里有病毒，也可能只是作者自己删掉了。在弄清楚原因之前，最好把它移除。
 

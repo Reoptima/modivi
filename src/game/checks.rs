@@ -1,7 +1,7 @@
 //! The checks that turn a read game folder into a list of problems, each with the button that fixes it; what an
 //! update would break; and which mods are ready for another game version.
 
-use super::model::{Cause, Dep, Issue, Item, Kind, Level, Local, Note, Profile, Remote, Report, Site, client_only, is_library, loader_name, loader_title, mod_page};
+use super::model::{Cause, Dep, Issue, Item, Kind, Level, Local, Note, Profile, Remote, Report, Site, client_only, is_library, loader_name, loader_title, mark_key, mod_page};
 use super::scan::relations;
 use crate::apply::Fix;
 use crate::game::version::{allows, also, cmp_ver};
@@ -246,14 +246,27 @@ fn newer_loader(c: &Ctx, out: &mut Out) {
     out.list.push(Issue { cause: Some(Cause::Note(Note::Loader, 0)), level: Level::Info, text, fix: c.loader_fix.clone(), link, site, off: false });
 }
 
+/// A stray file nobody takes for a mod or a pack: what the system leaves in folders, and texts. Not one that hides
+/// something («sodium.jar.txt»), nor a link to a page or an archive: there the player may think it is in.
+fn harmless(name: &str) -> bool {
+    let low = name.to_lowercase();
+    let low = low.strip_suffix(".disabled").unwrap_or(&low);
+    ["desktop.ini", "thumbs.db", ".ds_store"].contains(&low)
+        || [".txt", ".md"].iter().find_map(|end| low.strip_suffix(end)).is_some_and(|stem| ![".jar", ".zip", ".rar", ".7z"].iter().any(|e| stem.contains(e)))
+}
+
 /// Files that are not what their folder is for.
 fn stray(c: &Ctx, out: &mut Out) {
     // Forge up to 1.12 loads mods from .zip files too, and from the folder of its game version ("mods/1.12.2").
     let old = c.p.old_forge();
     let theirs = |path: &Path| old && path.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip"));
-    for (kind, path) in c.r.stray.iter().filter(|(kind, path)| *kind != Kind::Mod || !c.p.plain() && !theirs(path)) {
+    for (k, (kind, path)) in c.r.stray.iter().enumerate().filter(|(_, (kind, path))| *kind != Kind::Mod || !c.p.plain() && !theirs(path)) {
         let name = path.file_name().unwrap_or_default().to_string_lossy();
-        out.add(Level::Warn, t!("scan-stray", folder = folder_name(*kind), file = &name), Some((t!("scan-fix-remove"), Fix::Backup(path.clone()))));
+        let quiet = harmless(&name);
+        out.add(if quiet { Level::Info } else { Level::Warn }, t!("scan-stray", folder = folder_name(*kind), file = &name), Some((t!("scan-fix-remove"), Fix::Backup(path.clone()))));
+        if quiet {
+            out.mark(Cause::Note(Note::Stray, k));
+        }
     }
     // Mods in a folder inside `mods` (put away by hand, or unpacked so): Fabric, NeoForge and Forge do not look there.
     // Quilt is left alone: it may read such folders.
@@ -396,19 +409,26 @@ fn dependencies(c: &Ctx, out: &mut Out) {
     }
 }
 
-/// Mods that say they break or clash with another one that is here, in their files or on Modrinth.
+/// Mods that say they break or clash with another one that is here, in their files or on Modrinth. With `breaks` the
+/// loader does not start the game; of `conflicts` it only warns, so that is a note.
 fn rules(c: &Ctx, out: &mut Out) {
     for i in c.mods.iter().copied().filter(|&i| c.runs(i)) {
         let (m, name) = (&c.items[i].local, c.items[i].name());
-        for (rules, level, breaks) in [(&m.breaks, Level::Error, true), (&m.conflicts, Level::Warn, false)] {
+        for (rules, breaks) in [(&m.breaks, true), (&m.conflicts, false)] {
             for d in rules {
                 // Of several files that provide one id the game loads the newest: that is the one the rule is about.
                 let loaded = c.have.get(&d.id).and_then(|list| list.iter().max_by(|a, b| cmp_ver(&a.0, &b.0)));
                 let hit = loaded.and_then(|(v, prov)| prov.filter(|&o| o != i && allows(d, v, m.maven).unwrap_or(false)).map(|o| (o, v)));
                 if let Some((o, _)) = hit {
                     let other = c.items[o].name();
-                    let text = if breaks { t!("scan-breaks", name = name, other = other) } else { t!("scan-conflicts", name = name, other = other) };
-                    out.clash(c, level, text, i, o, Cause::Pair(if breaks { "breaks" } else { "conflicts" }, i, o, d.id.clone()));
+                    if breaks {
+                        out.clash(c, Level::Error, t!("scan-breaks", name = name, other = other), i, o, Cause::Pair("breaks", i, o, d.id.clone()));
+                    } else {
+                        // Either can go: the one an earlier version of which may get on with the other.
+                        let goes = [i, o].into_iter().find(|&x| c.items[x].previous.is_some()).unwrap_or(o);
+                        out.add(Level::Info, t!("scan-conflicts", name = name, other = other), c.backup(goes, t!("scan-fix-remove-name", name = c.items[goes].name())));
+                        out.mark(Cause::Pair("conflicts", i, o, d.id.clone()));
+                    }
                 }
             }
         }
@@ -427,8 +447,9 @@ fn known_trouble(c: &Ctx, out: &mut Out) {
     out.list.extend(crate::game::care::check(c.r, &c.mods));
 }
 
-/// Libraries no mod here needs. A jar that gives no mod id is not one of them: nobody could name it (the language some
-/// mods are written in, a part of the loader).
+/// Libraries no mod here needs: those that call themselves one in their own file, or that the player marked so.
+/// Modrinth's tag alone is on many mods that do something of their own. A jar that gives no mod id is not one of them:
+/// nobody could name it (the language some mods are written in, a part of the loader).
 fn unused_libraries(c: &Ctx, out: &mut Out) {
     if c.r.busy_mod().is_some() {
         return;
@@ -436,14 +457,15 @@ fn unused_libraries(c: &Ctx, out: &mut Out) {
     for &i in &c.mods {
         let copies = c.by_id.get(c.items[i].local.id.as_str()).map_or(1, |l| l.len()); // a spare copy is told about by `copies`
         let named = !c.items[i].local.id.is_empty() || !c.items[i].local.provides.is_empty();
-        if is_library(&c.items[i]) && named && copies == 1 && c.r.needed_by.get(i).is_some_and(|v| v.is_empty()) {
+        let own = c.items[i].local.library || c.r.marks.get(&mark_key(&c.items[i])) == Some(&true);
+        if is_library(&c.items[i]) && own && named && copies == 1 && c.r.needed_by.get(i).is_some_and(|v| v.is_empty()) {
             out.add(Level::Info, t!("scan-unused-library", name = c.items[i].name()), c.backup(i, t!("scan-fix-remove")));
             out.mark(Cause::Note(Note::Unused, i));
         }
     }
 }
 
-/// Resource packs, shaders and datapacks: unreadable, made for another game version, or chosen but gone.
+/// Resource packs, shaders and datapacks: unreadable, made for another game version, or chosen but gone (a note).
 fn packs(c: &Ctx, out: &mut Out) {
     let r = c.r;
     for (i, it) in r.items.iter().enumerate().filter(|(_, it)| it.kind != Kind::Mod) {
@@ -455,22 +477,39 @@ fn packs(c: &Ctx, out: &mut Out) {
             out.add(Level::Warn, t!("scan-bad-file", folder = folder, file = &it.file, problem = &it.local.problem), c.backup(i, t!("scan-fix-remove")));
             continue;
         }
-        let game = if it.kind == Kind::Datapack { r.data_format } else { r.pack_format };
-        if let (Some((lo, hi)), Some(g)) = (it.local.formats, game) && (g < lo || g > hi) {
-            let (lo, hi, want) = (fmt_format(lo), fmt_format(hi), fmt_format(g));
-            let text = match it.kind {
-                Kind::Datapack => t!("scan-datapack-format", name = it.name(), world = &it.world, lo = lo, hi = hi, want = want),
-                Kind::Plugin => continue, // plugins have no pack format
-                _ => t!("scan-pack-format", name = it.name(), lo = lo, hi = hi, want = want),
-            };
-            out.add(if it.enabled { Level::Warn } else { Level::Info }, text, c.update(i));
-            if !it.enabled {
-                out.mark(Cause::Note(Note::Format, i));
-            }
+        let (data, formats) = (it.kind == Kind::Datapack, &it.local.formats);
+        let Some(g) = (if data { r.data_format } else { r.pack_format }) else { continue };
+        // A game before 1.21.9 does not list a pack that has the newer fields alone; there is no way to keep it on.
+        let read = if data { None } else { formats.read_by(g) };
+        let Some((from, to)) = read.or(formats.range()) else { continue };
+        let inside = from <= g && g <= to;
+        // A resource pack that is on is the game's to judge, unless the player agreed to it in the game's own window; of
+        // one that is off, its author's word is enough: an older game may not read all of it (`Formats::read_by`).
+        let by_author = || formats.range().is_some_and(|(from, to)| from <= g && g <= to);
+        let fine = if data { inside } else { formats.fit(g) || if it.enabled { r.agreed.contains(&it.file) } else { by_author() } };
+        if fine {
+            continue;
+        }
+        let (lo, hi, want) = (fmt_format(from), fmt_format(to), fmt_format(g));
+        let (text, keep) = if data {
+            (t!("scan-datapack-format", name = it.name(), world = &it.world, lo = lo, hi = hi, want = want), None)
+        } else {
+            let told = if inside { "no" } else { "yes" }; // its versions are written wrongly: no use to say them
+            let on = it.enabled && read.is_some();
+            let state = if on { "on" } else { "off" };
+            // The game switches it off when it starts; not once the player has agreed to it (`changes::agree`).
+            let keep = on.then(|| (t!("scan-fix-keep-on"), Fix::Toggle { kind: it.kind, path: it.path.clone(), on: true }));
+            (t!("scan-pack-format", name = it.name(), state = state, told = told, lo = lo, hi = hi, want = want), keep)
+        };
+        out.add(if it.enabled { Level::Warn } else { Level::Info }, text, c.update(i).or(keep));
+        if !it.enabled {
+            out.mark(Cause::Note(Note::Format, i));
         }
     }
-    for n in &r.missing_packs {
-        out.add(Level::Warn, t!("scan-pack-missing", name = n), None);
+    // The game takes these off its list itself when it starts.
+    for (k, n) in r.missing_packs.iter().enumerate() {
+        out.add(Level::Info, t!("scan-pack-missing", name = n), None);
+        out.mark(Cause::Note(Note::Gone, k));
     }
 }
 
@@ -575,11 +614,11 @@ pub fn after_update(r: &Report, new: &[(PathBuf, Local)]) -> Vec<Issue> {
 }
 
 /// Of the problems a game tried on would have (`list`, about `items`), the ones `r` does not have now; notes are left
-/// out.
+/// out, but for two mods that may not get on (`Issue::warns`).
 pub(crate) fn brought(r: &Report, items: &[Item], list: Vec<Issue>) -> Vec<Issue> {
     let mut seen: HashSet<String> = r.issues.iter().map(|i| same_as(&r.items, i)).collect();
     // A rule can match more than once (a mod and the parts packed inside it): say each problem once.
-    list.into_iter().filter(|i| i.level != Level::Info && seen.insert(same_as(items, i))).collect()
+    list.into_iter().filter(|i| i.warns() && seen.insert(same_as(items, i))).collect()
 }
 
 /// By what a problem is known in another look at the game: its words, and for a mod that is lacking, which one and who
@@ -666,7 +705,7 @@ fn builtin_name(id: &str) -> &str {
     }
 }
 
-fn folder_name(kind: Kind) -> String {
+pub(crate) fn folder_name(kind: Kind) -> String {
     match kind {
         Kind::Mod => t!("scan-folder-mods"),
         Kind::Pack => t!("scan-folder-packs"),
@@ -1042,7 +1081,132 @@ mod tests {
         assert!(g.level == Level::Warn && matches!(&g.fix, Some((l, Fix::Backup(_))) if l == "Убрать"));
         assert_eq!(issues.iter().filter(|i| i.text.contains("Modrinth")).count(), 4, "{issues:#?}");
         assert!(issues.iter().filter(|i| !i.text.contains("откуда")).all(|i| i.link.is_none()));
-        assert!(issues.iter().all(|i| (i.level == Level::Info) == matches!(i.cause, Some(Cause::Note(..)))), "{issues:#?}");
+        assert!(issues.iter().all(|i| (i.level == Level::Info) == i.note(&r.items).is_some()), "{issues:#?}");
+    }
+
+    /// Notes and problems side by side: what became only a note, and what is near it and stays a problem.
+    #[test]
+    fn small_things_are_notes() {
+        crate::i18n::set("ru");
+        let told = |r: &Report| check(r, &HashMap::new()).0;
+        let fabric = || Report { profile: crate::testkit::fabric_game(), online: Some(String::new()), ..Default::default() };
+
+        // Chosen in the game, and gone: a note. There, and not to be read: a problem.
+        let mut bad = item("resourcepacks/Bad.zip", "", "", &[], &[]);
+        (bad.kind, bad.local.problem) = (Kind::Pack, "bad".into());
+        let r = Report { items: vec![bad], missing_packs: vec!["Gone.zip".into()], ..fabric() };
+        let issues = told(&r);
+        assert_eq!(issues.iter().map(|i| (i.level, i.note(&r.items))).collect::<Vec<_>>(), [(Level::Warn, None), (Level::Info, Some((Note::Gone, 0)))], "{issues:#?}");
+        assert!(issues[1].text.contains("Gone.zip") && issues[1].fix.is_none());
+
+        // Files that are not mods: the system's own and texts, and what the player may take for a mod put in.
+        let quiet = ["desktop.ini", "Thumbs.db", ".DS_Store", "readme.txt", "Do not use Eclipse JRE.txt.disabled", "Changes.md"];
+        let loud = ["sodium.rar", "sodium.7z", "sodium.jar.part", "sodium.crdownload", "sodium.jar.txt", "Sodium.ZIP.txt.disabled", "Sodium.url", "sodium", "sodium.jar.disabled.old"];
+        for (names, level) in [(&quiet[..], Level::Info), (&loud[..], Level::Warn)] {
+            let r = Report { stray: names.iter().map(|n| (Kind::Mod, Path::new("mods").join(n))).collect(), ..fabric() };
+            let issues = told(&r);
+            assert_eq!(issues.len(), names.len());
+            for (k, name) in names.iter().enumerate() {
+                let i = issues.iter().find(|i| matches!(&i.fix, Some((_, Fix::Backup(p))) if p.ends_with(name))).unwrap();
+                assert_eq!((i.level, i.note(&[])), (level, (level == Level::Info).then_some((Note::Stray, k))), "{name}");
+            }
+        }
+        // A jar in the folder of resource packs.
+        let r = Report { stray: vec![(Kind::Pack, "resourcepacks/sodium.jar".into())], ..fabric() };
+        assert_eq!(told(&r)[0].level, Level::Warn);
+
+        // Two mods: «conflicts» is a note about the one that can go, «breaks» and Modrinth's word stop the game.
+        let mut r = Report { items: vec![item("a.jar", "a", "1", &[], &[]), item("b.jar", "b", "1", &[], &[])], ..fabric() };
+        let rule = vec![Dep { id: "b".into(), any: vec!["*".into()] }];
+        r.items[0].local.conflicts = rule.clone();
+        let only = |r: &Report| {
+            let mut all = told(r);
+            all.retain(|i| i.clash().is_some());
+            assert_eq!(all.len(), 1, "{all:#?}");
+            all.remove(0)
+        };
+        let takes = |i: &Issue| if let Some((_, Fix::Backup(p))) = &i.fix { p.to_string_lossy().into_owned() } else { panic!("{:?}", i.fix) };
+        let mild = only(&r);
+        assert_eq!((mild.level, mild.note(&r.items), takes(&mild)), (Level::Info, Some((Note::Clash(0), 1)), "b.jar".into()));
+        assert!(mild.warns(), "told before a change that brings it");
+        r.items[0].previous = Some(Default::default());
+        let mild = only(&r);
+        assert_eq!((mild.note(&r.items), takes(&mild)), (Some((Note::Clash(1), 0)), "a.jar".into()), "the one with an earlier version");
+        (r.items[0].local.breaks, r.items[0].local.conflicts) = (rule, Vec::new());
+        let hard = only(&r);
+        assert_eq!((hard.level, hard.note(&r.items)), (Level::Error, None));
+        r.items[0].local.breaks.clear();
+        for (it, project) in r.items.iter_mut().zip(["pa", "pb"]) {
+            it.current = Some(Remote { project: project.into(), ..Default::default() });
+        }
+        r.items[0].current.as_mut().unwrap().incompatible = vec!["pb".into()];
+        let hard = only(&r);
+        assert_eq!((hard.level, hard.note(&r.items)), (Level::Error, None));
+
+        // An unneeded library: by its own file or the player's mark; Modrinth's tag alone says nothing.
+        let library = |own: bool, tag: bool, mark: Option<bool>| {
+            let mut it = item("lib.jar", "lib", "1", &[], &[]);
+            it.local.library = own;
+            it.current = Some(Remote::default());
+            it.project = Some(crate::game::model::Project { categories: tag.then(|| "library".to_string()).into_iter().collect(), ..Default::default() });
+            let mut r = Report { items: vec![it], marks: mark.map(|m| ("lib".to_string(), m)).into_iter().collect(), ..fabric() };
+            relations(&mut r);
+            (r.items[0].library, told(&r).iter().any(|i| i.cause == Some(Cause::Note(Note::Unused, 0)) && i.level == Level::Info))
+        };
+        assert_eq!([library(true, false, None), library(true, true, None), library(false, true, Some(true))], [(true, true); 3]);
+        assert_eq!(library(false, true, None), (true, false), "still among the libraries in the list");
+        assert_eq!([library(true, true, Some(false)), library(false, false, None)], [(false, false); 2]);
+    }
+
+    /// A resource pack made for another version of the game: silent once the player agreed to it in the game's own
+    /// window, told of while it is on and the game will switch it off, a note while it is off. Data packs are not in
+    /// that list, and are told of as before.
+    #[test]
+    fn packs_of_another_format() {
+        crate::i18n::set("ru");
+        let pack = |kind: Kind, file: &str, meta: &str, on: bool| {
+            let mut it = item(file, "", "", &[], &[]);
+            crate::game::jar::pack_meta(format!(r#"{{"pack":{{{meta}}}}}"#).as_bytes(), &mut it.local);
+            (it.kind, it.enabled) = (kind, on);
+            it
+        };
+        let look = |it: Item, agreed: bool| {
+            let agreed = agreed.then(|| it.file.clone()).into_iter().collect();
+            let r = Report { profile: crate::testkit::fabric_game(), pack_format: Some((90, 0)), data_format: Some((90, 0)), items: vec![it], agreed, ..Default::default() };
+            let mut issues = check(&r, &HashMap::new()).0;
+            assert!(issues.len() < 2, "{issues:#?}");
+            issues.pop()
+        };
+        let old = r#""pack_format":15"#;
+        let on = look(pack(Kind::Pack, "Old.zip", old, true), false).unwrap();
+        assert_eq!(on.level, Level::Warn);
+        assert!(on.text.contains("при запуске выключит его") && on.text.ends_with(" (формат 15–15, нужен 90)."), "{}", on.text);
+        assert!(matches!(&on.fix, Some((l, Fix::Toggle { kind: Kind::Pack, on: true, .. })) if l == "Оставить включённым") && !on.off, "{:?}", on.fix);
+        assert!(look(pack(Kind::Pack, "Old.zip", old, true), true).is_none(), "agreed to in the game");
+        // A newer file of it on Modrinth leads.
+        let mut newer = pack(Kind::Pack, "Old.zip", old, true);
+        newer.update = Some(Remote::default());
+        assert!(matches!(look(newer, false).unwrap().fix, Some((_, Fix::Update { .. }))));
+        for agreed in [false, true] {
+            let off = look(pack(Kind::Pack, "Old.zip", old, false), agreed).unwrap();
+            assert!(off.level == Level::Info && off.fix.is_none() && !off.text.contains("выключит"), "{off:?}");
+            assert!(look(pack(Kind::Pack, "New.zip", r#""min_format":69,"max_format":99"#, true), agreed).is_none());
+            let data = look(pack(Kind::Datapack, "Old.zip", old, true), agreed).unwrap();
+            assert!(data.level == Level::Warn && data.fix.is_none() && data.text.starts_with("Датапак"), "{data:?}");
+        }
+        // For this game too by its author's word, which this game does not read: told of only while it is on.
+        let wide = |on: bool| Report { profile: crate::testkit::fabric_game(), pack_format: Some((15, 0)), items: vec![pack(Kind::Pack, "Wide.zip", r#""pack_format":16,"supported_formats":[15,46]"#, on)], ..Default::default() };
+        let told = check(&wide(true), &HashMap::new()).0;
+        assert!(told.len() == 1 && told[0].level == Level::Warn && told[0].text.contains("(формат 16–16, нужен 15)"), "{told:?}");
+        assert!(check(&wide(false), &HashMap::new()).0.is_empty());
+        // Written wrongly, though the game's number is within: said without the numbers.
+        let wrong = look(pack(Kind::Pack, "Odd.zip", r#""min_format":15,"max_format":99"#, true), false).unwrap();
+        assert!(wrong.level == Level::Warn && wrong.text.ends_with("выглядеть неправильно."), "{}", wrong.text);
+        // A pack with the new fields alone is not in an old game's list at all: no button to keep it on.
+        let new = pack(Kind::Pack, "New.zip", r#""min_format":69,"max_format":99"#, true);
+        let r = Report { profile: crate::testkit::fabric_game(), pack_format: Some((34, 0)), items: vec![new], ..Default::default() };
+        let new = check(&r, &HashMap::new()).0.remove(0);
+        assert!(new.level == Level::Warn && new.fix.is_none(), "{new:?}");
     }
 
     /// Sentences with parts that come and go read as they did before the texts moved to scan.ftl.

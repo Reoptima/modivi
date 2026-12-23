@@ -49,6 +49,7 @@ scan-library-choice = 「{ $mod }」に必要な Mod を選べませんでした
 scan-enable-changed = Mod をオンにできませんでした。ゲームとファイルをもう一度確認してください。
 scan-fix-enable = 「{ $name }」をオンにする
 scan-fix-off = 「{ $name }」をオフにする
+scan-fix-keep-on = オンのままにする
 
 scan-fix-config-back = 元に戻す
 
@@ -110,9 +111,15 @@ scan-bad-file = 「{ $folder }」フォルダーの「{ $file }」：{ $problem 
 
 scan-datapack-format = ワールド「{ $world }」のデータパック「{ $name }」は別のバージョンのゲーム用なので、動かないかもしれません（フォーマット { $lo }–{ $hi }、必要なのは { $want }）。
 
-scan-pack-format = リソースパック「{ $name }」は別のバージョンのゲーム用です。絵の一部がおかしく見えるかもしれません（フォーマット { $lo }–{ $hi }、必要なのは { $want }）。
+scan-pack-format = { $state ->
+        [on] ゲームはリソースパック「{ $name }」を別のバージョン用と見なすので、起動するときにオフにします。オンのままにもできますが、絵の一部がおかしく見えるかもしれません
+       *[off] リソースパック「{ $name }」は別のバージョンのゲーム用です。絵の一部がおかしく見えるかもしれません
+    }{ $told ->
+        [no] {""}
+       *[yes] （フォーマット { $lo }–{ $hi }、必要なのは { $want }）
+    }。
 
-scan-pack-missing = リソースパック「{ $name }」はオンですが、ファイルがありません。
+scan-pack-missing = リソースパック「{ $name }」はゲームでオンになっていますが、ファイルがありません。ゲームが起動するときに、リストから自動で外れます。
 
 scan-project-gone = Mod「{ $name }」がModrinthからまるごと消えました。前はありました。Modにウイルスが見つかったときに起きることもありますが、作った人が消しただけのこともあります。わけがわかるまで、はずしておくのがおすすめです。
 

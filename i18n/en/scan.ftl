@@ -48,6 +48,8 @@ scan-library-choice = Couldn’t choose a mod for “{ $mod }”. Check the disa
 scan-enable-changed = Couldn’t turn on the mod. Check the game and files again.
 scan-fix-enable = Turn on “{ $name }”
 scan-fix-off = Turn off “{ $name }”
+# Beside a resource pack made for another game version that is on.
+scan-fix-keep-on = Keep it on
 
 scan-fix-config-back = Put back as it was
 
@@ -112,9 +114,16 @@ scan-bad-file = The folder “{ $folder }” has “{ $file }” in it: { $probl
 
 scan-datapack-format = The data pack “{ $name }” in the world “{ $world }” is made for a different version of the game and may not work (format { $lo }–{ $hi }, needs { $want }).
 
-scan-pack-format = The resource pack “{ $name }” is made for a different version of the game, so some pictures may look wrong (format { $lo }–{ $hi }, needs { $want }).
+# $state: "on" while the pack is on: the game switches it off as it starts, unless the player lets it stay (the button is scan-fix-keep-on). $told: "no" when its author wrote its versions wrongly.
+scan-pack-format = { $state ->
+        [on] To the game, the resource pack “{ $name }” is made for a different version, so it will turn the pack off when it starts. You can keep it on, but some pictures may look wrong
+       *[off] The resource pack “{ $name }” is made for a different version of the game, so some pictures may look wrong
+    }{ $told ->
+        [no] {""}
+       *[yes] {" "}(format { $lo }–{ $hi }, needs { $want })
+    }.
 
-scan-pack-missing = The resource pack “{ $name }” is turned on, but the file itself is missing.
+scan-pack-missing = The resource pack “{ $name }” is turned on in the game, but its file is missing. The game will take it off its list when it starts.
 
 scan-project-gone = The mod “{ $name }” has disappeared from Modrinth completely, although it used to be there. This happens when a virus is found in a mod, or when the author simply deletes it. Better remove it until you find out why.
 

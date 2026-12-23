@@ -184,6 +184,9 @@ pages-notes-format = { $kind ->
 pages-notes-over = 替换了“{ $other }”里的 { $n } 张图片。这很正常——资源包本来就是这样工作的
 
 pages-notes-server = 只给服务器用：在普通游戏里它什么也不做
+pages-notes-clash = 和“{ $other }”一起用可能出问题——其中一个的作者是这么写的
+pages-notes-stray = 在“{ $folder }”文件夹里。游戏用不到它，它也不碍事
+pages-notes-gone = 在游戏里已启用，但文件不存在。游戏启动时会自己把它从列表里去掉
 
 pages-notes-similar-tip = 打开模组页面里类似模组的那一部分
 

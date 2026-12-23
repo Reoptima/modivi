@@ -1106,6 +1106,13 @@ impl App {
                 Some((String::new(), Face { title, job: t!("pages-notes-folder.why", n = *n), letter: name.into_owned(), ..Default::default() }))
             })
             .collect();
+        // So is a stray file: the mods' list has none of them.
+        let strays = fixes.iter().filter_map(|f| {
+            let Fix::Backup(p) = f else { return None };
+            let title = changes::name(&r.stray.iter().find(|(_, s)| s == p)?.1);
+            Some((String::new(), Face { letter: title.clone(), title, ..Default::default() }))
+        });
+        let strays: Vec<(String, Face)> = strays.collect();
         // A problem Modivi cannot mend has a button that switches its mod off: in «Исправить всё» that comes unticked, under
         // a heading of its own, so nothing is switched off unsaid; the problems with no button at all are counted.
         let off = |f: &Fix| r.issues.iter().any(|i| i.off && i.fix.as_ref().is_some_and(|(_, g)| g == f));
@@ -1144,7 +1151,7 @@ impl App {
         let faces: Vec<(String, Face)> = if several || !lines.is_empty() || !choices.is_empty() {
             Vec::new()
         } else {
-            leaving.iter().map(|&i| (String::new(), face_of(&model::Look::of(&r.items[i], version_of(&r.items[i]).to_string())))).chain(folders).collect()
+            leaving.iter().map(|&i| (String::new(), face_of(&model::Look::of(&r.items[i], version_of(&r.items[i]).to_string())))).chain(folders).chain(strays).collect()
         };
         let danger = !warn.is_empty();
         let notes = if several && unfixed > 0 { vec![t!("main-changes-left", n = unfixed)] } else { Vec::new() };

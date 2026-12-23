@@ -214,6 +214,12 @@ pages-notes-over = Replaces { $n } { $n ->
     } from “{ $other }”. That's fine, it's how packs work
 
 pages-notes-server = Only for servers: it does nothing in the normal game
+# A mod whose author, or the other mod's ($other), advises against having both; the loader only warns of it.
+pages-notes-clash = May not work well together with “{ $other }”: the author of one of them says so
+# A text or a file of the system's own in a folder of the game's ($folder: scan-folder-mods and the like).
+pages-notes-stray = It's in the “{ $folder }” folder. The game doesn't need it, and it does no harm
+# A resource pack on the game's list whose file is not there.
+pages-notes-gone = Turned on in the game, but its file is missing. The game will take it off its list when it starts
 
 pages-notes-similar-tip = I'll open the mod's page at the mods similar to it
 

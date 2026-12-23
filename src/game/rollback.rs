@@ -1,6 +1,6 @@
 //! A deliberate return to an earlier release. The queue carries the exact choice, never a cached verdict.
 use super::changes::Batch;
-use super::model::{Cause, Item, Kind, Level, Local, Profile, Remote, Report};
+use super::model::{Cause, Item, Kind, Local, Profile, Remote, Report};
 use super::{care, checks, prefs, scan, variants};
 use crate::apply::{self, Fix, Watch};
 use crate::launcher::prism::Source;
@@ -320,7 +320,7 @@ fn declarations(r: &Report, known: &Value) -> Result<Vec<(Cause, Why)>, String> 
 
 fn problems(r: &Report, known: &Value) -> Result<Vec<(Cause, Why)>, String> {
     let mut out = declarations(r, known)?;
-    out.extend(checks::check(r, &Default::default()).0.into_iter().filter(|i| i.level != Level::Info).filter_map(|i| Some((i.cause?, i.text.into()))));
+    out.extend(checks::check(r, &Default::default()).0.into_iter().filter(|i| i.warns()).filter_map(|i| Some((i.cause?, i.text.into()))));
     Ok(out)
 }
 

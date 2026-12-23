@@ -49,6 +49,7 @@ scan-library-choice = Nie udało się wybrać moda dla „{ $mod }”. Sprawdź 
 scan-enable-changed = Nie udało się włączyć moda. Sprawdź ponownie grę i pliki.
 scan-fix-enable = Włącz „{ $name }”
 scan-fix-off = Wyłącz „{ $name }”
+scan-fix-keep-on = Zostaw włączoną
 
 scan-fix-config-back = Przywróć jak było
 
@@ -114,9 +115,15 @@ scan-bad-file = W folderze „{ $folder }” leży „{ $file }”: { $problem }
 
 scan-datapack-format = Paczka danych „{ $name }” w świecie „{ $world }” jest zrobiona dla innej wersji gry — może nie działać (format { $lo }–{ $hi }, potrzebny { $want }).
 
-scan-pack-format = Paczka zasobów „{ $name }” jest zrobiona dla innej wersji gry — część obrazków może wyglądać źle (format { $lo }–{ $hi }, potrzebny { $want }).
+scan-pack-format = { $state ->
+        [on] Gra uważa, że paczka zasobów „{ $name }” jest dla innej wersji, więc wyłączy ją przy uruchomieniu. Możesz zostawić ją włączoną, ale część obrazków może wyglądać źle
+       *[off] Paczka zasobów „{ $name }” jest zrobiona dla innej wersji gry — część obrazków może wyglądać źle
+    }{ $told ->
+        [no] {""}
+       *[yes] {" "}(format { $lo }–{ $hi }, potrzebny { $want })
+    }.
 
-scan-pack-missing = Włączona jest paczka zasobów „{ $name }”, ale samego pliku nie ma.
+scan-pack-missing = Paczka zasobów „{ $name }” jest włączona w grze, ale jej pliku nie ma. Przy uruchomieniu gra sama usunie ją z listy.
 
 scan-project-gone = Mod „{ $name }” zniknął z Modrinth całkowicie, choć wcześniej tam był. Tak bywa, gdy w modzie znajdą wirusa — albo autor po prostu go usunął. Lepiej go schowaj, dopóki nie dowiesz się, o co chodzi.
 

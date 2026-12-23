@@ -49,6 +49,7 @@ scan-library-choice = Impossible de choisir un mod pour « { $mod } ». Vérif
 scan-enable-changed = Impossible d’activer le mod. Vérifie à nouveau le jeu et les fichiers.
 scan-fix-enable = Activer « { $name } »
 scan-fix-off = Désactiver « { $name } »
+scan-fix-keep-on = Le laisser activé
 
 scan-fix-config-back = Remettre comme avant
 
@@ -113,9 +114,15 @@ scan-bad-file = Dans le dossier « { $folder } », il y a « { $file } » :
 
 scan-datapack-format = Le pack de données « { $name } » du monde « { $world } » est fait pour une autre version du jeu – il risque de ne pas marcher (format { $lo }–{ $hi }, il faut { $want }).
 
-scan-pack-format = Le pack de ressources « { $name } » est fait pour une autre version du jeu – certaines images risquent d'être fausses (format { $lo }–{ $hi }, il faut { $want }).
+scan-pack-format = { $state ->
+        [on] Pour le jeu, le pack de ressources « { $name } » est fait pour une autre version, et il le désactivera au lancement. Tu peux le laisser activé, mais certaines images risquent d'être fausses
+       *[off] Le pack de ressources « { $name } » est fait pour une autre version du jeu – certaines images risquent d'être fausses
+    }{ $told ->
+        [no] {""}
+       *[yes] {" "}(format { $lo }–{ $hi }, il faut { $want })
+    }.
 
-scan-pack-missing = Le pack de ressources « { $name } » est activé, mais le fichier lui-même est introuvable.
+scan-pack-missing = Le pack de ressources « { $name } » est activé dans le jeu, mais son fichier est introuvable. Au lancement, le jeu le retirera lui-même de la liste.
 
 scan-project-gone = Le mod « { $name } » a complètement disparu de Modrinth, alors qu'il y était avant. Cela arrive quand on trouve un virus dans un mod – ou quand l'auteur l'a simplement supprimé. Mieux vaut le retirer tant que tu ne sais pas pourquoi.
 

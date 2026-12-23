@@ -41,6 +41,16 @@ pub fn get<'a>(text: &'a str, name: &str) -> Option<&'a str> {
     entries(text).find(|(n, _)| *n == name).map(|(_, v)| v)
 }
 
+/// The resource packs that are on, the lowest first; and those of them made for another game version, which the
+/// player agreed to in the game's own window. Both are lists of ids: `["vanilla","file/Faithful.zip"]`.
+pub const PACKS: &str = "resourcePacks";
+pub const AGREED: &str = "incompatibleResourcePacks";
+
+/// One of these two lists.
+pub fn packs(text: &str, list: &str) -> Vec<String> {
+    get(text, list).and_then(|v| serde_json::from_str(v).ok()).unwrap_or_default()
+}
+
 /// A number setting: `renderDistance:12`.
 pub fn number(text: &str, name: &str) -> Option<i64> {
     get(text, name)?.trim().parse().ok()

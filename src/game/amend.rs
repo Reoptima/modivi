@@ -172,7 +172,7 @@ fn bridge(items: &mut [Item], p: &Profile, aliases: &[(String, String)]) {
 mod tests {
     use super::*;
     use crate::game::checks::{after_update, check};
-    use crate::game::model::{Cause, Issue, Level};
+    use crate::game::model::{Cause, Issue};
     use crate::game::scan::{relations, scan_local};
     use crate::testkit::{temp, zip};
     use std::collections::HashMap;
@@ -185,7 +185,7 @@ mod tests {
         let mut r = scan_local(root, p);
         relations(&mut r);
         let issues = check(&r, &HashMap::new()).0;
-        (r, issues.into_iter().filter(|i| i.level != Level::Info).collect())
+        (r, issues.into_iter().filter(Issue::warns).collect())
     }
 
     fn mods(root: &Path, files: &[(&str, &[(&str, &str)])]) {

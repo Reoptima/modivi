@@ -190,6 +190,9 @@ pages-notes-format = { $kind ->
 pages-notes-over = “{ $other }” paketindeki { $n } resmin yerine geçiyor. Bu normal — paketler böyle çalışır
 
 pages-notes-server = Sadece sunucular için: normal oyunda hiçbir işe yaramaz
+pages-notes-clash = “{ $other }” ile birlikte iyi çalışmayabilir — ikisinden birinin yapımcısı böyle yazmış
+pages-notes-stray = “{ $folder }” klasöründe duruyor. Oyunun ona ihtiyacı yok, zararı da yok
+pages-notes-gone = Oyunda açık ama dosyası yok. Oyun açılırken onu listeden kendisi çıkarır
 
 pages-notes-similar-tip = Modun sayfasını benzer modların olduğu yerde açarım
 

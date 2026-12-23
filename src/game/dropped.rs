@@ -55,7 +55,7 @@ struct Extra {
 pub struct Dropped {
     item: Item,             // as read from the file, with what Modrinth knows about it
     state: State,
-    problems: Vec<Issue>,   // what it would bring (errors and warnings there are not now)
+    problems: Vec<Issue>,   // what it would bring that there is not now (`Issue::warns`)
     fixes: Vec<String>,     // problems there are now that it would solve
     notes: Vec<String>,
     how: How,
@@ -244,7 +244,7 @@ fn check_each(files: &mut [(Dropped, Option<PathBuf>)], newer: &[bool], r: &Repo
     let found = if missing.is_empty() { HashMap::new() } else { resolve(&missing) };
     // Nothing found to add: the checks would come out the same, so they are not run again.
     let again = !found.is_empty();
-    let now: HashMap<String, &str> = r.issues.iter().filter(|i| i.level != Level::Info).map(|i| (checks::same_as(&r.items, i), i.text.as_str())).collect();
+    let now: HashMap<String, &str> = r.issues.iter().filter(|i| i.warns()).map(|i| (checks::same_as(&r.items, i), i.text.as_str())).collect();
     let installed = |path: &Path| r.items.iter().any(|x| x.path == path);
     let mut by_one: HashSet<String> = HashSet::new();
     for (((d, old), add), first) in files.iter_mut().zip(&adds).zip(alone) {
@@ -256,7 +256,7 @@ fn check_each(files: &mut [(Dropped, Option<PathBuf>)], newer: &[bool], r: &Repo
         let after: HashSet<&String> = issues.iter().map(|(k, _)| k).collect();
         d.fixes = now.iter().filter(|(k, _)| !after.contains(k)).map(|(_, t)| t.to_string()).collect();
         d.fixes.sort();
-        let new: Vec<(String, Issue)> = issues.into_iter().filter(|(k, i)| i.level != Level::Info && !now.contains_key(k)).collect();
+        let new: Vec<(String, Issue)> = issues.into_iter().filter(|(k, i)| i.warns() && !now.contains_key(k)).collect();
         by_one.extend(new.iter().map(|(k, _)| k.clone()));
         d.problems = new.into_iter().map(|(_, i)| i).collect();
         // What the problems' own buttons do, where that is about something already installed (never the player's
@@ -277,7 +277,7 @@ fn check_each(files: &mut [(Dropped, Option<PathBuf>)], newer: &[bool], r: &Repo
     match both {
         Some((issues, _)) => {
             let issues = if again { simulate(r, &all, &found).0 } else { issues };
-            issues.into_iter().filter(|(k, i)| i.level != Level::Info && !now.contains_key(k) && !by_one.contains(k)).map(|(_, i)| i).collect()
+            issues.into_iter().filter(|(k, i)| i.warns() && !now.contains_key(k) && !by_one.contains(k)).map(|(_, i)| i).collect()
         }
         None => Vec::new(),
     }

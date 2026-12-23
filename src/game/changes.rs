@@ -1,7 +1,8 @@
 //! Changing files in the game folder: switching them on and off, backups, and the journal that lets
 //! a whole batch of changes be undone. Nothing is deleted: replaced files go to `<game>/modivi/backup/<time>/`.
 
-use crate::game::model::Kind;
+use crate::game::model::{Kind, Local, Profile};
+use crate::game::{options, scan};
 use crate::launcher::prism;
 use crate::time::now;
 use serde::{Deserialize, Serialize};
@@ -262,7 +263,14 @@ fn replace_in(path: &Path, from: &str, to: &str) {
 /// The game and Iris remember packs by file name: follow a rename so the pack stays switched on.
 pub fn rename_refs(root: &Path, kind: Kind, from: &str, to: &str) {
     match kind {
-        Kind::Pack => replace_in(&root.join("options.txt"), &format!("\"file/{from}\""), &format!("\"file/{to}\"")),
+        // By the names, not the text: the game writes «'» there as `\u0027`.
+        Kind::Pack => {
+            let (from, to) = (format!("file/{from}"), format!("file/{to}"));
+            let _ = edit_lines(&root.join("options.txt"), |lines| {
+                let follow = |packs: &mut Vec<String>| packs.iter_mut().filter(|p| **p == from).map(|p| p.clone_from(&to)).count() > 0;
+                [options::PACKS, options::AGREED].map(|list| in_list(lines, list, follow) == Some(true)).contains(&true)
+            });
+        }
         Kind::Shader => {
             replace_in(&root.join("config").join("iris.properties"), &format!("shaderPack={}", iris_name(from)), &format!("shaderPack={}", iris_name(to)));
             let dir = root.join("shaderpacks");
@@ -344,19 +352,12 @@ pub fn toggle(root: &Path, kind: Kind, path: &Path, on: bool) -> Result<(), Stri
             }
         }
         Kind::Pack => {
-            let key = format!("file/{file}");
             let mut found = false;
             edit_lines(&root.join("options.txt"), |lines| {
-                for l in lines.iter_mut() {
-                    if let Some(v) = l.strip_prefix("resourcePacks:") {
-                        let mut list: Vec<String> = serde_json::from_str(v).unwrap_or_default();
-                        list.retain(|p| p != &key);
-                        if on {
-                            list.push(key.clone()); // last = on top
-                        }
-                        *l = format!("resourcePacks:{}", serde_json::to_string(&list).unwrap_or_default());
-                        found = true;
-                    }
+                found = listed(lines, options::PACKS, &file, on);
+                // Off, it goes from both lists, as the game takes it; on, see `agree`.
+                if found && !on {
+                    listed(lines, options::AGREED, &file, false);
                 }
                 found
             })?;
@@ -379,6 +380,67 @@ pub fn toggle(root: &Path, kind: Kind, path: &Path, on: bool) -> Result<(), Stri
     Ok(())
 }
 
+/// Puts the resource pack `file` into one of the two lists in the lines of options.txt, or takes it out. One there
+/// already keeps its place; a new one comes last, on top of the others. False: there is no such list.
+fn listed(lines: &mut [String], list: &str, file: &str, there: bool) -> bool {
+    let key = format!("file/{file}");
+    let put = |packs: &mut Vec<String>| {
+        let new = packs.contains(&key) != there;
+        if new {
+            packs.retain(|p| p != &key);
+            packs.extend(there.then_some(key));
+        }
+        new
+    };
+    in_list(lines, list, put).is_some()
+}
+
+/// Edits one of the two lists of resource packs in the lines of options.txt; `edit` says whether it changed anything,
+/// and that comes back. None: there is no such list.
+fn in_list(lines: &mut [String], list: &str, edit: impl FnOnce(&mut Vec<String>) -> bool) -> Option<bool> {
+    let line = lines.iter_mut().find(|l| l.split_once(':').is_some_and(|(n, _)| n == list))?;
+    let mut packs = options::packs(line, list);
+    let new = edit(&mut packs);
+    if new {
+        *line = format!("{list}:{}", serde_json::to_string(&packs).unwrap_or_default());
+    }
+    Some(new)
+}
+
+/// The resource packs `files`, where they are on, stay on when the game starts. The game goes through its list then: a
+/// pack made for another version it takes off, unless its second list (`options::AGREED`) has it too; and one it does
+/// take for its own is left out for that start while the second list has it (`Options.loadSelectedResourcePacks`, the
+/// same in 1.20.1, 1.21.1 and 26.3). So each is put there or taken away, as this very game will see it. Where that is
+/// not known (the game's own jar is not there, the pack cannot be read), the list stays as it is; nor is it an error
+/// when it cannot be written: the change it goes with is made.
+pub fn agree(root: &Path, p: &Profile, files: &[String]) {
+    let text = options::read(root).unwrap_or_default();
+    let on = options::packs(&text, options::PACKS);
+    let on: Vec<&String> = files.iter().filter(|f| on.contains(&format!("file/{f}"))).collect();
+    let Some(game) = (!on.is_empty()).then(|| scan::game_info(root, p).0).flatten() else { return };
+    let fits: Vec<(&String, bool)> = on
+        .into_iter()
+        .filter_map(|file| {
+            let mut l = Local::default();
+            scan::describe(&root.join(Kind::Pack.dir()).join(file), Kind::Pack, &mut l, "").ok()?;
+            l.problem.is_empty().then(|| (file, l.formats.fit(game)))
+        })
+        .collect();
+    let agreed = options::packs(&text, options::AGREED);
+    if fits.iter().all(|(file, fit)| agreed.contains(&format!("file/{file}")) != *fit) {
+        return;
+    }
+    let _ = edit_lines(&options::path(root), |lines| {
+        if !lines.iter().any(|l| l.starts_with(&format!("{}:", options::AGREED))) {
+            lines.push(format!("{}:[]", options::AGREED));
+        }
+        for (file, fit) in &fits {
+            listed(lines, options::AGREED, file, !fit);
+        }
+        true
+    });
+}
+
 /// Switches on a resource pack or shader pack a batch puts in: the game's list of packs (options.txt) or Iris's
 /// settings are kept in the batch first, so its undo switches it off again with the file it took away. A toggle by
 /// hand is not kept so: its undo is the toggle back.
@@ -392,6 +454,9 @@ pub fn switch_on(root: &Path, kind: Kind, file: &str, stamp: &str) -> Result<Und
         return Err(t!("changes-unreadable", file = file, error = std::io::Error::from(std::io::ErrorKind::NotFound).to_string()));
     }
     let step = if settings.exists() { keep_copy(root, &settings, stamp)? } else { Undo { dir: rel_dir(root, &settings), new: Some(name(&settings)), ..Default::default() } };
+    if kind == Kind::Pack {
+        toggle(root, kind, &root.join(kind.dir()).join(file), false)?; // on the list from before: now it comes on top
+    }
     toggle(root, kind, &root.join(kind.dir()).join(file), true)?;
     Ok(step)
 }
@@ -1823,6 +1888,14 @@ mod tests {
         restore(&root, &batches(&root)[0].path, "b3").unwrap();
         assert_eq!(fs::read_to_string(root.join("mods/a-2.jar")).unwrap(), "new");
         assert!(fs::read_to_string(root.join("options.txt")).unwrap().contains("file/p-2.zip"));
+
+        // The game writes some letters of a name its own way; both of its lists follow the name.
+        let options = root.join("options.txt");
+        let was = fs::read_to_string(&options).unwrap();
+        fs::write(&options, "resourcePacks:[\"file/Ben\\u0027s.zip\",\"vanilla\"]\r\nincompatibleResourcePacks:[\"file/Ben\\u0027s.zip\"]\r\n").unwrap();
+        rename_refs(&root, Kind::Pack, "Ben's.zip", "Ben's 2.zip");
+        assert_eq!(fs::read_to_string(&options).unwrap(), "resourcePacks:[\"file/Ben's 2.zip\",\"vanilla\"]\r\nincompatibleResourcePacks:[\"file/Ben's 2.zip\"]\r\n");
+        fs::write(&options, was).unwrap();
 
         // Switching a pack off and on keeps the other settings and the Windows line endings.
         toggle(&root, Kind::Pack, &root.join("resourcepacks/p-2.zip"), false).unwrap();

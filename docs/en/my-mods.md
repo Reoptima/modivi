@@ -19,7 +19,9 @@ the same way.
 - Files are recognised on Modrinth by SHA-1 and shown with their icons, authors and categories.
 - **Turn off without deleting:**
   - a mod gets `.disabled` appended;
-  - a resource pack is removed from `options.txt`;
+  - a resource pack is removed from `options.txt`. One made for another game version that is turned on goes into
+    `incompatibleResourcePacks` there as well, as the game itself does it: otherwise the game would switch it off when it
+    starts;
   - a shader is chosen in Iris' settings.
 - **Updates**, one at a time or all at once:
   - the changelog of every version newer than yours is shown before updating;
