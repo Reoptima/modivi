@@ -6,12 +6,20 @@
 The [latest release](https://github.com/Reoptima/modivi/releases/latest) has two files for Windows, with the same program
 in both:
 
-- **`Modivi-Setup.exe`, the installer.** It puts Modivi in `%LOCALAPPDATA%\Programs\Modivi`, adds it to the Start menu and
-  to **Installed apps** in the Windows settings. It installs for your user only and asks for no administrator rights. A
-  desktop shortcut is made only if you tick its box.
+- **`Modivi-Setup.exe`, the installer.** It adds Modivi to the Start menu and to **Installed apps** in the Windows
+  settings. It installs for your user only and asks for no administrator rights. A desktop shortcut is made only if you
+  tick its box.
+  - The first installation lets you choose the folder; `%LOCALAPPDATA%\Programs\Modivi` is offered. A folder that cannot be
+    written to without administrator rights (`C:\Program Files`, for example) is refused: Modivi could not update itself
+    there.
+  - If Modivi is installed already, the installer does not ask and uses the same folder. To change it, uninstall Modivi and
+    install it again: mods, worlds and settings stay.
+  - Without windows: `Modivi-Setup.exe /VERYSILENT /DIR="D:\Programs\Modivi" /DESKTOP=1`. `/DIR` counts only for the first
+    installation, `/DESKTOP=1` adds the desktop shortcut.
 - **`Modivi.exe`, a single file.** It runs from any folder without installation. A button in Modivi itself puts a shortcut
   in the Start menu: it is offered once on the main page and stays in **Settings → Game and Modivi**. If the file is in
-  Downloads or was opened right from an archive, Modivi offers to move it to the folder the installer uses.
+  Downloads or was opened right from an archive, Modivi offers to move it to the folder the installer uses. If Modivi is
+  already installed in another folder, it goes there.
 
 Both keep their settings, backups and history in the game folder (`.minecraft\modivi`), so you can change from one to the
 other. Modivi [updates itself](modivi.md#updating-modivi) either way: there is no need to run the installer again. That is
@@ -29,9 +37,9 @@ also why **Installed apps** shows Modivi without a version.
 
 ### Remove Modivi
 - **Installed with the installer:** Windows settings → **Apps** → **Installed apps** → Modivi → **Uninstall**. If Modivi is
-  open, a message asks to close it.
+  open, a message asks to close it. Other files in Modivi's folder stay.
 - **The single file:** delete `Modivi.exe`. If you added it to the Start menu, first click **Remove from the Start menu** in
-  **Settings → Game and Modivi**; a file Modivi moved is in `%LOCALAPPDATA%\Programs\Modivi`.
+  **Settings → Game and Modivi**; the path of the file is shown there.
 
 Mods, worlds, backups and the history of changes stay in the game folder either way. What Modivi keeps there for itself is
 in `.minecraft\modivi`; the backups of worlds and of replaced mods are in it too.

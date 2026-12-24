@@ -139,7 +139,7 @@ impl App {
         let root = prefs::main_root();
         self.spawn(move || {
             crate::start::let_go(); // the new one opens while this one runs
-            let moved = move_to(&k.file, &spots, |exe| {
+            let moved = move_to(&k.file, &k.home, |exe| {
                 let mut from = std::ffi::OsString::from(MOVED);
                 from.push(&k.file);
                 let mut new = std::process::Command::new(exe);

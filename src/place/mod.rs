@@ -1,8 +1,9 @@
 //! Where Modivi's own file lies, and Modivi in the Start menu (Windows only: elsewhere none of this is shown).
 //!
 //! The installer (`installer/modivi.iss`) and the button here lead to the same: the file `Modivi.exe` in `Programs\Modivi`
-//! of the player's own folder, and one shortcut `Modivi.lnk` in the player's Start menu. So one after the other makes no
-//! second Modivi. The list of installed programs is the installer's alone: Modivi writes nothing in the registry.
+//! of the player's own folder, or in the folder the player chose in the installer, and one shortcut `Modivi.lnk` in the
+//! player's Start menu. So one after the other makes no second Modivi: the shortcut tells where the first one is. The list
+//! of installed programs is the installer's alone: Modivi neither reads nor writes the registry.
 //!
 //! A file in «Загрузки» or a temporary folder would sooner or later be cleared away, so it may move to that lasting
 //! place. Nothing is lost on the way: the file is copied and the copy opened, and only once that one has drawn its first
@@ -24,7 +25,7 @@ pub const DESKTOP: &str = "--desktop-shortcut";
 /// The folders all this is about; in the tests, made-up ones.
 #[derive(Clone, Debug)]
 pub struct Spots {
-    pub home: PathBuf,      // where programs of this player alone go, Modivi in a folder of its own
+    pub home: PathBuf,      // the lasting place: a folder of Modivi's own where programs of this player alone go
     pub menu: PathBuf,      // the player's Start menu
     pub desktop: PathBuf,
     pub taskbar: PathBuf,   // the shortcuts pinned to the taskbar
@@ -49,10 +50,10 @@ impl Spots {
             temp: std::env::temp_dir(),
         })
     }
+}
 
-    fn exe(&self) -> PathBuf {
-        self.home.join("Modivi.exe")
-    }
+fn program(home: &Path) -> PathBuf {
+    home.join("Modivi.exe")
 }
 
 /// Where the program's file lies.
@@ -75,7 +76,7 @@ pub enum Entry {
 #[derive(Clone, Debug)]
 pub struct Known {
     pub file: PathBuf,
-    pub home: PathBuf,
+    pub home: PathBuf, // the lasting place, or the folder of the Modivi installed elsewhere
     pub at: At,
     pub entry: Entry,
     pub desktop: bool,         // a shortcut on the desktop opens this file
@@ -128,12 +129,23 @@ fn entry(file: &Path, menu: &Path) -> Entry {
     other
 }
 
+/// The folder of a Modivi that is installed elsewhere already: where a shortcut in the menu or on the desktop leads, the
+/// installer's own one first. Only to a `Modivi.exe`, as that file would be replaced; and not where it may be cleared away.
+fn installed(spots: &Spots) -> Option<PathBuf> {
+    let mut all = named(&spots.menu, true);
+    all.sort_by_key(|l| !l.ends_with("Modivi.lnk"));
+    all.extend(named(&spots.desktop, false));
+    let lasting = |to: &PathBuf| to.file_name().is_some_and(|n| n.eq_ignore_ascii_case("Modivi.exe")) && to.is_file() && !inside(to, &spots.temp) && !inside(to, &spots.downloads);
+    all.iter().filter_map(|l| shortcut::target(l)).find(lasting)?.parent().map(Into::into)
+}
+
 pub fn look(file: &Path, spots: &Spots) -> Known {
-    let exe = spots.exe();
+    let home = installed(spots).unwrap_or_else(|| spots.home.clone());
+    let exe = program(&home);
     let here = same_place(file, &exe);
     Known {
         file: file.into(),
-        home: spots.home.clone(),
+        home,
         at: match () {
             () if here => At::Stays,
             () if inside(file, &spots.temp) => At::Temp,
@@ -170,19 +182,19 @@ fn same_bytes(a: &Path, b: &Path) -> bool {
     matches!((len(a), len(b)), (Ok(a), Ok(b)) if a == b) && matches!((fs::read(a), fs::read(b)), (Ok(a), Ok(b)) if a == b)
 }
 
-/// Copies the program to its lasting place and opens it there (`run`: how). Ok: it has drawn its first frame, and this one
-/// may close. Err: everything is as it was, with why.
+/// Copies the program to its lasting place (`home`: `Known::home`) and opens it there (`run`: how). Ok: it has drawn its
+/// first frame, and this one may close. Err: everything is as it was, with why.
 ///
 /// It goes as an update does: what is there already keeps its name with ".old" until the new one has started, which takes
 /// that file away (`update::tidy`). Where nothing was, an empty file stands for it.
-pub fn move_to(file: &Path, spots: &Spots, run: impl FnOnce(&Path) -> std::process::Command) -> Result<(), String> {
-    let exe = spots.exe();
+pub fn move_to(file: &Path, home: &Path, run: impl FnOnce(&Path) -> std::process::Command) -> Result<(), String> {
+    let exe = program(home);
     let (new, old) = (side(&exe, "new"), side(&exe, "old"));
-    let folder_was = spots.home.exists();
+    let folder_was = home.exists();
     let said = |e: std::io::Error| e.to_string();
     let first = !exe.exists();
     let moved = (|| {
-        fs::create_dir_all(&spots.home).map_err(said)?;
+        fs::create_dir_all(home).map_err(said)?;
         fs::copy(file, &new).map_err(said)?;
         if !same_bytes(file, &new) {
             return Err(t!("place-error-copy"));
@@ -208,7 +220,7 @@ pub fn move_to(file: &Path, spots: &Spots, run: impl FnOnce(&Path) -> std::proce
             }
         }
         if !folder_was {
-            let _ = fs::remove_dir(&spots.home); // only while empty
+            let _ = fs::remove_dir(home); // only while empty
         }
     }
     moved

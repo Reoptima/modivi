@@ -6,3 +6,4 @@ ConfirmUninstall=Modivi を削除しますか？%n%nMod、ワールド、コピ�
 StartMenu=スタートメニューにショートカットを作ります。
 NothingLost=Mod、ワールド、設定はそのまま残ります。
 NewerInstalled=Modivi %1 がインストールされています。これは古いバージョン %2 です。%n%n古いバージョンに置き換えますか？
+CannotWrite=このフォルダーには管理者権限がないとファイルを書き込めません。%n%n%1%n%nここではModiviを更新できません。別のフォルダーを選んでください。

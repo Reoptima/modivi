@@ -1,12 +1,12 @@
 <!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Installation and the command line · Modivi</title>
-<meta name="description" content="The latest release has two files for Windows, with the same program in both: Modivi-Setup.exe, the installer.">
+<meta name="description" content="The latest release has two files for Windows, with the same program in both: Modivi-Setup.exe, the installer. It adds Modivi to the Start menu and to Installed apps in the Windows settings.">
 <link rel="canonical" href="https://modivi.me/guides/en-install.html">
 <link rel="alternate" hreflang="en" href="https://modivi.me/guides/en-install.html">
 <link rel="alternate" hreflang="ru" href="https://modivi.me/guides/ru-install.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Modivi">
 <meta property="og:title" content="Installation and the command line · Modivi">
-<meta property="og:description" content="The latest release has two files for Windows, with the same program in both: Modivi-Setup.exe, the installer.">
+<meta property="og:description" content="The latest release has two files for Windows, with the same program in both: Modivi-Setup.exe, the installer. It adds Modivi to the Start menu and to Installed apps in the Windows settings.">
 <meta property="og:url" content="https://modivi.me/guides/en-install.html">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="ru_RU">
@@ -20,12 +20,22 @@
 <p>The <a href="https://github.com/Reoptima/modivi/releases/latest">latest release</a> has two files for Windows, with the same program
 in both:</p>
 <ul>
-<li><strong><code>Modivi-Setup.exe</code>, the installer.</strong> It puts Modivi in <code>%LOCALAPPDATA%\Programs\Modivi</code>, adds it to the Start menu and
-to <strong>Installed apps</strong> in the Windows settings. It installs for your user only and asks for no administrator rights. A
-desktop shortcut is made only if you tick its box.</li>
+<li><strong><code>Modivi-Setup.exe</code>, the installer.</strong> It adds Modivi to the Start menu and to <strong>Installed apps</strong> in the Windows
+settings. It installs for your user only and asks for no administrator rights. A desktop shortcut is made only if you
+tick its box.<ul>
+<li>The first installation lets you choose the folder; <code>%LOCALAPPDATA%\Programs\Modivi</code> is offered. A folder that cannot be
+written to without administrator rights (<code>C:\Program Files</code>, for example) is refused: Modivi could not update itself
+there.</li>
+<li>If Modivi is installed already, the installer does not ask and uses the same folder. To change it, uninstall Modivi and
+install it again: mods, worlds and settings stay.</li>
+<li>Without windows: <code>Modivi-Setup.exe /VERYSILENT /DIR=&quot;D:\Programs\Modivi&quot; /DESKTOP=1</code>. <code>/DIR</code> counts only for the first
+installation, <code>/DESKTOP=1</code> adds the desktop shortcut.</li>
+</ul>
+</li>
 <li><strong><code>Modivi.exe</code>, a single file.</strong> It runs from any folder without installation. A button in Modivi itself puts a shortcut
 in the Start menu: it is offered once on the main page and stays in <strong>Settings → Game and Modivi</strong>. If the file is in
-Downloads or was opened right from an archive, Modivi offers to move it to the folder the installer uses.</li>
+Downloads or was opened right from an archive, Modivi offers to move it to the folder the installer uses. If Modivi is
+already installed in another folder, it goes there.</li>
 </ul>
 <p>Both keep their settings, backups and history in the game folder (<code>.minecraft\modivi</code>), so you can change from one to the
 other. Modivi <a href="en-modivi.html#updating-modivi">updates itself</a> either way: there is no need to run the installer again. That is
@@ -44,9 +54,9 @@ for a single program
 <h3 id="remove-modivi">Remove Modivi</h3>
 <ul>
 <li><strong>Installed with the installer:</strong> Windows settings → <strong>Apps</strong> → <strong>Installed apps</strong> → Modivi → <strong>Uninstall</strong>. If Modivi is
-open, a message asks to close it.</li>
+open, a message asks to close it. Other files in Modivi&#39;s folder stay.</li>
 <li><strong>The single file:</strong> delete <code>Modivi.exe</code>. If you added it to the Start menu, first click <strong>Remove from the Start menu</strong> in
-<strong>Settings → Game and Modivi</strong>; a file Modivi moved is in <code>%LOCALAPPDATA%\Programs\Modivi</code>.</li>
+<strong>Settings → Game and Modivi</strong>; the path of the file is shown there.</li>
 </ul>
 <p>Mods, worlds, backups and the history of changes stay in the game folder either way. What Modivi keeps there for itself is
 in <code>.minecraft\modivi</code>; the backups of worlds and of replaced mods are in it too.</p>

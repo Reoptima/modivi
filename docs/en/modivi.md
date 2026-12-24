@@ -70,6 +70,8 @@
 - If `Modivi.exe` is in Downloads or in a temporary folder, a question comes first. With **Move Modivi to a permanent
   place** ticked, the file is copied to `%LOCALAPPDATA%\Programs\Modivi`, the copy is compared byte for byte and opened.
   The old file is deleted once the new Modivi has drawn its window. If it does not open, everything stays as it was.
+- If Modivi is already installed in another folder, that is, a shortcut in the Start menu or on the desktop leads there, the
+  file is moved there, so no second Modivi appears.
 - If that folder already has a Modivi, the question names its version. When that one is newer, the tick is off.
 - **Add a shortcut to the desktop too** in the same question is not ticked at first. Shortcuts in the Start menu and on the
   desktop that led to the old file lead to the new one after the move.

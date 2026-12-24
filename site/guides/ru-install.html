@@ -1,12 +1,12 @@
 <!DOCTYPE html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Установка и командная строка · Modivi</title>
-<meta name="description" content="В последнем выпуске для Windows два файла, программа в них одна и та же: Modivi-Setup.exe — установщик.">
+<meta name="description" content="В последнем выпуске для Windows два файла, программа в них одна и та же: Modivi-Setup.exe — установщик. Он добавляет Modivi в меню «Пуск» и в список «Установленные приложения» в параметрах Windows.">
 <link rel="canonical" href="https://modivi.me/guides/ru-install.html">
 <link rel="alternate" hreflang="en" href="https://modivi.me/guides/en-install.html">
 <link rel="alternate" hreflang="ru" href="https://modivi.me/guides/ru-install.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Modivi">
 <meta property="og:title" content="Установка и командная строка · Modivi">
-<meta property="og:description" content="В последнем выпуске для Windows два файла, программа в них одна и та же: Modivi-Setup.exe — установщик.">
+<meta property="og:description" content="В последнем выпуске для Windows два файла, программа в них одна и та же: Modivi-Setup.exe — установщик. Он добавляет Modivi в меню «Пуск» и в список «Установленные приложения» в параметрах Windows.">
 <meta property="og:url" content="https://modivi.me/guides/ru-install.html">
 <meta property="og:locale" content="ru_RU">
 <meta property="og:locale:alternate" content="en_US">
@@ -20,12 +20,21 @@
 <p>В <a href="https://github.com/Reoptima/modivi/releases/latest">последнем выпуске</a> для Windows два файла, программа в них одна и та
 же:</p>
 <ul>
-<li><strong><code>Modivi-Setup.exe</code> — установщик.</strong> Он кладёт Modivi в <code>%LOCALAPPDATA%\Programs\Modivi</code>, добавляет его в меню «Пуск» и в
-список <strong>«Установленные приложения»</strong> в параметрах Windows. Устанавливает только для вас и не просит прав
-администратора. Ярлык на рабочем столе — по галочке, сначала она снята.</li>
+<li><strong><code>Modivi-Setup.exe</code> — установщик.</strong> Он добавляет Modivi в меню «Пуск» и в список <strong>«Установленные приложения»</strong> в
+параметрах Windows. Устанавливает только для вас и не просит прав администратора. Ярлык на рабочем столе — по галочке,
+сначала она снята.<ul>
+<li>При первой установке можно выбрать папку; предлагается <code>%LOCALAPPDATA%\Programs\Modivi</code>. Папка, в которую нельзя
+писать без прав администратора (например, <code>C:\Program Files</code>), не подойдёт: Modivi не смог бы в ней обновляться.</li>
+<li>Если Modivi уже установлен, установщик папку не спрашивает и ставит туда же. Чтобы сменить папку, удалите Modivi и
+установите снова: моды, миры и настройки при этом остаются.</li>
+<li>Без окон: <code>Modivi-Setup.exe /VERYSILENT /DIR=&quot;D:\Программы\Modivi&quot; /DESKTOP=1</code>. <code>/DIR</code> действует только при первой
+установке, <code>/DESKTOP=1</code> добавляет ярлык на рабочий стол.</li>
+</ul>
+</li>
 <li><strong><code>Modivi.exe</code> — один файл.</strong> Работает из любой папки без установки. Ярлык в меню «Пуск» добавляется кнопкой в самом
 Modivi: он предложит это один раз на главной, а потом кнопка есть в <strong>«Настройки» → «Игра и Modivi»</strong>. Если файл лежит
-в «Загрузках» или открыт прямо из архива, Modivi предложит переложить его в ту же папку, куда ставит установщик.</li>
+в «Загрузках» или открыт прямо из архива, Modivi предложит переложить его в ту же папку, куда ставит установщик. Если
+Modivi уже установлен в другую папку, туда.</li>
 </ul>
 <p>Настройки, копии и историю изменений оба хранят в папке игры (<code>.minecraft\modivi</code>), поэтому можно перейти с одного на
 другой. В обоих случаях Modivi <a href="ru-modivi.html#%D0%BE%D0%B1%D0%BD%D0%BE%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5-modivi">обновляется сам</a>: запускать установщик снова не нужно. Поэтому
@@ -45,9 +54,9 @@ Modivi: он предложит это один раз на главной, а �
 <h3 id="как-удалить-modivi">Как удалить Modivi</h3>
 <ul>
 <li><strong>Ставили установщиком:</strong> «Параметры» Windows → <strong>«Приложения»</strong> → <strong>«Установленные приложения»</strong> → Modivi →
-<strong>«Удалить»</strong>. Если Modivi открыт, сообщение попросит его закрыть.</li>
+<strong>«Удалить»</strong>. Если Modivi открыт, сообщение попросит его закрыть. Чужие файлы в папке Modivi остаются.</li>
 <li><strong>Один файл:</strong> удалите <code>Modivi.exe</code>. Если вы добавляли его в меню «Пуск», сначала нажмите <strong>«Убрать из меню «Пуск»»</strong> в
-<strong>«Настройки» → «Игра и Modivi»</strong>; переложенный файл лежит в <code>%LOCALAPPDATA%\Programs\Modivi</code>.</li>
+<strong>«Настройки» → «Игра и Modivi»</strong>; путь к файлу показан там же.</li>
 </ul>
 <p>Моды, миры, копии и история изменений в обоих случаях остаются в папке игры. Всё, что Modivi хранит там для себя, лежит в
 <code>.minecraft\modivi</code>; там же копии миров и заменённых модов.</p>

@@ -2,8 +2,9 @@
 ;   ISCC /DExe=<Modivi.exe> /DPictures=<folder> /O<folder> installer\modivi.iss
 ; The pictures are painted by the test `installer_pictures` (src/ui/app_icon.rs).
 ;
-; It installs for this user only, without an administrator. The id, the folder, the name of the exe and of the shortcut
-; stay as they are for ever: by them the next installer and the uninstaller find what this one made.
+; It installs for this user only, without an administrator. The id, the folder offered first, the name of the exe and of
+; the shortcut stay as they are for ever: by them the next installer, the uninstaller and Modivi itself (`src/place`) find
+; what this one made.
 
 #ifndef Exe
   #define Exe "..\dist\Modivi.exe"
@@ -37,9 +38,10 @@ VersionInfoCopyright=Copyright (C) 2026 Reoptima. License: GPL-3.0-or-later
 PrivilegesRequired=lowest
 MinVersion=10.0
 ArchitecturesAllowed=x64compatible
-; Always the same place, so that there are never two of them.
+; The player chooses the folder once. After that it is always the same one, so that there are never two of them: the code
+; below finds it, rather than Inno Setup, which would keep to a folder that is gone (a disk taken out) and not ask.
 DefaultDirName={userpf}\Modivi
-DisableDirPage=yes
+DisableDirPage=no
 UsePreviousAppDir=no
 DisableProgramGroupPage=yes
 ; The mutex an open Modivi has (`os::mark_open`): both the installer and the uninstaller ask to close it and wait. They
@@ -86,7 +88,8 @@ Name: "{userdesktop}\Modivi"; Filename: "{app}\Modivi.exe"; Check: DesktopToo
 Filename: "{app}\Modivi.exe"; Description: "{cm:LaunchProgram,Modivi}"; Flags: postinstall nowait skipifsilent
 
 [UninstallDelete]
-; What an update cut off may leave beside the exe (`net::update`). Nothing of the player's is in this folder.
+; What an update cut off may leave beside the exe (`net::update`). By name: the folder is one the player chose, and may
+; have other files in it.
 Type: files; Name: "{app}\Modivi.exe.new"
 Type: files; Name: "{app}\Modivi.exe.download"
 Type: files; Name: "{app}\Modivi.exe.old"
@@ -97,21 +100,94 @@ Type: dirifempty; Name: "{app}"
 [Code]
 var
   DesktopBox: TNewCheckBox;
+  InstalledIn: String; { the folder of the Modivi installed already, or nothing }
 
-{ A newer Modivi is there already: it is replaced only when the player says so. }
-function InitializeSetup: Boolean;
+{ Where the installer before this one put it, or else where Modivi's own button does. }
+function FindInstalled: String;
+begin
+  if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#SetupSetting("AppId")}_is1', 'Inno Setup: App Path', Result) then
+    if FileExists(AddBackslash(Result) + 'Modivi.exe') then
+      Exit;
+  Result := ExpandConstant('{#SetupSetting("DefaultDirName")}');
+  if not FileExists(Result + '\Modivi.exe') then
+    Result := '';
+end;
+
+{ A newer Modivi is in that folder already: it is replaced only when the player says so. }
+function MayReplace(Dir: String): Boolean;
 var
   Major, Minor, Patch, Build: Word;
   Installed, Mine: Int64;
 begin
   Result := True;
-  if not GetVersionComponents(ExpandConstant('{userpf}\Modivi\Modivi.exe'), Major, Minor, Patch, Build) then
+  if not GetVersionComponents(AddBackslash(Dir) + 'Modivi.exe', Major, Minor, Patch, Build) then
     Exit;
   Installed := PackVersionComponents(Major, Minor, Patch, 0);
   Mine := PackVersionComponents({#Major}, {#Minor}, {#Patch}, 0);
   if ComparePackedVersion(Installed, Mine) > 0 then
     Result := SuppressibleMsgBox(FmtMessage(CustomMessage('NewerInstalled'), [Format('%d.%d.%d', [Major, Minor, Patch]), '{#Words}']),
       mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES;
+end;
+
+function InitializeSetup: Boolean;
+begin
+  InstalledIn := FindInstalled;
+  Result := (InstalledIn = '') or MayReplace(InstalledIn);
+end;
+
+{ Whether files can be put into that folder without an administrator. Tried for real, as rights cannot be told from a name,
+  and what was made for it is taken away again. Of a path that cannot be a folder Inno Setup speaks itself. }
+function CanWrite(Dir: String): Boolean;
+var
+  Up, Top, Trial: String;
+  I: Integer;
+begin
+  Result := True;
+  if (Copy(Dir, 2, 2) <> ':\') and (Copy(Dir, 1, 2) <> '\\') then
+    Exit;
+  for I := 3 to Length(Dir) do
+    if Pos(Dir[I], '/:*?"<>|') > 0 then
+      Exit;
+  Up := Dir;
+  while not DirExists(Up) do
+  begin
+    Top := Up; { the topmost folder that has to be made }
+    Up := ExtractFileDir(Up);
+    if (Up = '') or (Up = Top) then
+      Exit; { there is no such disk }
+  end;
+  Trial := AddBackslash(Dir) + 'Modivi.exe.new';
+  Result := ForceDirectories(Dir) and SaveStringToFile(Trial, 'x', False);
+  DeleteFile(Trial);
+  Up := Dir;
+  while (Top <> '') and (Length(Up) >= Length(Top)) do
+  begin
+    RemoveDir(Up);
+    Up := ExtractFileDir(Up);
+  end;
+end;
+
+{ Installed already: it goes to the same folder. }
+function ShouldSkipPage(Page: Integer): Boolean;
+begin
+  Result := (Page = wpSelectDir) and (InstalledIn <> '');
+end;
+
+function NextButtonClick(Page: Integer): Boolean;
+var
+  Dir: String;
+begin
+  Result := True;
+  if (Page <> wpSelectDir) or (InstalledIn <> '') then
+    Exit;
+  Dir := RemoveBackslashUnlessRoot(Trim(WizardDirValue));
+  if CanWrite(Dir) then
+    Result := MayReplace(Dir)
+  else
+  begin
+    SuppressibleMsgBox(FmtMessage(CustomMessage('CannotWrite'), [Dir]), mbError, MB_OK, IDOK);
+    Result := False;
+  end;
 end;
 
 { The few lines of the page fit: wrapped, without scroll bars. Under them the box for a shortcut on the desktop: not
@@ -121,6 +197,8 @@ procedure InitializeWizard;
 var
   Memo: TNewMemo;
 begin
+  if InstalledIn <> '' then
+    WizardForm.DirEdit.Text := InstalledIn; { whatever /DIR= says }
   Memo := WizardForm.ReadyMemo;
   Memo.ScrollBars := ssNone;
   Memo.WordWrap := True;
@@ -139,7 +217,7 @@ begin
   Result := DesktopBox.Checked;
 end;
 
-{ What is about to happen, on the only page before the installation. }
+{ What is about to happen, on the last page before the installation. }
 function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoTypeInfo, MemoComponentsInfo, MemoGroupInfo, MemoTasksInfo: String): String;
 begin
   Result := SetupMessage(msgReadyMemoDir) + NewLine + Space + WizardDirValue + NewLine + NewLine + CustomMessage('StartMenu') + NewLine + NewLine + CustomMessage('NothingLost');

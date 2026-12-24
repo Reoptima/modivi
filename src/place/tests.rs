@@ -28,7 +28,7 @@ fn where_the_file_lies() {
     // The last of them lies in the lasting place now: from any other it is another Modivi, unless it is the same.
     let other = dir.join("Загрузки/Modivi.exe");
     assert_eq!(look(&other, &s).there.as_deref(), Some("none"));
-    fs::copy(&other, s.exe()).unwrap();
+    fs::copy(&other, program(&s.home)).unwrap();
     assert_eq!(look(&other, &s).there, None);
     let _ = fs::remove_dir_all(dir);
 }
@@ -119,26 +119,70 @@ fn moving() {
         !f.exists()
     };
 
-    move_to(&file, &s, |exe| opened(exe, &file)).expect("the new one started");
+    move_to(&file, &s.home, |exe| opened(exe, &file)).expect("the new one started");
     assert!(file.exists(), "it runs still");
     before.kill().unwrap();
     before.wait().unwrap();
     assert!(gone(&file), "the old one goes once it has closed");
-    let k = look(&s.exe(), &s);
+    let k = look(&program(&s.home), &s);
     assert_eq!((k.at, k.entry), (At::Stays, Entry::Here(s.menu.join("Modivi.lnk"))));
-    assert!(leads(&hand, &s.exe()) && leads(&s.desktop.join("Modivi.lnk"), &s.exe()));
+    assert!(leads(&hand, &program(&s.home)) && leads(&s.desktop.join("Modivi.lnk"), &program(&s.home)));
     let left = |d: &Path| fs::read_dir(d).unwrap().flatten().map(|e| e.file_name().into_string().unwrap()).collect::<Vec<_>>();
     assert_eq!(left(&s.home), ["Modivi.exe"]);
 
     // Over another Modivi that lies there: it is replaced once the new one has started.
-    fs::copy(s.exe(), &file).unwrap();
+    fs::copy(program(&s.home), &file).unwrap();
     std::thread::sleep(Duration::from_millis(300)); // that one closes
-    fs::write(s.exe(), "another Modivi").unwrap();
-    move_to(&file, &s, |exe| opened(exe, &file)).expect("the new one started");
-    assert!(gone(&file) && fs::metadata(s.exe()).unwrap().len() > 1000);
-    assert!(gone(&side(&s.exe(), "old")) && gone(&side(&s.exe(), "del")));
+    fs::write(program(&s.home), "another Modivi").unwrap();
+    move_to(&file, &s.home, |exe| opened(exe, &file)).expect("the new one started");
+    assert!(gone(&file) && fs::metadata(program(&s.home)).unwrap().len() > 1000);
+    assert!(gone(&side(&program(&s.home), "old")) && gone(&side(&program(&s.home), "del")));
 
     // The last one is still closing, and a running program's file does not go.
+    for _ in 0..100 {
+        if fs::remove_dir_all(&dir).is_ok() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
+/// The player chose another folder in the installer: a file from «Загрузки» moves there, and no second Modivi appears.
+#[cfg(windows)]
+#[test]
+fn moving_to_the_one_installed() {
+    let (dir, s) = spots("place-move-installed");
+    let file = s.downloads.join("Modivi (1).exe");
+    let chosen = dir.join("Мои программы/Modivi");
+    let there = program(&chosen);
+    fs::create_dir_all(&chosen).unwrap();
+    fs::copy(std::env::current_exe().unwrap(), &file).unwrap();
+    fs::write(&there, "the one installed").unwrap();
+    fs::write(chosen.join("notes.txt"), "the player's").unwrap();
+    let own = s.menu.join("Modivi.lnk");
+    shortcut::make(&own, &there).unwrap();
+    let k = look(&file, &s);
+    assert_eq!((k.at, &k.home, k.there.as_deref()), (At::Downloads, &chosen, Some("none")));
+    let k = look(&there, &s);
+    assert_eq!((k.at, k.entry, k.home, k.there), (At::Stays, Entry::Here(own.clone()), chosen.clone(), None));
+
+    move_to(&file, &chosen, |exe| opened(exe, &file)).expect("the new one started");
+    let since = std::time::Instant::now();
+    while (file.exists() || side(&there, "old").exists() || side(&there, "del").exists()) && since.elapsed() < Duration::from_secs(20) {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert!(!file.exists() && !s.home.exists());
+    assert!(fs::metadata(&there).unwrap().len() > 1000 && chosen.join("notes.txt").exists());
+    assert_eq!(fs::read_dir(&chosen).unwrap().count(), 2);
+    assert_eq!((named(&s.menu, true).len(), look(&there, &s).entry), (1, Entry::Here(own.clone())));
+
+    // A shortcut to another program, to one that is gone or to one in «Загрузки» tells nothing.
+    for to in ["Мои программы/Modivi/notes.txt", "Нет такой/Modivi.exe", "Загрузки/Modivi.exe"] {
+        fs::write(s.downloads.join("Modivi.exe"), "a").unwrap();
+        let _ = fs::remove_file(s.desktop.join("Modivi.lnk")); // made by the move
+        shortcut::make(&own, &dir.join(to)).unwrap();
+        assert_eq!(look(&file, &s).home, s.home, "{to}");
+    }
     for _ in 0..100 {
         if fs::remove_dir_all(&dir).is_ok() {
             break;
@@ -154,13 +198,13 @@ fn moving_that_fails() {
     let file = s.downloads.join("Modivi.exe");
     fs::write(&file, "no program").unwrap();
     let none = |exe: &Path| Command::new(exe);
-    assert_eq!(move_to(&file, &s, none), Err(t!("place-error-start")));
+    assert_eq!(move_to(&file, &s.home, none), Err(t!("place-error-start")));
     assert!(file.exists() && !s.home.exists());
 
     fs::create_dir_all(&s.home).unwrap();
-    fs::write(s.exe(), "another Modivi").unwrap();
-    assert_eq!(move_to(&file, &s, none), Err(t!("place-error-start")));
-    assert_eq!(fs::read_to_string(s.exe()).unwrap(), "another Modivi");
+    fs::write(program(&s.home), "another Modivi").unwrap();
+    assert_eq!(move_to(&file, &s.home, none), Err(t!("place-error-start")));
+    assert_eq!(fs::read_to_string(program(&s.home)).unwrap(), "another Modivi");
     assert_eq!(fs::read_dir(&s.home).unwrap().count(), 1);
 
     // One that closes before its first frame.
@@ -170,8 +214,8 @@ fn moving_that_fails() {
         c.arg("--list").stdout(Stdio::null());
         c
     };
-    assert_eq!(move_to(&file, &s, quits), Err(t!("place-error-start")));
-    assert_eq!(fs::read_to_string(s.exe()).unwrap(), "another Modivi");
+    assert_eq!(move_to(&file, &s.home, quits), Err(t!("place-error-start")));
+    assert_eq!(fs::read_to_string(program(&s.home)).unwrap(), "another Modivi");
     let _ = fs::remove_dir_all(dir);
 }
 
