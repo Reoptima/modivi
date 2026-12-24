@@ -40,6 +40,8 @@ pub(crate) struct Updates {
     shown: Option<PathBuf>, // the one whose news is on the right
     said: Option<String>,   // what the last tick took along
     pub(super) risk: HashMap<PathBuf, Vec<String>>, // mods in the way whose things are in worlds, and these worlds
+    go: Option<egui::Id>, // the main button, as last drawn
+    held: bool,           // it had the keyboard's focus when the check began, and gets it back after
 }
 
 /// A mod in the way that is to be switched off with the updates.
@@ -134,6 +136,20 @@ impl Updates {
     /// Cannot go in as things are.
     pub(super) fn stuck(&self, c: &Choice) -> bool {
         self.up(c).is_some_and(|u| u.why.is_some())
+    }
+
+    /// The main button's focus (`had`: it was there before this frame). Tab does not leave a button that is off, so
+    /// for the time of the check the focus is nowhere; then the button has it again, unless the player moved it.
+    fn focus(&mut self, b: &egui::Response, idle: bool, had: bool) {
+        let old = self.go.replace(b.id);
+        if !b.enabled() {
+            if had && let Some(id) = old {
+                b.ctx.memory_mut(|m| m.surrender_focus(id));
+            }
+            self.held = !idle && (had || self.held);
+        } else if std::mem::take(&mut self.held) && b.ctx.memory(|m| m.focused()).is_none() {
+            b.request_focus();
+        }
     }
 
     /// Asked for itself, not brought by those that need it.
@@ -423,6 +439,10 @@ impl App {
         let both = |c: &Choice| if let Fix::Update { old, new, .. } = &c.fix { Some((old.clone(), new.clone())) } else { None };
         let asked: Vec<(PathBuf, Remote)> = c.choices.iter().filter(mods).filter(|c| old(c).is_some_and(|p| !u.added.contains(p))).filter_map(both).collect();
         if !self.ask.precheck || c.at.is_some() || asked.is_empty() && u.add.is_none() {
+            // Nothing to look into (any more), so nothing is waited for.
+            if let Some(u) = self.ask.open.as_mut().and_then(|c| c.updates.as_mut()).filter(|u| !u.idle_now()) {
+                u.check = Check::Off;
+            }
             return;
         }
         let has = |p: &PathBuf| asked.iter().any(|(q, _)| q == p);
@@ -476,6 +496,15 @@ impl App {
         self.look_updates();
     }
 
+    /// The question is back from under another one. An answer that came meanwhile found it not there: asked again.
+    pub(super) fn updates_back(&mut self, c: Confirm) {
+        let waits = c.updates.as_ref().is_some_and(|u| !u.idle_now());
+        self.ask.open = Some(c);
+        if waits {
+            self.look_updates();
+        }
+    }
+
     /// The study came: for the question still open, if it is the one that asked.
     pub(crate) fn updates_came(&mut self, id: u64, (read, study, loader): (Read, Study, Option<Loader>)) {
         let (Some(c), Some(r)) = (&mut self.ask.open, &self.report) else { return };
@@ -505,6 +534,9 @@ impl App {
         let wide = (screen.x - 72.0).min(if small { installing::SMALL } else { 1010.0 });
         let (mut act, mut answer) = (None, None);
         let head = head(c);
+        let idle = c.updates.as_ref().is_some_and(Updates::idle_now);
+        let at_go = c.updates.as_ref().and_then(|u| u.go).is_some_and(|id| ctx.memory(|m| m.has_focus(id)));
+        let mut go = None;
         let closed = dialog(ctx, "confirm", wide, None, &head, |ui| {
             let line = ui.text_style_height(&egui::TextStyle::Body);
             let long = if c.at.is_some() {
@@ -527,7 +559,9 @@ impl App {
                 hint(ui, words);
             }
             let Some(u) = &c.updates else { return };
+            // Until it is known what goes in there is nothing to press, and no number to say.
             let (picked, ok) = match &u.add {
+                _ if !idle => (0, c.ok.clone()),
                 Some(a) => a.button(u, c),
                 None => match c.choices.iter().filter(|ch| ch.on && !fresh(ch)).count() {
                     0 => (0, c.ok.clone()),
@@ -536,9 +570,11 @@ impl App {
             };
             let risky = c.choices.iter().any(|ch| ch.on && u.stuck(ch)) || u.loader().is_some() && u.study.as_ref().is_some_and(|s| !s.loader.is_empty());
             ui.horizontal(|ui| {
-                if primary(ui, picked > 0, &ok, if c.danger || risky { *RED } else { ACCENT }).clicked() {
+                let b = primary(ui, picked > 0, &ok, if c.danger || risky { *RED } else { ACCENT });
+                if b.clicked() {
                     answer = Some(true);
                 }
+                go = Some(b);
                 if ui.button(t!("common-cancel")).clicked() {
                     answer = Some(false);
                 }
@@ -547,6 +583,9 @@ impl App {
                 }
             });
         });
+        if let (Some(u), Some(b)) = (&mut c.updates, go) {
+            u.focus(&b, idle, at_go);
+        }
         if closed && answer.is_none() {
             answer = Some(false);
         }
@@ -1245,6 +1284,75 @@ pub(super) mod tests {
 
     pub fn has(t: &TreeUpdate, s: &str) -> bool {
         t.nodes.iter().any(|(_, n)| [n.label(), n.value(), n.description()].into_iter().flatten().any(|w| w.contains(s)))
+    }
+
+    /// The main button: what it says, whether it may be pressed, whether it has the keyboard.
+    fn main_button(c: &mut Case, ok: &str) -> (String, bool, bool) {
+        let t = c.tree();
+        let (id, n) = t.nodes.iter().find(|(_, n)| n.role() == Role::Button && n.label().is_some_and(|l| l.starts_with(ok) && !l.contains('?'))).expect(ok);
+        (n.label().unwrap().into(), !n.is_disabled(), t.focus == *id)
+    }
+
+    fn key(c: &mut Case, key: egui::Key) {
+        for pressed in [true, false] {
+            c.win.draw_with(&mut c.app, vec![egui::Event::Key { key, physical_key: None, pressed, repeat: false, modifiers: Default::default() }]);
+        }
+    }
+
+    fn check(c: &mut Case, check: Check) {
+        c.app.ask.open.as_mut().unwrap().updates.as_mut().unwrap().check = check;
+    }
+
+    /// While it is worked out what goes in, the main button is off and says no number, by the mouse and by the keyboard;
+    /// after it what goes in is pressed, and the focus it had is back.
+    #[test]
+    fn nothing_to_press_while_it_is_checked() {
+        let mods: &[Mod] = &[FREE, ("held", &[], &[], &[], &[], 1), ("voxel", &[], &[("held", ">=2")], &[], &[], -1)];
+        let mut c = Case::new("updating-wait", (1280.0, 820.0), mods);
+        c.app.tab = crate::Tab::Home;
+        let ok = t!("main-update-files.ok");
+        let count = |n: usize| t!("windows-ok-count", ok = t!("main-update-files.ok"), n = n);
+        c.ask(&["free", "held"]);
+        assert_eq!(main_button(&mut c, &ok), (count(2), true, false), "the check is switched off");
+        // Pressed from the keyboard's place on it, as Tab gets there.
+        for _ in 0..20 {
+            if main_button(&mut c, &ok).2 {
+                break;
+            }
+            key(&mut c, egui::Key::Tab);
+        }
+        assert_eq!(main_button(&mut c, &ok), (count(2), true, true));
+        check(&mut c, Check::Waiting(1));
+        assert_eq!(main_button(&mut c, &ok), (ok.clone(), false, false));
+        c.press(Role::Button, &ok);
+        key(&mut c, egui::Key::Enter);
+        assert!(c.app.ask.open.is_some() && c.app.queue.tasks.is_empty());
+        c.study();
+        assert_eq!(main_button(&mut c, &ok), (count(1), true, true), "«held» does not go in");
+        // Checked anew: the answer there was says nothing now. Tab goes on meanwhile, and the focus is left where it went.
+        check(&mut c, Check::Waiting(1));
+        assert_eq!(main_button(&mut c, &ok), (ok.clone(), false, false));
+        key(&mut c, egui::Key::Tab);
+        let at = c.tree().focus;
+        c.study();
+        assert_eq!(main_button(&mut c, &ok), (count(1), true, false));
+        assert_eq!(c.tree().focus, at);
+        check(&mut c, Check::Failed("503".into()));
+        assert_eq!(main_button(&mut c, &ok), (count(1), true, false));
+        c.press(Role::Button, &count(1));
+        let free = c.path("free");
+        assert!(matches!(&c.app.queue.tasks[0].fixes[..], [Fix::Update { old, .. }] if *old == free), "{:?}", c.app.queue.tasks[0].fixes);
+    }
+
+    /// Another question came over this one while it was checked, and the answer with it: it does not wait for ever.
+    #[test]
+    fn back_from_under_another_question() {
+        let mut c = Case::new("updating-under", (1280.0, 820.0), &[FREE]);
+        c.ask(&["free"]);
+        check(&mut c, Check::Waiting(1));
+        let under = c.app.ask.open.take().unwrap();
+        c.app.asked_back(super::super::dialogs::Asker::Updates(Box::new(under)));
+        assert!(main_button(&mut c, &t!("main-update-files.ok")).1);
     }
 
     const FREE: Mod = ("free", &[], &[], &[], &[], 200);

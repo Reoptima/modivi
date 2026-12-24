@@ -990,7 +990,7 @@ impl App {
                 }
             }
             Asker::Left(l, _) => self.queue.left = Some(*l),
-            Asker::Updates(c) => self.ask.open = Some(*c),
+            Asker::Updates(c) => self.updates_back(*c),
             _ => {}
         }
     }
@@ -1016,7 +1016,7 @@ impl App {
 
     fn confirmed(&mut self, mut c: Confirm) {
         if let Asker::Updates(back) = &mut c.from {
-            self.ask.open = Some(std::mem::take(back));
+            self.updates_back(std::mem::take(back));
         }
         match &c.from {
             Asker::Quiz if c.check.is_none() || self.checking() => self.quiz_accepted(),

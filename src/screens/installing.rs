@@ -661,6 +661,22 @@ mod tests {
         node(t, name).is_some_and(|n| !n.is_disabled())
     }
 
+    /// Checked anew (the loader's tick, a mod switched off): «Поставить» waits for the answer, in both windows.
+    #[test]
+    fn the_button_waits() {
+        for mods in [&[("old", &[][..], &[][..], &[][..], &[][..], 5)][..], &[("voxel", &[], &[("jei", "*")], &[], &[], -1)]] {
+            let mut c = Case::new("installing-button", SIZE, mods);
+            c.app.tab = crate::Tab::Home;
+            one(&mut c, &[fabric_mod("jei.jar", "jei", "1", &[], &[])]);
+            c.app.ask.open.as_mut().unwrap().updates.as_mut().unwrap().check = Stand::Waiting(1);
+            assert!(!can_press(&c.tree(), &t!("catalog-install")));
+            c.press(Role::Button, &t!("catalog-install"));
+            assert!(c.app.ask.open.is_some() && c.app.queue.tasks.is_empty());
+            c.app.ask.open.as_mut().unwrap().updates.as_mut().unwrap().check = Stand::Failed("503".into());
+            assert_eq!(can_press(&c.tree(), &t!("catalog-install")), mods[0].0 == "old", "as before the check: what is held has no tick");
+        }
+    }
+
     /// All of it goes in: a small window with no ticks, which says what comes along and that nothing breaks; the button
     /// makes one task called by the mod.
     #[test]
