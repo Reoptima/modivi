@@ -99,6 +99,10 @@ upgrade-switch-off = Выключу
 upgrade-switch-kept = { $name } — { $why }
 # A mod switched off though it is out: what it needs ($library) is not.
 upgrade-switch-held = { $name } — нужен { $library }, а его ещё нет
+# Among the mods that get new versions: one that is not here yet. $names: the mods that need it.
+upgrade-switch-add = { $name } { $version } — новый мод, без него не работает: { $names }
+# $names: mods whose new files Modivi could not read to the end before the move.
+upgrade-switch-unread = Проверены не до конца, часть файла не удалось прочитать заранее: { $names }
 # The steps, how it will go: two short lines each under a picture; .tip: on hover.
 upgrade-step-worlds =
     Скопирую

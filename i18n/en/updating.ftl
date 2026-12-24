@@ -20,6 +20,16 @@ updating-refuses = doesn't work with “{ $name }” { $version }
 updating-refused = “{ $name }” { $version } doesn't work with this version
 updating-needs = needs the new version of “{ $name }”
 updating-unread = Not checked: couldn't read the new version
+# A part of the new version was not read. Said until the file is downloaded and read whole.
+updating-parts = Not fully checked: part of the file couldn't be read ahead of time
+# $name: the mod it goes in with, which was not read, or not to the end.
+updating-parts-with = Not fully checked: it needs “{ $name }”, which wasn't read completely
+# Under a mod that is not in the game and comes with the updates. $names: the mods that need it.
+updating-new = new mod, needed for: { $names }
+# The same mod as a screen reader says its tick.
+updating-new-line = Install { $name } { $version }
+# On the right, where an update has its changes.
+updating-new-about = You don't have this mod yet. The new versions of other mods need it, so it goes in together with them.
 # The title when not one can be updated.
 updating-none = Can't update right now
 updating-checking = Checking what can be updated together…
@@ -30,6 +40,8 @@ updating-fine = I checked: going by what the mods themselves say, nothing will b
 updating-breaks = If you update everything ticked, the game won't start: the mods themselves say so.
 # $errors: what went wrong, several joined.
 updating-not-read = Couldn't read all the new versions: { $errors }
+# Under it, while a ticked one was not checked to the end.
+updating-doubt = Once the files are downloaded, I'll check them completely. If I find a problem, I won't replace anything and will tell you about it.
 # On the right: what Modivi ticked or unticked itself, and why. $n: how many are in $names; $name: the one clicked.
 updating-said-added = Also needed: { $names }. Without { $n ->
         [1] it
@@ -46,6 +58,11 @@ updating-said-off = Also unticked: { $names }. Without the new version of “{ $
         [1] it
        *[other] they
     } can't be updated.
+# The same where the mod clicked is not in the game yet ($name).
+updating-said-with = Also ticked: { $names }. “{ $name }” is only needed together with that.
+updating-said-without = Without “{ $name }” these can't be updated: { $names }. They are unticked too.
+# Mods that are not in the game and that nothing ticked needs any more.
+updating-said-idle = Also unticked: { $names }. It isn't needed without the rest.
 # The card on the right. $n: how many updates.
 updating-card = Can't be updated right now because of a conflict: { $n }
     .text = The new versions of these mods don't work with what you have installed. If you update even one of them, the game won't start. When versions without a conflict come out, I'll offer the update again.

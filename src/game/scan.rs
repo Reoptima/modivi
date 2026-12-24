@@ -63,7 +63,7 @@ pub fn relations(r: &mut Report) {
     let (mut requires, mut needed_by) = (vec![Vec::new(); n], vec![Vec::new(); n]);
     for (i, it) in r.items.iter().enumerate().filter(|(_, it)| loaded(it)) {
         let find = |id: &str| provider.get(id).copied().filter(|&p| p != i);
-        let mut hard: Vec<usize> = it.local.depends.iter().filter_map(|d| find(&d.id)).collect();
+        let mut hard: Vec<usize> = it.needs().filter_map(|d| find(&d.id)).collect();
         hard.dedup();
         for p in hard.iter().copied().chain(it.local.optional.iter().filter_map(|id| find(id))) {
             if !needed_by[p].contains(&i) {
@@ -262,6 +262,10 @@ pub fn full_scan(root: &Path, p: &Profile, mut send: impl FnMut(Report, bool)) {
     };
     with_fabric_api(&mut found, &missing, p);
     r.missing_titles = found.iter().map(|(id, (_, title))| (id.clone(), title.clone())).collect();
+    if r.online.as_deref() == Some("") {
+        let (channel, reader) = (r.channel.clone(), p.reader());
+        super::causes::settle(&mut r, &mut found, |l| crate::net::modrinth::lacking(l, p, &channel), |v| crate::net::modrinth::peek(v, reader).ok().map(|x| x.0));
+    }
     relations(&mut r); // Modrinth may have marked more libraries
     r.issues = check(&r, &found).0;
     crate::game::care::hold(root, &mut r); // after the check: a problem may still be fixed by updating a pinned mod
@@ -362,8 +366,8 @@ pub(super) fn forget_cached(root: &Path, old: &Path, new: &Path) {
 /// cache per language, and the one of another language goes when the language changes.
 fn cache_file(root: &Path) -> PathBuf {
     let name = match crate::i18n::current() {
-        "ru" => "cache-v13.json".to_string(),
-        lang => format!("cache-v13-{lang}.json"),
+        "ru" => "cache-v14.json".to_string(),
+        lang => format!("cache-v14-{lang}.json"),
     };
     for e in fs::read_dir(home(root)).into_iter().flatten().flatten() {
         let file = e.file_name().to_string_lossy().into_owned();
@@ -521,6 +525,19 @@ fn read_local(it: &Item, cache: &HashMap<String, Local>, reader: &str) -> (Local
         l.read_for = reader.into();
     }
     (l, sure)
+}
+
+/// What a mod's file that is not in the game yet says of itself, read whole. `path`: where it waits; `file`: its name.
+pub(crate) fn read_file(path: &Path, file: &str, reader: &str) -> Local {
+    let it = Item { kind: Kind::Mod, path: path.to_path_buf(), file: file.into(), ..Default::default() };
+    let read = || read_local(&it, &HashMap::new(), reader).0;
+    // A new file is often held by an antivirus for a moment.
+    let l = read();
+    if !l.busy {
+        return l;
+    }
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    read()
 }
 
 /// Why a file told nothing about itself. What is wrong with the file itself is kept in the scan cache: it stays so

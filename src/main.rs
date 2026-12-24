@@ -23,6 +23,7 @@ mod place;
 mod queue;
 mod screens;
 mod share;
+mod stage;
 mod start;
 #[cfg(test)]
 mod testkit;
@@ -812,6 +813,7 @@ impl App {
         let title = title.map(queue::Title::from).unwrap_or_else(|| self.task_title(r, &game.root, &fixes));
         // What its removals break as the question told it: what more they break when its turn comes is asked about.
         let asked = r.map(|r| queue::needed_names(r, &fixes)).unwrap_or_default();
+        let agreed = self.ask.agreed.iter().cloned().chain(r.map(|r| queue::needed_keys(r, &fixes)).unwrap_or_default()).collect();
         let said: Vec<(Fix, changes::Said)> = r.map(|r| fixes.iter().flat_map(|f| said_of(r, &game.root, f, self.opts.seen.as_ref().map(|s| &s.keys)).into_iter().map(|s| (f.clone(), s))).collect()).unwrap_or_default();
         // It goes: the rows it changes are ticked no more (in the game's lists, among its notes and a server's plugins).
         lists::untick(&mut self.lists.checked, &fixes);
@@ -819,7 +821,7 @@ impl App {
         self.own.untick(&fixes);
         let id = self.queue.push(title, game, fixes, undo);
         if let Some(t) = self.queue.get(id) {
-            (t.asked, t.after, t.said) = (asked, after, said);
+            (t.asked, t.after, t.said, t.agreed) = (asked, after, said, agreed);
         }
         self.next_task();
         id
@@ -858,6 +860,7 @@ impl App {
         let (id, game, asked) = (t.id, t.game.clone(), t.fixes.clone());
         if let Some(r) = self.report_of(&game) {
             let (fixes, now) = (queue::replan(&asked, r), queue::needed_names(r, &asked));
+            let before = game::checks::keys(r).into_iter().map(|(k, _)| k).collect();
             let Some(t) = self.queue.get(id) else { return };
             let new = queue::needed_new(&t.asked, now);
             if let Some((name, users)) = new.first() {
@@ -865,10 +868,14 @@ impl App {
                 return self.next_task();
             }
             t.fixes = fixes;
+            // Of a server, only the one shown is known.
+            if game.at.is_none() || self.own.shows(&game.root) {
+                t.before.get_or_insert(before);
+            }
         }
         let Some(t) = self.queue.get(id) else { return };
         t.state = queue::State::Runs;
-        let (fixes, said) = (t.fixes.clone(), t.said.clone());
+        let (fixes, said, agreed) = (t.fixes.clone(), t.said.clone(), t.agreed.clone());
         let what = if t.undo.1 { changes::What::Undo } else if matches!(fixes.as_slice(), [Fix::Rollback(_)]) {
             changes::What::Rollback
         } else {
@@ -884,7 +891,7 @@ impl App {
         };
         if shown {
             // The problems as they are now: the ones gone after this fold away on the first page.
-            self.home.fixing = self.report.as_ref().map(|r| r.issues.iter().filter(|i| i.level != Level::Info).map(|i| i.text.clone()).collect());
+            self.home.fixing = self.report.as_ref().map(|r| game::causes::problems(r).iter().map(|c| (c.key(), c.title(r))).collect());
         }
         self.toast.seen = self.log.len();
         let loader = fixes.iter().find_map(|f| match f {
@@ -903,6 +910,7 @@ impl App {
         let held = move || server.as_ref().map_or_else(|| scan::game_running(&root, &p), own_server::Server::running);
         let mut shared = shared.watched(self.queue.watcher(id, tell, held));
         shared.regions_only = check_trim.is_some();
+        shared.agreed = agreed;
         let own_round = self.own.round();
         std::thread::spawn(move || {
             let (root, at) = (game.root.clone(), game.at.clone());
@@ -932,6 +940,16 @@ impl App {
                     send(Msg::Queue(queue::Event::Tried(id, Box::new(f.clone()), false)));
                 }
             }
+            if !ran.kept.is_empty() {
+                for k in &ran.kept {
+                    send(Msg::Log(k.text()));
+                    // «Повторить» tries them again, with the files that came.
+                    for f in &k.fixes {
+                        send(Msg::Queue(queue::Event::Tried(id, Box::new(f.clone()), false)));
+                    }
+                }
+                send(Msg::Queue(queue::Event::Kept(id, ran.kept)));
+            }
             let batch = ran.changed.then(|| changes::backup_dir(&root).join(&job.stamp));
             if let (Some(b), Ok(went)) = (&batch, went.lock()) {
                 let lines: Vec<changes::Said> = said.iter().filter(|(f, _)| went.contains(f)).map(|(_, s)| s.clone()).collect();
@@ -947,7 +965,7 @@ impl App {
             }
             send(Msg::Queue(queue::Event::Applied(id, queue::Applied { journal_failed: ran.journal_failed, batch, failed: ran.failed, dangers: ran.dangers, freed: ran.freed })));
             if at.is_some() {
-                own_server::scan(&root, &job.p, |r, done| send(Msg::Own(own_server::view::Msg::Report(own_round, Box::new(r), done))));
+                own_server::scan(&root, &job.p, |r, done| send(Msg::Own(own_server::view::Msg::Report(own_round, root.clone(), Box::new(r), done))));
                 return send(Msg::Queue(queue::Event::Checked(id)));
             }
             // A new Fabric Loader is a new launcher version: check the mods against it (whichever version the
@@ -994,6 +1012,7 @@ impl App {
     fn task_title(&self, r: Option<&Report>, root: &Path, fixes: &[Fix]) -> queue::Title {
         use queue::Title;
         let all = |f: fn(&Fix) -> bool| fixes.iter().all(f);
+        let ups = fixes.iter().filter(|f| matches!(f, Fix::Update { kind: Kind::Mod, .. })).count();
         match fixes {
             _ if fixes.iter().any(|f| matches!(f, Fix::Restore(_))) => Title::Undo, // with it, what switches back and the worlds
             [Fix::NewInstall { name, .. }, ..] => Title::NewGame(name.clone()),
@@ -1005,7 +1024,8 @@ impl App {
                 .or_else(|| crate::game::speed::known(project).map(|(name, _)| Title::Install(name.into())))
                 .unwrap_or_else(|| unnamed(*kind)),
             [one] => r.map_or(Title::Changes(1), |r| change_title(r, root, one)),
-            _ if all(|f| matches!(f, Fix::Update { kind: Kind::Mod, .. })) => Title::Updates(fixes.len()),
+            // With them, the mods their new versions need.
+            _ if ups > 0 && all(|f| matches!(f, Fix::Update { kind: Kind::Mod, .. } | Fix::Get { kind: Kind::Mod, .. })) => Title::Updates(ups),
             _ if all(|f| matches!(f, Fix::Install { kind: Kind::Mod, .. } | Fix::Get { kind: Kind::Mod, .. })) => Title::Installs(fixes.len()),
             _ => Title::Changes(fixes.len()),
         }
@@ -1116,11 +1136,14 @@ impl App {
         // A problem Modivi cannot mend has a button that switches its mod off: in «Исправить всё» that comes unticked, under
         // a heading of its own, so nothing is switched off unsaid; the problems with no button at all are counted.
         let off = |f: &Fix| r.issues.iter().any(|i| i.off && i.fix.as_ref().is_some_and(|(_, g)| g == f));
-        let unfixed = r.issues.iter().filter(|i| i.level != Level::Info && i.fix.is_none()).count();
+        let unfixed = game::causes::problems(r).iter().filter(|c| c.fixes().is_empty()).count();
+        // One card's own button for several files: the player asked for just that, so all are ticked.
+        let asked = fixes.iter().all(off);
+        let kept = fixes.len() > 1 && fixes.iter().all(|f| matches!(f, Fix::Toggle { on: true, .. }) && r.issues.iter().any(|i| i.fix.as_ref().is_some_and(|(_, g)| g == f)));
         // Several kinds of change at once («Исправить всё»: a spare copy out, a missing mod in, an update): each is a
         // ticked line of the question, so none is done unsaid.
         let kinds: HashSet<_> = choices.iter().map(|c| &c.fix).chain(&fixes).map(|f| (std::mem::discriminant(f), matches!(f, Fix::Toggle { on: true, .. }))).collect();
-        let several = fixes.iter().any(|f| matches!(f, Fix::Enable(_))) || kinds.len() > 1 || (fixes.len() > 1 && fixes.iter().any(|f| matches!(f, Fix::Install { .. } | Fix::Write { .. }) || off(f)));
+        let several = kept || fixes.iter().any(|f| matches!(f, Fix::Enable(_))) || kinds.len() > 1 || (fixes.len() > 1 && fixes.iter().any(|f| matches!(f, Fix::Install { .. } | Fix::Write { .. }) || off(f)));
         if warn.is_empty() && choices.is_empty() && backups < 2 && !several {
             self.run_at(at, fixes);
             return;
@@ -1134,7 +1157,7 @@ impl App {
             };
             let mut all: Vec<Choice> = fixes.iter().filter(|f| !off(f)).map(|f| Choice { look: look(f), group: "", text: change_line(r, &root, f), more: String::new(), on: true, fix: f.clone() }).collect();
             all.extend(choices);
-            all.extend(fixes.iter().filter(|f| off(f)).map(|f| Choice { look: look(f), group: last, text: change_line(r, &root, f), more: String::new(), on: false, fix: f.clone() }));
+            all.extend(fixes.iter().filter(|f| off(f)).map(|f| Choice { look: look(f), group: last, text: change_line(r, &root, f), more: String::new(), on: asked, fix: f.clone() }));
             let ticked = all.iter().filter(|c| c.on).count().max(1);
             (t!("main-changes", n = ticked), t!("main-changes.ok"), Vec::new(), all, Vec::new())
         } else if back {
@@ -1224,7 +1247,7 @@ impl App {
         ui.add_space(if narrow { 8.0 } else { 14.0 });
 
         let r = self.report.as_ref();
-        let problems = r.map_or(0, |r| r.issues.iter().filter(|i| i.level != Level::Info).count());
+        let problems = r.map_or(0, |r| game::causes::problems(r).len());
         let crashes = r.map_or(0, |r| r.crashes.iter().filter(|g| g.on_home()).count());
         let mods = r.map_or(0, |r| r.items.iter().filter(|i| in_tab(Tab::Mods, i)).count());
         let n = |k: usize, c: Color32| (k > 0).then(|| (k.to_string(), c));
@@ -1298,7 +1321,7 @@ impl App {
         // Worked out only while the pointer (or the keyboard's focus) is on the button, or a screen reader listens.
         let (report, running) = (self.report.as_ref(), self.play.running);
         let words = || {
-            let errors = report.map_or(0, |r| r.issues.iter().filter(|i| i.level == Level::Error).count());
+            let errors = report.map_or(0, |r| game::causes::problems(r).iter().filter(|c| c.level() == Level::Error).count());
             let lost = report.map(world::mods::lacking).unwrap_or_default();
             if running {
                 t!("main-play-running")
@@ -1694,7 +1717,8 @@ impl App {
         if let (true, Some(before)) = (done, &self.home.fixing) {
             // Problems gone after a batch of changes: their cards fold away instead of vanishing.
             let now = self.ctx.input(|i| i.time);
-            let gone = before.iter().filter(|t| !r.issues.iter().any(|i| &i.text == *t)).map(|t| (t.clone(), now));
+            let left: Vec<String> = game::causes::problems(&r).iter().map(game::causes::Card::key).collect();
+            let gone = before.iter().filter(|(key, _)| !left.contains(key)).map(|(_, title)| (title.clone(), now));
             self.home.faded.extend(gone);
             self.home.fixing = None;
         }
@@ -1716,6 +1740,7 @@ impl App {
     /// A game read: shown when it is the game shown and no later reading of it came already; else kept for the queue's
     /// next task in that game, or let go.
     fn report_arrived(&mut self, root: PathBuf, n: u64, r: Box<Report>, done: bool) {
+        self.told_after(&root, &r);
         if self.root == root && n < self.fresh {
             return; // before updating even the installation's version
         }
@@ -1761,6 +1786,7 @@ impl App {
         }
         if let Some(id) = checked {
             self.support.checked(&self.root, id, &self.queue.tasks);
+            self.told_over(id);
             self.lan_scanned(); // a friend's pack put in: its task is over now
             self.queue.reports.retain(|root, _| self.queue.tasks.iter().any(|t| t.active() && &t.game.root == root));
             // «Играть после установки»: the shown game's work is done.
@@ -1826,7 +1852,7 @@ impl App {
             // Its window says more than the message would.
             (self.toast.raw, self.toast.seen) = (None, self.log.len());
         } else if !holds && !(stopped && batch.is_none()) {
-            self.done_toast(batch, failed, total, undo, game, freed);
+            self.done_toast(id, batch, failed, total, undo, game, freed);
         }
     }
 

@@ -24,6 +24,7 @@ pub(crate) struct Confirm {
     pub(crate) kept: Vec<String>, // what stays as it is, and why
     pub(crate) files: Vec<String>, // the files it touches, a line each, under a fold («Что именно»)
     pub(crate) fixes: Vec<Fix>,
+    pub(crate) agreed: Vec<String>, // the problems it tells of (`checks::key`): a yes takes them
     pub(crate) switch: Option<crate::screens::upgrade::Switch>, // a move to another game version: its own middle, no count on the button
     pub(crate) worlds: Option<crate::world::copies_move::Worlds>, // the worlds to copy before that move, or to put back when it is undone
     pub(crate) played: Option<(String, Vec<crate::world::mods::World>)>, // a game taken away: the worlds played there since it was put beside the one of this version
@@ -364,6 +365,7 @@ pub(crate) struct Ask {
     pub(crate) danger: Vec<String>, // mods the antivirus kept out of the last batch: their window, until it is closed
     pub(crate) not_moved: Option<crate::world::copies_move::NotMoved>, // a move that did not start: its window, until it is answered
     pub(crate) precheck: bool,
+    pub(crate) agreed: Vec<String>, // what the question being answered told of, for the task it makes (`App::agreeing`)
     pub(crate) seq: u64,
 }
 
@@ -376,6 +378,7 @@ pub(crate) struct Toasts {
     held: bool,
     pub(crate) seen: usize,
     pub(crate) raw: Option<(String, String)>, // a failure's log line and the error as it came, for its «Подробности»
+    after: Option<(u64, Toast)>, // of a task whose game is being read again: said once it is known what came of it
 }
 
 impl Toasts {
@@ -404,11 +407,25 @@ pub(crate) struct Toast {
     raw: String,         // a failure's error as it came, under «Подробности»; empty: none
     game: Option<crate::queue::Game>, // the game (or server's folder) the undo is for: the task's, maybe not the one shown
     freed: u64,          // what a cleaning freed, in bytes: then it says the sum, counting up to it
+    first: String,       // the line to say of them; empty: the failure, or the only one
+    fix: Option<(String, Fix)>, // what sets right the problem it tells of
 }
 
 impl Toast {
     pub(crate) fn new(warn: bool, lines: Vec<String>, undo: Vec<Fix>, label: &'static str) -> Self {
-        Toast { warn, lines, undo, label, since: -1.0, raw: String::new(), game: None, freed: 0 }
+        Toast { warn, lines, undo, label, since: -1.0, raw: String::new(), game: None, freed: 0, first: String::new(), fix: None }
+    }
+
+    fn say(&self) -> String {
+        let failure = self.lines.iter().find(|l| is_failure(l));
+        match (self.lines.len(), failure) {
+            _ if self.freed > 0 => crate::game::space::freed(self.freed),
+            _ if !self.first.is_empty() => self.first.clone(),
+            (0, _) => t!("windows-toast-done"),
+            (1, _) => self.lines[0].clone(),
+            (n, Some(f)) => t!("windows-toast-failed", line = f, n = n),
+            (n, None) => t!("windows-toast-done-n", n = n),
+        }
     }
 }
 
@@ -454,7 +471,7 @@ impl App {
     /// fixes; `undo`: what switches back what it switched, and whether it was itself an undo; `freed`: the bytes a
     /// cleaning freed.
     #[allow(clippy::too_many_arguments)] // each a fact of the task that ended, said where it is passed
-    pub(crate) fn done_toast(&mut self, batch: Option<PathBuf>, failed: usize, total: usize, undo: (Vec<Fix>, bool), game: crate::queue::Game, freed: u64) {
+    pub(crate) fn done_toast(&mut self, id: u64, batch: Option<PathBuf>, failed: usize, total: usize, undo: (Vec<Fix>, bool), game: crate::queue::Game, freed: u64) {
         let lines = self.log[self.toast.seen.min(self.log.len())..].to_vec();
         self.toast.seen = self.log.len();
         let (mut undo, undoing) = undo;
@@ -462,12 +479,56 @@ impl App {
             undo.clear(); // nothing changed
         }
         undo.extend(batch.map(Fix::Restore));
+        // What stayed as it was says why; a failure alone does not.
+        let (first, kept) = self.queue.get(id).map(|t| (t.kept.first().map(|k| k.text()).unwrap_or_default(), t.kept.len())).unwrap_or_default();
         let label = if undoing { ts!("windows-toast-cancel") } else { ts!("windows-undo") };
         let freed = if failed > 0 { 0 } else { freed };
         // «Подробности» of the failure the toast names: its first.
-        let first = lines.iter().find(|l| is_failure(l));
-        let raw = self.toast.raw.take().filter(|(l, _)| Some(l) == first).map(|(_, r)| r).unwrap_or_default();
-        self.toast.push(Toast { game: Some(game), freed, raw, ..Toast::new(failed > 0, lines, undo, label) });
+        let failure = lines.iter().find(|l| is_failure(l));
+        let raw = self.toast.raw.take().filter(|(l, _)| Some(l) == failure).map(|(_, r)| r).unwrap_or_default();
+        let toast = Toast { game: Some(game), freed, raw, first, ..Toast::new(failed > 0 || kept > 0, lines, undo, label) };
+        // Whether the game has a problem now that it had not is known in a moment: not "done" till then.
+        match self.queue.get(id).is_some_and(|t| t.before.is_some() && t.done.iter().any(|(_, ok)| *ok)) {
+            true => self.toast.after = Some((id, toast)),
+            false => self.toast.push(toast),
+        }
+    }
+
+    /// The game a task changed was read again (`r`): what it brought that nobody was asked about is told, with what sets
+    /// it right and the way back.
+    pub(crate) fn told_after(&mut self, root: &std::path::Path, r: &crate::Report) {
+        let Some(t) = self.queue.tasks.iter_mut().find(|t| t.state == crate::queue::State::Checking && t.game.root == root) else { return };
+        if t.holds() {
+            return; // paused half-way: it is not over
+        }
+        let news = t.brought(r);
+        let (id, game) = (t.id, t.game.clone());
+        let undo: Vec<Fix> = t.undo.0.iter().cloned().chain(t.batches().into_iter().map(Fix::Restore)).collect();
+        let kept = self.toast.after.take_if(|(task, _)| *task == id).map(|(_, toast)| toast);
+        let cards = crate::game::causes::cards(r, &news);
+        let Some(one) = cards.first() else {
+            if let Some(toast) = kept { self.toast.push(toast); }
+            return;
+        };
+        let words = |c: &crate::game::causes::Card| format!("{}\n{}", c.title(r), c.line(r, false)).trim_end().to_string();
+        let problem = crate::ui::term::plain(&words(one));
+        let mut toast = kept.unwrap_or_else(|| Toast { game: Some(game), ..Toast::new(true, Vec::new(), undo, ts!("windows-undo")) });
+        toast.warn = true;
+        toast.first = match (toast.say(), cards.len()) {
+            (said, 1) => t!("windows-toast-trouble", what = said, problem = problem),
+            (said, n) => t!("windows-toast-troubles", what = said, problem = problem, n = n),
+        };
+        // Of several files each is asked about on the first page.
+        toast.fix = one.of[0].fix.clone().filter(|_| cards.len() == 1 && one.fixes().len() == 1).map(|(_, f)| (one.button(r).unwrap_or_default(), f));
+        toast.lines.extend(cards.iter().map(|c| crate::ui::term::plain(&words(c))));
+        self.toast.push(toast);
+    }
+
+    /// Task `id` is over: what waited to be told of it is told, whatever became of the reading.
+    pub(crate) fn told_over(&mut self, id: u64) {
+        if let Some((_, toast)) = self.toast.after.take_if(|(task, _)| *task == id) {
+            self.toast.push(toast);
+        }
     }
 
     /// A failure for the log and the message at the bottom, with the error as it came under «Подробности». The first
@@ -528,14 +589,7 @@ impl App {
         let arrived = if come == 0.0 { 1.0 } else { (age / come).clamp(0.0, 1.0) as f32 };
         let place = if springy && age < come { spring(arrived) } else { shown };
         let color = if t.warn { *ORANGE } else { ACCENT };
-        let failure = t.lines.iter().find(|l| is_failure(l));
-        let text = match (t.lines.len(), failure) {
-            _ if t.freed > 0 => crate::game::space::freed(t.freed),
-            (0, _) => t!("windows-toast-done"),
-            (1, _) => t.lines[0].clone(),
-            (n, Some(f)) => t!("windows-toast-failed", line = f, n = n),
-            (n, None) => t!("windows-toast-done-n", n = n),
-        };
+        let text = t.say();
         let text = match elsewhere {
             Some(game) => t!("windows-toast-in", what = text, game = game),
             None => text,
@@ -548,7 +602,7 @@ impl App {
         if counting.is_some() {
             ctx.request_repaint();
         }
-        let (mut undo, mut close, mut go) = (false, false, false);
+        let (mut undo, mut close, mut go, mut fix) = (false, false, false, false);
         let area = egui::Area::new(area_id)
             .order(egui::Order::Foreground)
             .anchor(egui::Align2::CENTER_BOTTOM, vec2(132.0, -22.0 + (1.0 - place) * 12.0)) // the middle of the page, not of the window
@@ -561,7 +615,16 @@ impl App {
                     .shadow(egui::Shadow { offset: [0, 6], blur: 20, spread: 0, color: egui::Color32::from_black_alpha(90) })
                     .inner_margin(egui::Margin::symmetric(16, 10))
                     .show(ui, |ui| {
-                        ui.set_max_width(720.0);
+                        // Not wider than the page, and a failure's words leave its buttons their room.
+                        let most = (ui.ctx().content_rect().width() - crate::ui::MENU_WIDE - 48.0).clamp(280.0, 840.0);
+                        ui.set_max_width(most);
+                        let pad = 2.0 * ui.spacing().button_padding.x + ui.spacing().item_spacing.x;
+                        let wide = |s: &str, more: f32| egui::WidgetText::from(s).into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Button).size().x + pad + more;
+                        let buttons = t.fix.as_ref().map_or(0.0, |(label, _)| wide(label, 8.0))
+                            + if t.undo.is_empty() { 0.0 } else { wide(t.label, 24.0) }
+                            + if there.is_some() { wide(&t!("windows-toast-show"), 0.0) } else { 0.0 }
+                            + wide(&t!("windows-toast-hide"), 0.0);
+                        let words_most = (most - 18.0 - ui.spacing().item_spacing.x - buttons).max(160.0);
                         ui.horizontal(|ui| {
                             if !t.warn && !going && springy && arrived < 1.0 {
                                 let (r, _) = ui.allocate_exact_size(vec2(18.0, 18.0), egui::Sense::hover());
@@ -576,8 +639,11 @@ impl App {
                             }
                             // While the number counts up, the words keep the sum's place, drawn over by the count.
                             let words = if counting.is_some() { RichText::new(text).color(egui::Color32::TRANSPARENT) } else { RichText::new(text) };
-                            // A failure is read whole: it wraps (the note is at most 720 points wide).
-                            let label = ui.add(if t.warn { egui::Label::new(words).wrap() } else { egui::Label::new(words).truncate() });
+                            // A failure is read whole: it wraps.
+                            let label = ui.scope(|ui| {
+                                ui.set_max_width(words_most);
+                                ui.add(if t.warn { egui::Label::new(words).wrap() } else { egui::Label::new(words).truncate() })
+                            }).inner;
                             if let Some(count) = &counting {
                                 let font = egui::TextStyle::Body.resolve(ui.style());
                                 ui.painter().with_clip_rect(label.rect).text(label.rect.left_center(), egui::Align2::LEFT_CENTER, count, font, ui.visuals().text_color());
@@ -586,6 +652,9 @@ impl App {
                             label.ctx.accesskit_node_builder(label.id, |n| n.set_live(egui::accesskit::Live::Polite));
                             if t.lines.len() > 1 {
                                 label.tip(t.lines.join("\n"));
+                            }
+                            if let Some((label, _)) = &t.fix {
+                                fix = primary(ui, true, label, ACCENT).clicked();
                             }
                             if !t.undo.is_empty() {
                                 let tip = t!("windows-toast-undo-tip");
@@ -610,7 +679,7 @@ impl App {
         let focused = ctx.memory(|m| m.focused()).and_then(|id| ctx.read_response(id)).is_some_and(|r| r.layer_id == area.response.layer_id);
         self.toast.held = area.response.contains_pointer() || focused;
         if self.toast.held { t.since = now - 0.2; }
-        if close || go || undo { ctx.request_repaint(); }
+        if close || go || undo || fix { ctx.request_repaint(); }
         // Repaint only to move, or to go away on time (never, for one that stays).
         let wait = if shown < 1.0 { 0.016 } else { (life - age - 0.3).max(0.016) };
         if wait.is_finite() {
@@ -622,6 +691,14 @@ impl App {
         if let Some(k) = there.filter(|_| go) {
             self.toast.now = None;
             self.pick_game((Some(k), self.sel));
+        }
+        if fix && let Some(Toast { fix: Some((_, fix)), game, .. }) = self.toast.now.take() {
+            // In the game it is about: another one shown now is changed for it.
+            let k = game.as_ref().filter(|g| g.at.is_none()).and_then(|g| self.games.iter().position(|x| x.dir == g.root));
+            match game {
+                Some(g) if g.at.is_none() && !self.shows(&g.root, &g.p.id) => if let Some(k) = k { self.pick_game((Some(k), self.sel)) },
+                g => self.request_at(g.and_then(|g| g.at), vec![fix]),
+            }
         }
         if undo {
             let Some(t) = self.toast.now.take() else { return };
@@ -920,7 +997,23 @@ impl App {
     /// The question said yes: its fixes and ticked choices run (a friend's files are taken first). The rows they
     /// change lose their ticks as the fixes go (`lists::untick`).
     pub(super) fn confirm_go(&mut self) {
-        let Some(mut c) = self.ask.open.take() else { return };
+        let Some(c) = self.ask.open.take() else { return };
+        let mut agreed = c.agreed.clone();
+        agreed.extend(c.updates.iter().flat_map(|u| u.agreed(&c.choices)));
+        if let (Some(_), Some(r)) = (&c.switch, &self.report) {
+            agreed.extend(crate::screens::upgrade::left_as_is(r, &self.upgrade.plan, &c.choices));
+        }
+        self.agreeing(agreed, |app| app.confirmed(c));
+    }
+
+    /// `go`, with the tasks it makes knowing the problems the player has just taken.
+    pub(crate) fn agreeing(&mut self, agreed: Vec<String>, go: impl FnOnce(&mut App)) {
+        self.ask.agreed = agreed;
+        go(self);
+        self.ask.agreed.clear();
+    }
+
+    fn confirmed(&mut self, mut c: Confirm) {
         if let Asker::Updates(back) = &mut c.from {
             self.ask.open = Some(std::mem::take(back));
         }
@@ -1108,6 +1201,58 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A change after which the game, or a server, has a problem nobody was asked about: the message names it and has
+    /// its button and the way back. One the player took, and one there was before, are not told.
+    #[test]
+    fn a_new_problem_is_told_after_a_change() {
+        use crate::game::{checks, model::Report};
+        use crate::testkit;
+        crate::i18n::set("ru");
+        let home = testkit::game_folder("toast-trouble");
+        let ctx = egui::Context::default();
+        let p = testkit::fabric_game();
+        let game = |lib: bool| {
+            let mut items = vec![testkit::fabric_mod("end.jar", "end", "1", &[("wunderlib", "*")], &[]), testkit::fabric_mod("alone.jar", "alone", "1", &[("nobody", "*")], &[])];
+            items.extend(lib.then(|| testkit::fabric_mod("wover.jar", "wunderlib", "1", &[], &[])));
+            let mut r = Report { profile: p.clone(), items, online: Some(String::new()), ..Default::default() };
+            crate::game::scan::relations(&mut r);
+            r.issues = checks::check(&r, &Default::default()).0;
+            r
+        };
+        for (server, agreed) in [(false, false), (false, true), (true, false)] {
+            let mut app = App::before_check(&ctx, home.clone());
+            let mut win = testkit::Window::new(&ctx, 1280., 820.);
+            let root = if server { home.join("server") } else { home.clone() };
+            let at = server.then(|| crate::own_server::Server { root: root.clone(), profile: p.clone(), port: 25565, ..Default::default() });
+            (app.profiles, app.sel, app.report) = (vec![p.clone()], 0, Some(game(true)));
+            app.queue.pause();
+            let gone = Fix::Backup("mods/wover.jar".into());
+            app.enqueue(crate::queue::Game { name: "26.3".into(), root: root.clone(), p: p.clone(), at }, vec![gone.clone()]);
+            let id = app.queue.tasks[0].id;
+            let t = app.queue.get(id).unwrap();
+            t.before = Some(checks::keys(&game(true)).into_iter().map(|(k, _)| k).collect());
+            (t.state, t.done) = (crate::queue::State::Checking, vec![(gone, true)]);
+            t.agreed.extend(agreed.then(|| "missing|end|wunderlib".into()));
+            let of = t.game.clone();
+            app.log.push("Убран wover".into());
+            app.done_toast(id, Some(root.join("modivi/backup/s")), 0, 1, (Vec::new(), false), of, 0);
+            assert!(app.toast.after.is_some(), "not said to be done yet");
+            app.told_after(&root, &game(false));
+            let tree = win.settle(&mut app);
+            let told = tree.nodes.iter().filter_map(|(_, n)| n.label().or(n.value())).any(|l| l.contains("Появилась новая проблема") && l.contains("wunderlib") && !l.contains("nobody"));
+            assert_eq!(told, !agreed, "server {server}");
+            assert!(testkit::node(&tree, &t!("windows-undo")).is_some());
+            // In the smallest window it is within the page, its buttons too.
+            let mut small = testkit::Window::new(&ctx, 900., 560.);
+            let tree = small.settle(&mut app);
+            for b in [t!("windows-undo"), t!("windows-toast-hide")] {
+                let b = testkit::node(&tree, &b).unwrap().bounds().unwrap();
+                assert!(b.x0 >= crate::ui::MENU_WIDE.into() && b.x1 <= 900.0, "{b:?}");
+            }
+        }
+        let _ = std::fs::remove_dir_all(home);
+    }
 
     #[test]
     fn risk_toast_survives_holds_and_orders_arrivals() {

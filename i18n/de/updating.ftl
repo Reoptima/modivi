@@ -17,6 +17,16 @@ updating-refuses = funktioniert nicht mit „{ $name }“ { $version }
 updating-refused = „{ $name }“ { $version } funktioniert nicht mit dieser Version
 updating-needs = braucht die neue Version von „{ $name }“
 updating-unread = Nicht geprüft: Die neue Version konnte nicht gelesen werden
+# A part of the new version was not read. Said until the file is downloaded and read whole.
+updating-parts = Nicht vollständig geprüft: Ein Teil der Datei ließ sich vorab nicht lesen
+# $name: the mod it goes in with, which was not read, or not to the end.
+updating-parts-with = Nicht vollständig geprüft: Benötigt wird „{ $name }“, und das wurde nicht ganz gelesen
+# Under a mod that is not in the game and comes with the updates. $names: the mods that need it.
+updating-new = neuer Mod, nötig für: { $names }
+# The same mod as a screen reader says its tick.
+updating-new-line = { $name } { $version } installieren
+# On the right, where an update has its changes.
+updating-new-about = Diesen Mod hast du noch nicht. Die neuen Versionen anderer Mods brauchen ihn, deshalb kommt er mit ihnen dazu.
 # The title when not one can be updated.
 updating-none = Aktualisieren geht gerade nicht
 updating-checking = Ich prüfe, was zusammen aktualisiert werden kann …
@@ -27,6 +37,8 @@ updating-fine = Geprüft: Nach dem, was die Mods selbst schreiben, geht nach der
 updating-breaks = Wenn du alles Angekreuzte aktualisierst, startet das Spiel nicht: So steht es in den Mods selbst.
 # $errors: what went wrong, several joined.
 updating-not-read = Nicht alle neuen Versionen konnten gelesen werden: { $errors }
+# Under it, while a ticked one was not checked to the end.
+updating-doubt = Sobald die Dateien geladen sind, prüfe ich sie vollständig. Finde ich ein Problem, ersetze ich nichts und sage dir Bescheid.
 # On the right: what Modivi ticked or unticked itself, and why. $n: how many are in $names; $name: the one clicked.
 updating-said-added = Auch nötig: { $names }. Ohne { $n ->
         [1] diese Mod
@@ -43,6 +55,11 @@ updating-said-off = Auch abgewählt: { $names }. Ohne die neue Version von „{ 
         [1] lässt sich diese Mod
        *[other] lassen sich diese Mods
     } nicht aktualisieren.
+# The same where the mod clicked is not in the game yet ($name).
+updating-said-with = Auch angekreuzt: { $names }. „{ $name }“ wird nur zusammen damit gebraucht.
+updating-said-without = Ohne „{ $name }“ lässt sich nicht aktualisieren: { $names }. Auch hier ist das Häkchen weg.
+# Mods that are not in the game and that nothing ticked needs any more.
+updating-said-idle = Auch abgewählt: { $names }. Ohne den Rest wird das nicht gebraucht.
 # The card on the right. $n: how many updates.
 updating-card = Wegen eines Konflikts gerade nicht aktualisierbar: { $n }
     .text = Die neuen Versionen dieser Mods funktionieren nicht mit dem, was du installiert hast. Aktualisierst du auch nur eine davon, startet das Spiel nicht. Sobald Versionen ohne Konflikt erscheinen, biete ich die Aktualisierung wieder an.

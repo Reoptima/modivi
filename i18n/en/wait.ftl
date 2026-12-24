@@ -53,6 +53,8 @@ wait-choose-held = Out already, but the { $kind ->
         [library] library
        *[mod] mod
     } it needs, { $needs }, is not
+# The mod is out for the new version, but does not run there beside another one, $needs.
+wait-choose-clash = Out already, but doesn’t work with { $needs } yet
 wait-choose-stale = Not updated for over a year, may never come out
 # $ago: "14 days ago".
 wait-choose-updated = Updated { $ago }
@@ -87,6 +89,10 @@ wait-home-held = Only { $name } is left: it is out itself, but { $kind ->
         [library] its library
        *[mod] the mod it needs,
     } { $needs } is not.
+# The same, but there it does not run beside another one, $needs.
+wait-home-clash = Only { $name } is left: it is out itself, but doesn’t work with { $needs } yet.
+# By Modrinth's pages every mod is out; the files themselves are not read yet.
+wait-home-files = The new versions are out, only the files themselves are left to check.
 # $came: the mods out by now, $n: how many; $rest: the ones still waited for.
 wait-home-part = { $n ->
         [1] { $came } is out already.

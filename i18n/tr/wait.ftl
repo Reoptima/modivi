@@ -30,6 +30,8 @@ wait-choose-held = Kendisi çıktı ama gereken { $kind ->
         [library] kütüphane
        *[mod] mod
     } ({ $needs }) henüz çıkmadı
+# The mod is out for the new version, but does not run there beside another one, $needs.
+wait-choose-clash = Kendisi çıktı ama şununla birlikte henüz çalışmıyor: { $needs }
 wait-choose-stale = Bir yıldan uzun süredir güncellenmedi, hiç çıkmayabilir
 wait-choose-updated = { $ago } güncellendi
 wait-choose-not-yet = Bu sürüm için henüz çıkmadı
@@ -56,6 +58,10 @@ wait-home-held = Yalnızca { $name } kaldı: kendisi çıktı ama gereken { $kin
         [library] kütüphane
        *[mod] mod
     } ({ $needs }) henüz çıkmadı.
+# The same, but there it does not run beside another one, $needs.
+wait-home-clash = Yalnızca { $name } kaldı: kendisi çıktı ama şununla birlikte henüz çalışmıyor: { $needs }.
+# By Modrinth's pages every mod is out; the files themselves are not read yet.
+wait-home-files = Yeni sürümler çıktı, geriye dosyaları kontrol etmek kaldı.
 wait-home-part = { $n ->
         [1] { $came } çıktı.
        *[other] { $came } çıktı.

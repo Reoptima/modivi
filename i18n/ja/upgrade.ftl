@@ -98,6 +98,10 @@ upgrade-switch-off = オフにする
 
 upgrade-switch-kept = { $name } — { $why }
 upgrade-switch-held = { $name } — 必要な{ $library }がまだ出ていません
+# Among the mods that get new versions: one that is not here yet. $names: the mods that need it.
+upgrade-switch-add = { $name } { $version } — 新しいMod。これがないと動かないもの：{ $names }
+# $names: mods whose new files Modivi could not read to the end before the move.
+upgrade-switch-unread = チェックは途中まで。ファイルの一部を先に読めませんでした：{ $names }
 
 upgrade-step-worlds =
     ワールドを

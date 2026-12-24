@@ -6,6 +6,7 @@ use crate::game::model::{Choice, Item, Kind};
 use crate::ui::*;
 use crate::screens::dialogs::Confirm;
 use crate::{App, Tab, net, world};
+use crate::game::moving::{self, Why};
 use crate::game::{checks, model};
 use eframe::egui::{self, Color32, RichText, vec2};
 use std::collections::HashMap;
@@ -20,6 +21,7 @@ pub(crate) struct Upgrade {
     target: String,
     pub(crate) ready: Option<(String, HashMap<String, model::Remote>, Option<String>)>,
     ready_at: f64, // when that came, for the bar to grow in
+    pub(crate) plan: checks::Move, // with it: what moving there does, by the new files themselves
     pub(crate) loader_out: bool, // with it: the loader is out for that version (one Modivi does not put in itself, too)
     wanted: bool,                // opened from «Моя игра» for `target`: checked at once
     checking: bool,
@@ -37,20 +39,37 @@ impl Upgrade {
     pub(crate) fn stop(&mut self) {
         self.wanted = false;
     }
+
+    /// An answer for game `r`, in a test: the new versions of the mods `ids` need what the ones here do.
+    #[cfg(test)]
+    pub(crate) fn found(&mut self, mc: &str, found: HashMap<String, model::Remote>, loader: Option<&str>, r: &model::Report) {
+        let read = |list: Vec<(std::path::PathBuf, model::Remote)>| {
+            let of = |p: &std::path::Path| {
+                let mut l = r.items.iter().find(|it| it.path == p).unwrap().local.clone();
+                l.depends.retain(|d| d.id != "minecraft");
+                l
+            };
+            (list.into_iter().map(|(p, _)| (p.clone(), of(&p))).collect(), Vec::new())
+        };
+        self.plan = moving::by_files(r, mc, loader.unwrap_or_default(), &found, read, |_| Vec::new());
+        (self.ready, self.loader_out) = (Some((mc.into(), found, loader.map(String::from))), loader.is_some());
+    }
 }
 
 /// What the background work brings back.
 pub(crate) enum Msg {
     Versions(u64, Result<Vec<(String, bool)>, String>),
     Failed(u64, String, String),
-    // A newer game: its versions of the files, its Fabric Loader to move with, and whether its loader is out at all.
-    Ready(u64, String, HashMap<String, model::Remote>, Option<String>, bool),
+    // A newer game: its versions of the files, its Fabric Loader to move with, whether its loader is out at all, and what
+    // moving there does.
+    Ready(u64, String, HashMap<String, model::Remote>, Option<String>, bool, Box<checks::Move>),
 }
 
 /// What a game switch's window shows besides a question: an orange line under the title, how it will go (icon,
 /// words, more on hover), the cards of mods each with its list, and when it opened (for the drawings to come in).
 pub(crate) struct Switch {
     pub(crate) sub: String,
+    notes: Vec<String>, // over the cards: what is not known, or not right
     steps: Vec<(Icon, String, String)>,
     lots: Vec<Lot>,
     opened: f64,
@@ -155,20 +174,24 @@ impl App {
                     self.upgrade.checking = true;
                     self.upgrade.ready = None;
                     self.upgrade.error = None;
-                    let (items, p, t) = (r.items.clone(), r.profile.clone(), self.upgrade.target.clone());
+                    let (r, t) = (r.clone(), self.upgrade.target.clone());
                     self.spawn(move || {
-                        // The mods, and the Fabric or Quilt Loader to move with: both at once.
+                        // The mods, and the Fabric or Quilt Loader to move with: both at once. Then the new files themselves.
+                        let p = &r.profile;
                         let (ready, loader) = std::thread::scope(|s| {
                             let loader = s.spawn(|| {
-                                if crate::screens::beside::can(&p) {
+                                if crate::screens::beside::can(p) {
                                     return net::loaders::installer_version(&p.loader, &t).map(|v| (v.is_some(), v));
                                 }
                                 net::loaders::loader_out(&p.loader, &t).map(|out| (out, None))
                             });
-                            (net::modrinth::readiness(&items, &p, &t), loader.join().unwrap_or_else(|_| Err(t!("net-failed"))))
+                            (net::modrinth::readiness(&r.items, p, &t), loader.join().unwrap_or_else(|_| Err(t!("net-failed"))))
                         });
                         crate::Msg::Upgrade(match (ready, loader) {
-                            (Ok(ready), Ok((out, loader))) => Msg::Ready(generation, t, ready, loader, out),
+                            (Ok(ready), Ok((out, loader))) => {
+                                let plan = moving::plan(&r, &t, loader.as_deref().unwrap_or_default(), &ready);
+                                Msg::Ready(generation, t, ready, loader, out, Box::new(plan))
+                            }
                             (Err(e), _) => Msg::Failed(generation, "Modrinth".into(), e),
                             (_, Err(e)) => Msg::Failed(generation, model::loader_name(&p.loader).into(), e),
                         })
@@ -205,13 +228,14 @@ impl App {
             ui.ctx().request_repaint();
         }
         // One whose library is not out is not ready either, whatever it says itself.
-        let held = checks::held_by(r, t, ready);
-        let mods: Vec<(&Item, checks::Ready, Option<&str>)> = r
+        let plan = &self.upgrade.plan;
+        let mods: Vec<(&Item, checks::Ready, Option<Why>)> = r
             .items
             .iter()
-            .zip(&held)
-            .filter(|(it, _)| it.kind == Kind::Mod && it.enabled)
-            .map(|(it, held)| (it, if held.is_some() { checks::Ready::NotYet } else { checks::ready_for(it, t, ready) }, held.map(|i| r.items[i].name())))
+            .enumerate()
+            .filter(|(_, it)| it.kind == Kind::Mod && it.enabled)
+            .map(|(i, it)| (it, plan.why(r, i)))
+            .map(|(it, why)| (it, if why.is_some() { checks::Ready::NotYet } else { checks::ready_for(it, t, ready) }, why))
             .collect();
         let count = |s: checks::Ready| mods.iter().filter(|(_, x, _)| *x == s).count();
         let (out, likely, not_yet, unknown) = (count(checks::Ready::Out), count(checks::Ready::Likely), count(checks::Ready::NotYet), count(checks::Ready::Unknown));
@@ -227,6 +251,9 @@ impl App {
                 &t!("upgrade-wait", version = t),
                 &if wait == 0 { t!("upgrade-ready-unknown.about") } else { t!("upgrade-wait-text", out = out, all = mods.len(), likely = likely, wait = wait) },
             );
+        }
+        for note in plan.adds.iter().map(added).chain(notes(r, plan)) {
+            hint(ui, &note);
         }
         // Moving there in one go (Fabric only: that is what the launcher's installer is for).
         let (mut go, mut beside) = (None, false);
@@ -302,8 +329,12 @@ impl App {
                     if model::is_library(it) {
                         ui.label(RichText::new(t!("upgrade-library")).small().weak());
                     }
-                    if let Some(lib) = held {
-                        ui.label(RichText::new(t!("upgrade-held", library = *lib)).weak());
+                    if let Some(why) = held {
+                        let text = match why {
+                            Why::Needs(library) => t!("upgrade-held", library = library),
+                            Why::Clash(problem) => problem.clone(),
+                        };
+                        ui.add(egui::Label::new(RichText::new(text).weak()).wrap());
                     }
                     if let Some(v) = ready.get(&it.local.sha1).filter(|_| s == checks::Ready::Out) {
                         ui.label(RichText::new(t!("upgrade-version", version = &v.version)).weak());
@@ -336,8 +367,8 @@ impl App {
     /// the worlds, and three cards — what will run and what will not — each opening its list.
     fn switch_question(&mut self, mc: &str, loader: &str) {
         let copied = self.worlds_to_copy(mc);
-        let (Some(r), Some((_, found, _))) = (&self.report, &self.upgrade.ready) else { return };
-        let plan = checks::plan_move(r, mc, found);
+        let Some(r) = &self.report else { return };
+        let plan = &self.upgrade.plan;
         let release = self.upgrade.versions.as_ref().and_then(|v| v.as_ref().ok()).is_none_or(|v| v.iter().any(|(x, rel)| x == mc && *rel));
         let sub = if release { String::new() } else { t!("upgrade-switch-test") };
         let worlds: Vec<String> = world::mods::at_risk(r, &plan.gone()).into_iter().flat_map(|(_, w)| w).fold(Vec::new(), |mut all, w| {
@@ -353,6 +384,10 @@ impl App {
         let item = |i: usize| &r.items[i];
         let (up, keep, off) = (ts!("upgrade-switch-up"), ts!("upgrade-switch-keep"), ts!("upgrade-switch-off"));
         let mut choices: Vec<Choice> = Vec::new();
+        // What is new here comes first: among sixty updates nobody would find it.
+        for a in &plan.adds {
+            choices.push(Choice { look: None, group: up, text: added(a), more: String::new(), fix: Fix::Get { kind: Kind::Mod, new: a.new.clone() }, on: true });
+        }
         for kind_mod in [true, false] {
             for (i, v) in plan.update.iter().filter(|(i, _)| (item(*i).kind == Kind::Mod) == kind_mod) {
                 let to = format!("{}{}", v.version, tag(&v.channel));
@@ -363,8 +398,8 @@ impl App {
         for &i in &plan.off {
             choices.push(Choice { look: None, group: off, text: item(i).name().to_string(), more: String::new(), fix: Fix::Disable(item(i).path.clone()), on: true });
         }
-        for &(i, lib) in &plan.held {
-            let text = t!("upgrade-switch-held", name = item(i).name(), library = item(lib).name());
+        for i in plan.held.iter().map(|h| h.0).chain(plan.lacks.iter().map(|l| l.item)) {
+            let Some(text) = behind(r, plan, i) else { continue };
             choices.push(Choice { look: None, group: off, text, more: String::new(), fix: Fix::Disable(item(i).path.clone()), on: true });
         }
         let kept = plan.keep.iter().map(|&(i, why)| t!("upgrade-switch-kept", name = item(i).name(), why = why)).collect();
@@ -415,8 +450,9 @@ impl App {
             choices,
             kept,
             fixes: vec![Fix::Loader { version: loader.to_string(), mc: mc.to_string() }],
-            switch: Some(Switch { sub, steps, lots, opened, from: r.profile.mc.clone(), to: mc.to_string() }),
+            switch: Some(Switch { sub, notes: notes(r, plan), steps, lots, opened, from: r.profile.mc.clone(), to: mc.to_string() }),
             worlds: copied,
+            agreed: plan.agreed.clone(),
             ..Default::default()
         });
     }
@@ -432,9 +468,9 @@ impl App {
                 self.upgrade.ready = None;
                 self.upgrade.checking = false;
             }
-            Msg::Ready(g, t, ready, loader, out) if g == self.upgrade.generation => {
+            Msg::Ready(g, t, ready, loader, out, plan) if g == self.upgrade.generation => {
                 self.upgrade.ready = Some((t, ready, loader));
-                self.upgrade.loader_out = out;
+                (self.upgrade.loader_out, self.upgrade.plan) = (out, *plan);
                 self.upgrade.ready_at = self.ctx.input(|i| i.time);
                 self.upgrade.checking = false;
                 self.wait_checked();
@@ -442,6 +478,38 @@ impl App {
             _ => {} // another installation
         }
     }
+}
+
+/// A mod that comes with the move, and for whom.
+pub(crate) fn added(a: &moving::Add) -> String {
+    t!("upgrade-switch-add", name = &a.title, version = &a.new.version, names = crate::screens::wait::names(&a.users.iter().map(String::as_str).collect::<Vec<_>>(), 4))
+}
+
+/// Mod `i` with why it stays behind, when it has a version for that game.
+pub(crate) fn behind(r: &model::Report, plan: &checks::Move, i: usize) -> Option<String> {
+    let name = r.items[i].name();
+    Some(match plan.why(r, i)? {
+        Why::Needs(library) => t!("upgrade-switch-held", name = name, library = library),
+        Why::Clash(problem) => t!("upgrade-switch-kept", name = name, why = problem),
+    })
+}
+
+/// What the player is to know of the move besides the lists: the new files that were not read to the end, and the
+/// problems there will be.
+pub(crate) fn notes(r: &model::Report, plan: &checks::Move) -> Vec<String> {
+    let names: Vec<&str> = plan.unread.iter().map(|&i| r.items[i].name()).collect();
+    let unread = (!names.is_empty()).then(|| t!("upgrade-switch-unread", names = crate::screens::wait::names(&names, 6)));
+    unread.into_iter().chain(plan.rest.iter().cloned()).collect()
+}
+
+/// What the choices left unticked in a move bring: the player was told a mod left as it is may not run there.
+pub(crate) fn left_as_is(r: &model::Report, plan: &checks::Move, choices: &[Choice]) -> Vec<String> {
+    let id = |ch: &Choice| match &ch.fix {
+        Fix::Update { old, .. } | Fix::Disable(old) => r.items.iter().find(|it| &it.path == old).map(model::Item::id),
+        Fix::Get { new, .. } => plan.adds.iter().find(|a| a.new.sha1 == new.sha1).map(|a| a.id.clone()),
+        _ => None,
+    };
+    choices.iter().filter(|ch| !ch.on).filter_map(id).map(|id| format!("*|{id}")).collect()
 }
 
 #[test]
@@ -454,7 +522,7 @@ fn old_installation_answers_are_ignored() {
     app.reset_upgrade();
     assert!(!app.upgrade.fetching && !app.upgrade.checking);
     app.upgrade_msg(Msg::Versions(old, Ok(vec![])));
-    app.upgrade_msg(Msg::Ready(old, "old".into(), HashMap::new(), None, false));
+    app.upgrade_msg(Msg::Ready(old, "old".into(), HashMap::new(), None, false, Default::default()));
     assert!(app.upgrade.ready.is_none() && app.upgrade.versions.is_none());
     app.upgrade_msg(Msg::Versions(app.upgrade.generation, Ok(vec![])));
     assert!(app.upgrade.versions.is_some());
@@ -479,7 +547,7 @@ fn a_version_made_by_hand_is_not_moved() {
         (app.profiles, app.sel, app.tab) = (vec![p.clone()], 0, Tab::Upgrade);
         app.report = Some(crate::game::model::Report { profile: p, online: Some(String::new()), ..Default::default() });
         app.upgrade.versions = Some(Ok(vec![("26.4".into(), true)]));
-        app.upgrade.ready = Some(("26.4".into(), HashMap::new(), Some("0.21.0".into())));
+        app.upgrade.found("26.4", HashMap::new(), Some("0.21.0"), app.report.as_ref().unwrap());
         let tree = win.settle(&mut app);
         for (text, there) in [(t!("upgrade-go", version = "26.4"), moves), (t!("upgrade-go-about"), moves), (t!("upgrade-go-own", loader = "Fabric"), !moves)] {
             assert_eq!(testkit::node(&tree, &text).is_some(), there, "{id}: {text}");
@@ -537,6 +605,9 @@ pub(crate) fn switch_body(ui: &mut egui::Ui, c: &mut Confirm, now: f64) -> bool 
         world::copies_move::worlds_box(ui, w, warn);
     }
     nav_caption(ui, &t!("upgrade-window-mods"));
+    for note in &s.notes {
+        point(ui, *ORANGE, note.as_str());
+    }
     let size: Vec<usize> = s.lots.iter().map(|l| if l.keeps { kept.len() } else { choices.iter().filter(|ch| ch.group == l.name).count() }).collect();
     let shown: Vec<usize> = (0..s.lots.len()).filter(|&k| size[k] > 0).collect();
     let id = egui::Id::unique("switch-lot");

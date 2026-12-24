@@ -45,9 +45,24 @@ the same way.
     the mod in the way and the rule, from its file or from the new version. If no other mod needs it, there is a button to
     switch it off and update; such updates can also be ticked by hand. When the cause is the loader, the game version,
     Java or a mod that is missing, that cause and its fix are shown instead;
-  - a new version that could not be read stays in the list, marked as not checked.
+  - the libraries packed inside a new version are read too. When a mod no longer carries something another mod needs,
+    even one that is not being updated, or a new version lacks a mod, and Modrinth has it, that mod comes along with the
+    update: a line that says what needs it, with a tick tied to theirs. The version is the one that meets the
+    requirement, with its own dependencies and incompatibilities; it is not always the latest. Without one that fits,
+    the update stays among those another mod is in the way of, with the cause named;
+  - a new version that could not be read stays in the list, marked as not checked. When only a part packed inside was
+    not read, the mod is marked as not fully checked, and the window does not say that nothing will break.
+- **Updates that need each other go in together or not at all.** All the files are downloaded first. Before replacing
+  anything, Modivi reads them whole and runs the checks again. If a file did not download, or has a problem the window
+  did not mention, the mods tied to it stay as they were and the result names the cause; the other updates go in. The
+  same goes for every replacement of a version: Fix everything, Other versions, a file from the disk, a pack, files from
+  a friend, the mods of your own server. If a file turns out to be busy during the replacement, the files of its set that
+  already went in are put back. If Modivi is closed while the files download, nothing in the game has changed, and it
+  offers to continue at the next start.
+- **A new problem after a change.** After any change Modivi compares the game's problems with those before it. If there is
+  a new one it had not warned about, the result names it and offers to fix it or to undo the change.
 - **Finding the affected mod.** Launch problems come before optional updates on the main page, and **My mods** has
-  a **Problems** filter (libraries included) that works together with search and grouping.
+  a **With problems** filter (libraries included) that works together with search and grouping.
 - **Going back to an older version.** When a mod needs another game version and has no fitting update, Modivi offers
   the project's earlier release for this game, loader and update channel, as a choice of its own. The same when two
   mods clash: Modivi looks back through the versions that were here before and offers the latest one whose file from

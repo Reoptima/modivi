@@ -98,6 +98,10 @@ upgrade-switch-off = 关闭
 
 upgrade-switch-kept = { $name }——{ $why }
 upgrade-switch-held = { $name }——需要 { $library }，它还没出
+# Among the mods that get new versions: one that is not here yet. $names: the mods that need it.
+upgrade-switch-add = { $name } { $version }——新模组，没有它就用不了：{ $names }
+# $names: mods whose new files Modivi could not read to the end before the move.
+upgrade-switch-unread = 没有完全检查，文件的一部分没能提前读取：{ $names }
 
 upgrade-step-worlds =
     复制

@@ -49,6 +49,9 @@ queue-in-game = “{ $game }” içinde
 queue-files-wait = ve { $n } dosya daha bekliyor
 queue-steps = Yapıldı: { $done } / { $total }
 queue-old-stay = Yeni sürümler gelene kadar eskiler kalır: oyun eskisi gibi çalışır.
+# Under a task that left mods as they were for a problem found in their new files: puts them in with that problem.
+queue-anyway = Yine de koy
+    .tip = Bu sorun olsa da yeni dosyalar yerine konur. Sonra hepsi geri alınabilir.
 queue-hint = Daha fazla kurabilirsin: yenileri sıraya girer. Her şey "{ history-title }"nde geri alınabilir.
 queue-paused-hint = Duraklatınca hiçbir şey kaybolmaz: indirilenler kalır, “{ queue-go-on }” kaldığı yerden sürer. Bu arada oynayabilirsin: eski sürümler yerinde.
 queue-in-queue = Sırada

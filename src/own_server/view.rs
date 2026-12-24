@@ -3,6 +3,7 @@
 //! agree. Every change goes as a batch into the server's folder (`App::run_at`): its backup and journal are there,
 //! and «Что менял Modivi» of the server undoes it.
 
+use crate::{game::causes::Card, screens::home::Said};
 use super::pair::{self, Pair};
 use super::{Look, Server, look, save, saved};
 use crate::apply::Fix;
@@ -59,7 +60,7 @@ enum Found {
 pub enum Msg {
     Picked(Option<(PathBuf, Look)>),
     Read(u64, Option<Box<Server>>),
-    Report(u64, Box<Report>, bool), // the server's mods: a first look, then after Modrinth
+    Report(u64, PathBuf, Box<Report>, bool), // the server's mods: a first look, then after Modrinth
     Answer(u64, Option<Status>, bool),
     Held(Box<Server>, Vec<String>, Vec<Fix>, bool), // fixes for a server's folder (`App::own_held`) and whether it holds its files open
 }
@@ -89,6 +90,11 @@ impl OwnServer {
     /// The server shown, once read and checked: what a batch for it names its files by.
     pub(crate) fn report(&self) -> Option<&Report> {
         self.report.as_ref().map(|(r, _)| r)
+    }
+
+    /// Whether the report is of the server in `root`.
+    pub(crate) fn shows(&self, root: &std::path::Path) -> bool {
+        self.server.as_ref().is_some_and(|s| s.root == root)
     }
 
     /// The reading the page waits for: a batch's new look at the server comes under it.
@@ -143,7 +149,7 @@ impl App {
             send(crate::Msg::Own(Msg::Read(round, s.clone())));
             let Some(s) = s else { return };
             send(crate::Msg::Own(Msg::Answer(round, ask(&s.address(), -1).ok(), s.running())));
-            super::scan(&s.root, &s.profile, |r, done| send(crate::Msg::Own(Msg::Report(round, Box::new(r), done))));
+            super::scan(&s.root, &s.profile, |r, done| send(crate::Msg::Own(Msg::Report(round, s.root.clone(), Box::new(r), done))));
         });
     }
 
@@ -201,7 +207,8 @@ impl App {
                 }
                 self.own.server = s.map(|s| *s);
             }
-            Msg::Report(round, r, done) => {
+            Msg::Report(round, root, r, done) => {
+                self.told_after(&root, &r);
                 if round == self.own.round {
                     self.own.report = Some((*r, done));
                     self.own.reads += 1;
@@ -569,15 +576,19 @@ fn server_card(ui: &mut egui::Ui, s: &Server, answer: Option<&Answer>, busy: boo
 
 /// The server's own problems, each with its button: the same checks as the game's, with the server's side.
 fn problems(ui: &mut egui::Ui, r: &Report, busy: bool) -> Option<Go> {
-    let list: Vec<_> = r.issues.iter().filter(|i| i.level != Level::Info).collect();
+    let list = crate::game::causes::problems(r);
     if list.is_empty() {
         return None;
     }
     let mut go = None;
     section(ui, Icon::Alert, &t!("own_server-problems", n = list.len()));
-    for (k, i) in list.into_iter().enumerate() {
-        let color = if i.level == Level::Error { *RED } else { *ORANGE };
-        go = ui.push_id(("problem", k), |ui| told(ui, color, i, busy)).inner.or(go.take());
+    for (k, c) in list.iter().enumerate() {
+        let color = if c.level() == Level::Error { *RED } else { *ORANGE };
+        let card = |ui: &mut egui::Ui| match c.one() {
+            Some(i) => told(ui, color, i, busy),
+            None => told_together(ui, color, c, &Said::of(r, c), busy),
+        };
+        go = ui.push_id(("problem", k), card).inner.or(go.take());
     }
     ui.add_space(8.0);
     go
@@ -610,6 +621,24 @@ fn told(ui: &mut egui::Ui, color: Color32, i: &Issue, busy: bool) -> Option<Go> 
         ui.add_enabled(!busy, Button::new(label.as_str())).clicked()
     });
     row.inner.then(|| Go::Fix(Box::new(fix.clone())))
+}
+
+/// The same of several problems that one button mends.
+fn told_together(ui: &mut egui::Ui, color: Color32, c: &Card, said: &Said, busy: bool) -> Option<Go> {
+    point(ui, color, said.title.as_str());
+    let row = ui.horizontal(|ui| {
+        ui.add_space(16.0);
+        ui.vertical(|ui| {
+            if !said.line.is_empty() {
+                term::explained(ui, &said.line, |t| t.weak(), |id| (id == "pages-rest").then(|| said.names.clone()));
+            }
+            let label = said.button.as_deref()?;
+            let b = ui.add_enabled(!busy, Button::new(label));
+            b.ctx.accesskit_node_builder(b.id, |n| n.set_description(said.whole.as_str()));
+            b.clicked().then(|| Go::Fixes(c.fixes().into_iter().cloned().collect()))
+        }).inner
+    });
+    row.inner
 }
 
 /// One line saying whether friends with the player's game get in, the game against the server, and the buttons that

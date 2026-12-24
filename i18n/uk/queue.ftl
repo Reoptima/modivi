@@ -57,6 +57,9 @@ queue-files-wait = і ще { $n } { $n ->
 }
 queue-steps = Зроблено { $done } з { $total }
 queue-old-stay = Поки нові версії не завантажилися, стоять старі: гра працює як раніше.
+# Under a task that left mods as they were for a problem found in their new files: puts them in with that problem.
+queue-anyway = Поставити все одно
+    .tip = Поставлю нові файли, хоча з ними є ця проблема. Потім усе можна повернути.
 queue-hint = Можна ставити ще: нове стане в чергу. Усе можна повернути в «{ history-title }».
 queue-paused-hint = На паузі нічого не губиться: завантажене залишиться, «{ queue-go-on }» докачає з того ж місця. Поки пауза, можна грати: старі версії на місці.
 queue-in-queue = У черзі

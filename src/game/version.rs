@@ -61,6 +61,8 @@ pub(crate) fn allows(d: &Dep, v: &str, maven: bool) -> Option<bool> {
 fn fabric_ok(rule: &str, v: &str) -> Option<bool> {
     let mut all = true;
     for term in rule.split_whitespace() {
+        // What a version ends with after a «+» is only the name of the build: an «x» there («2.3.1+26.3.x») is no mask.
+        let term = term.split('+').next().unwrap_or(term);
         let (op, rest) = [">=", "<=", ">", "<", "=", "~", "^"]
             .iter()
             .find_map(|op| term.strip_prefix(op).map(|r| (*op, r)))
@@ -95,15 +97,37 @@ fn fabric_ok(rule: &str, v: &str) -> Option<bool> {
     Some(all)
 }
 
-/// Forge's and NeoForge's rules, as Maven reads them (`VersionRange`): "[1.20,1.21)", "[47,)", several with a comma
-/// between them for "or". A bare version is only a recommendation. None: Maven cannot read it.
-fn maven_ok(r: &str, v: &str) -> Option<bool> {
-    let mut rest = r.trim();
-    if !rest.starts_with(['[', '(']) {
-        return Some(true);
+/// One of the ranges of a Maven rule: "[1.20,1.21)". An empty end is open.
+struct Range<'a> {
+    lo: &'a str,
+    from: bool, // `lo` itself is in it
+    hi: &'a str,
+    to: bool,
+}
+
+impl Range<'_> {
+    fn has(&self, v: &str) -> bool {
+        let above = self.lo.is_empty() || { let o = maven_cmp(v, self.lo); o.is_gt() || self.from && o.is_eq() };
+        above && (self.hi.is_empty() || { let o = maven_cmp(v, self.hi); o.is_lt() || self.to && o.is_eq() })
     }
-    let mut any = false;
-    while rest.starts_with(['[', '(']) {
+
+    fn inside(&self, of: &Range) -> bool {
+        let above = of.lo.is_empty() || !self.lo.is_empty() && { let o = maven_cmp(self.lo, of.lo); o.is_gt() || o.is_eq() && (of.from || !self.from) };
+        above && (of.hi.is_empty() || !self.hi.is_empty() && { let o = maven_cmp(self.hi, of.hi); o.is_lt() || o.is_eq() && (of.to || !self.to) })
+    }
+}
+
+/// Whether a rule keeps some versions out: a bare version is only a recommendation.
+fn binding(rule: &str) -> bool {
+    rule.trim_start().starts_with(['[', '('])
+}
+
+/// Forge's and NeoForge's rules, as Maven reads them (`VersionRange`): "[1.20,1.21)", "[47,)", several with a comma
+/// between them for "or". None: Maven cannot read it.
+fn ranges(r: &str) -> Option<Vec<Range<'_>>> {
+    let mut rest = r.trim();
+    let mut out = Vec::new();
+    while binding(rest) {
         let end = rest.find([']', ')'])?;
         let (from, to) = (rest.starts_with('['), rest[end..].starts_with(']'));
         // What follows the first comma is all one version, even with commas in it.
@@ -113,13 +137,24 @@ fn maven_ok(r: &str, v: &str) -> Option<bool> {
             None if from && to => (inner, inner),
             None => return None,
         };
-        let above = lo.is_empty() || { let o = maven_cmp(v, lo); o.is_gt() || from && o.is_eq() };
-        let below = hi.is_empty() || { let o = maven_cmp(v, hi); o.is_lt() || to && o.is_eq() };
-        any |= above && below;
+        out.push(Range { lo, from, hi, to });
         rest = rest[end + 1..].trim_start();
         rest = rest.strip_prefix(',').unwrap_or(rest).trim_start();
     }
-    rest.is_empty().then_some(any)
+    rest.is_empty().then_some(out)
+}
+
+fn maven_ok(r: &str, v: &str) -> Option<bool> {
+    if binding(r) { Some(ranges(r)?.iter().any(|x| x.has(v))) } else { Some(true) }
+}
+
+/// Whether `b` takes every version `a` does, both of them rules for Forge or NeoForge: then `b` adds nothing to `a`.
+/// Not when either cannot be read.
+pub(crate) fn covers(b: &Dep, a: &Dep) -> bool {
+    let one = |a: &str, b: &str| {
+        a == b || !binding(b) || binding(a) && ranges(a).zip(ranges(b)).is_some_and(|(a, b)| a.iter().all(|x| b.iter().any(|y| x.inside(y))))
+    };
+    b.any.is_empty() || !a.any.is_empty() && a.any.iter().all(|a| b.any.iter().any(|b| one(a, b)))
 }
 
 /// A piece of a version as Maven takes it apart: "1.0.12a" is 1, 0, 12, then a list of its own with "a".
@@ -318,6 +353,15 @@ mod tests {
         assert_eq!(allows(&dep("1.21.x"), "1.22", false), Some(false));
         assert_eq!(allows(&dep(">=1.0 <2"), "1.5", false), Some(true));
         assert_eq!(allows(&dep("*"), "1.5", false), Some(true));
+        // Right Click Harvest asks JamLib for ">=2.3.1+26.3.x": the «x» is in the build's name.
+        for (rule, version, fits) in [
+            (">=2.3.1+26.3.x", "2.3.3+26.3.x", true), (">=2.3.1+26.3.x", "2.3.1+26.3.x", true), (">=2.3.1+26.3.x", "2.3.0+26.3.x", false),
+            ("~2.3.1+26.3.x", "2.3.3+26.3.x", true), ("~2.3.1+26.3.x", "2.4.0+26.3.x", false),
+            ("^2.3.1+26.3.x", "2.4.0+26.3.x", true), ("^2.3.1+26.3.x", "3.0.0+26.3.x", false),
+            ("2.3.x+26.3.x", "2.3.3+26.3.x", true), ("<2.3.3-+build.x", "2.3.3-beta.1", false),
+        ] {
+            assert_eq!(allows(&dep(rule), version, false), Some(fits), "{version} for {rule}");
+        }
         // "0.9.3-": 0.9.3 with its pre-releases (Voxy asks Sodium for ">=0.9.3- <=0.9.3").
         assert_eq!(allows(&dep(">=0.9.3- <=0.9.3"), "0.9.3-beta.4+mc26.3", false), Some(true));
         assert_eq!(allows(&dep(">=0.9.3- <=0.9.3"), "0.9.2+mc26.3", false), Some(false));
@@ -334,6 +378,20 @@ mod tests {
         // Several ranges: any of them; an open end with either bracket; one version alone.
         for (rule, yes, no) in [("[1.19,1.19.3),[1.20,1.21)", "1.20.1", "1.19.4"), ("[1.20.1,]", "1.20.1", "1.20"), ("[1.20.1]", "1.20.1", "1.20.2")] {
             assert_eq!((allows(&dep(rule), yes, true), allows(&dep(rule), no, true)), (Some(true), Some(false)), "{rule}");
+        }
+    }
+
+    /// Which of two rules asks for more: only that one needs a look.
+    #[test]
+    fn a_rule_covers_a_narrower_one() {
+        for (wide, narrow) in [
+            ("[21.1.169,)", "[21.1.262,)"), ("[1,2]", "[1,2)"), ("[1,2]", "(1,2]"), ("(,2)", "[1,1.5]"), ("[1,3)", "[2]"), ("", "[1,)"), ("1.0", "[1,)"),
+            ("[1,2),[3,4)", "[3.1,3.2]"), ("[1,)", "[1.0,)"),
+        ] {
+            assert!(covers(&dep(wide), &dep(narrow)), "{wide} and {narrow}");
+        }
+        for (a, b) in [("[1,2)", "[1,2]"), ("(1,2)", "[1,2)"), ("[1,2)", "[1,)"), ("[1,2)", "[1.5,3)"), ("[1,2),[3,4)", "[1,4)"), ("[1,)", ""), ("[1,2", "[1,1.5]")] {
+            assert!(!covers(&dep(a), &dep(b)), "{a} and {b}");
         }
     }
 

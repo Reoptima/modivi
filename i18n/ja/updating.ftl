@@ -17,6 +17,16 @@ updating-refuses = 「{ $name }」{ $version } とはいっしょに動きませ
 updating-refused = 「{ $name }」{ $version } は、このバージョンでは動きません
 updating-needs = 「{ $name }」の新しいバージョンが必要です
 updating-unread = 未チェック：新しいバージョンを読めませんでした
+# A part of the new version was not read. Said until the file is downloaded and read whole.
+updating-parts = チェックは途中まで：ファイルの一部を先に読めませんでした
+# $name: the mod it goes in with, which was not read, or not to the end.
+updating-parts-with = チェックは途中まで：必要な「{ $name }」を最後まで読めていません
+# Under a mod that is not in the game and comes with the updates. $names: the mods that need it.
+updating-new = 新しいMod。これに必要：{ $names }
+# The same mod as a screen reader says its tick.
+updating-new-line = { $name } { $version } を入れる
+# On the right, where an update has its changes.
+updating-new-about = このModはまだ入っていません。ほかのModの新しいバージョンに必要なので、いっしょに入れます。
 # The title when not one can be updated.
 updating-none = 今はアップデートできません
 updating-checking = どれをいっしょにアップデートできるか、チェックしています…
@@ -27,10 +37,17 @@ updating-fine = チェックしました。Modたちが自分で書いている�
 updating-breaks = チェックしたものをぜんぶアップデートすると、ゲームが始まりません。Modにそう書いてあります。
 # $errors: what went wrong, several joined.
 updating-not-read = 新しいバージョンのうち、読めなかったものがあります：{ $errors }
+# Under it, while a ticked one was not checked to the end.
+updating-doubt = ダウンロードしたら、ファイルをぜんぶチェックします。問題が見つかったら、何も入れかえずにお知らせします。
 # On the right: what Modivi ticked or unticked itself, and why. $n: how many are in $names; $name: the one clicked.
 updating-said-added = これも必要です：{ $names }。ないと、選んだものをアップデートできないので、チェックを入れてあります。
 updating-said-on = これにもチェックを入れました：{ $names }。「{ $name }」は、いっしょでないとアップデートできません。
 updating-said-off = これのチェックも外しました：{ $names }。「{ $name }」の新しいバージョンがないと、アップデートできません。
+# The same where the mod clicked is not in the game yet ($name).
+updating-said-with = これにもチェックを入れました：{ $names }。「{ $name }」は、これといっしょのときだけ必要です。
+updating-said-without = 「{ $name }」がないとアップデートできません：{ $names }。こちらのチェックも外しました。
+# Mods that are not in the game and that nothing ticked needs any more.
+updating-said-idle = これのチェックも外しました：{ $names }。ほかがなければ必要ありません。
 # The card on the right. $n: how many updates.
 updating-card = ぶつかるので今はアップデートできません：{ $n }個
     .text = このModたちの新しいバージョンは、今入っているものといっしょに動きません。1つでもアップデートすると、ゲームが始まりません。ぶつからないバージョンが出たら、またお知らせします。

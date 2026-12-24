@@ -7,8 +7,12 @@
 //! read it anew.
 //!
 //! `cargo test popular_updates -- --ignored --nocapture` updates every mod of those packs, but for the changes: which go
-//! in by themselves, which with others, which not and why (`together`), and that what is let in brings no problem.
+//! in by themselves, which with others, with which mods that are not in the pack, which not and why (`together`), and that
+//! what is let in brings no problem. The same goes into `<temp>/modivi-popular/out/<pack>.json`, by files and versions,
+//! for a judge that shares no code with this program.
 
+use super::together::{Found, Lack};
+use std::cell::RefCell;
 use super::checks::check;
 use super::model::{Kind, Level, Profile, Project, Remote, Report};
 use super::scan::{configs, plain_name, read_json, relations, scan_local};
@@ -120,8 +124,14 @@ struct Kept {
     #[serde(default)]
     updates: Option<HashMap<String, Remote>>, // the newest releases, by SHA-1 of what is there
     #[serde(default)]
-    news: HashMap<String, Result<super::model::Local, String>>, // what they say of themselves, by version
+    whole: HashMap<String, Result<super::model::Local, String>>, // what they, and the mods they lack, say of themselves, by version
+    #[serde(default)]
+    lacking: HashMap<String, Vec<Lacked>>, // the mods they lack, by the id and the projects named
 }
+
+/// `together::Found`, as it is kept.
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+struct Lacked(String, String, String, bool, Vec<Remote>);
 
 fn get(root: &Path, slug: &str, loader: &str, mc: &str) -> Result<Kept, String> {
     let games = if mc.is_empty() { String::new() } else { format!("&game_versions={}", q(json!([mc]))) };
@@ -206,6 +216,17 @@ fn game_jar(home: &Path, mc: &str) -> Result<PathBuf, String> {
     Ok(at)
 }
 
+/// The lacking mods as Modrinth has them, asked once.
+fn find(lacking: &RefCell<HashMap<String, Vec<Lacked>>>, list: Vec<Lack>, p: &Profile) -> Vec<Found> {
+    let key = |l: &Lack| format!("{} {}", l.id, l.projects.join(" "));
+    let new: Vec<Lack> = list.iter().filter(|l| !lacking.borrow().contains_key(&key(l))).cloned().collect();
+    let found = modrinth::lacking(new.clone(), p, "release");
+    let of = |l: &Lack| found.iter().filter(|f| f.id == l.id).map(|f| Lacked(f.project.clone(), f.title.clone(), f.icon.clone(), f.sure, f.options.clone())).collect();
+    lacking.borrow_mut().extend(new.iter().map(|l| (key(l), of(l))));
+    let back = |l: &Lack| lacking.borrow()[&key(l)].iter().cloned().map(|Lacked(project, title, icon, sure, options)| Found { id: l.id.clone(), project, title, icon, sure, options }).collect::<Vec<_>>();
+    list.iter().flat_map(back).collect()
+}
+
 /// The report of a pack's folder as `full_scan` makes it, with Modrinth's answers from the run before.
 fn report(home: &Path, root: &Path, kept: &mut Kept) -> Result<Report, String> {
     let mut p: Profile = crate::share::pack::pack_game(&kept.game);
@@ -237,7 +258,18 @@ fn report(home: &Path, root: &Path, kept: &mut Kept) -> Result<Report, String> {
     let ask: Vec<String> = missing.into_iter().filter(|id| !kept.found.contains_key(id)).collect();
     let mut found = modrinth::try_resolve(&ask)?;
     kept.found.extend(ask.into_iter().map(|id| (id.clone(), found.remove(&id))));
-    let found = kept.found.iter().filter_map(|(id, f)| Some((id.clone(), f.clone()?))).collect();
+    let mut found = kept.found.iter().filter_map(|(id, f)| Some((id.clone(), f.clone()?))).collect::<HashMap<_, _>>();
+    r.missing_titles = found.iter().map(|(id, (_, title))| (id.clone(), title.clone())).collect();
+    let (whole, lacking) = (std::sync::Mutex::new(std::mem::take(&mut kept.whole)), RefCell::new(std::mem::take(&mut kept.lacking)));
+    super::causes::settle(&mut r, &mut found, |l| find(&lacking, l, &p), |v| {
+        if let Some(l) = whole.lock().unwrap().get(&v.version_id) {
+            return l.clone().ok();
+        }
+        let l = modrinth::peek(v, p.reader()).map(|x| x.0);
+        whole.lock().unwrap().insert(v.version_id.clone(), l.clone());
+        l.ok()
+    });
+    (kept.whole, kept.lacking) = (whole.into_inner().unwrap(), lacking.into_inner());
     r.issues = check(&r, &found).0;
     Ok(r)
 }
@@ -271,22 +303,27 @@ fn each_pack(mut look: impl FnMut(&mut Kept, Report)) {
 #[ignore]
 fn popular_packs() {
     crate::i18n::set("en");
-    let mut all = 0;
+    let (mut all, mut causes) = (0, 0);
     each_pack(|kept, r| {
         let told: Vec<_> = r.issues.iter().filter(|i| i.level != Level::Info).collect();
         println!("\n== {}: {}, {} files, {} problems, {} notes", kept.name, r.profile.label(), r.items.len(), told.len(), r.issues.len() - told.len());
         for i in &r.issues {
             println!("{:?} | {:?} | {} | {:?}", i.level, i.cause, i.text, i.fix.as_ref().map(|f| &f.0));
         }
-        all += told.len();
+        let cards = super::causes::problems(&r);
+        for c in cards.iter().filter(|c| c.one().is_none()) {
+            println!("CARD {} | {} | [{}]", c.title(&r), c.line(&r, false), c.button(&r).unwrap_or_default());
+        }
+        println!("-- {} problems, {} causes", told.len(), cards.len());
+        (all, causes) = (all + told.len(), causes + cards.len());
     });
-    println!("\n{all} problems in all");
+    println!("\n{all} problems in all, {causes} causes");
 }
 
 #[test]
 #[ignore]
 fn popular_updates() {
-    use super::together::{Ask, Read, Why, study};
+    use super::together::{Ask, Doubt, Read, Why, study};
     crate::i18n::set("en");
     each_pack(|kept, mut r| {
         if kept.updates.is_none() {
@@ -299,56 +336,110 @@ fn popular_updates() {
         }
         relations(&mut r); // a spare copy is not updated
         let ups: Vec<(PathBuf, Remote)> = r.items.iter().filter(|it| it.kind == Kind::Mod && it.enabled).filter_map(|it| Some((it.path.clone(), it.update.clone()?))).collect();
-        let lack: Vec<_> = ups.iter().filter(|(_, n)| !kept.news.contains_key(&n.version_id)).cloned().collect();
         let reader = r.profile.reader();
-        for (id, l) in each(&lack, 24, |(_, n)| (n.version_id.clone(), modrinth::peek(n, reader).map(|x| x.0))) {
-            kept.news.insert(id, l);
-        }
-        let of = |path: &PathBuf| ups.iter().find(|(p, _)| p == path).map(|(_, n)| &kept.news[&n.version_id]);
+        let (whole, lacking) = (RefCell::new(std::mem::take(&mut kept.whole)), RefCell::new(std::mem::take(&mut kept.lacking)));
         let read = |list: Vec<(PathBuf, Remote)>| {
+            let new: Vec<Remote> = list.iter().filter(|(_, n)| !whole.borrow().contains_key(&n.version_id)).map(|(_, n)| n.clone()).collect();
+            whole.borrow_mut().extend(each(&new, 24, |n| (n.version_id.clone(), modrinth::peek(n, reader).map(|x| x.0))));
             let (mut found, mut failed) = (Vec::new(), Vec::new());
-            for (p, _) in list {
-                match of(&p).unwrap() {
+            for (p, n) in list {
+                match &whole.borrow()[&n.version_id] {
                     Ok(l) => found.push((p, l.clone())),
                     Err(e) => failed.push((p, e.clone())),
                 }
             }
             (found, failed)
         };
-        let ask = Ask { asked: ups.clone(), more: Vec::new(), off: Vec::new() };
+        let find = |list: Vec<Lack>| find(&lacking, list, &r.profile);
+        let ask = Ask { asked: ups.clone(), ..Default::default() };
         let start = std::time::Instant::now();
-        // Titles from the network once, before the clock starts.
-        let (had, _) = study(&r, &ask, Read::default(), read, modrinth::lacking);
+        // The network once, before the clock starts.
+        study(&r, &ask, Read::default(), read, find);
         let ms_all = start.elapsed().as_millis();
         let start = std::time::Instant::now();
-        let (_, s) = study(&r, &ask, had, read, modrinth::lacking);
+        let (_, s) = study(&r, &ask, Read::default(), read, find);
         let ms = start.elapsed().as_millis();
-        let name = |p: &PathBuf| r.items.iter().find(|it| &it.path == p).unwrap().name();
-        let free: Vec<_> = s.ups.iter().filter(|u| u.why.is_none()).collect();
+        let name = |p: &PathBuf| r.items.iter().find(|it| &it.path == p).map(|it| it.name().to_string()).or_else(|| Some(s.up(p)?.fresh.as_ref()?.title.clone())).unwrap_or_default();
+        let old: Vec<_> = s.ups.iter().filter(|u| u.fresh.is_none()).collect();
+        let free: Vec<_> = old.iter().filter(|u| u.why.is_none()).collect();
+        let fresh: Vec<_> = s.ups.iter().filter(|u| u.fresh.is_some() && u.why.is_none()).collect();
         let alone = free.iter().filter(|u| u.with.is_empty()).count();
-        let unread = s.ups.iter().filter(|u| u.unread.is_some()).count();
-        println!("\n== {} | {} | {} mods | {} updates | {alone} alone | {} together | {} not | {} in the way | {} other reasons | {unread} unread | {ms} ms (first {ms_all})", kept.name, r.profile.label(), r.items.iter().filter(|it| it.kind == Kind::Mod).count(), ups.len(), free.len() - alone, s.ups.len() - free.len(), s.blockers.len(), s.others.len());
+        let unread: Vec<_> = s.ups.iter().filter(|u| matches!(u.doubt, Some(Doubt::Unread(_) | Doubt::Parts))).collect();
+        println!(
+            "\n== {} | {} | {} mods | {} updates | {alone} alone | {} together | {} not | {} added | {} in the way | {} other reasons | {} unread | {ms} ms (first {ms_all})",
+            kept.name, r.profile.label(), r.items.iter().filter(|it| it.kind == Kind::Mod).count(), ups.len(), free.len() - alone, old.len() - free.len(), fresh.len(), s.blockers.len(), s.others.len(), unread.len(),
+        );
+        let why = |w: &Why| match w {
+            Why::Refuses(w) => format!("does not take {} {}", w.name, w.version),
+            Why::Refused(w) => format!("is not taken by {} {}", w.name, w.version),
+            Why::Needs(w) => format!("needs the new {}", w.name),
+            Why::Other(i) => i.text.clone(),
+        };
         for u in &s.ups {
             let with = u.with.iter().map(&name).collect::<Vec<_>>().join(", ");
-            match &u.why {
-                None if with.is_empty() => {}
-                None => println!("  together: {} + {with}", name(&u.path)),
-                Some(Why::Refuses(w)) => println!("  not: {} {} does not take {} {} (with {with})", name(&u.path), u.new.version, w.name, w.version),
-                Some(Why::Refused(w)) => println!("  not: {} {} is not taken by {} {} (with {with})", name(&u.path), u.new.version, w.name, w.version),
-                Some(Why::Needs(w)) => println!("  not: {} {} needs the new {} (with {with})", name(&u.path), u.new.version, w.name),
-                Some(Why::Other(i)) => println!("  not: {} {}: {} | {:?}", name(&u.path), u.new.version, i.text, i.fix.as_ref().map(|f| &f.0)),
+            match (&u.why, &u.fresh) {
+                (None, Some(f)) => println!("  added: {} {} for {} (with {with})", f.title, u.new.version, f.users.join(", ")),
+                (_, Some(_)) => {}
+                (None, _) if with.is_empty() => {}
+                (None, _) => println!("  together: {} + {with}", name(&u.path)),
+                (Some(w), _) => println!("  not: {} {}: {} (with {with})", name(&u.path), u.new.version, why(w)),
             }
-            if let Some(e) = &u.unread {
-                println!("  unread: {}: {e}", name(&u.path));
-            }
+        }
+        for u in &unread {
+            println!("  unread: {}: {:?}", name(&u.path), u.doubt);
         }
         for b in &s.blockers {
             println!("  in the way: {} {}, holds {}, needed {}, frees {}", b.who.name, b.who.version, b.holds, b.needed, b.frees.len());
         }
         // What is let in, all at once, brings no problem.
-        let new: Vec<_> = free.iter().filter_map(|u| Some((u.path.clone(), of(&u.path)?.clone().ok()?))).collect();
-        for i in super::checks::after_update(&r, &new) {
-            println!("  {}: {:?} {}", if i.level == Level::Info { "advice" } else { "BROKEN" }, i.cause, i.text);
+        let (mut now, was) = (r.clone(), r.issues.iter().map(|i| super::checks::key(i, |k| r.items[k].local.id.clone())).collect::<HashSet<_>>());
+        for u in s.ups.iter().filter(|u| u.why.is_none()) {
+            let Ok(l) = whole.borrow()[&u.new.version_id].clone() else { continue };
+            match now.items.iter_mut().find(|it| it.path == u.path) {
+                Some(it) => (it.local, it.current) = (l, Some(u.new.clone())),
+                None => now.items.push(super::model::Item { kind: Kind::Mod, enabled: true, path: u.path.clone(), file: u.new.file.clone(), local: l, current: Some(u.new.clone()), ..Default::default() }),
+            }
         }
+        super::amend::apply(&mut now);
+        relations(&mut now);
+        for i in check(&now, &HashMap::new()).0.iter().filter(|i| i.level != Level::Info && !was.contains(&super::checks::key(i, |k| now.items[k].local.id.clone()))) {
+            println!("  BROKEN: {:?} {}", i.cause, i.text);
+        }
+
+        let root = r.items.first().and_then(|it| it.path.parent()?.parent()).unwrap_or(Path::new("")).to_path_buf();
+        let rel = |p: &PathBuf| p.strip_prefix(&root).unwrap_or(p).to_string_lossy().replace('\\', "/");
+        let there = |p: &PathBuf| r.items.iter().find(|it| &it.path == p).map(|it| json!({ "file": rel(p), "sha1": it.local.sha1, "version_id": it.current.as_ref().map(|c| &c.version_id) }));
+        let new = |n: &Remote| json!({ "project": n.project, "version_id": n.version_id, "version": n.version, "file": n.file, "url": n.url, "sha1": n.sha1, "size": n.size });
+        let list = |of: &dyn Fn(&&super::together::Up) -> bool| -> Vec<Value> {
+            s.ups.iter().filter(of).map(|u| {
+                let mut v = json!({ "name": name(&u.path), "new": new(&u.new), "with": u.with.iter().map(&rel).collect::<Vec<_>>() });
+                if let Some(old) = there(&u.path) {
+                    v["old"] = old;
+                }
+                if let Some(w) = &u.why {
+                    v["why"] = why(w).into();
+                }
+                if let Some(f) = &u.fresh {
+                    v["for"] = json!(f.users);
+                }
+                match &u.doubt {
+                    Some(Doubt::Unread(e)) => v["not_read"] = json!({ "whole": e }),
+                    Some(Doubt::Parts) => v["not_read"] = json!({ "parts": whole.borrow()[&u.new.version_id].as_ref().map(|l| l.unread.clone()).unwrap_or_default() }),
+                    _ => {}
+                }
+                v
+            }).collect()
+        };
+        let out = json!({
+            "pack": kept.name, "mc": r.profile.mc, "loader": r.profile.loader, "loader_version": r.profile.loader_ver,
+            "mods": r.items.iter().filter(|it| it.kind == Kind::Mod && it.enabled).filter_map(|it| there(&it.path)).collect::<Vec<_>>(),
+            "in": list(&|u| u.why.is_none() && u.fresh.is_none()),
+            "added": list(&|u| u.why.is_none() && u.fresh.is_some()),
+            "held": list(&|u| u.why.is_some() && u.fresh.is_none()),
+        });
+        let to = std::env::temp_dir().join("modivi-popular").join("out");
+        fs::create_dir_all(&to).unwrap();
+        fs::write(to.join(format!("{}.json", kept.name.replace(['/', ' '], "_"))), serde_json::to_vec_pretty(&out).unwrap()).unwrap();
+        (kept.whole, kept.lacking) = (whole.into_inner(), lacking.into_inner());
     });
 }

@@ -99,6 +99,7 @@ scan-dep-missing = Для «{ $name }» нужен ещё один мод — «
        *[other] {" "}(версии { $rule })
     }, а его нет.{ $search ->
         [failed] {" "}Найти его на Modrinth не получилось — поищи по названию.
+        [unfit] {" "}Подходящей версии для твоей игры на Modrinth нет.
        *[other] {""}
     }
 # $rule: the game versions the mod wants; $have: the player's game version.
@@ -109,6 +110,9 @@ scan-dep-version = Для «{ $name }» нужна другая версия «{
         [yes] {" "}Обнови { $dep } через его установщик.
        *[no] {""}
     }
+# One version of $mod can be put in for the mods that need it, and it does not suit $name. $rule: the versions $name takes;
+# $other: the version the others take.
+scan-dep-apart = «{ $name }» работает только с другой версией мода «{ $mod }»: ему нужна { $rule }, а остальным модам подходит { $other }. Вместе с ними он не запустится.
 # $name can do without $dep, but Forge and NeoForge do not start the game with a version of it that $name does not take.
 # $rule: the versions it takes; $have: the one here.
 scan-dep-optional = «{ $name }» работает не с любой версией «{ $dep }»: подойдёт { $rule }, а стоит { $have }. Вместе с такой игра не запустится.

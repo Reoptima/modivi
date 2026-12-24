@@ -3,7 +3,7 @@
 
 use crate::apply::Fix;
 use crate::game::model::{Item, Kind, Profile, Report};
-use crate::game::wait::{self, Answer, Held, Silent, State, Wait};
+use crate::game::wait::{self, Answer, Held, Silent, State, Wait, What};
 use crate::game::{changes, model};
 use crate::screens::upgrade;
 use crate::ui::icons::{self, Icon};
@@ -71,6 +71,18 @@ pub(crate) fn names(all: &[&str], max: usize) -> String {
 }
 
 /// Whole sentences after each other.
+/// The last mod waited for, `name`, is out itself, but not what it needs.
+fn left(name: &str, (needs, what): &Held) -> String {
+    match what {
+        What::Clash => t!("wait-home-clash", name = name, needs = needs),
+        w => t!("wait-home-held", name = name, needs = needs, kind = kind(*w)),
+    }
+}
+
+fn kind(w: What) -> &'static str {
+    if w == What::Library { "library" } else { "mod" }
+}
+
 fn sentences(all: Vec<String>) -> String {
     all.into_iter().reduce(|a, b| t!("wait-sentences", first = a, then = b)).unwrap_or_default()
 }
@@ -134,8 +146,10 @@ fn line(p: &Profile, w: &Wait, s: &State, asking: bool, now: u64) -> Line {
                 text.push(t!("wait-home-loader", loader = model::loader_name(&p.loader)));
             } else if let Some(v) = &newer {
                 text.push(t!("wait-home-newer", version = v));
-            } else if let [(name, Some((lib, library)))] = &s.waits[..] {
-                text.push(t!("wait-home-held", name = name, needs = lib, kind = if *library { "library" } else { "mod" }));
+            } else if s.waits.is_empty() {
+                text.push(t!("wait-home-files"));
+            } else if let [(name, Some(held))] = &s.waits[..] {
+                text.push(left(name, held));
             } else if !s.came.is_empty() {
                 text.push(t!("wait-home-part", n = s.came.len(), came = several(&s.came), rest = listed(&s.waits)));
             } else {
@@ -284,7 +298,8 @@ fn why(it: &Item, c: &wait::Choice, worlds: Option<&Vec<String>>) -> (String, bo
         return (t!("wait-choose-risk", place = world::mods::place(w)), true);
     }
     let text = match &c.held {
-        Some((lib, library)) => t!("wait-choose-held", needs = lib, kind = if *library { "library" } else { "mod" }),
+        Some((other, What::Clash)) => t!("wait-choose-clash", needs = other),
+        Some((lib, w)) => t!("wait-choose-held", needs = lib, kind = kind(*w)),
         None if c.stale => t!("wait-choose-stale"),
         None => match it.project.as_ref().map(|p| crate::screens::catalog::changed(&p.updated)).filter(|a| !a.is_empty()) {
             Some(ago) => t!("wait-choose-updated", ago = ago),
@@ -400,7 +415,7 @@ fn missing(ctx: &egui::Context, w: &Wait, s: &State) -> Option<Act> {
             }
             for (name, held) in &s.waits {
                 match held {
-                    Some((lib, library)) => point(ui, *ORANGE, t!("wait-home-held", name = name, needs = lib, kind = if *library { "library" } else { "mod" })),
+                    Some(held) => point(ui, *ORANGE, left(name, held)),
                     None => point(ui, *GRAY, name.as_str()),
                 }
             }
@@ -453,8 +468,8 @@ impl App {
             return;
         }
         self.wait.asking = true;
-        let (era, items, p, mc) = (self.wait.era, wait::files(r, Some(w)), r.profile.clone(), w.mc.clone());
-        self.spawn(move || crate::Msg::Wait(Came(era, wait::ask(&items, &p, &mc))));
+        let (era, r, w) = (self.wait.era, r.clone(), w.clone());
+        self.spawn(move || crate::Msg::Wait(Came(era, wait::ask_for(&r, &w))));
     }
 
     /// Keeps wait `w` of the game shown (None: no more), or says why it could not be.
@@ -482,7 +497,8 @@ impl App {
 
     /// What the page «Новая версия игры» just found is as good as the day's answer.
     pub(crate) fn wait_checked(&mut self) {
-        if let Some(a) = self.wait_page_answer()
+        if self.upgrade.plan.failed.is_none()
+            && let Some(a) = self.wait_page_answer()
             && self.wait.kept.as_ref().is_some_and(|w| w.mc == a.mc && self.profile().is_some_and(|p| w.of(p)))
         {
             self.wait_answer(Ok(a));
@@ -493,7 +509,13 @@ impl App {
     pub(crate) fn wait_page_answer(&self) -> Option<Answer> {
         let (mc, found, _) = self.upgrade.ready.as_ref()?;
         let newest = self.upgrade.versions.as_ref()?.as_ref().ok()?.iter().find(|(_, release)| *release).map_or("", |(v, _)| v);
-        Some(Answer::new(mc, newest, found, self.upgrade.loader_out, crate::time::now()))
+        let a = Answer::new(mc, newest, found, self.upgrade.loader_out, crate::time::now());
+        // Not all the files were read: nothing is sure yet.
+        let r = self.report.as_ref().filter(|_| self.upgrade.plan.failed.is_none());
+        Some(match r {
+            Some(r) => a.with_files(r, found, &self.upgrade.plan),
+            None => a,
+        })
     }
 
     pub(crate) fn wait_act(&mut self, act: Act) {
@@ -567,7 +589,7 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::game::model::{Kind, Project, Remote};
+    use crate::game::model::{Project, Remote};
     use crate::testkit::{self, node};
     use std::collections::HashMap;
 
@@ -604,7 +626,7 @@ mod tests {
         app.upgrade.versions = Some(Ok(vec![("26.4".into(), true)]));
         app.upgrade.show("26.4".into());
         app.upgrade.stop();
-        (app.upgrade.ready, app.upgrade.loader_out) = (Some(("26.4".into(), found(ids), loader.then(|| "0.21.0".into()))), loader);
+        app.upgrade.found("26.4", found(ids), loader.then_some("0.21.0"), app.report.as_ref().unwrap());
         app.wait_checked();
     }
 
@@ -673,7 +695,7 @@ mod tests {
         assert_eq!(text(&w, &s), "Ждём Quiet Caves, Fox Post, Tiny Boats и Cloud Shelf. Готовы 52 мода из 60.");
         let part = State { ready: 54, came: vec!["Fox Post".into(), "Tiny Boats".into()], waits: left(&["Quiet Caves", "Cloud Shelf"]), ..s.clone() };
         assert_eq!(text(&w, &part), "Fox Post и Tiny Boats уже вышли. Ждём ещё Quiet Caves и Cloud Shelf. Готовы 54 мода из 60.");
-        let held = State { ready: 55, waits: vec![("Cloud Shelf".into(), Some(("Stone Core".into(), true)))], ..s.clone() };
+        let held = State { ready: 55, waits: vec![("Cloud Shelf".into(), Some(("Stone Core".into(), What::Library)))], ..s.clone() };
         assert_eq!(text(&w, &held), "Остался Cloud Shelf: сам он вышел, а его библиотека Stone Core ещё нет. Готовы 55 модов из 60.");
         let bare = Wait { answer: Some(Answer { loader: false, ..a.clone() }), ..w.clone() };
         assert_eq!(text(&bare, &State { ready: 12, ..s.clone() }), "Fabric для неё ещё не вышел, без него моды не работают. Готовы 12 модов из 60.");
@@ -686,6 +708,8 @@ mod tests {
         assert!(text(&next, &s).starts_with("Самая новая сейчас 26.3"));
 
         let all = State { ready: 57, waits: Vec::new(), off: vec!["Old Mill".into()], ..s };
+        assert_eq!(text(&w, &all), "Новые версии вышли, осталось проверить сами файлы. Готовы 57 модов из 60.");
+        let w = Wait { answer: w.answer.clone().map(|a| Answer { files: Some(Default::default()), ..a }), ..w };
         let l = line(&p, &w, &all, false, now);
         assert_eq!((l.go, l.how, l.text.as_str()), (true, false, "Готовы 57 модов из 60. Old Mill ещё не вышел: при переходе он выключится."));
         // A game made beside another one: mods to be put in.
@@ -699,19 +723,5 @@ mod tests {
         let theirs = Profile { launcher: crate::launcher::others::MODRINTH.into(), ..p };
         let l = line(&theirs, &w, &all, false, now);
         assert!(l.go && l.how && l.text.contains("Modrinth App"), "{l:?}");
-    }
-
-    /// A move does not put in a new version of a mod whose library would be switched off: both stay for later.
-    #[test]
-    fn a_move_switches_off_what_lacks_its_library() {
-        let ctx = egui::Context::default();
-        let app = app("wait-plan", &ctx, testkit::fabric_game());
-        let r = app.report.as_ref().unwrap();
-        let plan = crate::game::checks::plan_move(r, "26.4", &found(&["caves", "shelf"]));
-        let names = |l: Vec<usize>| l.into_iter().map(|i| r.items[i].name()).collect::<Vec<_>>();
-        assert_eq!(names(plan.update.iter().map(|(i, _)| *i).collect()), ["Quiet Caves"]);
-        assert_eq!((names(plan.off.clone()), plan.held.clone()), (vec!["Stone Core"], vec![(1, 2)]));
-        assert!(r.items.iter().all(|it| it.kind == Kind::Mod));
-        let _ = std::fs::remove_dir_all(&app.root);
     }
 }

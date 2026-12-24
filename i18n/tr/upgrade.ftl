@@ -98,6 +98,10 @@ upgrade-switch-off = Kapatılacak
 
 upgrade-switch-kept = { $name } — { $why }
 upgrade-switch-held = { $name } — gereken { $library } henüz çıkmadı
+# Among the mods that get new versions: one that is not here yet. $names: the mods that need it.
+upgrade-switch-add = { $name } { $version } — yeni mod, o olmadan çalışmayan: { $names }
+# $names: mods whose new files Modivi could not read to the end before the move.
+upgrade-switch-unread = Tam kontrol edilmedi, dosyanın bir kısmı önceden okunamadı: { $names }
 
 upgrade-step-worlds =
     Dünyaları

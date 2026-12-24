@@ -30,6 +30,8 @@ wait-choose-held = もう出ていますが、必要な{ $kind ->
         [library] ライブラリ
        *[mod] Mod
     }の{ $needs }がまだです
+# The mod is out for the new version, but does not run there beside another one, $needs.
+wait-choose-clash = もう出ていますが、まだ{ $needs }といっしょには動きません
 wait-choose-stale = 1年以上更新がないので、出ないかもしれません
 wait-choose-updated = { $ago }に更新
 wait-choose-not-yet = 対応バージョンはまだありません
@@ -56,6 +58,10 @@ wait-home-held = 残りは{ $name }だけです。もう出ていますが、必
         [library] ライブラリ
        *[mod] Mod
     }の{ $needs }がまだです。
+# The same, but there it does not run beside another one, $needs.
+wait-home-clash = 残りは{ $name }だけです。もう出ていますが、まだ{ $needs }といっしょには動きません。
+# By Modrinth's pages every mod is out; the files themselves are not read yet.
+wait-home-files = 新しいバージョンは出ました。あとはファイルのチェックだけです。
 wait-home-part = { $n ->
         [1] { $came }はもう出ました。
        *[other] { $came }はもう出ました。

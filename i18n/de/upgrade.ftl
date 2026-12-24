@@ -106,6 +106,10 @@ upgrade-switch-off = Ausschalten
 
 upgrade-switch-kept = { $name } – { $why }
 upgrade-switch-held = { $name } – braucht { $library }, das gibt es dafür noch nicht
+# Among the mods that get new versions: one that is not here yet. $names: the mods that need it.
+upgrade-switch-add = { $name } { $version } – neuer Mod, ohne ihn läuft nicht: { $names }
+# $names: mods whose new files Modivi could not read to the end before the move.
+upgrade-switch-unread = Nicht vollständig geprüft, ein Teil der Datei ließ sich vorab nicht lesen: { $names }
 
 upgrade-step-worlds =
     Ich kopiere

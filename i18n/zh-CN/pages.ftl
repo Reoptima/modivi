@@ -67,6 +67,8 @@ pages-state-warns-text = { $how ->
        *[other] 游戏多半能打开，但有些东西最好改一改：下面每个问题都有按钮。
     }
 pages-off-tip = 这个 Modivi 自己修不了。模组会被关闭，文件留在原处：在“{ main-nav-build }”里用它的开关可以重新打开。
+# Hovering "and 3 more" (causes-more) in a card about several mods. $names: all of them, one on a line.
+pages-rest = { $names }
 
 pages-state-missing = 未找到游戏
 pages-state-missing-text = 请在启动器中选择一个 Minecraft 版本，至少启动一次。
@@ -84,6 +86,8 @@ pages-home-play-anyway = 还是开始游戏
 
 pages-home-fix-all = 全部修好
     .tip = 应用可用的修复，跳过锁定的模组和已在队列中的更改。
+# The same button when there is one problem: it has one button of its own, and this does the same.
+pages-home-fix-one = 修好
 
 pages-home-crash-look = 分析崩溃
 
@@ -232,7 +236,7 @@ pages-show-unknown = 不是来自 Modrinth
 pages-mismatch = 有一个模组需要其他 Minecraft 版本。
 pages-clash = 有两个模组不能一起用。
 pages-separate = 常规更新。{ $name } 的问题仍会存在。
-pages-problems = 问题
+pages-problems = 有问题
 pages-no-problems = 未发现问题
 pages-sort-problems = 问题优先
 pages-review = 查看原因

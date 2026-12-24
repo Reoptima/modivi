@@ -42,6 +42,8 @@ wait-choose-held = Sam już wyszedł, ale potrzebuje { $kind ->
         [library] biblioteki { $needs }, a jej
        *[mod] moda { $needs }, a jego
     } jeszcze nie ma
+# The mod is out for the new version, but does not run there beside another one, $needs.
+wait-choose-clash = Sam już wyszedł, ale jeszcze nie działa razem z { $needs }
 wait-choose-stale = Bez aktualizacji od ponad roku, może nigdy nie wyjść
 wait-choose-updated = Zaktualizowany { $ago }
 wait-choose-not-yet = Nie ma jeszcze wersji na nią
@@ -68,6 +70,10 @@ wait-home-held = Został { $name }: sam już wyszedł, ale { $kind ->
         [library] jego biblioteka { $needs }
        *[mod] potrzebny mu mod { $needs }
     } jeszcze nie.
+# The same, but there it does not run beside another one, $needs.
+wait-home-clash = Został { $name }: sam już wyszedł, ale jeszcze nie działa razem z { $needs }.
+# By Modrinth's pages every mod is out; the files themselves are not read yet.
+wait-home-files = Nowe wersje już wyszły, zostało sprawdzić same pliki.
 wait-home-part = { $n ->
         [1] { $came } już wyszedł.
        *[other] { $came } już wyszły.

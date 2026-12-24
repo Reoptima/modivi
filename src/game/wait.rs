@@ -4,7 +4,7 @@
 //! projects, so an updated mod is still the same one) and the last answer. Modrinth and the loader's site are asked once
 //! a day, only while the player waits and Modivi is open (`due`). The window is `screens/wait.rs`.
 
-use super::checks::{self, Ready};
+use super::checks::{self, Move, Ready};
 use super::model::{Item, Kind, Local, Profile, Remote, Report, is_library};
 use super::prefs;
 use super::scan::read_json;
@@ -52,6 +52,17 @@ pub struct Answer {
     pub newest: String,      // the newest full release now
     pub loader: bool,        // the loader is out for it
     pub out: BTreeMap<String, Vec<String>>, // the projects with a version for it, each with the projects that one needs
+    /// What the new files say themselves. They are read once the pages have all of them out: only then is it known.
+    pub files: Option<Files>,
+}
+
+/// The new files, read (`super::moving`).
+#[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Files {
+    pub of: BTreeMap<String, String>, // the mods they were read for, by SHA-1, with the version that would come; none: it stays
+    pub lacks: BTreeMap<String, Held>, // the projects that will not run there all the same, with what each lacks
+    pub ids: Vec<String>, // the ids of what is lacking and not out: once one is, the files are read again
 }
 
 /// Why there is no answer: who was asked, and the error.
@@ -140,20 +151,70 @@ impl Answer {
     /// From what the page «Новая версия игры» found: the files' newest versions for `mc`.
     pub fn new(mc: &str, newest: &str, found: &HashMap<String, Remote>, loader: bool, now: u64) -> Answer {
         let out = found.values().map(|v| (v.project.clone(), v.required.clone())).collect();
-        Answer { at: now, mc: mc.into(), newest: newest.into(), loader, out }
+        Answer { at: now, mc: mc.into(), newest: newest.into(), loader, out, files: None }
     }
 
-    /// How ready each file is, and the mod one waits for with it (`checks::held`).
-    fn ready(&self, r: &Report) -> (Vec<Ready>, Vec<Option<usize>>) {
+    /// With what the files say, by the plan `m` made from them.
+    pub(crate) fn with_files(mut self, r: &Report, found: &HashMap<String, Remote>, m: &Move) -> Answer {
+        let project = |i: usize| r.items[i].current.as_ref().map(|c| c.project.clone());
+        let held = m.held.iter().filter_map(|&(i, k)| Some((project(i)?, (r.items[k].name().to_string(), What::of(is_library(&r.items[k]))))));
+        let lacks = m.lacks.iter().filter_map(|l| Some((project(l.item)?, (l.name.clone(), if l.clash.is_some() { What::Clash } else { What::of(l.library) }))));
+        self.files = Some(Files { of: read_for(r, found), lacks: held.chain(lacks).collect(), ids: m.lacks.iter().filter(|l| l.clash.is_none()).map(|l| l.id.clone()).collect() });
+        self
+    }
+
+    /// How ready each file is, and the mod one waits for with it: by the files, else by the pages (`checks::held`).
+    fn ready(&self, r: &Report) -> (Vec<Ready>, Vec<Option<Held>>) {
         let needs = |it: &Item| it.current.as_ref().and_then(|c| self.out.get(&c.project));
         let ready: Vec<Ready> = r.items.iter().map(|it| checks::ready_if(it, &self.mc, needs(it).is_some())).collect();
+        if let Some(f) = &self.files {
+            return (ready, r.items.iter().map(|it| f.lacks.get(&it.current.as_ref()?.project).cloned()).collect());
+        }
         let held = checks::held(r, &self.mc, &ready, |it| needs(it).map(|l| &l[..]));
-        (ready, held)
+        (ready, held.into_iter().map(|i| i.map(|i| (r.items[i].name().to_string(), What::of(is_library(&r.items[i]))))).collect())
+    }
+}
+
+/// `Files::of` for the game as it is.
+fn read_for(r: &Report, found: &HashMap<String, Remote>) -> BTreeMap<String, String> {
+    counted(r).map(|i| &r.items[i].local.sha1).map(|sha| (sha.clone(), found.get(sha).map(|v| v.version_id.clone()).unwrap_or_default())).collect()
+}
+
+/// Asks about the version waited for (`w`), and once the pages have all of it out, reads the files. Those read already
+/// are not read again: of what they lacked, Modrinth is asked whether it is out by now. Off the window's thread.
+pub fn ask_for(r: &Report, w: &Wait) -> Result<Answer, Silent> {
+    let (mut a, found) = ask(&files(r, Some(w)), &r.profile, &w.mc)?;
+    let ready = |a: &Answer| {
+        let ready = a.ready(r).0;
+        counted(r).filter(|&i| r.items[i].current.as_ref().is_some_and(|c| w.mods.contains(&c.project))).all(|i| matches!(ready[i], Ready::Out | Ready::Likely))
+    };
+    if !w.absent.is_empty() || w.mc.is_empty() || !a.loader || !ready(&a) {
+        return Ok(a);
+    }
+    let of = read_for(r, &found);
+    let mut p = Profile { mc: a.mc.clone(), ..r.profile.clone() };
+    if let Some(f) = w.said().and_then(|a| a.files.as_ref()).filter(|f| f.of == of) {
+        let lack = |id: &String| super::together::Lack { id: id.clone(), projects: Vec::new(), rules: Vec::new() };
+        let out = !f.ids.is_empty() && net::modrinth::lacking(f.ids.iter().map(lack).collect(), &p, &r.channel).iter().any(|x| !x.options.is_empty());
+        if !out {
+            a.files = Some(f.clone());
+            return Ok(a);
+        }
+    }
+    // Mods ask for a version of the loader too: the one a move would put in.
+    if let Ok(Some(v)) = net::loaders::installer_version(&p.loader, &p.mc) {
+        p.loader_ver = v;
+    }
+    let m = super::moving::plan(r, &p.mc, &p.loader_ver, &found);
+    match m.failed {
+        // Not said to be ready until it is known: asked again as after any silence.
+        Some(e) => Err(("Modrinth".into(), e)),
+        None => Ok(a.with_files(r, &found, &m)),
     }
 }
 
 /// Asks about version `mc` of game `p` (empty: the next one, if any is out). Off the window's thread.
-pub fn ask(items: &[Item], p: &Profile, mc: &str) -> Result<Answer, Silent> {
+fn ask(items: &[Item], p: &Profile, mc: &str) -> Result<(Answer, HashMap<String, Remote>), Silent> {
     let games = || net::loaders::game_versions(&p.mc).map_err(|e| ("Fabric".to_string(), e));
     let newest = |list: Vec<(String, bool)>| list.into_iter().find(|(_, release)| *release).map(|(v, _)| v).unwrap_or_default();
     let about = |mc: &str| -> Result<(HashMap<String, Remote>, bool), Silent> {
@@ -168,17 +229,17 @@ pub fn ask(items: &[Item], p: &Profile, mc: &str) -> Result<Answer, Silent> {
     if mc.is_empty() {
         let mc = newest(games()?);
         if mc.is_empty() {
-            return Ok(Answer { at: now, ..Default::default() });
+            return Ok(Default::default()).map(|(a, found)| (Answer { at: now, ..a }, found));
         }
         let (found, loader) = about(&mc)?;
-        return Ok(Answer::new(&mc, &mc, &found, loader, now));
+        return Ok((Answer::new(&mc, &mc, &found, loader, now), found));
     }
     let (about, list) = std::thread::scope(|s| {
         let list = s.spawn(games);
         (about(mc), list.join().unwrap_or_else(|_| Err((String::new(), t!("net-failed")))))
     });
     let ((found, loader), list) = (about?, list?);
-    Ok(Answer::new(mc, &newest(list), &found, loader, now))
+    Ok((Answer::new(mc, &newest(list), &found, loader, now), found))
 }
 
 /// The files to ask about: the mods that count, or the ones the game does not have yet.
@@ -208,7 +269,21 @@ pub struct State {
 }
 
 /// The mod another one waits for: its name, and whether it is a library.
-pub type Held = (String, bool);
+pub type Held = (String, What);
+
+/// What it lacks.
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+pub enum What {
+    Library,
+    Mod,
+    Clash, // nothing: the two do not get on there yet
+}
+
+impl What {
+    fn of(library: bool) -> What {
+        if library { What::Library } else { What::Mod }
+    }
+}
 
 impl State {
     /// Everything the player waits for is out, the loader too; or some mod to be put in.
@@ -216,12 +291,8 @@ impl State {
         if !w.absent.is_empty() {
             return !self.came.is_empty();
         }
-        self.waits.is_empty() && w.said().is_some_and(|a| a.loader && !a.mc.is_empty())
+        self.waits.is_empty() && w.said().is_some_and(|a| a.loader && !a.mc.is_empty() && a.files.is_some())
     }
-}
-
-fn held_name(r: &Report, i: Option<usize>) -> Option<Held> {
-    i.map(|i| (r.items[i].name().to_string(), is_library(&r.items[i])))
 }
 
 /// How the wait `w` of game `r` stands, by the last answer. Before the first one every ticked mod is waited for.
@@ -240,7 +311,7 @@ pub fn state(r: &Report, w: &Wait) -> State {
         let name = || it.name().to_string();
         match (ok, ticked) {
             (true, true) => s.came.push(name()),
-            (false, true) => s.waits.push((name(), held_name(r, held[i]))),
+            (false, true) => s.waits.push((name(), held[i].clone())),
             (false, false) if ready[i] != Ready::Unknown && !is_library(it) => s.off.push(name()),
             _ => {}
         }
@@ -272,7 +343,7 @@ fn absent_now<'a>(r: &'a Report, w: &'a Wait) -> impl Iterator<Item = (&'a Absen
     w.absent.iter().filter(move |a| w.mods.contains(&a.project) && !there(&a.project)).map(move |a| {
         let Some(needs) = out(&a.project) else { return (a, Err(None)) };
         let lacks = w.absent.iter().find(|x| needs.contains(&x.project) && out(&x.project).is_none() && !there(&x.project));
-        (a, lacks.map_or(Ok(()), |x| Err(Some((x.name.clone(), !w.mods.contains(&x.project))))))
+        (a, lacks.map_or(Ok(()), |x| Err(Some((x.name.clone(), What::of(!w.mods.contains(&x.project)))))))
     })
 }
 
@@ -320,7 +391,7 @@ pub fn list(r: &Report, a: &Answer, today: i64) -> Vec<Choice> {
             let days = it.project.as_ref().and_then(|p| Some(today - crate::time::day_of(&p.updated)?));
             // One that is out itself is alive, whatever its page says.
             let stale = ready[i] == Ready::NotYet && days.is_some_and(|d| d >= STALE);
-            Some(Choice { project, item: i, held: held_name(r, held[i]), stale, on: !stale })
+            Some(Choice { project, item: i, held: held[i].clone(), stale, on: !stale })
         })
         .collect();
     out.sort_by_key(|c| c.stale);
@@ -373,7 +444,7 @@ mod tests {
 
     fn said(mc: &str, out: &[(&str, &[&str])]) -> Answer {
         let out = out.iter().map(|(p, needs)| (p.to_string(), needs.iter().map(|n| n.to_string()).collect())).collect();
-        Answer { at: 100, mc: mc.into(), newest: mc.into(), loader: true, out }
+        Answer { at: 100, mc: mc.into(), newest: mc.into(), loader: true, out, files: None }
     }
 
     const NOW: u64 = 1_798_000_000; // the end of 2026
@@ -402,11 +473,20 @@ mod tests {
         let r = game();
         let w = waits(&r, &said("26.4", &[("caves", &[]), ("shelf", &["lib"])]));
         let s = state(&r, &w);
-        assert_eq!((s.waits.clone(), s.ready, s.all), (vec![("shelf".to_string(), Some(("lib".to_string(), true)))], 1, 5));
+        assert_eq!((s.waits.clone(), s.ready, s.all), (vec![("shelf".to_string(), Some(("lib".to_string(), What::Library)))], 1, 5));
         assert!(!s.go(&w));
-        let free = Wait { answer: Some(said("26.4", &[("caves", &[]), ("shelf", &["another"])])), ..w.clone() };
+        let read = |a: Answer, lacks: &[(&str, Held)]| Answer { files: Some(Files { lacks: lacks.iter().map(|(p, h)| (p.to_string(), h.clone())).collect(), ..Default::default() }), ..a };
+        let free = said("26.4", &[("caves", &[]), ("shelf", &["another"])]);
+        let page = Wait { answer: Some(free.clone()), ..w.clone() };
+        assert!(state(&r, &page).waits.is_empty() && !state(&r, &page).go(&page), "the pages alone say nothing for sure");
+        let free = Wait { answer: Some(read(free, &[])), ..w.clone() };
         assert!(state(&r, &free).go(&free));
-        let whole = Wait { answer: Some(said("26.4", &[("caves", &[]), ("shelf", &["lib"]), ("lib", &[])])), ..w };
+        // The page asks for the library, the file does not; and the other way round.
+        let lies = Wait { answer: Some(read(said("26.4", &[("caves", &[]), ("shelf", &["lib"])]), &[])), ..w.clone() };
+        assert!(state(&r, &lies).go(&lies));
+        let lacks = Wait { answer: Some(read(said("26.4", &[("caves", &[]), ("shelf", &[])]), &[("shelf", ("WunderLib".into(), What::Library))])), ..w.clone() };
+        assert_eq!(state(&r, &lacks).waits, [("shelf".to_string(), Some(("WunderLib".to_string(), What::Library)))]);
+        let whole = Wait { answer: Some(read(said("26.4", &[("caves", &[]), ("shelf", &["lib"]), ("lib", &[])]), &[])), ..w };
         let s = state(&r, &whole);
         assert!(s.go(&whole) && s.ready == 3 && s.off == ["mill"], "{s:?}");
     }
@@ -495,7 +575,7 @@ mod tests {
         assert_eq!(files(&r, Some(&w)).len(), 4);
         // Out itself, but not the library that stayed behind with it.
         w.answer = Some(said("26.3", &[("caves", &["old"]), ("post", &["elsewhere"])]));
-        assert_eq!(state(&r, &w).waits, [("caves".to_string(), Some(("old".to_string(), true)))]);
+        assert_eq!(state(&r, &w).waits, [("caves".to_string(), Some(("old".to_string(), What::Library)))]);
         assert_eq!(to_put(&r, &w), ["post"]);
     }
 

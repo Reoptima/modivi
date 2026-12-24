@@ -56,6 +56,9 @@ queue-files-wait = and { $n } more { $n ->
 }
 queue-steps = Done { $done } of { $total }
 queue-old-stay = Until the new versions arrive, the old ones stay: the game works as before.
+# Under a task that left mods as they were for a problem found in their new files: puts them in with that problem.
+queue-anyway = Put in anyway
+    .tip = The new files go in although they bring this problem. All of it can be undone later.
 queue-hint = You can install more: new things join the queue. Everything can be undone in "{ history-title }".
 queue-paused-hint = Nothing is lost while paused: what's downloaded stays, and “{ queue-go-on }” picks up where it stopped. You can play meanwhile: the old versions are in place.
 queue-in-queue = In the queue

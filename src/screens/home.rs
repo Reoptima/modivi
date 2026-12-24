@@ -3,6 +3,7 @@
 
 use super::lists::{self, Show, Sort, View, Way, bulk_bar, intro, list, visible_items};
 use crate::apply::Fix;
+use crate::game::causes::{self, Card};
 use crate::game::crash;
 use crate::game::model::{Issue, Item, Level, Site};
 use crate::screens::incoming::For;
@@ -14,13 +15,13 @@ use std::collections::HashMap;
 
 /// What the first page keeps between frames: each world's mods the game would not load (as of report `scans` .0),
 /// the newest change and when it was read, the problems before a batch of changes (to see which it fixed), and the
-/// ones just fixed, whose cards fold away (since when).
+/// ones just fixed, whose cards fold away (since when). A problem: by what it is known (`Card::key`), and its words.
 #[derive(Default)]
 pub(crate) struct Home {
     pub(crate) replacement: Option<Box<super::replacement::Outcome>>,
     pub(crate) lacking: (u64, HashMap<String, Vec<String>>),
     pub(crate) last: Option<(changes::Batch, f64)>,
-    pub(crate) fixing: Option<Vec<String>>,
+    pub(crate) fixing: Option<Vec<(String, String)>>,
     pub(crate) faded: Vec<(String, f64)>,
     pub(crate) notes: super::notes::Notes,
 }
@@ -66,8 +67,10 @@ impl App {
         let ctx = ui.ctx().clone();
         let now = ctx.input(|i| i.time);
         // Everything the page needs from the report first: the buttons below change `self`.
-        let problems: Vec<Issue> = r.issues.iter().filter(|i| i.level != Level::Info).cloned().collect();
-        let errors = problems.iter().filter(|i| i.level == Level::Error).count();
+        let issues: Vec<Issue> = r.issues.iter().filter(|i| i.level != Level::Info).cloned().collect();
+        let problems: Vec<Card> = causes::cards(r, &issues);
+        let said: Vec<Said> = problems.iter().map(|c| Said::of(r, c)).collect();
+        let errors = problems.iter().filter(|c| c.level() == Level::Error).count();
         let ups = r.items.iter().filter_map(safe_update).count();
         let update_note = update_note(r);
         let updates_tab = [Tab::Mods, Tab::Packs, Tab::Shaders, Tab::Datapacks].into_iter()
@@ -78,7 +81,7 @@ impl App {
         let fresh = recent.map(|c| crash::when(&c.time));
         // «Исправить всё» is there for what Modivi mends; a button that only switches a mod off is no reason for it (it
         // comes unticked in its question).
-        let mends = problems.iter().any(|i| i.fix.is_some() && !i.off);
+        let mends = problems.iter().flat_map(|c| &c.of).any(|i| i.fix.is_some() && !i.off);
         if self.home.lacking.0 != self.scans {
             self.home.lacking = (self.scans, crate::world::mods::lacking_by_world(r));
         }
@@ -99,18 +102,18 @@ impl App {
         let missing = self.no_game();
         let uncertain = missing || r.profile.unconfirmed;
         // Said as it is: every problem has a button that mends it; some only switch a mod off; some have none.
-        let how = if problems.iter().any(|i| i.fix.is_none() || clash(i)) {
+        let how = if problems.iter().flat_map(|c| &c.of).any(|i| i.fix.is_none() || clash(i)) {
             "some"
-        } else if problems.iter().any(|i| i.off) {
+        } else if problems.iter().flat_map(|c| &c.of).any(|i| i.off) {
             "off"
         } else {
             "all"
         };
         let (color, title, text) = if errors > 0 {
             // The only problem says it itself, when its card has its own buttons.
-            let summary = match problems.as_slice() {
-                [one] if super::replacement::minecraft(one).is_some() => t!("pages-mismatch"),
-                [one] if clash(one) => t!("pages-clash"),
+            let summary = match problems.iter().map(Card::one).collect::<Vec<_>>().as_slice() {
+                [Some(one)] if super::replacement::minecraft(one).is_some() => t!("pages-mismatch"),
+                [Some(one)] if clash(one) => t!("pages-clash"),
                 _ => t!("pages-state-errors-text", n = problems.len(), how = how),
             };
             (RED, t!("pages-state-errors"), summary)
@@ -133,7 +136,7 @@ impl App {
             (GREEN, t!("pages-state-ok"), t!("pages-state-ok-text"))
         };
         let color = glide(&ctx, egui::Id::unique("home-color"), color, 0.6);
-        let featured = problems.iter().position(|issue| issue.off && super::replacement::subject(issue, &r.items).is_some());
+        let featured = problems.iter().position(|c| c.one().is_some_and(|issue| issue.off && super::replacement::subject(issue, &r.items).is_some()));
         let mut go = None;
         let hero = egui::Frame::new()
             .fill(color.gamma_multiply(0.1))
@@ -180,7 +183,7 @@ impl App {
                     }
                     self.play_button(&mut buttons, vec2(side, 36.0), t!("pages-home-play-anyway"), false);
                 } else if two {
-                    let b = buttons.add_enabled(fix_all.is_some(), big(t!("pages-home-fix-all"))).tip(t!("pages-home-fix-all.tip")).on_disabled_hover_text(t!("pages-fix-wait"));
+                    let b = buttons.add_enabled(fix_all.is_some(), big(if problems.len() == 1 { t!("pages-home-fix-one") } else { t!("pages-home-fix-all") })).tip(t!("pages-home-fix-all.tip")).on_disabled_hover_text(t!("pages-fix-wait"));
                     if b.clicked() {
                         fixes.extend(fix_all.iter().flatten().cloned());
                     }
@@ -191,7 +194,7 @@ impl App {
                     self.play_button(&mut buttons, vec2(side, if steps { 40.0 } else { 48.0 }), label, !steps && errors == 0);
                 }
                 ui.allocate_rect(egui::Rect::from_min_size(full.min, vec2(full.width(), row)), egui::Sense::hover());
-                if let Some(issue) = featured.map(|n| &problems[n])
+                if let Some(issue) = featured.and_then(|n| problems[n].one())
                     && let Some(r) = &self.report
                     && let Some(i) = super::replacement::subject(issue, &r.items)
                     && let Some(it) = r.items.get(i)
@@ -251,9 +254,13 @@ impl App {
             if !ghosts.is_empty() {
                 ctx.request_repaint();
             }
-            for (n, i) in problems.iter().enumerate() {
+            for (n, card) in problems.iter().enumerate() {
                 if featured == Some(n) { continue; }
                 arrive(ui, base, &mut k);
+                let Some(i) = card.one() else {
+                    named(ui, &said, n, |ui| cause_card(ui, card, &said[n], &queued, fixes));
+                    continue;
+                };
                 let queued = i.fix.as_ref().is_some_and(|(_, f)| is_queued(f));
                 if i.off
                     && let Some(r) = &self.report
@@ -262,14 +269,14 @@ impl App {
                 {
                     let pending = self.queue.row(&self.root, &crate::queue::Key::Path(it.path.clone())).is_some();
                     let mut action = super::replacement::Action::None;
-                    named(ui, &problems, n, |ui| tinted(ui, level_color(i.level), |ui| action = super::replacement::problem(ui, i, it, r, true, queued || pending, fixes)));
+                    named(ui, &said, n, |ui| tinted(ui, level_color(i.level), |ui| action = super::replacement::problem(ui, i, it, r, true, queued || pending, fixes)));
                     match action {
                         super::replacement::Action::Versions => self.open_versions(it.path.clone()),
                         super::replacement::Action::Page => self.open_page(super::mod_page::page_for(r,index,Tab::Home)),
                         _ => {}
                     }
                 } else {
-                    named(ui, &problems, n, |ui| problem_card(ui, i, None, queued, fixes));
+                    named(ui, &said, n, |ui| problem_card(ui, i, None, queued, fixes));
                 }
             }
             arrive(ui, base, &mut k);
@@ -693,10 +700,10 @@ fn gone_card(ui: &mut egui::Ui, text: &str, t: f32, popped: Option<f32>) {
 
 /// The card of `list[n]`, its widgets named by what it says and not by its place, as egui names them: when a card above
 /// goes, the keyboard's focus stays on this one's button, and does not slip onto another mod's «Убрать».
-fn named(ui: &mut egui::Ui, list: &[Issue], n: usize, card: impl FnOnce(&mut egui::Ui)) {
-    let text = &list[n].text;
-    let twins = list[..n].iter().filter(|i| &i.text == text).count(); // two spare copies of one mod
-    let id = ui.make_persistent_id(("issue", text, twins));
+fn named(ui: &mut egui::Ui, list: &[Said], n: usize, card: impl FnOnce(&mut egui::Ui)) {
+    let key = &list[n].key;
+    let twins = list[..n].iter().filter(|s| &s.key == key).count(); // two spare copies of one mod
+    let id = ui.make_persistent_id(("issue", key, twins));
     ui.scope_builder(egui::UiBuilder::new().scope_id(id), card);
     ui.add_space(2.0);
 }
@@ -752,6 +759,64 @@ pub(crate) fn remove_tip(fix: &Fix) -> Option<String> {
 /// A problem on the first page: how bad it is, what it is, and the button that fixes it.
 /// `button`: an icon for the button, where its words alone would not show what it does.
 /// `queued`: its fix is in the queue already, so its button waits.
+/// The words of a card for several problems with one cause (`game::causes`), worked out before it is drawn.
+pub(crate) struct Said {
+    pub key: String,
+    pub title: String,
+    pub line: String, // of whom, the first of them if there are many
+    pub names: String,
+    pub whole: String, // all of it, for a screen reader
+    pub button: Option<String>,
+}
+
+impl Said {
+    pub(crate) fn of(r: &crate::game::model::Report, c: &Card) -> Said {
+        let (title, line) = (c.title(r), c.line(r, true));
+        Said { key: c.key(), whole: format!("{title}\n{}", c.line(r, false)), names: t!("pages-rest", names = c.names(r).join("\n")), title, line, button: c.button(r) }
+    }
+
+    /// Its words in a card: the title and whom it is about.
+    pub(crate) fn show(&self, ui: &mut egui::Ui) {
+        ui.vertical(|ui| {
+            ui.add(egui::Label::new(&self.title).wrap());
+            if !self.line.is_empty() {
+                term::explained(ui, &self.line, |t| t.weak(), |id| (id == "pages-rest").then(|| self.names.clone()));
+            }
+        });
+    }
+}
+
+/// Several problems that one button mends. It does what it says with each file after a question with their ticks.
+fn cause_card(ui: &mut egui::Ui, c: &Card, said: &Said, queued: &[Fix], fixes: &mut Vec<Fix>) {
+    let color = level_color(c.level());
+    let left: Vec<&Fix> = c.fixes().into_iter().filter(|f| !queued.contains(f)).collect();
+    tinted(ui, color, |ui| {
+        egui::Sides::new().shrink_left().show(
+            ui,
+            |ui| {
+                crate::ui::icons::show(ui, Icon::Alert, 22.0, color);
+                said.show(ui);
+            },
+            |ui| {
+                in_order(ui, |ui| {
+                    if let Some((label, tip, url)) = site(c.of[0])
+                        && ui.button(label).tip(tip).clicked()
+                    {
+                        open(url);
+                    }
+                    if let Some(label) = &said.button {
+                        let tip = matches!(left[..], [Fix::Backup(_), ..]).then(|| t!("pages-remove-tip", n = left.len()));
+                        if fix_button(ui, Button::new(label).min_size(vec2(0.0, 32.0)), !left.is_empty(), tip, &said.whole) {
+                            fixes.extend(left.iter().map(|f| (*f).clone()));
+                        }
+                    }
+                });
+            },
+        );
+    });
+    ui.add_space(2.0);
+}
+
 pub(crate) fn problem_card(ui: &mut egui::Ui, i: &Issue, button: Option<Icon>, queued: bool, fixes: &mut Vec<Fix>) {
     let color = level_color(i.level);
     tinted(ui, color, |ui| {
@@ -1195,6 +1260,54 @@ mod tests {
                     assert!(!has(t!("pages-state-warns-text", how = "some")));
                 }
             }
+        }
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// Six mods for another loader and two that lack one mod: two cards, two in the circle and in the menu. The button of
+    /// several files asks, all ticked; the one of a single cause is «Исправить». A screen reader hears a card whole.
+    #[test]
+    fn one_cause_is_one_card_with_one_button() {
+        crate::i18n::set("ru");
+        let root = testkit::game_folder("one-cause");
+        let ctx = egui::Context::default();
+        let forge = crate::game::model::Profile { mc: "1.20.1".into(), loader: "forge".into(), loader_ver: "47.4.0".into(), ..Default::default() };
+        let forge_mod = |id: &str| {
+            let mut it = testkit::fabric_mod(&format!("mods/{id}.jar"), id, "1", &[("mekanism", "*")], &[]);
+            (it.local.loaders, it.local.maven) = (vec!["forge".into()], true);
+            it
+        };
+        for (fabric, users, cards) in [(6, 2, 2), (6, 0, 1), (0, 2, 1)] {
+            let mut items: Vec<Item> = (0..fabric).map(|k| testkit::item(&format!("mods/m{k}.jar"), testkit::fabric(&format!("m{k}"), "1"))).collect();
+            items.extend((0..users).map(|k| forge_mod(&format!("tools{k}"))));
+            let mut r = crate::game::model::Report { profile: forge.clone(), items, online: Some(String::new()), ..Default::default() };
+            crate::game::scan::relations(&mut r);
+            r.issues = crate::game::checks::check(&r, &Default::default()).0;
+            assert_eq!(r.issues.iter().filter(|i| i.level == Level::Error).count(), fabric + users);
+            let mut app = App::before_check(&ctx, root.clone());
+            (app.profiles, app.sel, app.report) = (vec![forge.clone()], 0, Some(r));
+            app.scans += 1;
+            let mut window = testkit::Window::new(&ctx, 1280.0, 959.0);
+            let tree = window.settle(&mut app);
+            let all: Vec<String> = tree.nodes.iter().filter_map(|(_, n)| n.label().or(n.value()).map(String::from)).collect();
+            let has = |s: &str| all.iter().any(|l| l.contains(s));
+            let how = if users > 0 { "off" } else { "all" };
+            assert!(has(&t!("pages-state-errors-text", n = cards, how = how)), "{fabric} {users}: {all:?}");
+            assert_eq!(has("6 модов сделаны для Fabric, а в этой игре Forge"), fabric > 0);
+            assert_eq!(has("Не хватает мода «mekanism»"), users > 0);
+            if fabric > 0 {
+                assert_eq!(testkit::node(&tree, &t!("pages-home-fix-one")).is_some(), cards == 1);
+                assert_eq!(testkit::node(&tree, &t!("pages-home-fix-all")).is_some(), cards == 2);
+                let button = testkit::node(&tree, "Убрать 6 модов").unwrap();
+                assert!(button.description().unwrap().contains("m0, m1, m2, m3, m4, m5"));
+                window.press(&mut app, "Убрать 6 модов");
+            } else {
+                window.press(&mut app, "Выключить 2 мода");
+            }
+            window.settle(&mut app);
+            let asked = app.ask.open.as_ref().expect("a question");
+            let ticked = asked.choices.iter().filter(|c| c.on).count();
+            assert_eq!(asked.fixes.len() + ticked, if fabric > 0 { fabric } else { users }, "{:?}", asked.fixes);
         }
         let _ = std::fs::remove_dir_all(root);
     }

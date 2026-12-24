@@ -88,6 +88,7 @@ scan-dep-missing = “{ $name }” modu için bir mod daha gerekiyor — “{ $m
        *[other] {" "}(sürümler: { $rule })
     }, ama yok.{ $search ->
         [failed] {" "}Modrinth'te bulamadım — adıyla kendin ara.
+        [unfit] {" "}Modrinth'te oyununa uygun sürüm yok.
        *[other] {""}
     }
 
@@ -97,6 +98,9 @@ scan-dep-version = “{ $name }” modu, “{ $dep }” için başka bir sürüm
         [yes] {" "}Güncellemek için { $dep } yükleyicisini kullan.
        *[no] {""}
     }
+# One version of $mod can be put in for the mods that need it, and it does not suit $name. $rule: the versions $name takes;
+# $other: the version the others take.
+scan-dep-apart = “{ $name }” yalnızca “{ $mod }” modunun başka bir sürümüyle çalışır: ona { $rule } gerekir, diğer modlara ise { $other } uyar. Onlarla birlikte açılmaz.
 scan-dep-optional = “{ $name }” modu, “{ $dep }” modunun her sürümüyle çalışmıyor: uygun olan { $rule }, kurulu olan { $have }. İkisi bir aradayken oyun başlamaz.
 
 scan-rule-or = {" "}veya{" "}

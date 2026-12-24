@@ -57,6 +57,16 @@ pub fn zip(path: &Path, files: &[(&str, &str)]) {
     z.finish().unwrap();
 }
 
+/// A jar made of `files`, as bytes: to read, or to pack in another one.
+pub fn jar(files: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut z = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    for (name, bytes) in files {
+        z.start_file(*name, zip::write::SimpleFileOptions::default()).unwrap();
+        z.write_all(bytes).unwrap();
+    }
+    z.finish().unwrap().into_inner()
+}
+
 /// What a Fabric mod's own file says: its id (its name too) and version, for both sides, and that it provides
 /// itself.
 pub fn fabric(id: &str, version: &str) -> Local {

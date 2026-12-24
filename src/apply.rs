@@ -121,18 +121,45 @@ pub struct Done {
 /// Modrinth from there (`titles`); a file nobody knows goes by its own name.
 #[derive(Default)]
 pub struct Shared {
+    pub(crate) agreed: Vec<String>, // the problems it brings that the player was asked about and took (`checks::key`)
     pub(crate) regions_only: bool, // restoring a trimmed world without the original game version
     names: Mutex<HashMap<PathBuf, String>>,
     titles: Mutex<HashMap<String, String>>, // Modrinth's projects: what they are called there
     enabled: Mutex<HashSet<PathBuf>>,
     put: Mutex<HashSet<String>>, // Modrinth's projects a fix of the batch put in, or is putting in
+    known: HashMap<String, (Option<Remote>, Option<crate::game::model::Project>)>, // what Modrinth told of the files at the last check, by their SHA-1
     watch: Option<Arc<dyn Watch>>,
     asked: Mutex<prism::Asked>, // what Prism Launcher's records take from Modrinth
 }
 
 impl Shared {
     pub fn of(items: &[Item]) -> Shared {
-        Shared { names: Mutex::new(items.iter().map(|it| (it.path.clone(), it.name().to_string())).collect()), ..Default::default() }
+        Shared {
+            names: Mutex::new(items.iter().map(|it| (it.path.clone(), it.name().to_string())).collect()),
+            known: items.iter().filter(|it| it.kind == Kind::Mod).map(|it| (it.local.sha1.clone(), (it.current.clone(), it.project.clone()))).collect(),
+            ..Default::default()
+        }
+    }
+
+    /// Gives files read anew what Modrinth told of them at the last check.
+    pub(crate) fn recall(&self, items: &mut [Item]) {
+        for it in items {
+            if let Some((current, project)) = self.known.get(&it.local.sha1) {
+                (it.current, it.project) = (current.clone(), project.clone());
+            }
+        }
+    }
+
+    /// What a fix that brings a file is called.
+    pub(crate) fn called(&self, f: &Fix) -> String {
+        match f {
+            Fix::Update { old, .. } => self.get(old),
+            Fix::Get { new, .. } => self.name(new),
+            Fix::Install { project, .. } => self.title(project).unwrap_or_else(|| project.clone()),
+            Fix::Extract { entry, .. } | Fix::Foreign { entry, .. } => entry.rsplit('/').next().unwrap_or(entry).to_string(),
+            Fix::Toggle { path, .. } => self.get(path),
+            _ => String::new(),
+        }
     }
 
     /// The same, with the titles of projects the window has shown.
@@ -181,7 +208,7 @@ impl Shared {
     }
 
     /// Puts a new file in place as `name`, by which the fixes after it know it (`Fix::On`).
-    fn place(&self, root: &Path, kind: Kind, tmp: &Path, (file, name): (&str, &str), from: Option<&prism::Source>, stamp: &str) -> Result<Done, String> {
+    pub(crate) fn place(&self, root: &Path, kind: Kind, tmp: &Path, (file, name): (&str, &str), from: Option<&prism::Source>, stamp: &str) -> Result<Done, String> {
         let steps = place(root, kind, tmp, file, from, stamp)?;
         if let Ok(mut names) = self.names.lock() {
             names.insert(root.join(kind.dir()).join(file), name.to_string());
@@ -277,11 +304,19 @@ pub fn apply(fix: &Fix, root: &Path, p: &Profile, stamp: &str, shared: &Shared) 
         }
         Fix::Install { project, kind, have, version } => {
             let mut have: HashSet<String> = have.iter().cloned().collect();
-            let (mut out, mut files) = (Done { log: String::new(), steps: Vec::new(), freed: 0 }, Vec::new());
+            let (mut files, mut names) = (Vec::new(), Vec::new());
             let channel = crate::game::prefs::load_channel(root); // «Какие обновления предлагать»
-            install(root, p, Some(*kind), (project, version.as_deref(), &channel), (&mut have, shared), stamp, 0, &mut out, &mut files)?;
-            out.log = if files.is_empty() { t!("net-already") } else { t!("net-installed", files = files.join(&t!("common-list-sep"))) };
-            Ok(out)
+            gather(root, p, Some(*kind), (project, version.as_deref(), &channel), (&mut have, shared), 0, &mut files, &mut names)?;
+            if files.is_empty() {
+                return done(t!("net-already"), Vec::new());
+            }
+            // It and what it needs: all of them, or none.
+            let mut steps = Vec::new();
+            when_free(shared.watch(), || files.iter().try_for_each(|f| shared.place(root, f.kind, &f.tmp, (&f.new.file, &f.name), f.from.as_ref(), stamp).map(|d| steps.extend(d.steps)))).or_else(|e| {
+                changes::take_back(root, stamp, &std::mem::take(&mut steps))?;
+                Err(e)
+            })?;
+            done(t!("net-installed", files = names.join(&t!("common-list-sep"))), steps)
         }
         // The launcher's own file: only while it is closed (`starter::closed`).
         Fix::Loader { version, mc } => crate::launcher::starter::closed().and_then(|()| install_loader(root, p, mc, version, stamp)),
@@ -342,6 +377,20 @@ pub fn apply(fix: &Fix, root: &Path, p: &Profile, stamp: &str, shared: &Shared) 
 /// Takes `entry` out of `pack` (an .mrpack, or a folder: a friend's files as <sha1>/<name>, a dropped file's own)
 /// into `kind`'s folder, perhaps instead of `old`. `scan`: the antivirus looks at it first (`look`).
 fn extract(root: &Path, pack: &Path, entry: &str, kind: Kind, (old, shared): (Option<&Path>, &Shared), scan: bool, stamp: &str) -> Result<Done, String> {
+    let f = unpack(root, pack, entry, kind, (old, shared), scan, 0)?;
+    let mut done = if let Some(old) = &f.old {
+        let steps = swap(root, kind, old, &f.tmp, &f.new.file, f.from.as_ref(), stamp)?;
+        Done { log: String::new(), steps, freed: 0 }
+    } else {
+        shared.place(root, kind, &f.tmp, (&f.new.file, &f.name), f.from.as_ref(), stamp)?
+    };
+    done.log = f.said.unwrap_or_default();
+    Ok(done)
+}
+
+/// Takes `entry` out of `pack`, and leaves it waiting in `downloads`, looked at. `i`: the fix's place in its batch: two
+/// packs may have files of one name.
+fn unpack(root: &Path, pack: &Path, entry: &str, kind: Kind, (old, shared): (Option<&Path>, &Shared), scan: bool, i: usize) -> Result<crate::stage::File, String> {
     let file = entry.rsplit('/').next().unwrap_or(entry).to_string();
     // The name comes from a pack or from a list kept on disk: only a plain one is put in.
     if !crate::game::scan::plain_name(&file) {
@@ -349,7 +398,7 @@ fn extract(root: &Path, pack: &Path, entry: &str, kind: Kind, (old, shared): (Op
     }
     let (dir, wait) = (root.join(kind.dir()), downloads(root));
     fs::create_dir_all(&dir).and_then(|()| fs::create_dir_all(&wait)).map_err(|e| e.to_string())?;
-    let tmp = wait.join(format!("{file}.part"));
+    let tmp = wait.join(if i == 0 { format!("{file}.part") } else { format!("{i}-{file}.part") });
     let copy = || -> Result<(), String> {
         if pack.is_dir() {
             // Files taken from a friend over Wi-Fi wait in a folder, as <sha1>/<name>, checked when they came.
@@ -384,14 +433,9 @@ fn extract(root: &Path, pack: &Path, entry: &str, kind: Kind, (old, shared): (Op
         let sha1 = crate::game::scan::sha1_file(&tmp).ok()?;
         shared.source(root, &path, &Remote { sha1, ..Default::default() })
     });
-    let mut done = if let Some(old) = old {
-        let steps = swap(root, kind, old, &tmp, &file, from.as_ref(), stamp)?;
-        Done { log: t!("net-installed", files = &name), steps, freed: 0 }
-    } else {
-        shared.place(root, kind, &tmp, (&file, &name), from.as_ref(), stamp)?
-    };
-    if !checked { done.log = t!("net-installed-unchecked", name = name); }
-    Ok(done)
+    let said = Some(if checked { t!("net-installed", files = &name) } else { t!("net-installed-unchecked", name = &name) });
+    let new = Remote { file, ..Default::default() };
+    Ok(crate::stage::File { fix: i, kind, old: old.map(Path::to_path_buf), new, name, tmp, from, said })
 }
 
 /// The antivirus's word on a new file, when `scan`: Err when it found a threat, false when it did not answer (it is
@@ -564,6 +608,11 @@ pub(crate) fn download(r: &Remote, root: &Path, watch: &dyn Watch, name: &str) -
     // Named by what is in it, so it is found again; a name of hex digits only, never a path.
     let sha = r.sha1.to_ascii_lowercase();
     let part = dir.join(if sha.len() == 40 && sha.bytes().all(|b| b.is_ascii_hexdigit()) { format!("{sha}.part") } else { format!("{}.part", r.file) });
+    // Here whole already: a try before brought it, and its batch was held or cut short.
+    if r.size > 0 && fs::metadata(&part).is_ok_and(|m| m.len() == r.size) && crate::game::scan::sha1_file(&part).is_ok_and(|s| s == sha) {
+        watch.coming(&r.file, name, r.size, r.size);
+        return Ok(part);
+    }
     struct Coming<'a>(&'a dyn Watch, &'a Remote, &'a str);
     impl crate::net::download::Progress for Coming<'_> {
         fn got(&self, bytes: u64) {
@@ -620,57 +669,99 @@ fn when_free<T>(watch: &dyn Watch, put: impl FnOnce() -> Result<T, String>) -> R
     put()
 }
 
-/// Installs the newest fitting version of a project (of the updates offered, `channel`), or the version named, then
-/// what it requires that is not there yet: not in `have`, and not taken by another fix of the batch (`shared`).
-/// `kind`: `None` for a required project, which goes in as what it is (a mod, or a resource pack another pack asks
-/// for). `files` gets the name of each put in; a required one that could not be put in is told after the one before it.
+/// Brings the newest fitting version of a project (of the updates offered, `channel`), or the version named, and what it
+/// requires that is not there yet: not in `have`, and not taken by another fix of the batch (`shared`). They wait in
+/// `downloads`. `kind`: `None` for a required project, which goes in as what it is (a mod, or a resource pack another
+/// pack asks for). `names` gets what each is called; a required one that has no version for the game is told after the
+/// one before it. One that has, but did not come, stops all of it: without it the game may not start.
 #[allow(clippy::too_many_arguments)]
-fn install(
+fn gather(
     root: &Path,
     p: &Profile,
     kind: Option<Kind>,
     (project, pinned, channel): (&str, Option<&str>, &str),
     (have, shared): (&mut HashSet<String>, &Shared),
-    stamp: &str,
     depth: u8,
-    done: &mut Done,
-    files: &mut Vec<String>,
+    files: &mut Vec<crate::stage::File>,
+    names: &mut Vec<String>,
 ) -> Result<(), String> {
     if !have.insert(project.to_string()) || !shared.take(project) {
         return Ok(());
     }
+    let mut bring = |kind: Kind, r: Remote, name: String| -> Result<(), String> {
+        let tmp = download(&r, root, shared.watch(), &name)?;
+        let from = shared.source(root, &root.join(kind.dir()).join(&r.file), &r);
+        files.push(crate::stage::File { fix: 0, kind, old: None, new: r, name, tmp, from, said: None });
+        Ok(())
+    };
     let (kind, r, needs) = match chosen(project, kind, p, pinned, channel) {
         // Modrinth does not answer: Fabric API, which most Fabric mods need, from Fabric's own server.
         Err(e) if project == FABRIC_API && p.loader == "fabric" => {
-            let r = fabric_api_maven(&p.mc).ok_or(e)?;
             let name = "Fabric API"; // Modrinth is not there to tell it
-            let tmp = download(&r, root, shared.watch(), name)?;
-            let from = shared.source(root, &root.join(Kind::Mod.dir()).join(&r.file), &r);
-            done.steps.extend(when_free(shared.watch(), || shared.place(root, Kind::Mod, &tmp, (&r.file, name), from.as_ref(), stamp))?.steps);
-            files.push(t!("net-from-fabric", name = name));
+            bring(Kind::Mod, fabric_api_maven(&p.mc).ok_or(e)?, name.into())?;
+            names.push(t!("net-from-fabric", name = name));
             return Ok(());
         }
         // Something required: said after the name of what needs it, so with its own.
-        Err(e) if depth > 0 => return Err(unmet(shared.title(project), &e)),
+        Err(e) if depth > 0 => {
+            let why = unmet(shared.title(project), &e);
+            return match names.last_mut() {
+                Some(last) if e == crate::net::modrinth::no_version(None, p) => {
+                    last.push_str(&t!("net-dep-failed", error = why));
+                    Ok(())
+                }
+                _ => Err(why),
+            };
+        }
         found => found?,
     };
     // One request for it and all it needs, and only for those the window has not named yet.
     shared.learn(std::iter::once(&r.project).chain(needs.iter().map(|(dep, _)| dep).filter(|dep| !have.contains(*dep))).map(String::as_str));
     let name = shared.name(&r);
-    let tmp = download(&r, root, shared.watch(), &name)?;
-    let from = shared.source(root, &root.join(kind.dir()).join(&r.file), &r);
-    done.steps.extend(when_free(shared.watch(), || shared.place(root, kind, &tmp, (&r.file, &name), from.as_ref(), stamp))?.steps);
-    files.push(name);
+    bring(kind, r, name.clone())?;
+    names.push(name);
     if depth < 3 {
         for (dep, version) in &needs {
-            if let Err(e) = install(root, p, None, (dep, version.as_deref(), channel), (have, shared), stamp, depth + 1, done, files)
-                && let Some(last) = files.last_mut()
-            {
-                last.push_str(&t!("net-dep-failed", error = e));
-            }
+            gather(root, p, None, (dep, version.as_deref(), channel), (have, shared), depth + 1, files, names)?;
         }
     }
     Ok(())
+}
+
+/// Brings the files of a fix that goes in with the rest of its batch (`crate::stage`), and leaves them waiting. `i`: its
+/// place there.
+fn bring(f: &Fix, i: usize, root: &Path, p: &Profile, shared: &Shared) -> Result<Vec<crate::stage::File>, String> {
+    use crate::stage::File;
+    let come = |kind: Kind, old: Option<&PathBuf>, new: &Remote, name: String, said: String| -> Result<Vec<File>, String> {
+        let tmp = download(new, root, shared.watch(), &name)?;
+        let from = shared.source(root, &old.cloned().unwrap_or_else(|| root.join(kind.dir()).join(&new.file)), new);
+        Ok(vec![File { fix: i, kind, old: old.cloned(), new: new.clone(), name, tmp, from, said: Some(said) }])
+    };
+    match f {
+        Fix::Update { kind, old, new } => {
+            old.parent().ok_or_else(|| t!("net-odd-path"))?;
+            let name = shared.get(old);
+            come(*kind, Some(old), new, name.clone(), t!("net-updated", name = name, version = &new.version))
+        }
+        Fix::Get { kind, new } => {
+            let name = shared.name(new);
+            come(*kind, None, new, name.clone(), t!("net-installed", files = name))
+        }
+        Fix::Install { project, kind, have, version } => {
+            let mut have: HashSet<String> = have.iter().cloned().collect();
+            let (mut files, mut names) = (Vec::new(), Vec::new());
+            let channel = crate::game::prefs::load_channel(root);
+            gather(root, p, Some(*kind), (project, version.as_deref(), &channel), (&mut have, shared), 0, &mut files, &mut names)?;
+            files.iter_mut().for_each(|f| f.fix = i);
+            if let Some(last) = files.last_mut() {
+                last.said = Some(t!("net-installed", files = names.join(&t!("common-list-sep"))));
+            }
+            Ok(files)
+        }
+        Fix::Extract { pack, entry, kind, old } => Ok(vec![unpack(root, pack, entry, *kind, (old.as_deref(), shared), false, i)?]),
+        Fix::Foreign { pack, entry, kind, old } => Ok(vec![unpack(root, pack, entry, *kind, (old.as_deref(), shared), true, i)?]),
+        _ => Ok(Vec::new()),
+    }
 }
 
 /// Why something required was not found, with what it is called if Modrinth told: never its code there.
@@ -712,7 +803,9 @@ fn plan(mut fixes: Vec<Fix>, mc: &str, here: bool) -> Plan {
     fixes.retain(|f| !matches!(f, Fix::Install { project, .. } if !seen.insert(project.clone())));
     let made = fixes.iter().any(|f| matches!(f, Fix::NewInstall { .. } | Fix::Carry(_))); // a new installation: nothing goes in without it
     let worlds = fixes.iter().any(|f| matches!(f, Fix::WorldBack { .. })) && fixes.iter().any(|f| matches!(f, Fix::Restore(_)));
-    let stop = made || worlds || fixes.iter().find_map(|f| if let Fix::Loader { mc: to, .. } = f { Some(to != mc || !here) } else { None }).unwrap_or(false);
+    // Updates may be made for that loader.
+    let updates = crate::stage::wanted(&fixes) && fixes.iter().any(|f| matches!(f, Fix::Loader { .. }));
+    let stop = made || worlds || updates || fixes.iter().find_map(|f| if let Fix::Loader { mc: to, .. } = f { Some(to != mc || !here) } else { None }).unwrap_or(false);
     let (mut copies, mut first, mut parallel, mut serial) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for (i, f) in fixes.iter().enumerate() {
         match f {
@@ -743,13 +836,15 @@ pub struct Ran {
     pub changed: bool,        // something to undo: the batch has its journal
     pub failed: usize,        // fixes that did not go
     pub held: Vec<Fix>,       // a world's copy or the loader that moves the game failed: the rest, not done (not tried, so not told)
+    pub kept: Vec<crate::stage::Kept>, // mods left as they were: with these files in, the game would have a problem
     pub dangers: Vec<String>, // files the antivirus kept out
     pub freed: u64,           // what a cleaning freed, in bytes
 }
 
 /// Runs a batch: the worlds' copies first (nothing is changed until all are made), the loader (the rest waits for it
 /// when it moves the game), mods six at a time, the rest one by one. A fix starts only once the game does not hold its
-/// files, and none after «Остановить» (`Watch`). The journal is written after every fix with the fixes left, so a batch
+/// files, and none after «Остановить» (`Watch`). Where mods are replaced, their files all come first, and those that need
+/// each other go in together or not at all (`crate::stage`). The journal is written after every fix with the fixes left, so a batch
 /// cut short is undone whole and can be finished. `told` gets each fix's line for the log, or why it failed.
 pub fn run(job: &Job, shared: &Shared, told: &(dyn Fn(&Fix, Result<String, String>) + Sync)) -> Ran {
     use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::Relaxed};
@@ -759,11 +854,13 @@ pub fn run(job: &Job, shared: &Shared, told: &(dyn Fn(&Fix, Result<String, Strin
     // New installations must check that their folder is free before making
     // even a backup directory there (Prism checks the parent of the game).
     let installing = plan.first.first().is_some_and(|&i| matches!(plan.fixes[i], Fix::NewInstall { .. } | Fix::Carry(_)));
-    let initial = plan.fixes.iter().all(|f| matches!(f, Fix::Write { .. }))
+    let staged = crate::stage::wanted(&plan.fixes);
+    // A long time may go by before the first change: what is left is written down before it.
+    let initial = (staged || plan.fixes.iter().all(|f| matches!(f, Fix::Write { .. })))
         .then(|| serde_json::json!({"profile": &job.p.id, "fixes": &plan.fixes}));
     if journals && !installing && let Err(e) = changes::start_journal(&job.root, &job.stamp, initial) {
         for f in &plan.fixes { told(f, Err(e.clone())); }
-        return Ran { journal_failed: false, changed: false, failed: plan.fixes.len(), held: Vec::new(), dangers: Vec::new(), freed: 0 };
+        return Ran { journal_failed: false, changed: false, failed: plan.fixes.len(), held: Vec::new(), kept: Vec::new(), dangers: Vec::new(), freed: 0 };
     }
     if let Ok(mut asked) = shared.asked.lock() {
         asked.expect(&plan.fixes);
@@ -771,6 +868,36 @@ pub fn run(job: &Job, shared: &Shared, told: &(dyn Fn(&Fix, Result<String, Strin
     let tried = Mutex::new((Vec::<Undo>::new(), vec![false; plan.fixes.len()]));
     let journal_error = std::sync::atomic::AtomicBool::new(false);
     let (failed, freed, dangers) = (AtomicUsize::new(0), AtomicU64::new(0), Mutex::new(Vec::new()));
+    let write_down = |steps: &[Undo], tried: &[bool]| {
+        // What is left, for its game's version; never a deletion for good: that is asked about every time.
+        let left: Vec<&Fix> = plan.fixes.iter().zip(tried).filter(|(f, tried)| !**tried && !matches!(f, Fix::Clean(_))).map(|(f, _)| f).collect();
+        let left = serde_json::json!({ "profile": &job.p.id, "fixes": left });
+        let recorded = changes::write_journal_running(&job.root, &job.stamp, job.what, steps, &left);
+        if recorded.is_err() { journal_error.store(true, Relaxed); }
+    };
+    let record = |i: usize, result: Result<Done, String>| {
+        let f = &plan.fixes[i];
+        let Ok(mut t) = tried.lock() else { return };
+        // A copy not made is still to be made: the rest does not start without it.
+        t.1[i] = result.is_ok() || !matches!(f, Fix::CopyWorld { .. } | Fix::Carry(_));
+        let line = match result {
+            Ok(done) => {
+                freed.fetch_add(done.freed, Relaxed);
+                t.0.extend(done.steps);
+                Ok(done.log)
+            }
+            Err(e) => {
+                failed.fetch_add(1, Relaxed);
+                if let (Some(file), Ok(mut d)) = (danger_in(f, &e), dangers.lock()) {
+                    d.push(file);
+                }
+                Err(e)
+            }
+        };
+        write_down(&t.0, &t.1);
+        // A journal error is not grounds to run a successful operation twice.
+        told(f, line);
+    };
     let one = |&i: &usize| {
         let f = &plan.fixes[i];
         // Modivi's own files (copies, the icon cache) are not the game's to hold. A world's copy does not wait for the game
@@ -797,50 +924,90 @@ pub fn run(job: &Job, shared: &Shared, told: &(dyn Fn(&Fix, Result<String, Strin
         if result.is_err() && watch.stopped() {
             return;
         }
-        let Ok(mut t) = tried.lock() else { return };
-        // A copy not made is still to be made: the rest does not start without it.
-        t.1[i] = result.is_ok() || !matches!(f, Fix::CopyWorld { .. } | Fix::Carry(_));
-        let line = match result {
-            Ok(done) => {
-                freed.fetch_add(done.freed, Relaxed);
-                t.0.extend(done.steps);
-                Ok(done.log)
-            }
-            Err(e) => {
-                failed.fetch_add(1, Relaxed);
-                if let (Some(file), Ok(mut d)) = (danger_in(f, &e), dangers.lock()) {
-                    d.push(file);
-                }
-                Err(e)
-            }
-        };
-        // What is left, for its game's version; never a deletion for good: that is asked about every time.
-        let left: Vec<&Fix> = plan.fixes.iter().zip(&t.1).filter(|(f, tried)| !**tried && !matches!(f, Fix::Clean(_))).map(|(f, _)| f).collect();
-        let left = serde_json::json!({ "profile": &job.p.id, "fixes": left });
-        let recorded = changes::write_journal_running(&job.root, &job.stamp, job.what, &t.0, &left);
-        if recorded.is_err() { journal_error.store(true, Relaxed); }
-        // A journal error is not grounds to run a successful operation twice.
-        told(f, line);
+        record(i, result);
     };
     // The files of a pack: named in one request, not one each.
     shared.learn(plan.fixes.iter().filter_map(|f| if let Fix::Get { new, .. } = f { Some(new.project.as_str()) } else { None }));
-    let copies: Vec<&str> = plan.fixes.iter().filter_map(|f| if let Fix::CopyWorld { world } = f { Some(world.as_str()) } else { None }).collect();
-    crate::world::copies::expect(&job.root, &copies, watch);
-    let failing = || failed.load(Relaxed) > 0;
+    // Not done, and it is told why in a word for all of them (`Ran::kept`).
+    let leave = |list: &[usize]| {
+        failed.fetch_add(list.len(), Relaxed);
+        if let Ok(mut t) = tried.lock() {
+            list.iter().for_each(|&i| t.1[i] = true);
+            write_down(&t.0, &t.1);
+        }
+    };
+    let mut kept: Vec<crate::stage::Kept> = Vec::new();
+    let staged = staged.then(|| Staged::new(job, &plan.fixes, shared, &record));
+    if let Some(s) = &staged {
+        for (list, k) in &s.verdict.kept {
+            leave(list);
+            kept.push(k.clone());
+        }
+    }
+    // Stopped before the first change, or the game does not move at all: nothing else is done either.
+    let still = staged.as_ref().is_some_and(|s| s.stopped || kept.iter().any(|k| k.names.is_empty()));
+    let before = failed.load(Relaxed);
+    let failing = || failed.load(Relaxed) > before;
     let held = |rest: &[&[usize]]| -> Vec<Fix> { rest.iter().copied().flatten().map(|&i| plan.fixes[i].clone()).collect() };
-    let copied = plan.copies.iter().position(|i| { one(i); failing() });
-    let held = if let Some(k) = copied {
+    let copies: Vec<&str> = plan.fixes.iter().filter_map(|f| if let Fix::CopyWorld { world } = f { Some(world.as_str()) } else { None }).filter(|_| !still).collect();
+    crate::world::copies::expect(&job.root, &copies, watch);
+    let copied = if still { None } else { plan.copies.iter().position(|i| { one(i); failing() }) };
+    let held = if still {
+        Vec::new()
+    } else if let Some(k) = copied {
         held(&[&plan.copies[k + 1..], &plan.first, &plan.parallel, &plan.serial])
     } else {
         plan.first.iter().for_each(one);
         if plan.stop && failing() {
             held(&[&plan.parallel, &plan.serial])
+        } else if let Some(s) = &staged {
+            let mut went: HashSet<usize> = HashSet::new();
+            let needs = &s.verdict.needs;
+            for bunch in s.verdict.bunches() {
+                // Between two bunches the player may stop it, or open the game; one bunch goes in at a go.
+                watch.hold();
+                if watch.stopped() {
+                    break;
+                }
+                let base = tried.lock().map_or(0, |t| t.0.len());
+                let step = |steps: Vec<Undo>| if let Ok(mut t) = tried.lock() {
+                    t.0.truncate(base);
+                    t.0.extend(steps);
+                    write_down(&t.0, &t.1);
+                };
+                for (i, end) in crate::stage::put(job, &s.files, &bunch, needs, shared, step) {
+                    match end {
+                        Ok(log) => {
+                            went.insert(i);
+                            record(i, Ok(Done { log, steps: Vec::new(), freed: 0 }));
+                        }
+                        Err(crate::stage::Failed::Own(e)) => record(i, Err(e)),
+                        Err(crate::stage::Failed::With(j)) => {
+                            leave(&[i]);
+                            crate::stage::keep(&mut kept, &plan.fixes[i], shared, crate::stage::Why::Busy(shared.called(&plan.fixes[j])));
+                        }
+                    }
+                }
+            }
+            for &i in plan.serial.iter().filter(|&&i| !crate::stage::brings(&plan.fixes[i])) {
+                // It was to be switched off for updates none of which is in.
+                if s.verdict.lets_in.get(&i).is_some_and(|lets| !lets.iter().any(|j| went.contains(j))) && !watch.stopped() {
+                    leave(&[i]);
+                    crate::stage::keep(&mut kept, &plan.fixes[i], shared, crate::stage::Why::Idle);
+                } else {
+                    one(&i);
+                }
+            }
+            Vec::new()
         } else {
             crate::net::each(&plan.parallel, 6, one);
             plan.serial.iter().for_each(one);
             Vec::new()
         }
     };
+    if let Some(s) = staged {
+        s.sweep();
+    }
     failed.fetch_add(held.len(), Relaxed);
     let (steps, tried) = tried.into_inner().unwrap_or_default();
     // The resource packs put in, switched on, updated or put back: the game keeps on those that are.
@@ -860,7 +1027,51 @@ pub fn run(job: &Job, shared: &Shared, told: &(dyn Fn(&Fix, Result<String, Strin
         changes::share(&job.root); // before the window is free again: nothing else touches the backups meanwhile
         prism::show(&job.root, &steps);
     }
-    Ran { journal_failed, changed: !steps.is_empty(), failed: failed.into_inner() + usize::from(journal_failed), held, dangers: dangers.into_inner().unwrap_or_default(), freed: freed.into_inner() }
+    Ran { journal_failed, changed: !steps.is_empty(), failed: failed.into_inner() + usize::from(journal_failed), held, kept, dangers: dangers.into_inner().unwrap_or_default(), freed: freed.into_inner() }
+}
+
+/// The files of a batch that goes in whole (`crate::stage`), all come, and what is to be done with them.
+struct Staged {
+    files: Vec<crate::stage::File>,
+    verdict: crate::stage::Verdict,
+    stopped: bool,
+}
+
+impl Staged {
+    /// Brings them, six at a time, and judges them once the game does not hold its files. A file that does not come is
+    /// told of by `record`.
+    fn new(job: &Job, fixes: &[Fix], shared: &Shared, record: &impl Fn(usize, Result<Done, String>)) -> Staged {
+        let watch = shared.watch();
+        let list: Vec<usize> = (0..fixes.len()).filter(|&i| crate::stage::brings(&fixes[i])).collect();
+        let came = crate::net::each(&list, 6, |&i| if watch.stopped() { Err(String::new()) } else { bring(&fixes[i], i, &job.root, &job.p, shared) });
+        let mut out = Staged { files: Vec::new(), verdict: Default::default(), stopped: watch.stopped() };
+        let mut lost = Vec::new();
+        for (&i, came) in list.iter().zip(came).filter(|_| !out.stopped).collect::<Vec<_>>() {
+            match came {
+                Ok(files) if files.is_empty() => record(i, Ok(Done { log: t!("net-already"), steps: Vec::new(), freed: 0 })),
+                Ok(files) => out.files.extend(files),
+                Err(e) => {
+                    lost.push(i);
+                    record(i, Err(e));
+                }
+            }
+        }
+        if !out.stopped {
+            watch.hold();
+            out.stopped = watch.stopped();
+        }
+        if !out.stopped {
+            out.verdict = crate::stage::judge(job, fixes, &out.files, &lost, shared);
+        }
+        out
+    }
+
+    /// What was taken out of a pack and is not in the game goes: it is still in the pack. A download waits for a later try.
+    fn sweep(self) {
+        for f in self.files.iter().filter(|f| f.new.url.is_empty()) {
+            let _ = fs::remove_file(&f.tmp);
+        }
+    }
 }
 
 #[cfg(test)]
@@ -1359,7 +1570,7 @@ mod tests {
         let mut r = crate::game::scan::scan_local(&root, &p);
         lookup(&mut r.items, &p, "release").unwrap();
         let mc = "1.21.11";
-        let plan = crate::game::checks::plan_move(&r, mc, &readiness(&r.items, &p, mc).unwrap());
+        let plan = crate::game::checks::plan_by_pages(&r, mc, &readiness(&r.items, &p, mc).unwrap());
         assert_eq!((plan.update.len(), plan.off.len()), (1, 1), "{plan:?}");
         let loader = loader_latest("fabric", mc).unwrap();
         let mut fixes = vec![Fix::Loader { version: loader.clone(), mc: mc.into() }];

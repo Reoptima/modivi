@@ -76,14 +76,18 @@ Every module and what it does.
 | `src/own_crash/` | An error of Modivi itself: the report the panic hook writes (`mod.rs`) and the line about it on the first page (`view.rs`) |
 | `src/place/` | Modivi in the Start menu and where its own file lies (Windows): what is there now, the shortcut (`os::shortcut`), the file moved to the folder the installer uses, the old one deleted once the new one has drawn its first frame (`mod.rs`); the offer, the question and the settings' part (`view.rs`) |
 | `src/apply.rs` | Changes to the player's files: each `Fix` done, with what it takes to undo it; nothing is deleted. A batch in order (the loader first, mods six at a time), its journal after every fix. `Fix::Foreign`: a mod not from Modrinth, scanned by the antivirus before it reaches `mods` |
+| `src/stage.rs` | A batch that replaces versions of mods: all of it downloaded, read whole and checked before anything goes in; mods that need each other go in all or none |
 | `src/queue.rs` | The queue of changes: tasks (a batch each) with the game they are for, one at a time; their files as they come, waiting for the game to close or for the internet, **Stop**; what is left from last time |
 | `src/screens/queue.rs`, `queueflow.rs` | The line above the page and **Details**: what is being done and how far, each file, what waits, what is done; a row's state in the lists; the question on closing; the card for work left from last time |
 | `src/screens/games.rs` | **Which installation to show**: the official launcher's versions and other launchers' games, the ones played last first, with each one's work in the queue |
 | `src/game/scan.rs`, `model.rs` | Scanning the game folder; what is known of it once read: files, problems, the game itself (`Profile`), the whole `Report` |
 | `src/game/version_file.rs` | What a launcher version starts: the game version and the mod loader, read from the version's JSON and those it inherits from |
 | `src/game/checks.rs` | The checks (one function per kind of problem), dependency graph, readiness and migration plan |
+| `src/game/together.rs` | Which updates go in as they are, which only together, which not for now, and which mods come along with them |
+| `src/game/moving.rs` | A move to another game version worked out by the new files themselves |
+| `src/game/causes.rs` | Problems with one cause joined into one card, and the version of a lacking mod that suits most of its users |
 | `src/game/jar.rs` | Reading inside jars and zipped packs: mod and resource pack metadata (of a jar for several loaders, the description the game's own loader reads), the language files of the game and of mods |
-| `src/game/amend.rs` | What a game changes in the mods' own rules: Fabric Loader's, Quilt's and NeoForge's override files, Fabric mods run through Sinytra Connector |
+| `src/game/amend.rs` | What a game changes in the mods' own rules: Fabric Loader's, Quilt's and NeoForge's override files, Fabric mods run through Sinytra Connector; the rules of mods packed inside others on Forge and NeoForge |
 | `src/game/popular.rs` | A test run by hand: popular modpacks read as game folders, to look for false alarms |
 | `src/game/version.rs` | Version numbers and the rules mods write about them (Fabric and Quilt, Forge and NeoForge Maven ranges), which of two copies is newer |
 | `src/game/variants.rs` | A project's versions as the versions window shows them: one line per number, re-uploads once, the files of one number as its variants (told apart by the version's name), the one **Install** takes |

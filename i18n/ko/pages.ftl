@@ -67,6 +67,8 @@ pages-state-warns-text = { $how ->
        *[other] 게임은 아마 실행되겠지만, 고치면 좋은 것이 있어요. 아래 문제마다 버튼이 있어요.
     }
 pages-off-tip = 이건 Modivi가 직접 고칠 수 없어요. 모드는 꺼지고 파일은 그대로 있어요. ‘{ main-nav-build }’에서 스위치로 다시 켤 수 있어요.
+# Hovering "and 3 more" (causes-more) in a card about several mods. $names: all of them, one on a line.
+pages-rest = { $names }
 
 pages-state-missing = 게임을 찾을 수 없어요
 pages-state-missing-text = 런처에서 Minecraft 버전을 선택하고 한 번 이상 실행해 주세요.
@@ -84,6 +86,8 @@ pages-home-play-anyway = 그래도 플레이
 
 pages-home-fix-all = 모두 고치기
     .tip = 고정한 모드와 대기 중인 변경을 제외하고 가능한 문제를 해결해요.
+# The same button when there is one problem: it has one button of its own, and this does the same.
+pages-home-fix-one = 고치기
 
 pages-home-crash-look = 튕김 살펴보기
 
@@ -232,7 +236,7 @@ pages-show-unknown = Modrinth 아님
 pages-mismatch = 모드 하나에 다른 Minecraft 버전이 필요해요.
 pages-clash = 모드 두 개를 함께 쓸 수 없어요.
 pages-separate = 일반 업데이트예요. { $name } 문제는 그대로 남아요.
-pages-problems = 문제
+pages-problems = 문제 있음
 pages-no-problems = 문제가 없어요
 pages-sort-problems = 문제 먼저
 pages-review = 살펴보기

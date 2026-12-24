@@ -11,6 +11,7 @@ use crate::launcher::beside::{self, Carry, Look, PARTS, Part, Take};
 use crate::launcher::others::{self, PRISM};
 use crate::screens::dialogs::{Asker, Confirm, Way, name_rows, way_cards};
 use crate::world::copies_move::face;
+use crate::screens::upgrade;
 use crate::screens::wait::names;
 use crate::ui::icons::{self, Icon};
 use crate::ui::*;
@@ -54,6 +55,7 @@ struct Open {
     read: Option<(Vec<Row>, Takes)>, // None: not read yet
     all: bool,              // every world is shown
     down: Vec<Remote>,
+    notes: [Vec<String>; 3], // under the names of each card: the mods new to the game, what is not sure, why some stay
     keep: Vec<(String, String, u64)>, // file, name, size
     gone: Vec<String>,
     risk: Vec<(String, Vec<String>)>, // a mod that stays behind, and the worlds with its things
@@ -270,6 +272,9 @@ impl Open {
         };
         let all = joined(&list, usize::MAX);
         words(ui, RichText::new(if self.lot == 2 { t!("beside-gone-names", n = list.len(), names = all, from = &self.from) } else { t!("beside-names", names = all) }).weak());
+        for note in &self.notes[self.lot] {
+            point(ui, if self.lot == 0 { ACCENT } else { *ORANGE }, note.as_str());
+        }
         if self.wait.is_some() {
             tick(ui, &mut self.waits, t!("beside-wait"));
         }
@@ -387,7 +392,7 @@ impl Row {
 }
 
 /// What the new game gets, by what the page found: the question before the disk is read.
-fn plan(r: &Report, root: &Path, home: PathBuf, mc: &str, loader_ver: &str, found: &std::collections::HashMap<String, Remote>, answer: Option<&wait::Answer>) -> Open {
+fn plan(r: &Report, root: &Path, home: PathBuf, mc: &str, loader_ver: &str, m: &checks::Move, answer: Option<&wait::Answer>) -> Open {
     let p = &r.profile;
     let game = Profile { id: model::installer_id(&p.loader, loader_ver, mc), mc: mc.into(), loader: p.loader.clone(), loader_ver: loader_ver.into(), ..Default::default() };
     let theirs = p.launcher == PRISM;
@@ -410,12 +415,13 @@ fn plan(r: &Report, root: &Path, home: PathBuf, mc: &str, loader_ver: &str, foun
         pack: None,
         dir: Default::default(),
     };
-    let m = checks::plan_move(r, mc, found);
     let gone: Vec<usize> = m.gone().into_iter().filter(|&i| r.items[i].kind == Kind::Mod).collect();
     let item = |i: usize| &r.items[i];
     let mods = |i: &usize| item(*i).kind == Kind::Mod;
     // Shown by the mod's name: a version has a name of its own.
-    let down = m.update.iter().filter(|(i, _)| mods(i)).map(|(i, v)| Remote { name: item(*i).name().to_string(), changelog: String::new(), ..v.clone() }).collect();
+    let own = m.update.iter().filter(|(i, _)| mods(i)).map(|(i, v)| (item(*i).name().to_string(), v));
+    let down = own.chain(m.adds.iter().map(|a| (a.title.clone(), &a.new))).map(|(name, v)| Remote { name, changelog: String::new(), ..v.clone() }).collect();
+    let told = m.adds.iter().map(upgrade::added).chain(upgrade::notes(r, m)).collect();
     Open {
         way,
         from: p.mc.clone(),
@@ -425,6 +431,7 @@ fn plan(r: &Report, root: &Path, home: PathBuf, mc: &str, loader_ver: &str, foun
         read: None,
         all: false,
         down,
+        notes: [told, Vec::new(), gone.iter().filter_map(|&i| upgrade::behind(r, m, i)).collect()],
         keep: m.keep.iter().map(|(i, _)| i).filter(|i| mods(i)).map(|&i| (item(i).file.clone(), item(i).name().to_string(), item(i).local.size)).collect(),
         risk: world::mods::at_risk(r, &gone),
         wait: answer.and_then(|a| wait::absent(r, a, &gone, crate::time::now())),
@@ -440,9 +447,9 @@ impl App {
     /// was picked in.
     pub(crate) fn beside_question(&mut self, back: Option<Confirm>) {
         let answer = self.wait_page_answer();
-        let (Some(r), Some((mc, found, Some(loader)))) = (&self.report, &self.upgrade.ready) else { return };
+        let (Some(r), Some((mc, _, Some(loader)))) = (&self.report, &self.upgrade.ready) else { return };
         let home = r.profile.launcher_home(&self.root);
-        self.beside.open = Some(Open { back, ..plan(r, &self.root, home, mc, loader, found, answer.as_ref()) });
+        self.beside.open = Some(Open { back, ..plan(r, &self.root, home, mc, loader, &self.upgrade.plan, answer.as_ref()) });
         self.beside.seq += 1;
         let (seq, root) = (self.beside.seq, self.root.clone());
         self.spawn(move || crate::Msg::Beside(Came(seq, beside::look(&root))));
@@ -627,7 +634,7 @@ mod tests {
         app.upgrade.versions = Some(Ok(vec![("26.4".into(), true)]));
         app.upgrade.show("26.4".into());
         app.upgrade.stop();
-        (app.upgrade.ready, app.upgrade.loader_out) = (Some(("26.4".into(), found, Some("0.21.0".into()))), true);
+        app.upgrade.found("26.4", found, Some("0.21.0"), app.report.as_ref().unwrap());
         (app, Window::new(&ctx, 1200.0, 1500.0))
     }
 

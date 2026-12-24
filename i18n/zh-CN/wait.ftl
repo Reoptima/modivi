@@ -30,6 +30,8 @@ wait-choose-held = 它自己已经出了，但它需要的{ $kind ->
         [library] 前置库
        *[mod] 模组
     } { $needs } 还没出
+# The mod is out for the new version, but does not run there beside another one, $needs.
+wait-choose-clash = 它自己已经出了，但还不能和 { $needs } 一起用
 wait-choose-stale = 一年多没更新了，可能不会再出
 wait-choose-updated = { $ago }更新
 wait-choose-not-yet = 还没有对应版本
@@ -56,6 +58,10 @@ wait-home-held = 只差 { $name }：它自己已经出了，但{ $kind ->
         [library] 它的前置库
        *[mod] 它需要的模组
     } { $needs } 还没出。
+# The same, but there it does not run beside another one, $needs.
+wait-home-clash = 只差 { $name }：它自己已经出了，但还不能和 { $needs } 一起用。
+# By Modrinth's pages every mod is out; the files themselves are not read yet.
+wait-home-files = 新版本都出了，只剩检查文件本身。
 wait-home-part = { $n ->
         [1] { $came } 已经出了。
        *[other] { $came } 已经出了。

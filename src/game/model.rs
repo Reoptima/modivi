@@ -40,6 +40,28 @@ pub struct Dep {
     pub any: Vec<String>,
 }
 
+/// What a mod asks of the others, in the lists of `Local` of the same names.
+#[derive(Clone, Default, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Rules {
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub depends: Vec<Dep>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub bounds: Vec<Dep>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub breaks: Vec<Dep>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub conflicts: Vec<Dep>,
+}
+
+/// A mod for Forge or NeoForge packed inside a file, that has rules of its own.
+#[derive(Clone, Default, Debug, Serialize, Deserialize)]
+pub struct Part {
+    pub id: String,
+    pub version: String,
+    pub rules: Rules,
+}
+
 /// What a file says about itself. Cached by path + size + mtime, so unchanged files are not re-read.
 #[derive(Clone, Default, Debug, Serialize, Deserialize)]
 #[serde(default)]
@@ -74,6 +96,17 @@ pub struct Local {
     pub optional: Vec<String>,        // ids from "recommends" / "suggests"
     pub bounds: Vec<Dep>,             // Forge, NeoForge: those of `optional` it takes only in some versions
     pub read_for: String,             // the loader it was read for (`Profile::reader`), when another would read otherwise
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub unread: Vec<String>, // jars packed inside that were not read: what they give is not known
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub parts: Vec<Part>, // Forge, NeoForge: they check the rules of the mods packed inside too (`Item::packed`)
+}
+
+impl Local {
+    /// What the file needs, whichever of the mods packed inside the loader takes.
+    pub fn all_needs(&self) -> impl Iterator<Item = &Dep> {
+        self.depends.iter().chain(self.parts.iter().flat_map(|p| &p.rules.depends))
+    }
 }
 
 /// What Modrinth says about the project a file belongs to. Kept on disk for when Modrinth does not answer
@@ -145,9 +178,30 @@ pub struct Item {
     pub unasked: bool, // a first look with what the report before learned (`keep_from`), and that one had no such file
     pub world: String, // datapacks: the world they belong to
     pub bridged: bool, // a mod for Fabric that Sinytra Connector loads on this game's loader (`amend::apply`)
+    pub packed: Rules, // of the mods packed inside that the loader loads: they hold as the file's own (`amend::apply`)
 }
 
 impl Item {
+    /// The mods the file needs, those packed inside it too.
+    pub fn needs(&self) -> impl DoubleEndedIterator<Item = &Dep> {
+        self.local.depends.iter().chain(&self.packed.depends)
+    }
+
+    /// Those it can do without, but takes only in some versions.
+    pub fn bounds(&self) -> impl Iterator<Item = &Dep> {
+        self.local.bounds.iter().chain(&self.packed.bounds)
+    }
+
+    /// Those it does not work with.
+    pub fn breaks(&self) -> impl Iterator<Item = &Dep> {
+        self.local.breaks.iter().chain(&self.packed.breaks)
+    }
+
+    /// Those its author advises against.
+    pub fn conflicts(&self) -> impl Iterator<Item = &Dep> {
+        self.local.conflicts.iter().chain(&self.packed.conflicts)
+    }
+
     pub fn name(&self) -> &str {
         if !self.local.name.is_empty() {
             &self.local.name
@@ -156,6 +210,11 @@ impl Item {
         } else {
             self.file.trim_end_matches(".zip").trim_end_matches(".jar")
         }
+    }
+
+    /// What a mod is known by from one version to the next: its id, or its file where it has none.
+    pub fn id(&self) -> String {
+        if self.local.id.is_empty() { self.file.clone() } else { self.local.id.clone() }
     }
 }
 
@@ -206,7 +265,33 @@ pub enum Cause {
     /// Who says it («breaks», «conflicts», «modrinth», «duplicate»), of which other. «conflicts» is only a note: the
     /// loader warns of it and starts the game.
     Pair(&'static str, usize, usize, String),
+    Unfit(Unfit, usize), // it does not belong in this game
     Note(Note, usize), // nothing to mend; the item it is about (`Folder`: which of `Report::nested`; `Loader`: 0)
+}
+
+/// Why a file does not belong in the game.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Unfit {
+    Loader, // made for another loader
+    Pack,   // a resource pack made for another game version, which the game switches off
+    Client, // a mod for the game alone, on a server
+}
+
+/// The version of a mod that is lacking which its button brings: the one that suits the most of those that need it
+/// (`causes::settle`).
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Suit {
+    pub version_id: String,
+    pub version: String,    // as its page names it
+    pub gives: Vec<String>, // as its file does
+}
+
+impl Suit {
+    /// Whether it is one `d` takes; None: that cannot be told.
+    pub fn takes(&self, d: &Dep, maven: bool) -> Option<bool> {
+        let all: Vec<_> = self.gives.iter().map(|v| crate::game::version::allows(d, v, maven)).collect();
+        if all.contains(&Some(true)) { Some(true) } else if all.contains(&None) { None } else { Some(false) }
+    }
 }
 
 /// What a note is about: its group and its words in «Просто к сведению» (`screens/notes.rs`).
@@ -235,6 +320,7 @@ impl Cause {
             Cause::Missing(i, id) => Cause::Missing(at(*i)?, id.clone()),
             Cause::Version(i, id) => Cause::Version(at(*i)?, id.clone()),
             Cause::Pair(by, i, j, id) => Cause::Pair(by, at(*i)?, at(*j)?, id.clone()),
+            Cause::Unfit(why, i) => Cause::Unfit(*why, at(*i)?),
             Cause::Note(Note::Folder | Note::Loader | Note::Stray | Note::Gone, _) => self.clone(),
             Cause::Note(Note::Over(n, other), i) => Cause::Note(Note::Over(*n, at(*other)?), at(*i)?),
             Cause::Note(note, i) => Cause::Note(*note, at(*i)?),
@@ -479,6 +565,8 @@ pub struct Report {
     pub loader_latest: Option<String>, // newest stable version of the mod loader for this game version
     pub gone: Vec<Gone>,               // mods Modrinth knew before and does not now
     pub missing_titles: HashMap<String, String>, // mod ids the mods need and nothing here has: their titles on Modrinth
+    pub not_out: std::collections::HashSet<String>, // those of them with no version there that would do here (`together`, `causes`)
+    pub(crate) suits: HashMap<String, Suit>, // and the version of the others that would (`causes`)
     pub configs: Vec<Config>,          // the mods' settings files (filled by `full_scan`)
 }
 
@@ -495,7 +583,7 @@ impl Report {
                     }
                 };
                 match &issue.cause {
-                    Some(Cause::Missing(i, _) | Cause::Version(i, _) | Cause::File(i)) => mark(*i),
+                    Some(Cause::Missing(i, _) | Cause::Version(i, _) | Cause::File(i) | Cause::Unfit(_, i)) => mark(*i),
                     Some(Cause::Pair(kind, i, j, _)) => {
                         mark(*i);
                         if *kind != "duplicate" { mark(*j); }
@@ -508,7 +596,7 @@ impl Report {
                             mark(lib);
                             // A single verified library can supply several missing IDs.
                             for (j, it) in self.items.iter().enumerate().filter(|(_, it)| it.enabled && it.kind == Kind::Mod && self.profile.accepts(it)) {
-                                if it.local.depends.iter().any(|d| self.items[lib].local.provides.iter().any(|(id, _)| id == &d.id)
+                                if it.needs().any(|d| self.items[lib].local.provides.iter().any(|(id, _)| id == &d.id)
                                     && !self.requires.get(j).into_iter().flatten().any(|&k| self.items[k].local.provides.iter().any(|(id, _)| id == &d.id))) {
                                     mark(j);
                                 }
@@ -581,6 +669,7 @@ impl Report {
         self.loader_latest = old.loader_latest.clone();
         self.gone = old.gone.iter().filter(|g| self.items.iter().zip(&same).any(|(it, o)| o.is_some() && it.path == g.path)).cloned().collect();
         self.missing_titles = old.missing_titles.clone();
+        (self.not_out, self.suits) = (old.not_out.clone(), old.suits.clone());
         super::scan::relations(self);
         self.issues = super::checks::check(self, &HashMap::new()).0;
         self.problem_rows.take();

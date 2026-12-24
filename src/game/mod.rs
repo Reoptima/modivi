@@ -3,6 +3,7 @@
 
 pub mod amend;
 pub mod care;
+pub(crate) mod causes;
 pub mod changes;
 pub mod checks;
 pub mod config;
@@ -14,6 +15,7 @@ pub mod jar;
 pub mod keys;
 pub mod keys_view;
 pub mod model;
+pub(crate) mod moving;
 pub mod options;
 #[cfg(test)]
 mod popular;

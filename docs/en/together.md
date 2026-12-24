@@ -165,7 +165,8 @@ its jar.
   client-side mod (Modrinth's `server_side: unsupported`, or the mod says so itself) is a problem there, "may keep the
   server from starting", with **Remove**; a server-side mod is fine. The same rule decides what Share → Server mods
   leaves out (`model::client_only`). Where the server's loader leaves such a mod out by itself (see the next
-  paragraph), it is not a problem but a note under the rest, **Just so you know**, with the same button.
+  paragraph), it is not a problem but a note under the rest, **Just so you know**, with the same button. As for the game, one
+  cause is one card.
 
   Dependencies and incompatibilities a mod declares for the client alone do not count on a server, and those for a
   server alone do. A mod the server's loader does not load (`"environment": "client"` in Fabric and Quilt,

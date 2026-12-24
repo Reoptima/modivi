@@ -3,6 +3,7 @@
 
 use super::{each, enc, get_url, q, s, web};
 use crate::game::model::{Gone, Item, Kind, Local, Profile, Project, Remote};
+use crate::game::together::{Found as Lacking, Lack};
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -871,19 +872,38 @@ pub fn try_resolve(ids: &[String]) -> Result<HashMap<String, (String, String)>, 
         .collect())
 }
 
-/// The mods new versions lack here (`together::Lack`), by the id they want: (project, title). Their page names the
-/// project it requires, so where only one of those is not here, that is it, whatever its address; else as `try_resolve`.
-pub(crate) fn lacking(list: Vec<crate::game::together::Lack>) -> HashMap<String, (String, String)> {
-    let one: Vec<(&str, &str)> = list.iter().filter_map(|l| if let [p] = &l.projects[..] { Some((l.id.as_str(), p.as_str())) } else { None }).collect();
-    let mut asked: Vec<&str> = one.iter().map(|(_, p)| *p).collect();
-    asked.sort_unstable();
-    asked.dedup();
-    let all = titles(&asked);
-    let mut out: HashMap<_, _> = one.iter().filter_map(|(id, p)| Some((id.to_string(), (p.to_string(), all.get(*p)?.0.clone())))).collect();
-    let rest: Vec<String> = list.iter().filter(|l| !out.contains_key(&l.id)).map(|l| l.id.clone()).collect();
-    out.extend(resolve(&rest));
-    out
+/// The mods new versions lack here (`together::Lack`), with their versions for the game `p`. Looked for by the id, which
+/// usually is the project's address, then among the projects their pages name: a page is no proof, so what is in the
+/// file decides (`together::Read::fill`). `channel`: the setting «Какие обновления предлагать»; the rest come after.
+pub(crate) fn lacking(list: Vec<Lack>, p: &Profile, channel: &str) -> Vec<Lacking> {
+    let mut ask: Vec<String> = list.iter().flat_map(|l| [l.id.clone(), l.id.replace('_', "-")].into_iter().chain(l.projects.iter().cloned())).collect();
+    ask.sort_unstable();
+    ask.dedup();
+    let known: Vec<Value> = ask.chunks(100).filter_map(|c| get(&format!("/projects?ids={}", q(json!(c)))).ok()?.as_array().cloned()).flatten().filter(|x| x["project_type"] == "mod").collect();
+    let mut out: Vec<Lacking> = Vec::new();
+    for l in &list {
+        let own = |x: &Value| x["slug"].as_str().is_some_and(|slug| [l.id.clone(), l.id.replace('_', "-")].iter().any(|i| i.eq_ignore_ascii_case(slug)));
+        let named: Vec<&Value> = l.projects.iter().take(HINTS).filter_map(|id| known.iter().find(|x| x["id"] == **id)).filter(|x| !own(x)).collect();
+        let by_id = known.iter().find(|x| own(x));
+        let only = by_id.is_none() && named.len() == 1;
+        out.extend(by_id.into_iter().map(|x| (x, true)).chain(named.into_iter().map(|x| (x, only))).map(|(x, sure)| Lacking {
+            id: l.id.clone(),
+            project: s(&x["id"]),
+            title: s(&x["title"]),
+            icon: s(&x["icon_url"]),
+            sure,
+            options: Vec::new(),
+        }));
+    }
+    each(&out, 6, |f| (f.clone(), versions_only(&f.project, Kind::Mod, p))).into_iter().filter_map(|(f, all)| {
+        let mut options = all.ok()?; // Modrinth did not tell: nothing is claimed of it
+        options.sort_by_key(|v| !offered(channel, &v.channel));
+        Some(Lacking { options, ..f })
+    }).collect()
 }
+
+/// How many of the projects a page names are looked into for one lacking mod.
+const HINTS: usize = 6;
 
 // ---------- a new version's own description, without downloading it ----------
 
@@ -901,10 +921,12 @@ pub(crate) struct Pieces {
     most: u64,  // and no more than this
 }
 
-/// Per file, a safety net. Parts packed inside are read whole (their description is near their end), but
-/// parts bigger than `PIECES_SKIP` are not opened at all.
-const PIECES_LIMIT: u64 = 24 << 20;
-const PIECES_SKIP: u64 = 2 << 20;
+/// Per file, a safety net. A part packed inside is read whole (packed again in the jar, it cannot be read from its end),
+/// unless it is bigger than `PIECES_SKIP`: then the file says so (`Local::unread`). Of the 840 new versions in 23 popular
+/// packs 14 have parts over 2 MB, and all but two of them are under 8 MB; those two (Essential) are 52 MB each, the whole
+/// file, which is better downloaded once, for good. Before it goes in, a downloaded file is read whole all the same.
+const PIECES_LIMIT: u64 = 32 << 20;
+const PIECES_SKIP: u64 = 16 << 20;
 
 impl Pieces {
     fn fetch(&mut self, from: u64) -> std::io::Result<()> {

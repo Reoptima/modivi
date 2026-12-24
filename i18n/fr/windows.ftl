@@ -14,6 +14,12 @@ windows-toast-done-n = Terminé : { $n } { $n ->
     }
 
 windows-toast-failed = { $line } (changements en tout : { $n })
+# After a change the game has a problem it had not before. $what: what was done (“Updated: Sodium”); $problem: the problem, a sentence. The problem goes on a line of its own.
+windows-toast-trouble = { $what }
+    Il y a un nouveau problème. { $problem }
+# The same with several new problems. $n: how many; $problem: the first.
+windows-toast-troubles = { $what }
+    Nouveaux problèmes : { $n }. Le premier : { $problem }
 
 windows-toast-cancel = Rétablir
 

@@ -2,7 +2,7 @@
 //! the game and of mods.
 
 use crate::game::config::{Json, Val, strip_codes};
-use crate::game::model::{Dep, Local};
+use crate::game::model::{Dep, Local, Part, Rules};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
@@ -31,6 +31,9 @@ const PACKED_LIMIT: u64 = 64 << 20;
 fn inside<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, name: &str) -> Option<zip::ZipArchive<Cursor<Vec<u8>>>> {
     zip::ZipArchive::new(Cursor::new(up_to(zip, name, PACKED_LIMIT)?)).ok()
 }
+
+/// How deep jars packed in jars are read.
+const DEEP: u8 = 3;
 
 /// JSON as mod authors write it: sometimes with a BOM or raw newlines inside strings. Only the first value counts, as
 /// for the game and for Fabric Loader: neither looks at what comes after it (a brace too many).
@@ -78,17 +81,23 @@ fn descriptions(reader: &str) -> [&'static str; 4] {
 }
 
 /// What a mod's jar says about itself to the loader `reader` (`Profile::reader`; "": no matter which). Parts packed
-/// inside it bigger than `skip` bytes are not opened (reading from the internet: those are big libraries, not mods
-/// others depend on).
+/// inside it bigger than `skip` bytes are not opened (reading from the internet). What could not be read is told
+/// (`Local::unread`): nobody may take it that nothing was there.
 pub(crate) fn read_mod<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, l: &mut Local, depth: u8, skip: u64, reader: &str) {
     let top = depth == 0;
-    let here: Vec<&str> = descriptions(reader).into_iter().filter(|d| zip.index_for_name(d).is_some()).collect();
-    if here.len() > 1 {
+    let known = descriptions(reader);
+    let here: Vec<&str> = known.into_iter().filter(|d| zip.index_for_name(d).is_some()).collect();
+    // The rules of a mod packed inside count only where the loader takes it for its own.
+    if here.len() > 1 || !top && [NEOFORGE, FORGE].iter().any(|d| here.contains(d)) {
         l.read_for = reader.into();
     }
+    let parts = l.parts.len();
     // One that cannot be read says nothing: the next one is better than none.
     let told = here.iter().find_map(|d| description(zip, d, l, top, side(reader).1));
     let nested = told.unwrap_or_else(|| packed_by_forge(zip));
+    if here.first() != known.first() {
+        l.parts.truncate(parts);
+    }
     if top {
         l.loaders = loaders(zip, &here, reader);
     }
@@ -99,22 +108,26 @@ pub(crate) fn read_mod<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, l: &mut Loc
     let (content, things) = folders(zip);
     l.content.extend(content);
     l.things.extend(things);
-    if depth < 3 {
-        for n in nested {
-            if zip.by_name(&n).map_or(true, |f| f.size() > skip) {
-                continue;
-            }
-            if let Some(mut z) = inside(zip, &n) {
-                read_mod(&mut z, l, depth + 1, skip, reader);
-                if bare {
-                    let here: Vec<&str> = descriptions(reader).into_iter().filter(|d| z.index_for_name(d).is_some()).collect();
-                    brought.extend(loaders(&mut z, &here, reader));
-                }
+    for n in nested {
+        if zip.index_for_name(&n).is_none() {
+            continue; // listed, but not there: the loader does not find it either
+        }
+        let small = depth < DEEP && zip.by_name(&n).is_ok_and(|f| f.size() <= skip);
+        let Some(bytes) = small.then(|| up_to(zip, &n, PACKED_LIMIT)).flatten() else {
+            l.unread.push(n);
+            continue;
+        };
+        if let Ok(mut z) = zip::ZipArchive::new(Cursor::new(bytes)) {
+            read_mod(&mut z, l, depth + 1, skip, reader);
+            if bare {
+                let here: Vec<&str> = descriptions(reader).into_iter().filter(|d| z.index_for_name(d).is_some()).collect();
+                brought.extend(loaders(&mut z, &here, reader));
             }
         }
     }
     if bare {
         l.loaders = services(zip, brought);
+        l.maven = !l.parts.is_empty();
     }
     if top && l.loaders.is_empty() {
         mcmod_info(zip, l);
@@ -371,11 +384,13 @@ fn quilt(q: &Value, l: &mut Local, top: bool, other: &str) -> Vec<String> {
 }
 
 /// NeoForge's `neoforge.mods.toml` or Forge's `mods.toml` (`file`): the mods in the jar and what they provide; for the
-/// jar itself (`top`), who its first mod is and what that one needs, breaks and does not like. False: it cannot be read.
+/// jar itself (`top`), who its first mod is and what that one needs, breaks and does not like; for one packed inside, the
+/// same of all its mods (`Local::parts`). False: it cannot be read.
 fn forge<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, file: &str, l: &mut Local, top: bool, other: &str) -> bool {
     let Some(t) = entry(zip, file).and_then(|b| String::from_utf8_lossy(&b).parse::<toml::Table>().ok()) else { return false };
     let get = |v: &toml::Value, k: &str| v.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string();
     let mods = t.get("mods").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let client = t.get("clientSideOnly").and_then(|v| v.as_bool()) == Some(true);
     for m in &mods {
         let mut ver = get(m, "version");
         if ver.contains("${") {
@@ -383,10 +398,17 @@ fn forge<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, file: &str, l: &mut Local
         }
         let id = get(m, "modId");
         provide(l, &id, &ver);
+        // A server's Forge leaves out a mod for the game alone.
+        if !top && !(other == "client" && client) {
+            let rules = forge_rules(&t, &id, file, other).0;
+            if [&rules.depends, &rules.bounds, &rules.breaks, &rules.conflicts].iter().any(|r| !r.is_empty()) {
+                l.parts.push(Part { id: id.clone(), version: ver.clone(), rules });
+            }
+        }
         if top && l.id.is_empty() {
             (l.id, l.name, l.version, l.maven) = (id, get(m, "displayName"), ver, true);
             // Forge's word; NeoForge has none for the whole file.
-            l.env = if t.get("clientSideOnly").and_then(|v| v.as_bool()) == Some(true) { "client" } else { "*" }.into();
+            l.env = if client { "client" } else { "*" }.into();
             l.description = get(m, "description").trim().to_string();
             l.authors = get(m, "authors").split(',').map(|a| a.trim().to_string()).filter(|a| !a.is_empty()).collect();
             l.license = t.get("license").and_then(|v| v.as_str()).unwrap_or("").to_string();
@@ -403,30 +425,43 @@ fn forge<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, file: &str, l: &mut Local
         l.optional.extend(t.get("modLoader").and_then(|v| v.as_str()).filter(|m| !["javafml", "lowcodefml"].contains(m)).map(String::from));
     }
     if top && l.maven {
-        let deps = t.get("dependencies").and_then(|d| d.get(&l.id)).and_then(|v| v.as_array()).cloned();
-        for d in deps.unwrap_or_default() {
-            if get(&d, "side").eq_ignore_ascii_case(other) {
-                continue;
-            }
-            let dep = Dep { id: get(&d, "modId"), any: vec![get(&d, "versionRange")] };
-            // In NeoForge's own file a rule without a type is a need, whatever Forge's old `mandatory` next to it says.
-            let required = file == NEOFORGE || d.get("mandatory").and_then(|v| v.as_bool()).unwrap_or(false);
-            match get(&d, "type").to_lowercase().as_str() {
-                "required" => l.depends.push(dep),
-                "incompatible" => l.breaks.push(dep),
-                "discouraged" => l.conflicts.push(dep),
-                "" if required => l.depends.push(dep),
-                _ => {
-                    l.optional.push(dep.id.clone());
-                    // Any other text of a range lets every version in.
-                    if dep.any[0].trim_start().starts_with(['[', '(']) {
-                        l.bounds.push(dep);
-                    }
+        let (rules, optional) = forge_rules(&t, &l.id, file, other);
+        l.depends.extend(rules.depends);
+        l.bounds.extend(rules.bounds);
+        l.breaks.extend(rules.breaks);
+        l.conflicts.extend(rules.conflicts);
+        l.optional.extend(optional);
+    }
+    true
+}
+
+/// What the mod `id` of a `mods.toml` (`t`, read from `file`) asks of others, but for the `other` side alone; and the ids
+/// of those it may use.
+fn forge_rules(t: &toml::Table, id: &str, file: &str, other: &str) -> (Rules, Vec<String>) {
+    let get = |v: &toml::Value, k: &str| v.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string();
+    let (mut rules, mut optional) = (Rules::default(), Vec::new());
+    for d in t.get("dependencies").and_then(|d| d.get(id)).and_then(|v| v.as_array()).into_iter().flatten() {
+        if get(d, "side").eq_ignore_ascii_case(other) {
+            continue;
+        }
+        let dep = Dep { id: get(d, "modId"), any: vec![get(d, "versionRange")] };
+        // In NeoForge's own file a rule without a type is a need, whatever Forge's old `mandatory` next to it says.
+        let required = file == NEOFORGE || d.get("mandatory").and_then(|v| v.as_bool()).unwrap_or(false);
+        match get(d, "type").to_lowercase().as_str() {
+            "required" => rules.depends.push(dep),
+            "incompatible" => rules.breaks.push(dep),
+            "discouraged" => rules.conflicts.push(dep),
+            "" if required => rules.depends.push(dep),
+            _ => {
+                optional.push(dep.id.clone());
+                // Any other text of a range lets every version in.
+                if dep.any[0].trim_start().starts_with(['[', '(']) {
+                    rules.bounds.push(dep);
                 }
             }
         }
     }
-    true
+    (rules, optional)
 }
 
 /// The `mcmod.info` of mods for Forge up to 1.12, which that Forge only shows: the names in it, and nothing to check by.
@@ -823,16 +858,7 @@ pub fn json_str(text: &str, key: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// A jar made of `files`, as bytes: to read, or to pack in another one.
-    fn made(files: &[(&str, &[u8])]) -> Vec<u8> {
-        let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
-        for (name, bytes) in files {
-            zip.start_file(*name, zip::write::SimpleFileOptions::default()).unwrap();
-            std::io::Write::write_all(&mut zip, bytes).unwrap();
-        }
-        zip.finish().unwrap().into_inner()
-    }
+    use crate::testkit::jar as made;
 
     fn told(files: &[(&str, &[u8])], reader: &str) -> Local {
         let mut l = Local::default();
@@ -946,6 +972,21 @@ mod tests {
         assert!(matches!(&l.bounds[..], [Dep { id, any }] if id == "jei" && any[0] == "[19.8,)"), "{:?}", l.bounds);
         let old = ["[[mods]]\nmodId = \"a\"\n".to_string(), rule("jei", "mandatory = false\nversionRange = \"[15,16)\"")].concat();
         assert_eq!(told(&[(FORGE, old.as_bytes())], "forge").bounds.len(), 1);
+    }
+
+    /// The rules of mods packed inside are kept by mod where the game's loader reads them as its own (NeoForge 1.21 does
+    /// not read Forge's file); a jar that only holds others has nothing but those.
+    #[test]
+    fn rules_of_packed_mods() {
+        let toml = |id: &str| format!("[[mods]]\nmodId = \"{id}\"\nversion = \"${{file.jarVersion}}\"\n[[dependencies.{id}]]\nmodId = \"neoforge\"\nmandatory = true\nversionRange = \"[21.1.262,)\"\n");
+        let manifest: (&str, &[u8]) = ("META-INF/MANIFEST.MF", b"Implementation-Version: 3.5.0+abc\n");
+        for (file, reader, rules) in [(NEOFORGE, "neoforge", 1), (FORGE, "neoforge", 0), (FORGE, "forge", 1), (NEOFORGE, "forge", 0)] {
+            let part = made(&[(file, toml("part").as_bytes()), manifest]);
+            let l = told(&[(JARJAR, br#"{"jars":[{"path":"part.jar"}]}"#), ("part.jar", &part)], reader);
+            assert_eq!((l.parts.len(), l.maven, l.depends.len(), l.read_for.as_str()), (rules, rules == 1, 0, reader), "{file} for {reader}");
+            assert_eq!(l.provides, [("part".to_string(), "3.5.0+abc".to_string())]);
+            assert!(l.parts.iter().all(|p| p.version == "3.5.0+abc" && p.rules.depends[0].any == ["[21.1.262,)"]), "{:?}", l.parts);
+        }
     }
 
     /// A server's loader passes by what is for the game alone, the game's what is for servers alone: rules of any kind

@@ -70,6 +70,8 @@ pages-state-warns-text = { $how ->
        *[other] Oyun büyük ihtimalle açılır ama bazı şeyleri düzeltmek iyi olur: aşağıdaki her sorunun bir düğmesi var.
     }
 pages-off-tip = Modivi bunu kendisi çözemez. Mod kapanır, dosyası yerinde kalır: “{ main-nav-build }” bölümündeki anahtarıyla yeniden açabilirsin.
+# Hovering "and 3 more" (causes-more) in a card about several mods. $names: all of them, one on a line.
+pages-rest = { $names }
 
 pages-state-missing = Oyun bulunamadı
 pages-state-missing-text = Başlatıcıda bir Minecraft sürümü seç ve en az bir kez çalıştır.
@@ -87,6 +89,8 @@ pages-home-play-anyway = Yine de oyna
 
 pages-home-fix-all = Hepsini düzelt
     .tip = Sabitlenmiş modları ve sıradaki değişiklikleri atlayıp mevcut düzeltmeleri uygulayacağım.
+# The same button when there is one problem: it has one button of its own, and this does the same.
+pages-home-fix-one = Düzelt
 
 pages-home-crash-look = Çökmeyi incele
 
@@ -241,7 +245,7 @@ pages-show-unknown = Modrinth'ten olmayanlar
 pages-mismatch = Bir mod başka bir Minecraft sürümü gerektiriyor.
 pages-clash = İki mod birlikte çalışmıyor.
 pages-separate = Normal güncelleme. { $name } sorunu çözülmeyecek.
-pages-problems = Sorunlar
+pages-problems = Sorunlu
 pages-no-problems = Sorun bulunamadı
 pages-sort-problems = Önce sorunlar
 pages-review = İncele

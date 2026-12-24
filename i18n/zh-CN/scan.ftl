@@ -88,6 +88,7 @@ scan-dep-missing = “{ $name }”还需要另一个模组：“{ $mod }”{ $co
        *[other] {" "}（版本 { $rule }）
     }，但是没有找到它。{ $search ->
         [failed] {" "}在 Modrinth 上没能找到它，请按名字自己搜一搜。
+        [unfit] {" "}Modrinth 上没有适合你的游戏的版本。
        *[other] {""}
     }
 
@@ -97,6 +98,9 @@ scan-dep-version = “{ $name }”需要另一个版本的“{ $dep }”：需�
         [yes] {" "}请用它自己的安装程序更新 { $dep }。
        *[no] {""}
     }
+# One version of $mod can be put in for the mods that need it, and it does not suit $name. $rule: the versions $name takes;
+# $other: the version the others take.
+scan-dep-apart = “{ $name }”只能配合另一个版本的“{ $mod }”使用：它需要 { $rule }，而其他模组适用 { $other }。与它们一起时无法启动。
 scan-dep-optional = “{ $name }”并不支持“{ $dep }”的所有版本：可用的是 { $rule }，现在是 { $have }。两个放在一起，游戏无法启动。
 
 scan-rule-or = {" "}或{" "}

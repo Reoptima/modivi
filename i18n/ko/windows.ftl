@@ -11,6 +11,12 @@ windows-toast-done = 완료
 windows-toast-done-n = 완료: 변경 { $n }건
 
 windows-toast-failed = { $line } (변경 총 { $n }건)
+# After a change the game has a problem it had not before. $what: what was done (“Updated: Sodium”); $problem: the problem, a sentence. The problem goes on a line of its own.
+windows-toast-trouble = { $what }
+    새 문제가 생겼어요. { $problem }
+# The same with several new problems. $n: how many; $problem: the first.
+windows-toast-troubles = { $what }
+    새 문제 { $n }개. 첫 번째: { $problem }
 
 windows-toast-cancel = 취소
 

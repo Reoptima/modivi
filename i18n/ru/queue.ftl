@@ -88,6 +88,9 @@ queue-files-wait = и ещё { $n } { $n ->
 # A task with nothing to download: how many of its changes are done.
 queue-steps = Сделано { $done } из { $total }
 queue-old-stay = Пока новые версии не скачались, стоят старые: игра работает как раньше.
+# Under a task that left mods as they were for a problem found in their new files: puts them in with that problem.
+queue-anyway = Поставить всё равно
+    .tip = Поставлю новые файлы, хотя с ними есть эта проблема. Потом всё можно вернуть.
 queue-hint = Можно ставить ещё: новое встанет в очередь. Всё можно вернуть в «{ history-title }».
 # Under «Ход работы» while paused.
 queue-paused-hint = На паузе ничего не теряется: скачанное останется, «{ queue-go-on }» докачает с того же места. Пока пауза, можно играть: старые версии на месте.

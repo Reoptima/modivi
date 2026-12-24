@@ -68,6 +68,8 @@ pages-state-warns-text = { $how ->
     }
 # The hint of such a button (scan-fix-off).
 pages-off-tip = Modivi не может исправить это сам. Мод выключится, а файл останется на месте: включить его можно переключателем в «{ main-nav-build }».
+# Hovering "and 3 more" (causes-more) in a card about several mods. $names: all of them, one on a line.
+pages-rest = { $names }
 pages-state-missing = Игра не найдена
 pages-state-missing-text = Выбери версию Minecraft в лаунчере и запусти её хотя бы один раз.
 pages-state-ok = Всё готово к игре
@@ -85,6 +87,8 @@ pages-home-play-anyway = Всё равно играть
 # The big green button when there are problems with buttons. .tip: its hover text.
 pages-home-fix-all = Исправить всё
     .tip = Исправлю всё, что могу, кроме закреплённых модов и того, что уже в очереди.
+# The same button when there is one problem: it has one button of its own, and this does the same.
+pages-home-fix-one = Исправить
 # The big green button after a crash: opens «Вылеты».
 pages-home-crash-look = Разобрать вылет
 
@@ -279,7 +283,7 @@ pages-mismatch = Один мод требует другую версию Minecr
 # As pages-mismatch: the only problem is two mods that clash, and its card with its buttons is below.
 pages-clash = Два мода не работают вместе.
 pages-separate = Обычное обновление, ошибка { $name } останется.
-pages-problems = Проблемы
+pages-problems = С проблемами
 pages-no-problems = Проблем не найдено
 pages-sort-problems = Сначала проблемы
 pages-review = Разобраться

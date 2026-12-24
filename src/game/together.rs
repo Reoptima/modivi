@@ -3,36 +3,152 @@
 //! with a mod as it is here is saved only by that mod's new version. So the answer is exact, as far as the mods write
 //! the truth of themselves, and each update is told once why it cannot go in, not one problem after another.
 //!
+//! A library that the old file had packed inside and the new one has not may be a mod of its own by now: then it comes
+//! along (`Add`), as one more of the set, with its own needs and its own quarrels.
+//!
 //! Worked out by the very checks the game is looked at with (`checks::Trial`), off the window's thread.
 
-use super::checks::{Put, Trial};
-use super::model::{Cause, Issue, Kind, Level, Local, Remote, Report};
+use super::checks::{self, Put, Trial};
+use super::model::{Cause, Dep, Issue, Item, Kind, Level, Local, Project, Remote, Report};
+use super::version::allows;
 use crate::apply::Fix;
 use crate::net::modrinth::Peeked;
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 /// The mods' updates in question by file, and the others there are.
+#[derive(Default)]
 pub(crate) struct Ask {
     pub asked: Vec<(PathBuf, Remote)>,
     pub more: Vec<(PathBuf, Remote)>, // not asked for: taken only where one asked for does not go in without it
     pub off: Vec<PathBuf>,            // mods in the way, to be switched off
+    pub coming: Vec<Coming>,          // files the game does not have, which go in too
+    pub agreed: HashSet<String>,      // problems the player was told of and took (`checks::key`)
+    /// The game as the report has it is asked about too: a move to another version, where the new files are in the
+    /// report already. What it lacks comes along.
+    pub whole: bool,
+}
+
+/// A file new to the game, already read.
+pub(crate) struct Coming {
+    pub new: Remote,
+    pub local: Local,
+    pub title: String,
 }
 
 /// What was read from Modrinth so far. Kept by the window, so asking again with a mod switched off reads nothing twice.
 #[derive(Clone, Default)]
 pub(crate) struct Read {
     pub news: HashMap<PathBuf, Result<Local, String>>, // the new versions: what each says of itself, or why it could not be read
-    pub mods: HashMap<String, (String, String)>,       // the mods they lack here, by the id they want: (project, title)
-    looked: HashSet<String>,                           // the ids looked for, found or not
+    adds: Vec<Add>,          // the mods they lack here
+    looked: HashSet<String>, // the ids looked for, found or not
 }
 
-/// A mod a new version needs and nobody here has: the id it wants, and which of Modrinth's projects it may be: those
-/// the version requires on its page and that are not here either.
+/// A mod a new version needs and nobody here has: the id it wants in which versions (with Maven's rules or not), and
+/// which of Modrinth's projects it may be: those the version requires on its page, or had packed inside, that are not
+/// here either. A page is only a hint where to look: nothing goes in because of it.
+#[derive(Clone)]
 pub(crate) struct Lack {
     pub id: String,
     pub projects: Vec<String>,
+    pub rules: Vec<(Dep, bool)>,
+}
+
+/// A lacking mod as Modrinth has it: its versions for this game, the newest first; none: it is not out for it.
+#[derive(Clone, Default)]
+pub(crate) struct Found {
+    pub id: String, // the one that was wanted
+    pub project: String,
+    pub title: String,
+    pub icon: String,
+    pub sure: bool, // by its address or as the only one it can be; else a guess, until a version of it gives the id
+    pub options: Vec<Remote>,
+}
+
+/// A lacking mod that comes along: the first of its versions which gets on with everything (`at`).
+#[derive(Clone)]
+struct Add {
+    found: Found,
+    at: usize,    // past the last: none does
+    gives: usize, // how many of the versions read had the id
+    read: Option<(Local, Option<String>)>, // what the version `at` says of itself; and why it was not read
+}
+
+/// How many versions of a lacking mod are read before it is given up: the ones whose numbers fit come first.
+const TRIES: usize = 6;
+
+impl Add {
+    fn live(&self) -> Option<&Remote> {
+        self.found.options.get(self.at)
+    }
+
+    fn next(&mut self) {
+        (self.at, self.read) = (self.at + 1, None);
+        // Two in a row without the id: another mod, only named on the same page.
+        if self.gives == 0 && self.at >= 2 && !self.found.sure {
+            self.at = self.found.options.len();
+        }
+    }
+}
+
+impl Read {
+    /// What a lacking mod that is not out is called, by the id it is wanted by.
+    pub(crate) fn title(&self, id: &str) -> Option<String> {
+        self.adds.iter().find(|a| a.found.id == id && (a.found.sure || a.gives > 0)).map(|a| a.found.title.clone())
+    }
+
+    /// Takes in what Modrinth has for `lack`; whether there is anything new.
+    fn take(&mut self, r: &Report, lack: &[Lack], found: Vec<Found>) -> bool {
+        self.looked.extend(lack.iter().map(|l| l.id.clone()));
+        let was = self.adds.len();
+        for mut f in found {
+            // One that gives two of the ids is one file; one that is here already, in a version without that id, is not
+            // put in a second time.
+            let here = r.items.iter().any(|it| it.enabled && it.current.as_ref().is_some_and(|c| c.project == f.project));
+            if here || self.adds.iter().any(|a| a.found.project == f.project && a.live().is_some()) {
+                continue;
+            }
+            let rules: Vec<&(Dep, bool)> = lack.iter().filter(|l| l.id == f.id).flat_map(|l| &l.rules).collect();
+            f.options.sort_by_key(|v| rules.iter().any(|(d, maven)| allows(d, &v.version, *maven) == Some(false)));
+            f.options.truncate(TRIES);
+            self.adds.push(Add { found: f, at: 0, gives: 0, read: None });
+        }
+        self.adds.len() > was
+    }
+
+    /// Reads the versions of the lacking mods that are tried now, of one mod for an id. One without the id it is wanted
+    /// for is passed over.
+    fn fill(&mut self, loader: &str, read: &impl Fn(Vec<(PathBuf, Remote)>) -> Peeked) {
+        loop {
+            let first = |k: usize| !self.adds[..k].iter().any(|b| b.found.id == self.adds[k].found.id && b.live().is_some());
+            let now: Vec<usize> = (0..self.adds.len()).filter(|&k| self.adds[k].read.is_none() && self.adds[k].live().is_some() && first(k)).collect();
+            if now.is_empty() {
+                return;
+            }
+            let (found, failed) = read(now.iter().filter_map(|&k| self.adds[k].live()).map(|v| (v.file.clone().into(), v.clone())).collect());
+            for k in now {
+                let a = &mut self.adds[k];
+                let Some(file) = a.live().map(|v| PathBuf::from(&v.file)) else { continue };
+                if let Some((_, l)) = found.iter().find(|(p, _)| *p == file) {
+                    if l.provides.iter().any(|(id, _)| *id == a.found.id) || !l.unread.is_empty() {
+                        (a.gives, a.read) = (a.gives + 1, Some((l.clone(), None)));
+                    } else {
+                        a.next();
+                    }
+                } else {
+                    let why = failed.iter().find(|(p, _)| *p == file).map(|(_, e)| e.clone()).unwrap_or_default();
+                    let (id, name) = (a.found.id.clone(), a.found.title.clone());
+                    a.read = Some((Local { provides: vec![(id.clone(), String::new())], loaders: vec![loader.into()], id, name, ..Default::default() }, Some(why)));
+                }
+            }
+        }
+    }
+
+    /// The mods that come along as they are tried now: each with its version, what that says, and why it was not read.
+    fn coming(&self) -> impl Iterator<Item = (&Found, &Remote, &Local, &Option<String>)> {
+        self.adds.iter().filter_map(|a| a.read.as_ref().and_then(|(l, e)| Some((&a.found, a.live()?, l, e))))
+    }
 }
 
 /// A mod a line names.
@@ -52,15 +168,44 @@ pub(crate) enum Why {
     Other(Box<Issue>), // not about another mod here: the loader, the game, Java, a mod that is lacking
 }
 
+/// Why nobody can say for sure that an update brings no problem.
+#[derive(Clone, Debug)]
+pub(crate) enum Doubt {
+    Unread(String),     // the new version was not read, and why: nothing is known of it
+    Parts,              // a jar packed inside it was not
+    With(Who),          // it goes in with this one, of which one of the two is true
+}
+
+/// A mod that is not here and comes with the updates that need it.
+#[derive(Clone, Debug)]
+pub(crate) struct Fresh {
+    pub id: String,
+    pub title: String,
+    pub icon: String,
+    pub users: Vec<String>,  // whose need it meets, by name
+    pub needs: Vec<PathBuf>, // the updates that do not go in without it
+}
+
 #[derive(Clone, Debug)]
 pub(crate) struct Up {
-    pub path: PathBuf,
+    pub path: PathBuf, // the file it takes the place of; of a mod that is not here, the name of its own
     pub new: Remote,
-    pub added: bool,          // not asked for: needed by one that is
-    pub with: Vec<PathBuf>,   // the updates it does not go in without, theirs too
-    pub why: Option<Why>,     // None: it can go in
-    pub clash: bool,          // a mod here is in its way, not only the loader, the game or a mod that is lacking
-    pub unread: Option<String>, // its new version was not read, and why: nothing is known of it
+    pub added: bool,           // not asked for: needed by one that is
+    pub fresh: Option<Fresh>,
+    pub with: Vec<PathBuf>,    // the updates it does not go in without, theirs too
+    pub why: Option<Why>,      // None: it can go in
+    pub clash: bool,           // a mod here is in its way, not only the loader, the game or a mod that is lacking
+    pub doubt: Option<Doubt>,
+    pub stops: Vec<Stop>,      // what it breaks if it goes in all the same
+}
+
+/// A problem in the way of an update.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Stop {
+    pub key: String, // `checks::key`
+    pub text: String,
+    pub on: Vec<PathBuf>, // the mods it is between
+    pub lacks: bool,      // one of them needs a mod that is not here
 }
 
 /// A mod in the way of updates that nothing here can mend.
@@ -78,21 +223,22 @@ pub(crate) struct Study {
     pub blockers: Vec<Blocker>,
     places: HashMap<PathBuf, usize>, // in `ups`, by file
     pub others: Vec<Issue>, // what keeps those out that no mod here is in the way of (`Up::clash`), each once
+    pub rest: Vec<(Issue, Stop)>, // of the game as a whole (`Ask::whole`): what nothing mends
 }
 
 impl Study {
-    pub fn up(&self, path: &PathBuf) -> Option<&Up> {
+    pub fn up(&self, path: &Path) -> Option<&Up> {
         self.ups.get(self.place(path)?)
     }
 
-    pub fn place(&self, path: &PathBuf) -> Option<usize> {
+    pub fn place(&self, path: &Path) -> Option<usize> {
         self.places.get(path).copied()
     }
 }
 
 /// Reads the new versions (`read`, not those in `had`) and works out the study: first those asked for, then those they
 /// turn out to need, until there is nothing more to read. `find`: the mods they lack, on Modrinth.
-pub(crate) fn study(r: &Report, ask: &Ask, mut had: Read, read: impl Fn(Vec<(PathBuf, Remote)>) -> Peeked, find: impl Fn(Vec<Lack>) -> HashMap<String, (String, String)>) -> (Read, Study) {
+pub(crate) fn study(r: &Report, ask: &Ask, mut had: Read, read: impl Fn(Vec<(PathBuf, Remote)>) -> Peeked, find: impl Fn(Vec<Lack>) -> Vec<Found>) -> (Read, Study) {
     let mut want: Vec<(PathBuf, Remote)> = ask.asked.clone();
     loop {
         want.retain(|(p, _)| !had.news.contains_key(p));
@@ -101,24 +247,49 @@ pub(crate) fn study(r: &Report, ask: &Ask, mut had: Read, read: impl Fn(Vec<(Pat
             had.news.extend(found.into_iter().map(|(p, l)| (p, Ok(l))));
             had.news.extend(failed.into_iter().map(|(p, e)| (p, Err(e))));
         }
-        let mut s = Search::new(r, ask, &had);
+        had.fill(&r.profile.loader, &read);
+        let now = roomy(r, ask, &had);
+        let mut s = Search::new(&now, r.items.len(), ask, &had);
         let study = s.study();
         want = ask.more.iter().filter(|(p, _)| s.lacks.iter().any(|&i| &r.items[i].path == p)).cloned().collect();
         want.retain(|(p, _)| !had.news.contains_key(p));
         if !want.is_empty() {
             continue;
         }
-        let lack: Vec<Lack> = s.lacking(&study).into_iter().filter(|l| !had.looked.contains(&l.id)).collect();
-        if lack.is_empty() {
+        // Looked for before a version is given up: what it lacks itself may be there too.
+        let lack: Vec<Lack> = s.lacking().into_iter().filter(|l| !had.looked.contains(&l.id)).collect();
+        if !lack.is_empty() {
+            let found = find(lack.clone());
+            if had.take(r, &lack, found) {
+                continue;
+            }
+        }
+        let bad = s.unfit();
+        if bad.is_empty() {
             return (had, study);
         }
-        had.looked.extend(lack.iter().map(|l| l.id.clone()));
-        let found = find(lack);
-        if found.is_empty() {
-            return (had, study);
-        }
-        had.mods.extend(found);
+        had.adds.iter_mut().filter(|a| a.live().is_some_and(|v| bad.contains(&v.sha1))).for_each(Add::next);
     }
+}
+
+/// The report with room for the files that are not here: switched off and empty until a try puts them in (`Put`). Of
+/// those that no version does for, only what they are called.
+fn roomy(r: &Report, ask: &Ask, had: &Read) -> Report {
+    let mut now = r.clone();
+    let dir = r.items.iter().find(|it| it.kind == Kind::Mod).and_then(|it| it.path.parent()).unwrap_or(Path::new("mods")).to_path_buf();
+    let mut room = |v: &Remote, title: &str, icon: &str| {
+        let project = Some(Project { title: title.into(), icon: icon.into(), ..Default::default() });
+        now.items.push(Item { kind: Kind::Mod, path: dir.join(&v.file), file: v.file.clone(), project, ..Default::default() });
+    };
+    ask.coming.iter().for_each(|c| room(&c.new, &c.title, ""));
+    had.coming().for_each(|(f, v, ..)| room(v, &f.title, &f.icon));
+    for a in had.adds.iter().filter(|a| a.found.sure || a.gives > 0) {
+        if !had.adds.iter().any(|b| b.found.id == a.found.id && b.live().is_some()) {
+            now.missing_titles.insert(a.found.id.clone(), a.found.title.clone());
+            now.not_out.insert(a.found.id.clone());
+        }
+    }
+    now
 }
 
 /// An update that may go in: its new version, `None` where nothing is known of it.
@@ -142,24 +313,28 @@ type Tried = HashMap<(Vec<usize>, Vec<usize>), Rc<Vec<Issue>>>;
 
 struct Search<'a> {
     r: &'a Report,
+    here: usize, // how many of its items are there now: after them come the files that may be put in
     trial: Trial<'a>,
     news: HashMap<usize, New>, // by item
     asked: Vec<usize>,
     more: HashSet<usize>, // could be read
     off: Vec<usize>,
     lacks: HashSet<usize>, // of `more`: a problem turned on them, and they are not read
+    agreed: &'a HashSet<String>,
+    whole: bool,
+    tried: Vec<Grown>, // what the study grew
     seen: Tried,
 }
 
 impl<'a> Search<'a> {
-    fn new(r: &'a Report, ask: &Ask, had: &Read) -> Self {
-        let at: HashMap<&PathBuf, usize> = r.items.iter().enumerate().map(|(i, it)| (&it.path, i)).collect();
+    fn new(r: &'a Report, here: usize, ask: &'a Ask, had: &Read) -> Self {
+        let at: HashMap<&PathBuf, usize> = r.items[..here].iter().enumerate().map(|(i, it)| (&it.path, i)).collect();
         let off: Vec<usize> = ask.off.iter().filter_map(|p| at.get(p).copied()).collect();
-        let here = |list: &[(PathBuf, Remote)]| -> Vec<(usize, Remote)> {
+        let these = |list: &[(PathBuf, Remote)]| -> Vec<(usize, Remote)> {
             let of = |(p, n): &(PathBuf, Remote)| at.get(p).copied().filter(|i| r.items[*i].kind == Kind::Mod && !off.contains(i)).map(|i| (i, n.clone()));
             list.iter().filter_map(of).collect()
         };
-        let (asked, more) = (here(&ask.asked), here(&ask.more));
+        let (asked, more) = (these(&ask.asked), these(&ask.more));
         let mut news = HashMap::new();
         for (i, remote) in asked.iter().chain(&more) {
             let Some(l) = had.news.get(&r.items[*i].path) else { continue };
@@ -169,9 +344,16 @@ impl<'a> Search<'a> {
             };
             news.entry(*i).or_insert(New { at: *i, remote: remote.clone(), local, unread });
         }
-        let asked: Vec<usize> = asked.into_iter().map(|(i, _)| i).filter(|i| news.contains_key(i)).collect();
+        let mut asked: Vec<usize> = asked.into_iter().map(|(i, _)| i).filter(|i| news.contains_key(i)).collect();
         let more = more.into_iter().map(|(i, _)| i).filter(|i| !news.contains_key(i)).collect();
-        Search { r, trial: Trial::new(r, had.mods.clone()), news, asked, more, off, lacks: HashSet::new(), seen: HashMap::new() }
+        // In the order `roomy` made their places.
+        let coming = ask.coming.iter().map(|c| (c.new.clone(), c.local.clone(), None));
+        let adds = had.coming().map(|(_, v, l, e)| (v.clone(), l.clone(), e.clone()));
+        for (at, (remote, local, unread)) in (here..).zip(coming.chain(adds)) {
+            news.insert(at, New { at, remote, local, unread });
+        }
+        asked.extend(here..here + ask.coming.len());
+        Search { r, here, trial: Trial::new(r, HashMap::new()), news, asked, more, off, lacks: HashSet::new(), agreed: &ask.agreed, whole: ask.whole, tried: Vec::new(), seen: HashMap::new() }
     }
 
     /// The problems these updates bring; `off`: with these mods switched off too.
@@ -180,9 +362,12 @@ impl<'a> Search<'a> {
         if let Some(was) = self.seen.get(&key) {
             return was.clone();
         }
-        let put: Vec<Put> = set.iter().map(|i| &self.news[i]).map(|n| Put { at: n.at, local: &n.local, remote: Some(&n.remote) }).collect();
+        let put: Vec<Put> = set.iter().map(|i| &self.news[i]).map(|n| Put { at: n.at, local: &n.local, remote: Some(&n.remote), fresh: n.at >= self.here }).collect();
         // Of two mods whose author only advises against having both, the loader warns and starts the game.
         let mut list: Vec<Issue> = self.trial.brings(&put, off).into_iter().filter(|i| i.level != Level::Info).collect();
+        if !self.agreed.is_empty() {
+            list.retain(|i| !checks::taken(self.agreed, &self.key(i)));
+        }
         if !off.is_empty() && !set.is_empty() {
             // What switching those off brings by itself (worlds with their things) is told beside the button, not of the updates.
             let alone = self.look(&[], off);
@@ -191,13 +376,21 @@ impl<'a> Search<'a> {
         self.seen.entry(key).or_insert(Rc::new(list)).clone()
     }
 
+    /// `checks::key`, by the ids of the mods as they are read.
+    fn key(&self, p: &Issue) -> String {
+        checks::key(p, |i| {
+            let id = self.news.get(&i).map_or(&self.r.items[i].local.id, |n| &n.local.id);
+            if id.is_empty() { self.r.items[i].file.clone() } else { id.clone() }
+        })
+    }
+
     /// The mods a problem is between: who says it, then who it is about.
     fn parties(&self, p: &Issue) -> Vec<usize> {
         let gives = |id: &str| {
             let has = |l: &Local| l.provides.iter().any(|(x, _)| x == id);
             let mut all: Vec<usize> = (0..self.r.items.len()).filter(|&i| {
                 let it = &self.r.items[i];
-                it.kind == Kind::Mod && it.enabled && !self.off.contains(&i) && (has(&it.local) || self.news.get(&i).is_some_and(|n| has(&n.local)))
+                it.kind == Kind::Mod && (it.enabled || i >= self.here) && !self.off.contains(&i) && (has(&it.local) || self.news.get(&i).is_some_and(|n| has(&n.local)))
             }).collect();
             all.sort_by_key(|&i| self.r.items[i].local.id != id); // its own file before those that have it packed inside
             all
@@ -205,8 +398,8 @@ impl<'a> Search<'a> {
         let mut out = match &p.cause {
             Some(Cause::Missing(i, id) | Cause::Version(i, id)) => std::iter::once(*i).chain(gives(id)).collect(),
             Some(Cause::Pair(_, i, o, id)) => [*i, *o].into_iter().chain(gives(id)).collect(),
-            Some(Cause::File(i) | Cause::Note(_, i)) => vec![*i],
-            // Not a mod, or one for another loader: its button takes it out.
+            Some(Cause::File(i) | Cause::Unfit(_, i) | Cause::Note(_, i)) => vec![*i],
+            // Not a mod: its button takes it out.
             None => match &p.fix {
                 Some((_, Fix::Backup(path) | Fix::Toggle { path, .. })) => self.r.items.iter().position(|it| &it.path == path).into_iter().collect(),
                 _ => Vec::new(),
@@ -284,7 +477,13 @@ impl<'a> Search<'a> {
             Some(n) => &n.remote.version,
             None => &it.local.version,
         };
-        Who { path: it.path.clone(), name: it.name().to_string(), version: version.clone() }
+        Who { path: self.path(i), name: it.name().to_string(), version: version.clone() }
+    }
+
+    /// The file an update takes the place of; a file that is not here goes by its name alone.
+    fn path(&self, i: usize) -> PathBuf {
+        let it = &self.r.items[i];
+        if i < self.here { it.path.clone() } else { it.file.clone().into() }
     }
 
     /// The mod a problem that nothing mends is about, if it is one: of the two, the one that is here as it was. Both
@@ -293,7 +492,8 @@ impl<'a> Search<'a> {
         if matches!(p.cause, Some(Cause::Missing(..) | Cause::Pair("duplicate", ..))) {
             return None;
         }
-        let two = self.parties(p);
+        // One that is not here and is not put in is in nobody's way.
+        let two: Vec<usize> = self.parties(p).into_iter().filter(|i| *i < self.here || set.contains(i)).collect();
         let old = two.iter().copied().filter(|i| !set.contains(i)).find(|&i| !self.off.contains(&i));
         old.or_else(|| two.iter().copied().find(|&i| Some(i) != me)).filter(|_| two.len() > 1)
     }
@@ -316,7 +516,7 @@ impl<'a> Search<'a> {
         let mut at = first.and_then(|p| self.parties(p).into_iter().find(|x| g.set.contains(x))).unwrap_or(i);
         for _ in 0..g.set.len() {
             match g.by.get(&at) {
-                Some(&b) if b != i => at = b,
+                Some(&b) if b != i && b < self.here => at = b,
                 _ => break,
             }
         }
@@ -324,24 +524,46 @@ impl<'a> Search<'a> {
     }
 
     /// The mods that the updates which cannot go in lack here.
-    fn lacking(&self, s: &Study) -> Vec<Lack> {
+    fn lacking(&self) -> Vec<Lack> {
         let here: HashSet<&str> = self.r.items.iter().filter(|it| it.enabled).filter_map(|it| Some(it.current.as_ref()?.project.as_str())).collect();
         let mut out: Vec<Lack> = Vec::new();
-        for p in &s.others {
+        for (g, p) in self.tried.iter().flat_map(|g| g.stops.iter().map(move |p| (g, p))) {
             let Some(Cause::Missing(i, id)) = &p.cause else { continue };
-            if out.iter().any(|l| &l.id == id) {
-                continue;
+            let new = self.news.get(i).filter(|_| g.set.contains(i));
+            let says = new.map_or(&self.r.items[*i].local, |n| &n.local);
+            let mut hints: Vec<&String> = new.map(|n| &n.remote).or(self.r.items[*i].current.as_ref()).into_iter().flat_map(|c| &c.required).collect();
+            // It may have been packed in one of the files that go.
+            hints.extend(g.set.iter().filter(|x| **x < self.here).filter_map(|&x| self.r.items[x].current.as_ref()).flat_map(|c| &c.embedded));
+            let k = out.iter().position(|l| &l.id == id).unwrap_or_else(|| {
+                out.push(Lack { id: id.clone(), projects: Vec::new(), rules: Vec::new() });
+                out.len() - 1
+            });
+            for h in hints.into_iter().filter(|h| !here.contains(h.as_str())) {
+                if !out[k].projects.contains(h) {
+                    out[k].projects.push(h.clone());
+                }
             }
-            let wants = self.news.get(i).map(|n| n.remote.required.iter().filter(|q| !here.contains(q.as_str())).cloned().collect());
-            out.push(Lack { id: id.clone(), projects: wants.unwrap_or_default() });
+            for d in says.all_needs().filter(|d| &d.id == id) {
+                if !out[k].rules.iter().any(|(r, _)| r.any == d.any) {
+                    out[k].rules.push((d.clone(), says.maven));
+                }
+            }
         }
         out
+    }
+
+    /// The versions of lacking mods, by their SHA-1, that do not get on with the rest: another is to be tried.
+    fn unfit(&self) -> HashSet<String> {
+        let bad = |x: &&usize, g: &Grown| **x >= self.here && !self.asked.contains(x) && g.stops.iter().any(|p| self.parties(p).contains(x));
+        self.tried.iter().flat_map(|g| g.set.iter().filter(move |x| bad(x, g))).map(|x| self.news[x].remote.sha1.clone()).collect()
     }
 
     fn study(&mut self) -> Study {
         let off = self.off.clone();
         let mut grown: HashMap<usize, Grown> = HashMap::new();
+        let whole = if self.whole { self.grow(Grown::default(), &off, 0) } else { Grown::default() };
         let mut order = self.asked.clone();
+        order.extend(whole.set.iter().filter(|x| !self.asked.contains(x)));
         let mut k = 0;
         while k < order.len() {
             let i = order[k];
@@ -350,7 +572,9 @@ impl<'a> Search<'a> {
             grown.insert(i, g);
             k += 1;
         }
+        self.tried = grown.values().cloned().chain(self.whole.then(|| whole.clone())).collect();
         let mut why: HashMap<usize, Why> = HashMap::new();
+        let mut odds: HashMap<usize, Issue> = HashMap::new(); // what keeps out one that could go in without the rest
         for &i in &order {
             if !grown[&i].stops.is_empty() {
                 why.insert(i, self.why(i, &grown[&i]));
@@ -375,8 +599,19 @@ impl<'a> Search<'a> {
             };
             for &j in set.iter().filter(|j| **j != out && grown[*j].set.contains(&out)) {
                 why.insert(j, Why::Needs(self.who(out, false)));
+                odds.insert(j, p.clone());
             }
+            odds.insert(out, p.clone());
             why.insert(out, told);
+        }
+        // A mod that is not here comes only for those that need it: with none of them, there is nothing to put it in for.
+        let users = |x: usize| order.iter().copied().filter(|j| *j != x && grown[j].set.contains(&x)).collect::<Vec<_>>();
+        let (here, asked) = (self.here, self.asked.clone());
+        let fresh = |x: usize| x >= here && !asked.contains(&x);
+        for &x in order.iter().filter(|x| fresh(**x) && !whole.set.contains(x)) {
+            if !why.contains_key(&x) && let Some(&j) = users(x).first() && users(x).iter().all(|j| why.contains_key(j)) {
+                why.insert(x, Why::Needs(self.who(j, false)));
+            }
         }
 
         let blockers = self.blockers(&order, &grown, &why);
@@ -386,20 +621,53 @@ impl<'a> Search<'a> {
                 others.push(p.clone());
             }
         }
-        let path = |i: usize| self.r.items[i].path.clone();
         let ties: Vec<Vec<usize>> = order.iter().map(|i| grown[i].set.clone()).collect();
-        let order = beside(&order, &ties);
-        let ups: Vec<Up> = order.iter().map(|&i| Up {
-            path: path(i),
+        let sorted = beside(&order, &ties);
+        let ups: Vec<Up> = sorted.iter().map(|&i| Up {
+            path: self.path(i),
             new: self.news[&i].remote.clone(),
             added: !self.asked.contains(&i),
-            with: grown[&i].set.iter().copied().filter(|&x| x != i).map(path).collect(),
-            clash: why.contains_key(&i) && clash.contains(&i),
-            why: why.remove(&i),
-            unread: self.news[&i].unread.clone(),
+            fresh: fresh(i).then(|| {
+                let p = self.r.items[i].project.as_ref();
+                let (title, icon) = p.map(|p| (p.title.clone(), p.icon.clone())).unwrap_or_default();
+                Fresh { id: self.news[&i].local.id.clone(), title, icon, users: self.wanting(i, &grown), needs: users(i).into_iter().map(|j| self.path(j)).collect() }
+            }),
+            with: grown[&i].set.iter().copied().filter(|&x| x != i).map(|x| self.path(x)).collect(),
+            clash: why.contains_key(&i) && clash.contains(&i) && !fresh(i),
+            why: why.get(&i).cloned(),
+            doubt: self.doubt(i, &grown[&i].set),
+            stops: grown[&i].stops.iter().chain(odds.get(&i)).map(|p| self.stop(p)).collect(),
         }).collect();
         let places = ups.iter().enumerate().map(|(k, u)| (u.path.clone(), k)).collect();
-        Study { ups, places, blockers, others }
+        Study { ups, places, blockers, others, rest: whole.stops.iter().map(|p| (p.clone(), self.stop(p))).collect() }
+    }
+
+    fn stop(&self, p: &Issue) -> Stop {
+        let on = self.parties(p).into_iter().map(|x| self.path(x)).collect();
+        Stop { key: self.key(p), text: p.text.clone(), on, lacks: matches!(p.cause, Some(Cause::Missing(..))) }
+    }
+
+    /// Who needs what the file `x` gives: the mods that ask for one of its ids nobody else gives, as they will be. (A
+    /// library packed in it is often packed in others too.)
+    fn wanting(&self, x: usize, grown: &HashMap<usize, Grown>) -> Vec<String> {
+        let new = |i: usize| self.news.get(&i).filter(|_| grown.contains_key(&i));
+        let there = |&i: &usize| i != x && !self.off.contains(&i) && (self.r.items[i].enabled || new(i).is_some());
+        let others: HashSet<&String> = (0..self.r.items.len()).filter(there).flat_map(|i| new(i).map_or(&self.r.items[i].local, |n| &n.local).provides.iter().map(|(id, _)| id)).collect();
+        let gives: Vec<&String> = self.news[&x].local.provides.iter().map(|(id, _)| id).filter(|id| !others.contains(id)).collect();
+        let asks = |&i: &usize| {
+            let it = &self.r.items[i];
+            let says = new(i).map_or(&it.local, |n| &n.local);
+            there(&i) && it.kind == Kind::Mod && says.all_needs().any(|d| gives.contains(&&d.id))
+        };
+        (0..self.r.items.len()).filter(asks).map(|i| self.r.items[i].name().to_string()).collect()
+    }
+
+    fn doubt(&self, i: usize, set: &[usize]) -> Option<Doubt> {
+        let own = |x: usize| {
+            let n = &self.news[&x];
+            n.unread.clone().map(Doubt::Unread).or_else(|| (!n.local.unread.is_empty()).then_some(Doubt::Parts))
+        };
+        own(i).or_else(|| set.iter().copied().find(|&x| x != i && own(x).is_some()).map(|x| Doubt::With(self.who(x, true))))
     }
 
     /// The mods in the way, those that hold the most updates first, and what switching each off would let in.
@@ -432,7 +700,7 @@ impl<'a> Search<'a> {
                     }
                     let g = self.grown(i, &off);
                     if g.stops.is_empty() && !g.set.contains(&o) {
-                        frees.push(self.r.items[i].path.clone());
+                        frees.push(self.path(i));
                     }
                 }
             }
@@ -476,14 +744,14 @@ fn same(a: &Issue, b: &Issue) -> bool {
 }
 
 /// A new version nothing is known of: it takes any version of the others, and any of its own may be wanted.
-fn unknown(old: &Local) -> Local {
+pub(crate) fn unknown(old: &Local) -> Local {
     let provides = old.provides.iter().map(|(id, _)| (id.clone(), String::new())).collect();
-    Local { version: String::new(), provides, depends: Vec::new(), breaks: Vec::new(), conflicts: Vec::new(), bounds: Vec::new(), ..old.clone() }
+    Local { version: String::new(), provides, depends: Vec::new(), breaks: Vec::new(), conflicts: Vec::new(), bounds: Vec::new(), parts: Vec::new(), ..old.clone() }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::super::checks::{after_update, check};
+    use super::super::checks::check;
     use super::super::scan::relations;
     use super::*;
     use crate::testkit::{fabric_game, fabric_mod};
@@ -494,6 +762,7 @@ mod tests {
     struct Game {
         r: Report,
         new: Vec<(PathBuf, Local)>,
+        there: Vec<(&'static str, Vec<Local>)>, // mods that are not here, on Modrinth: their versions, the newest first
     }
 
     impl Game {
@@ -503,29 +772,57 @@ mod tests {
             let mut r = Report { profile: fabric_game(), items: now.iter().map(made).collect(), ..Default::default() };
             relations(&mut r);
             r.issues = check(&r, &HashMap::new()).0;
-            Game { r, new: new.iter().map(|s| (made(s).path, made(s).local)).collect() }
+            Game { r, new: new.iter().map(|s| (made(s).path, made(s).local)).collect(), there: Vec::new() }
         }
 
         fn list(&self, of: impl Fn(&str) -> bool) -> Vec<(PathBuf, Remote)> {
             self.new.iter().filter(|(_, l)| of(&l.id)).map(|(p, l)| (p.clone(), Remote { version: l.version.clone(), ..Default::default() })).collect()
         }
 
+        /// What `Modrinth` (project, versions with what is in them) has for a lacking mod.
+        fn find(&self, lack: Vec<Lack>) -> Vec<Found> {
+            let fits = |l: &Lack, v: &Local| v.provides.iter().any(|(id, _)| *id == l.id);
+            let out = |l: &Lack, project: &str, all: &[Local]| Found {
+                id: l.id.clone(),
+                project: project.into(),
+                title: format!("{project} title"),
+                sure: true,
+                options: all.iter().map(|v| Remote { project: project.into(), version: v.version.clone(), file: format!("{project}-{}.jar", v.version), sha1: format!("{project}-{}", v.version), ..Default::default() }).collect(),
+                ..Default::default()
+            };
+            lack.iter().filter_map(|l| self.there.iter().find(|(p, all)| *p == l.id || all.iter().any(|v| fits(l, v))).map(|(p, all)| out(l, p, all))).collect()
+        }
+
+        /// Puts what `s` lets in into the game for good, and checks it as a game is checked.
+        fn after(&self, s: &Study) -> Vec<Issue> {
+            let mut r = self.r.clone();
+            for u in s.ups.iter().filter(|u| u.why.is_none()) {
+                match r.items.iter_mut().find(|it| it.path == u.path) {
+                    Some(it) => it.local = self.new.iter().find(|(p, _)| *p == u.path).unwrap().1.clone(),
+                    None => {
+                        let local = self.there.iter().flat_map(|(p, all)| all.iter().map(move |v| (format!("{p}-{}.jar", v.version), v))).find(|(f, _)| Path::new(f) == u.path).unwrap().1.clone();
+                        r.items.push(crate::testkit::item(&u.path.to_string_lossy(), local));
+                    }
+                }
+            }
+            relations(&mut r);
+            check(&r, &HashMap::new()).0.into_iter().filter(|i| i.level != Level::Info).collect()
+        }
+
         /// The study with only `asked` asked for (all, if none), the mods `off` switched off and `lost` not read.
         fn study(&self, asked: &[&str], off: &[&str], lost: &[&str]) -> Study {
             let is = |id: &str| asked.is_empty() || asked.contains(&id);
-            let ask = Ask { asked: self.list(is), more: self.list(|id| !is(id)), off: off.iter().map(|id| format!("{id}.jar").into()).collect() };
+            let ask = Ask { asked: self.list(is), more: self.list(|id| !is(id)), off: off.iter().map(|id| format!("{id}.jar").into()).collect(), ..Default::default() };
             let read = |list: Vec<(PathBuf, Remote)>| {
                 let (bad, good): (Vec<_>, Vec<_>) = list.into_iter().partition(|(p, _)| lost.iter().any(|id| p == &PathBuf::from(format!("{id}.jar"))));
-                let of = |p: PathBuf| self.new.iter().find(|(q, _)| q == &p).unwrap().clone();
+                let there = |p: &PathBuf| self.there.iter().flat_map(|(n, all)| all.iter().map(move |v| (PathBuf::from(format!("{n}-{}.jar", v.version)), v.clone()))).find(|(q, _)| q == p);
+                let of = |p: PathBuf| self.new.iter().find(|(q, _)| q == &p).cloned().or_else(|| there(&p)).unwrap();
                 (good.into_iter().map(|(p, _)| of(p)).collect(), bad.into_iter().map(|(p, _)| (p, "no".into())).collect())
             };
-            let find = |lack: Vec<Lack>| lack.into_iter().filter(|l| l.id == "mapslib").map(|l| (l.id, ("P1".to_string(), "Maps Lib".to_string()))).collect();
-            let s = study(&self.r, &ask, Read::default(), read, find).1;
+            let s = study(&self.r, &ask, Read::default(), read, |l| self.find(l)).1;
             // Whatever is let in brings no problem, all of it at once.
-            let let_in: Vec<_> = s.ups.iter().filter(|u| u.why.is_none() && u.unread.is_none()).map(|u| u.path.clone()).collect();
-            if off.is_empty() && lost.is_empty() {
-                let new: Vec<_> = self.new.iter().filter(|(p, _)| let_in.contains(p)).cloned().collect();
-                assert!(after_update(&self.r, &new).is_empty(), "{:#?}", after_update(&self.r, &new));
+            if off.is_empty() && lost.is_empty() && s.ups.iter().all(|u| u.doubt.is_none()) {
+                assert!(self.after(&s).is_empty(), "{:#?}", self.after(&s));
             }
             s
         }
@@ -601,10 +898,10 @@ mod tests {
         assert_eq!((b.who.name.as_str(), b.holds, b.needed, b.frees.len()), ("voxy", 4, false, 4));
         // Voxy switched off: all four go in, and Voxy's own update is no longer spoken of.
         let s = g.study(&[], &["voxy"], &[]);
-        assert!(s.ups.iter().all(|u| u.why.is_none()) && s.up(&"voxy.jar".into()).is_none(), "{:?}", told(&s));
+        assert!(s.ups.iter().all(|u| u.why.is_none()) && s.up("voxy.jar".as_ref()).is_none(), "{:?}", told(&s));
         assert!(s.blockers.is_empty());
-        assert_eq!(s.up(&"iris.jar".into()).unwrap().with.len(), 0);
-        assert_eq!(s.up(&"sodium-extra.jar".into()).unwrap().with.len(), 3);
+        assert_eq!(s.up("iris.jar".as_ref()).unwrap().with.len(), 0);
+        assert_eq!(s.up("sodium-extra.jar".as_ref()).unwrap().with.len(), 3);
     }
 
     /// Every one wants every other in the new version: all or none.
@@ -706,8 +1003,112 @@ mod tests {
         assert!(s.blockers.is_empty());
         assert_eq!(s.others.len(), 2);
         assert!(s.ups.iter().all(|u| !u.clash));
-        // The mod it lacks was found on Modrinth: its button puts it in, not the mod out.
-        assert!(s.others.iter().any(|i| !i.off && i.text.contains("Maps Lib") && matches!(&i.fix, Some((_, Fix::Install { project, .. })) if project == "P1")), "{:#?}", s.others);
+        // Modrinth has the mod, but not for this game: told so, by its name.
+        let mut g = g;
+        g.there = vec![("mapslib", vec![])];
+        let s = g.study(&[], &[], &[]);
+        assert!(s.others.iter().any(|i| i.text.contains("mapslib title") && i.text.contains("Modrinth")), "{:#?}", s.others);
+    }
+
+    /// A mod's file by its words, with other mods packed inside it.
+    fn packed(s: Says, inside: &[(&str, &str)]) -> Local {
+        let mut l = fabric_mod("x.jar", s.0, s.1, s.2, s.3).local;
+        l.provides.extend(inside.iter().map(|(id, v)| (id.to_string(), v.to_string())));
+        l
+    }
+
+    /// The owner's game of 23.12, by the mods' own files: WunderLib was packed in WorldWeaver, and is a mod of its own by
+    /// now, whose new version does not take the old WorldWeaver. All of them go in at once, with it.
+    #[test]
+    fn a_library_left_the_mod_it_was_in() {
+        const OLD: &[(&str, &str)] = &[("bclib", "26.302.x"), ("wover", "26.302.x"), ("wunderlib", "26.302.x")];
+        const NEW: &[(&str, &str)] = &[("bclib", "26.303.x"), ("wover", "26.303.x"), ("wunderlib", "26.303.x")];
+        const NOT_OLD: &[(&str, &str)] = &[("bclib", "<26.303.0"), ("wover", "<26.303.0"), ("wunderlib", "<26.303.0")];
+        let mut g = Game::new(
+            &[
+                ("betterend", "26.302.2", OLD, &[("bclib", "<26.302.2"), ("wover", "<26.302.2"), ("wunderlib", "<26.302.0")]),
+                ("betternether", "26.302.2", OLD, &[("bclib", "<26.302.2"), ("wover", "<26.302.2"), ("wunderlib", "<26.302.0")]),
+                ("bclib", "26.302.2", &[("wunderlib", "26.302.x"), ("wover", "26.302.x")], &[("wunderlib", "<26.302.0"), ("wover", "<26.302.2")]),
+                ("wover", "26.302.2", &[("wunderlib", "26.302.x")], &[("wunderlib", "<26.302.0")]),
+            ],
+            &[
+                ("betterend", "26.303.0", NEW, NOT_OLD),
+                ("betternether", "26.303.0", NEW, NOT_OLD),
+                ("bclib", "26.303.0", &[("wunderlib", "26.303.x"), ("wover", "26.303.x")], &[("wunderlib", "<26.303.0"), ("wover", "<26.303.0")]),
+                ("wover", "26.303.0", &[("wunderlib", "26.303.x")], &[("wunderlib", "<26.303.0")]),
+            ],
+        );
+        g.r.items[3].local.provides.push(("wunderlib".into(), "26.302.0".into()));
+        g.r.issues = check(&g.r, &HashMap::new()).0;
+        assert!(g.r.issues.iter().all(|i| i.level == Level::Info), "{:#?}", g.r.issues);
+        // Modrinth has none: not one of the four may go in, and why is told. Before, all were let in.
+        let s = g.study(&[], &[], &[]);
+        assert!(s.ups.len() == 4 && s.ups.iter().all(|u| u.why.is_some()), "{:?}", told(&s));
+        g.there = vec![("wunderlib", vec![packed(("wunderlib", "26.303.0", &[], &[("wover", "<26.303.0")]), &[]), packed(("wunderlib", "26.302.0", &[], &[]), &[])])];
+        for asked in [&[][..], &["betternether"]] {
+            let s = g.study(asked, &[], &[]);
+            assert!(s.ups.len() == 5 && s.ups.iter().all(|u| u.why.is_none() && u.with.len() == 4), "{:?}", told(&s));
+            let lib = s.up("wunderlib-26.303.0.jar".as_ref()).unwrap();
+            let fresh = lib.fresh.as_ref().unwrap();
+            assert_eq!((fresh.title.as_str(), fresh.users.len(), fresh.needs.len(), lib.added), ("wunderlib title", 4, 4, true));
+        }
+    }
+
+    /// The mod that needs the library has no update of its own: it would be left without it all the same.
+    #[test]
+    fn a_neighbour_loses_the_library() {
+        let mut g = Game::new(&[("big", "1", &[], &[]), ("neighbour", "1", &[("lib", ">=1")], &[])], &[("big", "2", &[], &[])]);
+        g.r.items[0].local.provides.push(("lib".into(), "1".into()));
+        g.r.issues = check(&g.r, &HashMap::new()).0;
+        assert!(matches!(g.study(&[], &[], &[]).ups[0].why, Some(Why::Other(_))));
+        g.there = vec![("lib", vec![packed(("lib", "3", &[], &[]), &[])])];
+        let s = g.study(&[], &[], &[]);
+        assert_eq!(told(&s), ["lib-3: ", "big: lib-3"]);
+        assert_eq!(s.ups[0].fresh.as_ref().unwrap().users, ["neighbour"]);
+    }
+
+    /// Not the newest version of the library is the one: by its number, and by what it says itself. It has a need of its
+    /// own, which comes too.
+    #[test]
+    fn the_version_that_fits() {
+        let mut g = Game::new(&[("map", "1", &[], &[])], &[("map", "2", &[("lib", ">=2 <3")], &[])]);
+        let lib = |v, deps, breaks| packed(("lib", v, deps, breaks), &[]);
+        g.there = vec![
+            ("lib", vec![lib("3", &[], &[]), lib("2.5", &[], &[("map", "*")]), lib("2.4", &[("core", "*")], &[]), lib("1", &[], &[])]),
+            ("core", vec![packed(("core", "1", &[], &[]), &[])]),
+        ];
+        let s = g.study(&[], &[], &[]);
+        assert_eq!(told(&s).iter().filter(|t| t.starts_with("map: ")).collect::<Vec<_>>(), ["map: lib-2.4 core-1"], "{:?}", told(&s));
+        assert_eq!(s.ups.len(), 3);
+        // Without that second one not a single version does: the reason is the first mod's.
+        g.there.truncate(1);
+        let s = g.study(&[], &[], &[]);
+        assert!(matches!(&s.up("map.jar".as_ref()).unwrap().why, Some(Why::Other(i)) if matches!(&i.cause, Some(Cause::Missing(_, id)) if id == "lib")), "{:?}", told(&s));
+        assert!(s.ups.len() == 1, "{:?}", told(&s));
+    }
+
+    /// Only where a part of the new file was not read may the library still be in it: that is told as a doubt, of those
+    /// that go in with it too.
+    #[test]
+    fn a_part_not_read() {
+        let mut g = Game::new(&[("big", "1", &[], &[]), ("user", "1", &[("lib", ">=1")], &[])], &[("big", "2", &[], &[]), ("user", "2", &[("lib", ">=1"), ("big", "2")], &[])]);
+        g.r.items[0].local.provides.push(("lib".into(), "1".into()));
+        g.new[0].1.unread = vec!["META-INF/jars/lib.jar".into()];
+        let s = g.study(&[], &[], &[]);
+        assert!(s.ups.iter().all(|u| u.why.is_none()), "{:?}", told(&s));
+        assert!(matches!(&s.up("big.jar".as_ref()).unwrap().doubt, Some(Doubt::Parts)));
+        assert!(matches!(&s.up("user.jar".as_ref()).unwrap().doubt, Some(Doubt::With(w)) if w.name == "big"));
+    }
+
+    /// A problem the player took is not told again, nor does it hold anything.
+    #[test]
+    fn agreed_problems() {
+        let g = Game::new(&[("lib", "1", &[], &[]), ("user", "1", &[("lib", "1")], &[])], &[("lib", "2", &[], &[])]);
+        let s = g.study(&[], &[], &[]);
+        assert_eq!(s.ups[0].stops.iter().map(|x| x.key.as_str()).collect::<Vec<_>>(), ["version|user|lib"]);
+        let ask = Ask { asked: g.list(|_| true), agreed: s.ups[0].stops.iter().map(|x| x.key.clone()).collect(), ..Default::default() };
+        let s = study(&g.r, &ask, Read::default(), |l| (l.into_iter().map(|(p, _)| (p, g.new[0].1.clone())).collect(), vec![]), |_| vec![]).1;
+        assert!(s.ups[0].why.is_none());
     }
 
     /// Nothing is known of it, so nothing is claimed: it is not held, nor held to blame.
@@ -716,6 +1117,6 @@ mod tests {
         let g = Game::new(&[("sodium", "1", &[], &[]), ("extra", "1", &[("sodium", "1")], &[])], &[("sodium", "2", &[], &[]), ("extra", "2", &[("sodium", "2")], &[])]);
         let s = g.study(&[], &[], &["extra"]);
         assert!(s.ups.iter().all(|u| u.why.is_none()), "{:?}", told(&s));
-        assert_eq!(s.up(&"extra.jar".into()).unwrap().unread.as_deref(), Some("no"));
+        assert!(matches!(&s.up("extra.jar".as_ref()).unwrap().doubt, Some(Doubt::Unread(e)) if e == "no"));
     }
 }

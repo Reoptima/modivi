@@ -74,6 +74,8 @@ pages-state-warns-text = { $how ->
        *[other] Gra pewnie się uruchomi, ale kilka rzeczy lepiej naprawić: przy każdym problemie poniżej jest przycisk.
     }
 pages-off-tip = Modivi nie naprawi tego sam. Mod zostanie wyłączony, a plik zostanie na miejscu: włączysz go z powrotem przełącznikiem w „{ main-nav-build }”.
+# Hovering "and 3 more" (causes-more) in a card about several mods. $names: all of them, one on a line.
+pages-rest = { $names }
 
 pages-state-missing = Nie znaleziono gry
 pages-state-missing-text = Wybierz wersję Minecrafta w launcherze i uruchom ją co najmniej raz.
@@ -91,6 +93,8 @@ pages-home-play-anyway = Graj mimo to
 
 pages-home-fix-all = Napraw wszystko
     .tip = Zastosuję dostępne poprawki z pominięciem przypiętych modów i zmian w kolejce.
+# The same button when there is one problem: it has one button of its own, and this does the same.
+pages-home-fix-one = Napraw
 
 pages-home-crash-look = Zobacz crash
 
@@ -277,7 +281,7 @@ pages-show-unknown = Nie z Modrinth
 pages-mismatch = Jeden mod wymaga innej wersji Minecrafta.
 pages-clash = Dwa mody nie działają razem.
 pages-separate = Zwykła aktualizacja. Problem z { $name } pozostanie.
-pages-problems = Problemy
+pages-problems = Z problemami
 pages-no-problems = Nie znaleziono problemów
 pages-sort-problems = Najpierw problemy
 pages-review = Sprawdź

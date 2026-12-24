@@ -55,6 +55,9 @@ queue-files-wait = y { $n } { $n ->
 }
 queue-steps = Hecho { $done } de { $total }
 queue-old-stay = Hasta que lleguen las versiones nuevas, se quedan las antiguas: el juego funciona como antes.
+# Under a task that left mods as they were for a problem found in their new files: puts them in with that problem.
+queue-anyway = Poner de todos modos
+    .tip = Los archivos nuevos se ponen aunque traigan este problema. Después todo se puede deshacer.
 queue-hint = Puedes instalar más: lo nuevo se pone en la cola. Todo se puede deshacer en «Qué cambió Modivi».
 queue-paused-hint = En pausa no se pierde nada: lo descargado se queda y «{ queue-go-on }» sigue desde donde se quedó. Mientras tanto puedes jugar: las versiones viejas siguen ahí.
 queue-in-queue = En la cola

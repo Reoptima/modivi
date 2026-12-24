@@ -1,12 +1,12 @@
 //! The checks that turn a read game folder into a list of problems, each with the button that fixes it; what an
 //! update would break; and which mods are ready for another game version.
 
-use super::model::{Cause, Dep, Issue, Item, Kind, Level, Local, Note, Profile, Remote, Report, Site, client_only, is_library, loader_name, loader_title, mark_key, mod_page};
+use super::model::{Unfit, Cause, Dep, Issue, Item, Kind, Level, Local, Note, Profile, Remote, Report, Site, client_only, is_library, loader_name, loader_title, mark_key, mod_page};
 use super::scan::relations;
 use crate::apply::Fix;
 use crate::game::version::{allows, also, binds_optional, cmp_ver};
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// Does the file itself say it works on game version `mc`? None when it does not say.
 pub fn fits_game(it: &Item, mc: &str) -> Option<bool> {
@@ -161,8 +161,9 @@ impl<'a> Ctx<'a> {
     }
 
     /// The mods `i` can do without, but which the game's loader does not let in beside it in other versions.
-    fn bounds(&self, i: usize) -> &'a [Dep] {
-        if binds_optional(&self.p.loader, &self.p.loader_ver) { &self.items[i].local.bounds } else { &[] }
+    fn bounds(&self, i: usize) -> impl Iterator<Item = &'a Dep> {
+        let binds = binds_optional(&self.p.loader, &self.p.loader_ver);
+        self.items[i].bounds().filter(move |_| binds)
     }
 
     fn backup(&self, i: usize, label: String) -> Option<(String, Fix)> {
@@ -199,7 +200,7 @@ impl<'a> Ctx<'a> {
 
     fn install(&self, id: &str) -> Option<(String, Fix)> {
         let (pid, t) = self.found.get(id)?;
-        Some((t!("scan-fix-download", name = t), Fix::Install { project: pid.clone(), kind: Kind::Mod, have: self.r.have_for_install(pid), version: None }))
+        Some((t!("scan-fix-download", name = t), Fix::Install { project: pid.clone(), kind: Kind::Mod, have: self.r.have_for_install(pid), version: self.r.suits.get(id).map(|s| s.version_id.clone()) }))
     }
 }
 
@@ -212,7 +213,7 @@ pub(super) fn rejects_builtin(r: &Report, changed: &HashSet<usize>) -> bool {
         let m = &r.items[i].local;
         let builtin = |id: &str| c.have.get(id)?.iter().find(|(_, owner)| owner.is_none());
         m.provides.iter().any(|(id, _)| builtin(id).is_some())
-            || m.breaks.iter().chain(&m.conflicts).any(|d| builtin(&d.id).is_some_and(|(v, _)| allows(d, v, m.maven) != Some(false)))
+            || r.items[i].breaks().chain(r.items[i].conflicts()).any(|d| builtin(&d.id).is_some_and(|(v, _)| allows(d, v, m.maven) != Some(false)))
     })
 }
 
@@ -222,8 +223,8 @@ pub(super) fn certain_ranges(r: &Report, changed: &HashSet<usize>) -> Result<(),
     let found = HashMap::new();
     let c = Ctx::new(r, &found);
     for &i in c.mods.iter().filter(|&&i| c.runs(i)) {
-        let m = &c.items[i].local;
-        for d in m.depends.iter().chain(&m.breaks).chain(&m.conflicts).chain(c.bounds(i)) {
+        let (it, m) = (&c.items[i], &c.items[i].local);
+        for d in it.needs().chain(it.breaks()).chain(it.conflicts()).chain(c.bounds(i)) {
             if d.id == "java" && changed.contains(&i) && r.java.is_none() {
                 return Err(t!("versions-unchecked"));
             }
@@ -322,11 +323,13 @@ fn cannot_run(c: &Ctx, out: &mut Out) {
         } else if !c.p.accepts(it) {
             let wants = m.loaders.iter().map(|l| loader_name(l)).collect::<Vec<_>>().join(" / ");
             out.add(Level::Error, t!("scan-wrong-loader", name = name, wants = wants, have = loader_name(&c.p.loader)), c.backup(i, t!("scan-fix-remove")));
+            out.mark(Cause::Unfit(Unfit::Loader, i));
         } else if c.p.server() && c.p.skips(m) {
             out.add(Level::Info, t!("scan-client-skipped", name = name), c.backup(i, t!("scan-fix-remove")));
             out.mark(Cause::Note(Note::Server, i));
         } else if c.p.server() && client_only(&c.items[i]) {
             out.add(Level::Warn, t!("scan-client-only", name = name), c.backup(i, t!("scan-fix-remove")));
+            out.mark(Cause::Unfit(Unfit::Client, i));
         } else if !c.p.server() && m.env == "server" {
             out.add(Level::Info, t!("scan-server-only", name = name), None);
             out.mark(Cause::Note(Note::Server, i));
@@ -337,8 +340,21 @@ fn cannot_run(c: &Ctx, out: &mut Out) {
 pub(super) fn missing_dependencies(r: &Report) -> HashSet<String> {
     let found = HashMap::new();
     let c = Ctx::new(r, &found);
-    c.mods.iter().copied().filter(|&i| c.runs(i)).flat_map(|i| &c.items[i].local.depends)
+    c.mods.iter().copied().filter(|&i| c.runs(i)).flat_map(|i| c.items[i].needs())
         .filter(|d| !c.have.contains_key(&d.id) && d.id != "java").map(|d| d.id.clone()).collect()
+}
+
+/// The ids of the mods that are lacking, with what is asked of each.
+pub(super) fn lacked(r: &Report) -> std::collections::BTreeMap<String, Vec<(Dep, bool)>> {
+    let found = HashMap::new();
+    let c = Ctx::new(r, &found);
+    let mut out = std::collections::BTreeMap::<String, Vec<(Dep, bool)>>::new();
+    for m in c.mods.iter().filter(|&&i| c.runs(i)).map(|&i| &c.items[i]) {
+        for d in m.needs().filter(|d| d.id != "java" && !c.have.contains_key(&d.id)) {
+            out.entry(d.id.clone()).or_default().push((d.clone(), m.local.maven));
+        }
+    }
+    out
 }
 
 /// What each mod needs: the game, Java, the loader and other mods, in the versions it allows. And the versions it allows
@@ -355,13 +371,22 @@ fn dependencies(c: &Ctx, out: &mut Out) {
     let mut undecided = HashSet::new();
     for i in c.mods.iter().copied().filter(|&i| c.runs(i)) {
         let (m, name) = (&c.items[i].local, c.items[i].name());
-        for (d, may) in m.depends.iter().map(|d| (d, false)).chain(c.bounds(i).iter().map(|d| (d, true))) {
+        let list: Vec<(&Dep, bool)> = c.items[i].needs().map(|d| (d, false)).chain(c.bounds(i).map(|d| (d, true))).collect();
+        let unmet = |&(d, may): &(&Dep, bool)| match c.have.get(&d.id) {
+            Some(list) => !list.iter().any(|(v, _)| allows(d, v, m.maven).unwrap_or(true))
+                && !(m.maven && also(&p.loader, &p.mc, &d.id).is_some_and(|v| allows(d, v, true).unwrap_or(true))),
+            None => !may, // not needed
+        };
+        // What is wrong with one mod is said once. The last rule asks for the most: a mod packed inside is there only with
+        // what goes beyond the file's own (`amend::packed`).
+        let first = |k: usize| (0..list.len()).filter(|&x| list[x].0.id == list[k].0.id && unmet(&list[x])).min_by_key(|&x| (list[x].1, std::cmp::Reverse(x)));
+        for (d, may) in (0..list.len()).filter(|&k| unmet(&list[k]) && first(k) == Some(k)).map(|k| list[k]) {
             if d.id == "java" && c.r.java.is_none() {
                 continue; // the game's Java is not known (its jar is not there): nothing to say about it
             }
             let Some(list) = c.have.get(&d.id) else {
-                if may || incomplete || unread_off {
-                    continue; // not needed, or an unread jar may provide this id
+                if incomplete || unread_off {
+                    continue; // an unread jar may provide this id
                 }
                 if let Some(choice) = choices.get(&d.id) {
                     if let Some(&j) = choice.as_ref() {
@@ -378,19 +403,21 @@ fn dependencies(c: &Ctx, out: &mut Out) {
                     continue;
                 }
                 let fix = c.install(&d.id);
-                let search = if fix.is_none() && c.r.online.is_some() { "failed" } else { "none" };
+                let search = if c.r.not_out.contains(&d.id) { "unfit" } else if fix.is_none() && c.r.online.is_some() { "failed" } else { "none" };
                 out.missing(&d.id);
+                // The version that suits the others is not for this one: with them it will not run.
+                let refuses = |s: &super::model::Suit| c.items[i].needs().find(|x| x.id == d.id && s.takes(x, m.maven) == Some(false));
+                if let Some((s, d)) = c.r.suits.get(&d.id).filter(|_| fix.is_some()).and_then(|s| Some((s, refuses(s)?))) {
+                    let (_, versions) = rule(d);
+                    out.add_or_off(c, Level::Error, t!("scan-dep-apart", name = name, mod = c.missing_name(&d.id), rule = versions, other = &s.version), None, i);
+                    out.mark(Cause::Version(i, d.id.clone()));
+                    continue;
+                }
                 let (count, versions) = rule(d);
                 out.add_or_off(c, Level::Error, t!("scan-dep-missing", name = name, mod = c.missing_name(&d.id), count = count, rule = versions, search = search), fix, i);
                 out.mark(Cause::Missing(i, d.id.clone()));
                 continue;
             };
-            if list.iter().any(|(v, _)| allows(d, v, m.maven).unwrap_or(true)) {
-                continue;
-            }
-            if m.maven && also(&p.loader, &p.mc, &d.id).is_some_and(|v| allows(d, v, true).unwrap_or(true)) {
-                continue;
-            }
             let (v, prov) = &list[0];
             if incomplete && prov.is_some() {
                 continue;
@@ -432,13 +459,14 @@ fn dependencies(c: &Ctx, out: &mut Out) {
 /// loader does not start the game; of `conflicts` it only warns, so that is a note.
 fn rules(c: &Ctx, out: &mut Out) {
     for i in c.mods.iter().copied().filter(|&i| c.runs(i)) {
-        let (m, name) = (&c.items[i].local, c.items[i].name());
-        for (rules, breaks) in [(&m.breaks, true), (&m.conflicts, false)] {
+        let (it, m, name) = (&c.items[i], &c.items[i].local, c.items[i].name());
+        let mut told = HashSet::new();
+        for (rules, breaks) in [(it.breaks().collect::<Vec<_>>(), true), (it.conflicts().collect(), false)] {
             for d in rules {
                 // Of several files that provide one id the game loads the newest: that is the one the rule is about.
                 let loaded = c.have.get(&d.id).and_then(|list| list.iter().max_by(|a, b| cmp_ver(&a.0, &b.0)));
-                let hit = loaded.and_then(|(v, prov)| prov.filter(|&o| o != i && allows(d, v, m.maven).unwrap_or(false)).map(|o| (o, v)));
-                if let Some((o, _)) = hit {
+                let hit = loaded.and_then(|(v, prov)| prov.filter(|&o| o != i && allows(d, v, m.maven).unwrap_or(false)));
+                if let Some(o) = hit.filter(|&o| told.insert((o, breaks, &d.id))) {
                     let other = c.items[o].name();
                     if breaks {
                         out.clash(c, Level::Error, t!("scan-breaks", name = name, other = other), i, o, Cause::Pair("breaks", i, o, d.id.clone()));
@@ -524,6 +552,8 @@ fn packs(c: &Ctx, out: &mut Out) {
         out.add(if it.enabled { Level::Warn } else { Level::Info }, text, c.update(i).or(keep));
         if !it.enabled {
             out.mark(Cause::Note(Note::Format, i));
+        } else if !data {
+            out.mark(Cause::Unfit(Unfit::Pack, i));
         }
     }
     // The game takes these off its list itself when it starts.
@@ -611,7 +641,7 @@ fn broken_configs(c: &Ctx, out: &mut Out) {
 /// file, and what its new version says about itself). Only problems there are not now; notes are left out.
 #[cfg(test)]
 pub fn after_update(r: &Report, new: &[(std::path::PathBuf, Local)]) -> Vec<Issue> {
-    let new: Vec<Put> = new.iter().filter_map(|(path, l)| Some(Put { at: r.items.iter().position(|it| &it.path == path)?, local: l, remote: None })).collect();
+    let new: Vec<Put> = new.iter().filter_map(|(path, l)| Some(Put { at: r.items.iter().position(|it| &it.path == path)?, local: l, remote: None, fresh: false })).collect();
     Trial::new(r, HashMap::new()).brings(&new, &[])
 }
 
@@ -620,6 +650,7 @@ pub(crate) struct Put<'a> {
     pub at: usize,
     pub local: &'a Local,
     pub remote: Option<&'a Remote>,
+    pub fresh: bool, // it was not here at all: the report only has room for it
 }
 
 /// The game tried on with other versions of its mods, over and over: which updates go in together is found by many tries
@@ -651,12 +682,14 @@ impl<'a> Trial<'a> {
         }
         for p in new {
             let it = &mut self.now.items[p.at];
-            // Big parts packed inside are not read from the internet: what the old file provided and the new one
-            // did not show counts as still provided, at an unknown version (so it neither breaks nor satisfies a rule).
+            it.enabled |= p.fresh;
+            // What the new file says it gives is what it gives. Only where a part of it was not read may that part be
+            // the one the old file had: it counts as still there, at an unknown version, and the window says that the
+            // mod was not looked at whole (`together::Up::doubt`).
             let mut l = p.local.clone();
-            for (id, _) in &it.local.provides {
-                if !l.provides.iter().any(|(p, _)| p == id) {
-                    l.provides.push((id.clone(), String::new()));
+            for (id, _) in it.local.provides.iter().filter(|_| !l.unread.is_empty()).cloned().collect::<Vec<_>>() {
+                if !l.provides.iter().any(|(p, _)| *p == id) {
+                    l.provides.push((id, String::new()));
                 }
             }
             it.local = l;
@@ -677,12 +710,60 @@ impl<'a> Trial<'a> {
     }
 }
 
+/// The game as it will be once it is moved to version `mc` with loader `loader`: the mods `ups` in their new versions, the
+/// files `off` switched off, the rest as they are. With no problems worked out: all it has then is to be looked at.
+pub(crate) fn moved(r: &Report, mc: &str, loader: &str, ups: &[(PathBuf, Remote, Local)], off: &[PathBuf]) -> Report {
+    let mut then = r.clone();
+    (then.profile.mc, then.profile.loader_ver) = (mc.into(), loader.into());
+    (then.java, then.disabled, then.online) = (None, None, None);
+    then.issues.clear();
+    then.suits.clear();
+    then.not_out.clear();
+    then.crashes.clear();
+    then.configs.clear();
+    for it in &mut then.items {
+        it.enabled &= !off.contains(&it.path);
+        if let Some((_, new, local)) = ups.iter().find(|(p, ..)| *p == it.path) {
+            (it.local, it.current, it.update) = (local.clone(), Some(new.clone()), None);
+        }
+    }
+    super::amend::apply(&mut then);
+    relations(&mut then);
+    then
+}
+
 /// Of the problems a game tried on would have (`list`, about `items`), the ones `r` does not have now; notes are left
 /// out, but for two mods that may not get on (`Issue::warns`).
 pub(crate) fn brought(r: &Report, items: &[Item], list: Vec<Issue>) -> Vec<Issue> {
     let mut seen: HashSet<String> = r.issues.iter().map(|i| same_as(&r.items, i)).collect();
     // A rule can match more than once (a mod and the parts packed inside it): say each problem once.
     list.into_iter().filter(|i| i.warns() && seen.insert(same_as(items, i))).collect()
+}
+
+/// A problem by what it is about, in no language: known again in another look at the game, after a restart too. `who`: what
+/// a mod is known by.
+pub(crate) fn key(i: &Issue, who: impl Fn(usize) -> String) -> String {
+    match &i.cause {
+        Some(Cause::File(a)) => format!("file|{}", who(*a)),
+        Some(Cause::Missing(a, id)) => format!("missing|{}|{id}", who(*a)),
+        Some(Cause::Version(a, id)) => format!("version|{}|{id}", who(*a)),
+        Some(Cause::Unfit(_, a)) => format!("unfit|{}", who(*a)),
+        Some(Cause::Pair(by, a, b, _)) => format!("{by}|{}|{}", who(*a), who(*b)),
+        Some(Cause::Note(Note::Clash(b), a)) => format!("clash|{}|{}", who(*a), who(*b)),
+        _ => format!("text|{}", i.text),
+    }
+}
+
+/// The problems of a game as it was read, by what they are known by.
+pub(crate) fn keys(r: &Report) -> Vec<(String, &Issue)> {
+    let mut seen = HashSet::new();
+    r.issues.iter().filter(|i| i.warns()).map(|i| (key(i, |k| r.items[k].id()), i)).filter(|(k, _)| seen.insert(k.clone())).collect()
+}
+
+/// Whether the player was told of problem `key` and took it. `*|<mod>` among those: all that comes of leaving that mod as
+/// it is.
+pub(crate) fn taken<'a>(agreed: impl IntoIterator<Item = &'a String>, key: &str) -> bool {
+    agreed.into_iter().any(|a| a == key || a.strip_prefix("*|").is_some_and(|who| key.split('|').skip(1).any(|w| w == who)))
 }
 
 /// By what a problem is known in another look at the game: its words, and for a mod that is lacking, which one and who
@@ -745,32 +826,34 @@ pub(crate) fn held<'a>(r: &Report, mc: &str, ready: &[Ready], needs: impl Fn(&It
     }
 }
 
-/// `held` with Modrinth's answer (`found` as in `ready_for`).
-pub fn held_by(r: &Report, mc: &str, found: &HashMap<String, Remote>) -> Vec<Option<usize>> {
-    let ready: Vec<Ready> = r.items.iter().map(|it| ready_for(it, mc, found)).collect();
-    held(r, mc, &ready, |it| found.get(&it.local.sha1).map(|v| &v.required[..]))
-}
-
 /// What moving to game version `mc` does with the switched-on files (`found` as in `ready_for`).
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Move {
     pub update: Vec<(usize, Remote)>,      // a version for that game is out
     pub off: Vec<usize>,                   // mods that say they will not run there, with nothing newer on Modrinth
     pub held: Vec<(usize, usize)>,         // mods that would run there but for one they need, which is in `off`
     pub keep: Vec<(usize, &'static str)>, // mods left as they are, and why
+    // By the files (`super::moving`), once they are read:
+    pub(crate) lacks: Vec<super::moving::Lacking>, // mods with a version for it that will not run there all the same
+    pub(crate) adds: Vec<super::moving::Add>,      // mods that are not here and that the new versions need
+    pub unread: Vec<usize>,    // mods whose new version was not read to the end
+    pub failed: Option<String>, // why one could not be read at all
+    pub rest: Vec<String>,     // problems there will be there, and are not now
+    pub agreed: Vec<String>,   // the same, as they are known (`key`)
 }
 
 impl Move {
-    /// The mods that will not be there: `off`, and `held` with them.
+    /// The mods that will not be there: `off`, and `held` and `lacks` with them.
     pub fn gone(&self) -> Vec<usize> {
-        self.off.iter().copied().chain(self.held.iter().map(|&(i, _)| i)).collect()
+        self.off.iter().copied().chain(self.held.iter().map(|&(i, _)| i)).chain(self.lacks.iter().map(|l| l.item)).collect()
     }
 }
 
-pub fn plan_move(r: &Report, mc: &str, found: &HashMap<String, Remote>) -> Move {
+/// The plan by Modrinth's pages alone, which `super::moving` corrects by the files. What the pages say a mod needs is
+/// left out: authors list there what the file does not ask for, and the other way round.
+pub(crate) fn plan_by_pages(r: &Report, mc: &str, found: &HashMap<String, Remote>) -> Move {
     let mut m = Move::default();
     let mut files = HashSet::new();
-    let held = held_by(r, mc, found);
     for (i, it) in r.items.iter().enumerate() {
         // Switched-off files stay off, datapacks live in worlds, and a spare copy is for "Проблемы" to take out.
         if !it.enabled || it.kind == Kind::Datapack || r.copy_of.get(i).copied().flatten().is_some() {
@@ -779,10 +862,6 @@ pub fn plan_move(r: &Report, mc: &str, found: &HashMap<String, Remote>) -> Move 
         let is_mod = it.kind == Kind::Mod;
         if it.local.busy {
             m.keep.push((i, ts!("scan-unread-short")));
-            continue;
-        }
-        if let Some(lib) = held[i] {
-            m.held.push((i, lib));
             continue;
         }
         match found.get(&it.local.sha1) {
@@ -805,8 +884,9 @@ pub fn plan_move(r: &Report, mc: &str, found: &HashMap<String, Remote>) -> Move 
     m
 }
 
-fn builtin_name(id: &str) -> &str {
+pub(crate) fn builtin_name(id: &str) -> &str {
     match id {
+        "minecraft" => "Minecraft",
         "fabricloader" => "Fabric Loader",
         "quilt_loader" => "Quilt Loader",
         "forge" | "javafml" | "lowcodefml" => "Forge",
@@ -1247,7 +1327,7 @@ mod tests {
         ]);
         let states: Vec<Ready> = r.items[..6].iter().map(|it| ready_for(it, "26.4", &found)).collect();
         assert_eq!(states, [Ready::Out, Ready::Out, Ready::Likely, Ready::NotYet, Ready::Unknown, Ready::Unknown]);
-        let m = plan_move(&r, "26.4", &found);
+        let m = plan_by_pages(&r, "26.4", &found);
         assert_eq!(m.update.iter().map(|(i, v)| (*i, v.file.as_str())).collect::<Vec<_>>(), [(0, "a-2.jar"), (7, "p-2.zip")]);
         assert_eq!(m.off, [3, 4]);
         assert_eq!(m.keep.iter().map(|(i, _)| *i).collect::<Vec<_>>(), [1, 2, 5]);

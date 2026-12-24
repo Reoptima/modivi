@@ -49,6 +49,9 @@ queue-in-game = ‘{ $game }’
 queue-files-wait = 그리고 파일 { $n }개가 기다리는 중
 queue-steps = { $done } / { $total } 완료
 queue-old-stay = 새 버전이 도착할 때까지 옛 버전이 그대로 있어서 게임은 전처럼 돌아가요.
+# Under a task that left mods as they were for a problem found in their new files: puts them in with that problem.
+queue-anyway = 그래도 넣기
+    .tip = 이 문제가 있어도 새 파일을 넣습니다. 나중에 모두 되돌릴 수 있습니다.
 queue-hint = 더 설치해도 돼요. 새로 누른 것은 대기열에 들어가요. 모든 것은 "{ history-title }"에서 되돌릴 수 있어요.
 queue-paused-hint = 일시 정지해도 아무것도 사라지지 않아요. 받은 것은 남고, "{ queue-go-on }"을 누르면 멈춘 곳부터 이어서 받아요. 그동안 게임해도 돼요. 예전 버전은 그대로 있어요.
 queue-in-queue = 대기 중

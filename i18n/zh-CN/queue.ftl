@@ -49,6 +49,9 @@ queue-in-game = 在“{ $game }”
 queue-files-wait = 还有 { $n } 个文件在等待
 queue-steps = 已完成 { $done } / { $total }
 queue-old-stay = 新版本下载好之前，旧版本会留着：游戏照常运行。
+# Under a task that left mods as they were for a problem found in their new files: puts them in with that problem.
+queue-anyway = 仍要放入
+    .tip = 即使有这个问题，也放入新文件。之后都可以还原。
 queue-hint = 可以继续安装：新的会排进队列。所有改动都能在“{ history-title }”里恢复。
 queue-paused-hint = 暂停不会丢东西：已下载的会留着，“{ queue-go-on }”会从停下的地方接着下。这期间可以玩游戏：旧版本都还在。
 queue-in-queue = 排队中

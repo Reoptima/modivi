@@ -3,8 +3,8 @@
 //! so the game shown can change meanwhile. `main.rs` runs the tasks; the window draws them (`screens/queue.rs`).
 
 use crate::apply::{Fix, Help, Watch};
-use crate::game::model::{Profile, Report};
-use std::collections::HashMap;
+use crate::game::model::{Kind, Profile, Report};
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -130,6 +130,10 @@ pub struct Task {
     pub after: Option<u64>,
     /// What each change is, for its batch's line in «Что менял Modivi» (`changes::Said`): worked out as it was asked.
     pub said: Vec<(Fix, crate::game::changes::Said)>,
+    pub agreed: Vec<String>, // the problems it brings that the player was asked about and took (`checks::key`)
+    pub kept: Vec<crate::stage::Kept>, // what it left as it was, and why
+    /// The problems the game had before it (`checks::key`), and since then those told of as new: what it brought is told once.
+    pub before: Option<HashSet<String>>,
     stop: Arc<AtomicBool>,
 }
 
@@ -258,6 +262,9 @@ impl Queue {
             asked: Vec::new(),
             after: None,
             said: Vec::new(),
+            agreed: Vec::new(),
+            kept: Vec::new(),
+            before: None,
             stop: Arc::default(),
         };
         self.tasks.push(t);
@@ -340,11 +347,21 @@ impl Queue {
         let fixes = self.tasks[i].retry_fixes();
         if fixes.is_empty() { return false; }
         let mut task = self.tasks.remove(i);
+        task.before = None; // what the first try brought is told
         if let Some(batch) = task.rest() { self.forget.push(batch); }
         task.fixes = fixes;
         task.files.retain(File::whole);
         self.tasks.push(task);
         true
+    }
+
+    /// «Поставить всё равно»: what a task left as it was for a problem goes in with that problem.
+    pub fn anyway(&mut self, id: u64) -> bool {
+        if let Some(t) = self.get(id) {
+            let keys: Vec<String> = t.kept.iter().filter(|k| k.by_word()).flat_map(|k| k.keys.clone()).collect();
+            t.agreed.extend(keys);
+        }
+        self.retry(id)
     }
 
     /// «Отменить остальное» of the task the pause holds: what it did stays, the rest is not done (it can still go on
@@ -496,6 +513,9 @@ impl Queue {
                     }
                 }
             }
+            Event::Kept(id, kept) => {
+                if let Some(t) = self.get(id) { t.kept = kept; }
+            }
             Event::Waiting(id, w) => {
                 if let Some(t) = self.get(id) {
                     t.wait = w;
@@ -559,6 +579,7 @@ pub enum Event {
     Coming(u64, Vec<(String, String, u64, u64)>), // files coming: file, name to show, bytes here, size
     Failed(u64, String, String, String, Help), // a file that did not come: file, name, why, what helps
     Waiting(u64, Wait),
+    Kept(u64, Vec<crate::stage::Kept>), // what stays as it was, and why
     Tried(u64, Box<Fix>, bool), // a fix done (true) or failed
     Applied(u64, Applied), // its fixes are done
     Checked(u64),          // its game was read again: the task is over
@@ -731,6 +752,12 @@ pub fn needed(r: &Report, fixes: &[Fix]) -> Vec<(usize, Vec<usize>)> {
         .collect()
 }
 
+/// What the removals of a batch break, as the question before them told it (`checks::key`).
+pub fn needed_keys(r: &Report, fixes: &[Fix]) -> Vec<String> {
+    let gives = |i: usize| std::iter::once(&r.items[i].local.id).chain(r.items[i].local.provides.iter().map(|(id, _)| id));
+    needed(r, fixes).into_iter().flat_map(|(i, users)| users.into_iter().flat_map(move |j| gives(i).map(move |id| format!("missing|{}|{id}", r.items[j].id())))).collect()
+}
+
 /// `needed` by name: what the question at a press told, and what the newest reading says when the task's turn comes.
 pub fn needed_names(r: &Report, fixes: &[Fix]) -> Vec<(String, Vec<String>)> {
     needed(r, fixes).into_iter().map(|(i, users)| (r.items[i].name().to_string(), users.into_iter().map(|j| r.items[j].name().to_string()).collect())).collect()
@@ -773,6 +800,11 @@ pub fn replan(fixes: &[Fix], r: &Report) -> Vec<Fix> {
         .iter()
         .filter_map(|f| match f {
             Fix::Install { project, kind, version, .. } => Some(Fix::Install { project: project.clone(), kind: *kind, have: r.have_for_install(project), version: version.clone() }),
+            // In already: put in before it was cut short, or by a task before this one.
+            Fix::Get { kind: Kind::Mod, new } if let Some(it) = r.items.iter().find(|it| it.current.as_ref().is_some_and(|c| c.project == new.project && !new.project.is_empty())) => {
+                let same = it.local.sha1 == new.sha1 || it.current.as_ref().is_some_and(|c| c.date >= new.date);
+                (!same).then(|| Fix::Update { kind: Kind::Mod, old: it.path.clone(), new: new.clone() })
+            }
             Fix::Update { kind, old, new } if !r.items.iter().any(|it| &it.path == old) => {
                 let now = r.items.iter().find(|it| it.current.as_ref().is_some_and(|c| c.project == new.project))?;
                 let there = now.current.as_ref().is_some_and(|c| c.version == new.version) || now.file == new.file;
@@ -835,11 +867,23 @@ impl Task {
         self.previous_ok += self.done.iter().filter(|(_, ok)| *ok).count();
         self.fixes = self.left();
         self.done.clear();
+        self.kept.clear();
         (self.state, self.pausing, self.ended) = (State::Waits, false, 0);
         self.stop = Arc::default();
         let b = self.batch.take()?;
         self.earlier.push(b.clone());
         Some(b)
+    }
+
+    /// The problems the game has now (`r`) that it had not before this task, and that nobody was asked about; each is told
+    /// once. A file it replaced is known by its new name too.
+    pub(crate) fn brought(&mut self, r: &Report) -> Vec<crate::game::model::Issue> {
+        let Some(before) = &mut self.before else { return Vec::new() };
+        let renamed = |k: &String| self.done.iter().any(|(f, ok)| *ok && matches!(f, Fix::Update { old, new, .. }
+            if old.file_name().is_some_and(|o| k.contains(&new.file) && before.contains(&k.replace(&new.file, &o.to_string_lossy())))));
+        let new: Vec<_> = crate::game::checks::keys(r).into_iter().filter(|(k, _)| !before.contains(k) && !crate::game::checks::taken(&self.agreed, k) && !renamed(k)).map(|(k, i)| (k, i.clone())).collect();
+        before.extend(new.iter().map(|(k, _)| k.clone()));
+        new.into_iter().map(|(_, i)| i).collect()
     }
 
     /// Its backup folders, the newest first: what «Вернуть» puts back.

@@ -88,6 +88,7 @@ scan-dep-missing = ‘{ $name }’ 모드에는 다른 모드가 하나 더 필�
        *[other] {" "}(버전 { $rule })
     }. 그런데 없어요.{ $search ->
         [failed] {" "}Modrinth에서 찾지 못했어요. 이름으로 직접 찾아 보세요.
+        [unfit] {" "}Modrinth에 내 게임에 맞는 버전이 없어요.
        *[other] {""}
     }
 
@@ -97,6 +98,9 @@ scan-dep-version = ‘{ $name }’ 모드에는 ‘{ $dep }’의 다른 버전�
         [yes] {" "}‘{ $dep }’ 업데이트는 전용 설치 프로그램으로 해 주세요.
        *[no] {""}
     }
+# One version of $mod can be put in for the mods that need it, and it does not suit $name. $rule: the versions $name takes;
+# $other: the version the others take.
+scan-dep-apart = “{ $name }”은(는) “{ $mod }”의 다른 버전에서만 작동합니다. 필요한 버전은 { $rule }인데, 다른 모드에는 { $other }이(가) 맞습니다. 함께 쓰면 실행되지 않습니다.
 scan-dep-optional = ‘{ $name }’ 모드는 ‘{ $dep }’의 모든 버전과 함께 쓸 수는 없어요. 맞는 버전: { $rule }, 지금 버전: { $have }. 이대로 둘 다 있으면 게임이 시작되지 않아요.
 
 scan-rule-or = {" "}또는{" "}

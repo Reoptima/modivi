@@ -17,6 +17,16 @@ updating-refuses = ‘{ $name }’ { $version } 버전과 함께 쓸 수 없어�
 updating-refused = ‘{ $name }’ { $version } 버전이 이 버전과 맞지 않아요
 updating-needs = ‘{ $name }’의 새 버전이 필요해요
 updating-unread = 확인 안 됨: 새 버전을 읽지 못했어요
+# A part of the new version was not read. Said until the file is downloaded and read whole.
+updating-parts = 일부만 확인함: 파일의 일부를 미리 읽지 못했어요
+# $name: the mod it goes in with, which was not read, or not to the end.
+updating-parts-with = 일부만 확인함: 필요한 ‘{ $name }’을(를) 끝까지 읽지 못했어요
+# Under a mod that is not in the game and comes with the updates. $names: the mods that need it.
+updating-new = 새 모드, 필요한 곳: { $names }
+# The same mod as a screen reader says its tick.
+updating-new-line = { $name } { $version } 설치
+# On the right, where an update has its changes.
+updating-new-about = 이 모드는 아직 없어요. 다른 모드의 새 버전에 필요해서 함께 설치돼요.
 # The title when not one can be updated.
 updating-none = 지금은 업데이트할 수 없어요
 updating-checking = 무엇을 함께 업데이트할 수 있는지 확인하는 중…
@@ -27,10 +37,17 @@ updating-fine = 확인했어요. 모드들이 직접 적은 내용으로는 업�
 updating-breaks = 체크한 것을 모두 업데이트하면 게임이 실행되지 않아요. 모드에 직접 그렇게 적혀 있어요.
 # $errors: what went wrong, several joined.
 updating-not-read = 새 버전 중 읽지 못한 것이 있어요: { $errors }
+# Under it, while a ticked one was not checked to the end.
+updating-doubt = 파일을 내려받으면 전체를 확인할게요. 문제가 있으면 아무것도 바꾸지 않고 알려 줄게요.
 # On the right: what Modivi ticked or unticked itself, and why. $n: how many are in $names; $name: the one clicked.
 updating-said-added = 이것도 필요해요: { $names }. 없으면 고른 것을 업데이트할 수 없어서 미리 체크해 두었어요.
 updating-said-on = 이것도 체크했어요: { $names }. ‘{ $name }’ 모드는 함께 해야만 업데이트할 수 있어요.
 updating-said-off = 이것도 체크를 해제했어요: { $names }. ‘{ $name }’의 새 버전 없이는 업데이트할 수 없어요.
+# The same where the mod clicked is not in the game yet ($name).
+updating-said-with = 이것도 체크했어요: { $names }. ‘{ $name }’은(는) 이것과 함께일 때만 필요해요.
+updating-said-without = ‘{ $name }’ 없이는 업데이트할 수 없어요: { $names }. 여기 체크도 해제했어요.
+# Mods that are not in the game and that nothing ticked needs any more.
+updating-said-idle = 이것도 체크를 해제했어요: { $names }. 나머지가 없으면 필요 없어요.
 # The card on the right. $n: how many updates.
 updating-card = 충돌 때문에 지금 업데이트할 수 없어요: { $n }개
     .text = 이 모드들의 새 버전은 지금 설치된 것과 함께 쓸 수 없어요. 하나라도 업데이트하면 게임이 실행되지 않아요. 충돌이 없는 버전이 나오면 다시 알려 줄게요.

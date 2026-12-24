@@ -67,6 +67,8 @@ pages-state-warns-text = { $how ->
        *[other] ゲームはたぶん始まりますが、直したほうがいいものがあります。下の問題に、それぞれボタンがあります。
     }
 pages-off-tip = これはModiviが自分では直せません。Modはオフになり、ファイルはそのまま残ります。「{ main-nav-build }」のスイッチでオンにもどせます。
+# Hovering "and 3 more" (causes-more) in a card about several mods. $names: all of them, one on a line.
+pages-rest = { $names }
 
 pages-state-missing = ゲームが見つかりません
 pages-state-missing-text = ランチャーで Minecraft のバージョンを選び、一度起動してください。
@@ -84,6 +86,8 @@ pages-home-play-anyway = それでもプレイ
 
 pages-home-fix-all = ぜんぶ直す
     .tip = 固定した Mod と待機中の変更を除き、できる修正をまとめて行います。
+# The same button when there is one problem: it has one button of its own, and this does the same.
+pages-home-fix-one = 直す
 
 pages-home-crash-look = クラッシュを調べる
 
@@ -232,7 +236,7 @@ pages-show-unknown = Modrinthのではないもの
 pages-mismatch = 別の Minecraft バージョンが必要な MOD が 1 つあります。
 pages-clash = いっしょに動かない MOD が 2 つあります。
 pages-separate = 通常の更新です。{ $name } の問題は解消されません。
-pages-problems = 問題
+pages-problems = 問題あり
 pages-no-problems = 問題はありません
 pages-sort-problems = 問題を先に表示
 pages-review = 確認する

@@ -1,11 +1,12 @@
 //! What a game changes in what its mods say of themselves: the rules a pack's author took back in the loader's own
-//! settings, and Fabric's mods that Sinytra Connector loads on Forge and NeoForge.
+//! settings, Fabric's mods that Sinytra Connector loads on Forge and NeoForge, and the rules of mods packed inside others.
 
 use super::jar::{fabric_deps, quilt_deps};
-use super::model::{Dep, Item, Kind, Local, Profile, Report, runs_on};
+use super::model::{Dep, Item, Kind, Local, Part, Profile, Report, Rules, runs_on};
 use super::scan::read_json;
+use super::version::{covers, maven_cmp};
 use serde_json::Value;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 /// Read once with the mods (`read`), and put on them again whenever a check tries other files (`apply`).
@@ -124,6 +125,62 @@ pub fn apply(r: &mut Report) {
                     list.push(d.clone());
                 }
             }
+        }
+    }
+    packed(&mut r.items, p, &a.changes);
+}
+
+/// Forge and NeoForge check the rules of the mods packed inside others as those of any mod, and do not start when one is
+/// not met; Fabric and Quilt leave such a mod out. A mod that is here as a file of its own is taken from there. Of one
+/// packed in several files the newest is loaded, and of the same version any (`JarSelector` of both takes the first of a
+/// `HashSet`), so the rules of all those count: they go to the files they are in, but for those that add nothing.
+fn packed(items: &mut [Item], p: &Profile, changes: &[Change]) {
+    for it in items.iter_mut() {
+        it.packed = Rules::default();
+    }
+    if !matches!(p.loader.as_str(), "forge" | "neoforge") {
+        return;
+    }
+    let loaded = |it: &Item| it.kind == Kind::Mod && it.enabled && !it.bridged && p.accepts(it) && !p.skips(&it.local);
+    let files: Vec<(usize, &Item)> = items.iter().enumerate().filter(|(_, it)| loaded(it)).collect();
+    let mut newest: HashMap<&str, Option<&str>> = files.iter().flat_map(|(_, it)| &it.local.parts).map(|part| (part.id.as_str(), Some(part.version.as_str()))).collect();
+    for (it, (id, v)) in files.iter().flat_map(|(_, it)| it.local.provides.iter().map(move |x| (it, x))) {
+        let Some(best) = newest.get_mut(id.as_str()) else { continue };
+        if it.local.id == *id {
+            *best = None;
+        } else if best.is_some_and(|b| b != v && maven_cmp(v, b).is_gt()) {
+            *best = Some(v);
+        }
+    }
+    let taken = |part: &Part| newest[part.id.as_str()].is_some_and(|v| v == part.version || maven_cmp(v, &part.version).is_eq());
+    let mut all: Vec<(usize, Rules)> = Vec::new();
+    for &(i, it) in files.iter().filter(|(_, it)| !it.local.parts.is_empty()) {
+        let mut rules = Rules::default();
+        for part in it.local.parts.iter().filter(|part| taken(part)) {
+            let taken_back = |d: &Dep| changes.iter().any(|c| c.of == part.id && c.off.contains(&d.id));
+            let (own, more) = (&it.local, &part.rules);
+            // Of what it needs the narrowest rules count, of what it does not work with the widest.
+            let narrow = |a: &Dep, b: &Dep| covers(a, b);
+            let wide = |a: &Dep, b: &Dep| covers(b, a);
+            join(&mut rules.depends, &own.depends, more.depends.iter().filter(|d| !taken_back(d)), narrow);
+            join(&mut rules.bounds, &own.bounds, more.bounds.iter().filter(|d| !taken_back(d)), narrow);
+            join(&mut rules.breaks, &own.breaks, more.breaks.iter().filter(|d| !taken_back(d)), wide);
+            join(&mut rules.conflicts, &own.conflicts, more.conflicts.iter().filter(|d| !taken_back(d)), wide);
+        }
+        all.push((i, rules));
+    }
+    for (i, rules) in all {
+        items[i].packed = rules;
+    }
+}
+
+/// Adds to `list` those of `more` that say something beyond it and the file's `own`. `idle(a, b)`: with `b` there, `a`
+/// adds nothing.
+fn join<'a>(list: &mut Vec<Dep>, own: &[Dep], more: impl Iterator<Item = &'a Dep>, idle: impl Fn(&Dep, &Dep) -> bool) {
+    for d in more {
+        if !own.iter().chain(&*list).any(|x| x.id == d.id && idle(d, x)) {
+            list.retain(|x| x.id != d.id || !idle(x, d));
+            list.push(d.clone());
         }
     }
 }
@@ -252,6 +309,98 @@ mod tests {
         let _ = std::fs::remove_dir_all(root);
     }
 
+    /// NeoForge's mod `id` with these rules (whom about, what kind, which versions), and with others packed inside.
+    fn neo(id: &str, version: &str, rules: &[(&str, &str, &str)], parts: &[(&str, &[u8])]) -> Vec<u8> {
+        let mut toml = format!("[[mods]]\nmodId=\"{id}\"\ndisplayName=\"{id}\"\nversion=\"{version}\"\n");
+        for (of, kind, range) in rules {
+            toml += &format!("[[dependencies.{id}]]\nmodId=\"{of}\"\ntype=\"{kind}\"\nversionRange=\"{range}\"\n");
+        }
+        let list = serde_json::json!({ "jars": parts.iter().map(|(path, _)| serde_json::json!({ "path": path })).collect::<Vec<_>>() }).to_string();
+        let mut files: Vec<(&str, &[u8])> = vec![("META-INF/neoforge.mods.toml", toml.as_bytes()), ("META-INF/jarjar/metadata.json", list.as_bytes())];
+        files.extend(parts);
+        crate::testkit::jar(&files)
+    }
+
+    /// Forgified Fabric API 0.116.15+2.3.6 itself takes NeoForge from 21.1.169, the 44 modules inside from 21.1.262: on
+    /// 21.1.176 the game does not start. That is one problem of the file, and an update to it brings it. Of a module
+    /// that another file has newer, the old rules do not count; of the same version, both do.
+    #[test]
+    fn mods_packed_inside_have_rules_too() {
+        let root = temp("amend-packed");
+        let put = |file: &str, bytes: &[u8]| {
+            std::fs::create_dir_all(root.join("mods")).unwrap();
+            std::fs::write(root.join("mods").join(file), bytes).unwrap();
+        };
+        let mut p = game("neoforge", "1.21.1");
+        p.loader_ver = "21.1.176".into();
+        put("api.jar", &neo("api", "0.116.7+2.2.4", &[("neoforge", "required", "[21.1.115,)")], &[]));
+        let (was, issues) = look(&root, &p);
+        assert!(issues.is_empty(), "{issues:?}");
+
+        let on = |range: &'static str| [("neoforge", "required", range), ("minecraft", "required", "[1.21,1.21.1)")];
+        let base = neo("base", "0.4.42", &on("[21.1.219,)"), &[]);
+        let parts: Vec<(String, Vec<u8>)> = (0..43).map(|n| (format!("part{n}.jar"), neo(&format!("part{n}"), "1.0", &on("[21.1.262,)"), &[]))).collect();
+        let inside: Vec<(&str, &[u8])> = parts.iter().map(|(n, b)| (n.as_str(), &b[..])).chain([("base.jar", &base[..])]).collect();
+        put("api.jar", &neo("api", "0.116.15+2.3.6", &on("[21.1.169,)"), &inside));
+        let one = |p: &Profile| {
+            let (r, issues) = look(&root, p);
+            let [issue] = &issues[..] else { panic!("{issues:?}") };
+            (r, issue.clone())
+        };
+        let (r, issue) = one(&p);
+        assert_eq!(issue.cause, Some(Cause::Version(0, "neoforge".into())));
+        assert!(["api", "[21.1.262,)", "21.1.176"].iter().all(|w| issue.text.contains(w)), "{}", issue.text);
+        assert_eq!(after_update(&was, &[(r.items[0].path.clone(), r.items[0].local.clone())]).len(), 1);
+        let newer = Profile { loader_ver: "21.1.262".into(), ..p.clone() };
+        assert!(look(&root, &newer).1.is_empty());
+
+        // Every module is in another file too, newer and content with less: its own file has no trouble then.
+        let light: Vec<(String, Vec<u8>)> = (0..43).map(|n| (format!("part{n}.jar"), neo(&format!("part{n}"), "1.1", &on("[21.1.1,)"), &[]))).collect();
+        let inside: Vec<(&str, &[u8])> = light.iter().map(|(n, b)| (n.as_str(), &b[..])).collect();
+        put("other.jar", &neo("other", "1", &[], &inside));
+        put("0.jar", &neo("zero", "1", &[], &[("base.jar", &neo("base", "0.4.42", &on("[21.1.57,)"), &[]))]));
+        assert!(one(&p).1.text.contains("[21.1.219,)"), "any of the two may be the one loaded");
+        put("base.jar", &neo("base", "0.4.41", &[], &[]));
+        assert!(look(&root, &p).1.is_empty(), "a file of its own comes first");
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// Rules about one mod of which neither takes all that the other does: each must be met. What a mod inside may do
+    /// without and what it does not work with counts too, and a pack takes such a rule back by that mod's id.
+    #[test]
+    fn rules_inside_that_do_not_cover_each_other() {
+        let root = temp("amend-packed-kinds");
+        let put = |file: &str, bytes: &[u8]| {
+            std::fs::create_dir_all(root.join("mods")).unwrap();
+            std::fs::write(root.join("mods").join(file), bytes).unwrap();
+        };
+        let p = game("neoforge", "1.21.1");
+        let in1 = neo("in1", "1", &[("lib", "required", "[1,3)"), ("bad", "incompatible", "[1,2)"), ("may", "optional", "[2,)")], &[]);
+        let in2 = neo("in2", "1", &[("lib", "required", "[2,4)"), ("bad", "incompatible", ""), ("in1", "required", "[1,)"), ("top", "required", "[1,)")], &[]);
+        put("top.jar", &neo("top", "1", &[("lib", "required", "")], &[("1.jar", &in1), ("2.jar", &in2)]));
+        for (lib, problems) in [("1.5", 1), ("2.5", 0), ("3.5", 1), ("5", 1)] {
+            let file = format!("lib-{lib}.jar"); // a name of its own: the cache knows a file by its size and time
+            put(&file, &neo("lib", lib, &[], &[]));
+            let issues = look(&root, &p).1;
+            std::fs::remove_file(root.join("mods").join(file)).unwrap();
+            assert_eq!(issues.len(), problems, "{lib}: {issues:?}");
+        }
+        put("may.jar", &neo("may", "1", &[], &[]));
+        put("bad.jar", &neo("bad", "1.5", &[], &[]));
+        let causes = || -> Vec<String> {
+            let mut all: Vec<_> = look(&root, &p).1.iter().map(|i| match &i.cause {
+                Some(Cause::Missing(_, id) | Cause::Version(_, id) | Cause::Pair(_, _, _, id)) => id.clone(),
+                c => format!("{c:?}"),
+            }).collect();
+            all.sort();
+            all
+        };
+        assert_eq!(causes(), ["bad", "lib", "may"]);
+        setting(&root, "fml.toml", "[dependencyOverrides]\nin1 = [\"-may\", \"-bad\"]\nin2 = [\"-bad\"]\n");
+        assert_eq!(causes(), ["lib"]);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
     /// With Sinytra Connector a Fabric mod runs on NeoForge: no word that it is for another loader, and what it needs is
     /// looked for under the names Forge's builds have. Without Connector it does not run.
     #[test]
@@ -269,7 +418,7 @@ mod tests {
             ("lib-fabric.jar", &[("fabric.mod.json", r#"{"id":"some-lib","version":"3"}"#)]),
         ]);
         let p = game("neoforge", "1.21.1");
-        let files = |issues: &[Issue]| issues.iter().filter(|i| i.cause.is_none()).count();
+        let files = |issues: &[Issue]| issues.iter().filter(|i| matches!(i.cause, Some(Cause::Unfit(..)))).count();
         let (_, issues) = look(&root, &p);
         assert_eq!((files(&issues), issues.len()), (2, 3), "without it: {issues:?}");
         zip(&root.join("mods/connector.jar"), &[("META-INF/neoforge.mods.toml", &toml("connector", "2.0"))]);

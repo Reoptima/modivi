@@ -98,6 +98,10 @@ upgrade-switch-off = 끄기
 
 upgrade-switch-kept = { $name } — { $why }
 upgrade-switch-held = { $name } — 필요한 { $library }: 아직 안 나왔어요
+# Among the mods that get new versions: one that is not here yet. $names: the mods that need it.
+upgrade-switch-add = { $name } { $version } — 새 모드, 없으면 작동하지 않는 모드: { $names }
+# $names: mods whose new files Modivi could not read to the end before the move.
+upgrade-switch-unread = 일부만 확인함, 파일의 일부를 미리 읽지 못했어요: { $names }
 
 upgrade-step-worlds =
     세계를

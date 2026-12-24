@@ -92,6 +92,7 @@ scan-dep-missing = Do „{ $name }” potrzebny jest jeszcze jeden mod — „{ 
        *[other] {" "}(wersje { $rule })
     }, a go nie ma.{ $search ->
         [failed] {" "}Nie udało się go znaleźć na Modrinth — poszukaj po nazwie.
+        [unfit] {" "}Na Modrinth nie ma wersji do twojej gry.
        *[other] {""}
     }
 
@@ -101,6 +102,9 @@ scan-dep-version = Do „{ $name }” potrzebna jest inna wersja „{ $dep }”:
         [yes] {" "}Zaktualizuj { $dep } przez jego instalator.
        *[no] {""}
     }
+# One version of $mod can be put in for the mods that need it, and it does not suit $name. $rule: the versions $name takes;
+# $other: the version the others take.
+scan-dep-apart = „{ $name }” działa tylko z inną wersją moda „{ $mod }”: potrzebuje { $rule }, a pozostałym modom pasuje { $other }. Razem z nimi się nie uruchomi.
 scan-dep-optional = „{ $name }” nie działa z każdą wersją „{ $dep }”: pasuje { $rule }, a jest { $have }. Z obydwoma naraz gra się nie uruchomi.
 
 scan-rule-or = {" "}lub{" "}

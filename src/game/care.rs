@@ -180,7 +180,7 @@ fn reason_text(reason: &str, a: &str, b: &str) -> Option<String> {
 /// The mods say it themselves (then `checks::check` has told it already).
 fn declared(a: &Item, b: &Item) -> bool {
     let says = |x: &Item, y: &Item| {
-        x.local.breaks.iter().chain(&x.local.conflicts).any(|d| y.local.provides.iter().any(|(id, _)| *id == d.id))
+        x.breaks().chain(x.conflicts()).any(|d| y.local.provides.iter().any(|(id, _)| *id == d.id))
             || x.current.as_ref().zip(y.current.as_ref()).is_some_and(|(cx, cy)| cx.incompatible.contains(&cy.project))
     };
     says(a, b) || says(b, a)

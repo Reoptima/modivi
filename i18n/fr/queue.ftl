@@ -55,6 +55,9 @@ queue-files-wait = et { $n } { $n ->
 }
 queue-steps = Fait : { $done } sur { $total }
 queue-old-stay = Tant que les nouvelles versions ne sont pas arrivées, les anciennes restent : le jeu marche comme avant.
+# Under a task that left mods as they were for a problem found in their new files: puts them in with that problem.
+queue-anyway = Installer quand même
+    .tip = Les nouveaux fichiers seront mis en place malgré ce problème. Tout peut être annulé ensuite.
 queue-hint = Tu peux installer d'autres choses : elles s'ajoutent à la file. Tout peut être annulé dans « { history-title } ».
 queue-paused-hint = En pause, rien ne se perd : ce qui est téléchargé reste, et « { queue-go-on } » repart là où ça s'est arrêté. Tu peux jouer en attendant : les anciennes versions sont en place.
 queue-in-queue = Dans la file

@@ -74,6 +74,8 @@ pages-state-warns-text = { $how ->
        *[other] Гра, найімовірніше, запуститься, але дещо краще виправити: у кожної проблеми нижче є кнопка.
     }
 pages-off-tip = Modivi не може виправити це сам. Мод вимкнеться, а файл залишиться на місці: увімкнути його можна перемикачем у «{ main-nav-build }».
+# Hovering "and 3 more" (causes-more) in a card about several mods. $names: all of them, one on a line.
+pages-rest = { $names }
 
 pages-state-missing = Гру не знайдено
 pages-state-missing-text = Вибери версію Minecraft у лаунчері й запусти її хоча б один раз.
@@ -91,6 +93,8 @@ pages-home-play-anyway = Усе одно грати
 
 pages-home-fix-all = Виправити все
     .tip = Виправлю все, що можу, крім закріплених модів і змін у черзі.
+# The same button when there is one problem: it has one button of its own, and this does the same.
+pages-home-fix-one = Виправити
 
 pages-home-crash-look = Розібрати виліт
 
@@ -277,7 +281,7 @@ pages-show-unknown = Не з Modrinth
 pages-mismatch = Один мод потребує іншої версії Minecraft.
 pages-clash = Два моди не працюють разом.
 pages-separate = Звичайне оновлення. Проблема з { $name } залишиться.
-pages-problems = Проблеми
+pages-problems = З проблемами
 pages-no-problems = Проблем не знайдено
 pages-sort-problems = Спочатку проблеми
 pages-review = Розібратися

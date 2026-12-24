@@ -387,7 +387,7 @@ fn compare(snapshot: Snapshot, local: Local, nested: Vec<Local>, known: &Value, 
     for (key, why) in problems(&r, known)? {
         let touches = match &key {
             Cause::Pair(_, a, b, _) => changed.contains(a) || changed.contains(b),
-            Cause::File(a) | Cause::Missing(a, _) | Cause::Version(a, _) => changed.contains(a),
+            Cause::File(a) | Cause::Missing(a, _) | Cause::Version(a, _) | Cause::Unfit(_, a) => changed.contains(a),
             Cause::Note(..) => false,
         };
         if touches || !before.contains(&key) {

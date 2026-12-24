@@ -59,8 +59,13 @@ pub fn plain(s: &str) -> String {
 
 /// A line of words, wrapped, its marked words explained. `look` styles every piece alike (`|r| r.weak()`).
 pub fn text(ui: &mut egui::Ui, s: &str, look: impl Fn(RichText) -> RichText) -> egui::Response {
+    explained(ui, s, look, |id| known(id).then(|| crate::i18n::text(id, None)))
+}
+
+/// The same, the hints given here: `about` has one for each id marked in the text that explains something.
+pub fn explained(ui: &mut egui::Ui, s: &str, look: impl Fn(RichText) -> RichText, about: impl Fn(&str) -> Option<String>) -> egui::Response {
     // Most texts have no marks: drawn as a plain label, nothing taken apart.
-    let parts = if s.contains("](term-") { pieces(s, known) } else { Vec::new() };
+    let parts = if s.contains("](") { pieces(s, |id| about(id).is_some()) } else { Vec::new() };
     if parts.iter().all(|p| p.about.is_none()) {
         return ui.add(egui::Label::new(look(RichText::new(s))).wrap());
     }
@@ -107,7 +112,7 @@ pub fn text(ui: &mut egui::Ui, s: &str, look: impl Fn(RichText) -> RichText) -> 
                 ui.painter().extend(egui::Shape::dotted_line(&line, color, 3.0, 0.75));
             }
         }
-        crate::ui::Tip::tip(hit.on_hover_cursor(egui::CursorIcon::Help), crate::i18n::text(id, None));
+        crate::ui::Tip::tip(hit.on_hover_cursor(egui::CursorIcon::Help), about(id).unwrap_or_default());
     }
     ui.painter().set(under, egui::Shape::Vec(lights));
     resp
@@ -122,8 +127,10 @@ fn spans(galley: &egui::Galley, range: Range<usize>) -> Vec<(Rect, f32)> {
         let mut x: Option<(f32, f32, f32)> = None; // left, right, baseline
         for g in &row.glyphs {
             if range.contains(&letter) && !g.chr.is_whitespace() {
-                let (l, r, b) = x.unwrap_or((g.pos.x, g.max_x(), g.pos.y));
-                x = Some((l.min(g.pos.x), r.max(g.max_x()), b));
+                // Chinese, Japanese and Korean letters stand lower than the baseline their font tells of: by their ink.
+                let base = if g.chr >= '\u{2E80}' { g.pos.y.max(g.pos.y + g.uv_rect.offset.y + g.uv_rect.size.y) } else { g.pos.y };
+                let (l, r, b) = x.unwrap_or((g.pos.x, g.max_x(), base));
+                x = Some((l.min(g.pos.x), r.max(g.max_x()), b.max(base)));
             }
             letter += 1;
         }

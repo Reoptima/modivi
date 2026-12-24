@@ -899,8 +899,9 @@ pub fn write_journal_running(root: &Path, stamp: &str, what: What, steps: &[Undo
 }
 
 fn put_journal(root: &Path, stamp: &str, what: What, steps: &[Undo], left: Option<&serde_json::Value>) -> Result<(), String> {
-    if steps.is_empty() { return Ok(()); }
     let dir = backup_dir(root).join(stamp);
+    // Nothing done yet, or no more: only what is left of a batch at work is worth writing.
+    if steps.is_empty() && (left.is_none() || !journal_path(&dir).exists()) { return Ok(()); }
     fs::create_dir_all(&dir).map_err(|e| busy("journal.json", &e))?;
     let mut j = serde_json::json!({ "time": now(), "steps": steps });
     if what != What::Change { j["what"] = serde_json::json!(what); }
@@ -1464,6 +1465,26 @@ fn undo_step(root: &Path, batch: &Path, s: &Undo, stamp: &str, done: &mut Vec<Un
         rename_refs(root, kind, n, o);
     }
     Ok(())
+}
+
+/// Takes out again what batch `stamp`, still at work, has just put in with `steps`: the files they took the place of are
+/// back, and the new ones go, as downloads that were not used.
+pub(crate) fn take_back(root: &Path, stamp: &str, steps: &[Undo]) -> Result<(), String> {
+    let (batch, away) = (backup_dir(root).join(stamp), format!("{stamp}.back"));
+    let mut done = Vec::new();
+    let went = steps.iter().rev().try_for_each(|s| undo_step(root, &batch, s, &away, &mut done));
+    let dir = backup_dir(root).join(&away);
+    for s in steps {
+        if let Some(n) = &s.new {
+            let _ = fs::remove_file(dir.join(kept_dir(s)).join(n));
+        }
+    }
+    let _ = fs::remove_dir_all(dir.join(prism::KEPT));
+    remove_empty(&dir);
+    if dir.exists() {
+        write_journal_as(root, &away, What::Undo, &done)?; // a file of the player's that had taken a name meanwhile
+    }
+    went
 }
 
 /// `undo_step` for a file of a game of Prism Launcher, and its record with it (`launcher::prism`). As in the change

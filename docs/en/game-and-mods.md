@@ -150,6 +150,8 @@ lets you give one of them another key.
   - unknown: Modrinth does not know the mod, so its author's site is the place to look.
 
   A mod whose own build is out, but whose required library is not, counts as not ready, and the page names the library.
+  For Fabric and Quilt, checking a version also reads the new files themselves: a library that used to be inside another
+  mod and is now a mod of its own is named and comes along with the migration.
 - **Waiting for a version.** **Wait for** keeps the mods you will not move without; My game then shows how many are ready
   and which are still missing, and offers the move once all of them are out:
   - ticked at first are the mods that are not ready, except the ones with no update for over a year. Libraries are not in
@@ -164,7 +166,9 @@ lets you give one of them another key.
 - **One-click migration** with Fabric and Quilt, as one change you can undo:
   - installs the loader for the new version and switches the launcher profile, keeping its memory setting;
   - updates what has a new build;
-  - disables what declares it will not run there.
+  - disables what declares it will not run there;
+  - downloads everything first and reads the files whole. If something did not download, or there is a problem the page
+    had not mentioned, the game stays on its version and the cause is named.
 - **Worlds are copied first.** A world opened in a newer version no longer opens properly in the old one. The question
   before the migration lists this game's worlds with ticks, their sizes and the free space; a world unchanged since its
   last copy is not ticked. The loader and the mods change only once every ticked copy is ready and checked. If a world

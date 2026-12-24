@@ -30,6 +30,8 @@ wait-choose-held = 모드는 나왔지만 필요한 { $kind ->
         [library] 라이브러리
        *[mod] 모드
     } { $needs }: 아직 안 나왔어요
+# The mod is out for the new version, but does not run there beside another one, $needs.
+wait-choose-clash = 모드는 나왔지만 아직 함께 작동하지 않아요: { $needs }
 wait-choose-stale = 1년 넘게 업데이트가 없어서 안 나올 수도 있어요
 wait-choose-updated = { $ago } 업데이트됨
 wait-choose-not-yet = 맞는 버전이 아직 없어요
@@ -56,6 +58,10 @@ wait-home-held = 남은 모드는 { $name } 하나예요. 모드는 나왔지만
         [library] 라이브러리
        *[mod] 모드
     } { $needs }: 아직 안 나왔어요.
+# The same, but there it does not run beside another one, $needs.
+wait-home-clash = 남은 모드는 { $name } 하나예요. 모드는 나왔지만 아직 함께 작동하지 않아요: { $needs }.
+# By Modrinth's pages every mod is out; the files themselves are not read yet.
+wait-home-files = 새 버전은 나왔어요. 파일만 확인하면 돼요.
 wait-home-part = { $n ->
         [1] 나온 모드: { $came }.
        *[other] 나온 모드들: { $came }.

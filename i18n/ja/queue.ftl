@@ -49,6 +49,9 @@ queue-in-game = 「{ $game }」
 queue-files-wait = ほかに { $n } 個のファイルが待機中
 queue-steps = { $done } / { $total } 完了
 queue-old-stay = 新しいバージョンが届くまでは古いものが残るので、ゲームはこれまでどおり動きます。
+# Under a task that left mods as they were for a problem found in their new files: puts them in with that problem.
+queue-anyway = それでも入れる
+    .tip = この問題があっても新しいファイルを入れます。あとで元に戻せます。
 queue-hint = 続けて入れられます。新しいものはキューに並びます。すべて「{ history-title }」で元に戻せます。
 queue-paused-hint = 一時停止しても何もなくなりません。ダウンロードしたぶんは残り、「{ queue-go-on }」で止まったところから続けます。そのあいだも遊べます。古いバージョンはそのままです。
 queue-in-queue = キュー待ち

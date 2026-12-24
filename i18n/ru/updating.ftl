@@ -20,6 +20,16 @@ updating-refuses = не работает с «{ $name }» { $version }
 updating-refused = «{ $name }» { $version } не работает с этой версией
 updating-needs = нужна новая версия «{ $name }»
 updating-unread = Не проверен: новую версию не удалось прочитать
+# A part of the new version was not read. Said until the file is downloaded and read whole.
+updating-parts = Проверен не до конца: часть файла не удалось прочитать заранее
+# $name: the mod it goes in with, which was not read, or not to the end.
+updating-parts-with = Проверен не до конца: ему нужен «{ $name }», а тот прочитан не полностью
+# Under a mod that is not in the game and comes with the updates. $names: the mods that need it.
+updating-new = новый мод, нужен для: { $names }
+# The same mod as a screen reader says its tick.
+updating-new-line = Поставить { $name } { $version }
+# On the right, where an update has its changes.
+updating-new-about = Этого мода у тебя ещё нет. Новым версиям других модов он нужен, поэтому встанет вместе с ними.
 # The title when not one can be updated.
 updating-none = Обновить пока нельзя
 updating-checking = Проверяю, что с чем можно обновить…
@@ -30,8 +40,13 @@ updating-fine = Проверил: по тому, что пишут сами мо
 updating-breaks = Если обновить всё отмеченное, игра не запустится: так написано в самих модах.
 # $errors: what went wrong, several joined.
 updating-not-read = Не все новые версии удалось прочитать: { $errors }
+# Under it, while a ticked one was not checked to the end.
+updating-doubt = Когда файлы скачаются, проверю их целиком. Если найду проблему, ничего не заменю и скажу о ней.
 # On the right: what Modivi ticked or unticked itself, and why. $n: how many are in $names; $name: the one clicked.
-updating-said-added = Ещё нужны: { $names }. Без { $n ->
+updating-said-added = { $n ->
+        [1] Ещё нужен мод
+       *[other] Ещё нужны
+    }: { $names }. Без { $n ->
         [1] этого мода
        *[other] этих модов
     } выбранное не обновить, поэтому галочки уже стоят.
@@ -46,6 +61,11 @@ updating-said-off = { $n ->
         [1] этот мод
        *[other] эти моды
     } не обновить.
+# The same where the mod clicked is not in the game yet ($name).
+updating-said-with = Отмечено ещё: { $names }. «{ $name }» нужен только вместе с этим.
+updating-said-without = Без «{ $name }» не обновить: { $names }. Эти галочки тоже сняты.
+# Mods that are not in the game and that nothing ticked needs any more.
+updating-said-idle = Снята и галочка: { $names }. Без остального это не нужно.
 # The card on the right. $n: how many updates.
 updating-card = Из-за конфликта сейчас нельзя обновить: { $n }
     .text = Новые версии этих модов не работают с тем, что у тебя стоит. Если обновить хотя бы один, игра не запустится. Когда выйдут версии без конфликта, предложу обновить снова.

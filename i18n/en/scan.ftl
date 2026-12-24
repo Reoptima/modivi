@@ -91,6 +91,7 @@ scan-dep-missing = “{ $name }” needs another mod, “{ $mod }”{ $count ->
        *[other] {" "}(version { $rule })
     }, and it isn't there.{ $search ->
         [failed] {" "}I couldn't find it on Modrinth, so search for it by name.
+        [unfit] {" "}There is no version for your game on Modrinth.
        *[other] {""}
     }
 
@@ -100,6 +101,9 @@ scan-dep-version = “{ $name }” needs a different version of “{ $dep }”: 
         [yes] {" "}Update { $dep } with its installer.
        *[no] {""}
     }
+# One version of $mod can be put in for the mods that need it, and it does not suit $name. $rule: the versions $name takes;
+# $other: the version the others take.
+scan-dep-apart = “{ $name }” only works with a different version of “{ $mod }”: it needs { $rule }, while the other mods need { $other }. It won’t start together with them.
 scan-dep-optional = “{ $name }” doesn't work with every version of “{ $dep }”: it takes { $rule }, but you have { $have }. The game won't start with the two together.
 
 scan-rule-or = {" "}or{" "}

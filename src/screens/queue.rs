@@ -320,6 +320,12 @@ impl App {
                 self.queue_forget();
                 self.next_task();
             }
+            Some(Act::Anyway(id)) => {
+                if self.queue.anyway(id) {
+                    self.queue_forget();
+                    self.next_task();
+                }
+            }
             Some(Act::Space) => {
                 self.queue.open = false;
                 self.open_space();
@@ -389,6 +395,7 @@ impl App {
                     ui.add(egui::Label::new(RichText::new(t!("queue-journal-error")).color(*ORANGE)).wrap());
                 }
                 act = files(self, ui, t, t.state == State::Stopped).or(act);
+                act = kept(ui, t).or(act);
                 if left > 0 {
                     let mut buttons = vec![t!("queue-go-on")];
                     if can_undo {
@@ -662,8 +669,22 @@ enum Act {
     Remove(u64),
     Undo(u64),
     Retry(u64),
+    Anyway(u64), // «Поставить всё равно»: with the problem told of
     Parts(u64), // «Загрузка по частям» on, then `Retry`
     Space,
+}
+
+/// What a task left as it was, and why; with a button where a yes is all it lacks.
+fn kept(ui: &mut egui::Ui, t: &Task) -> Option<Act> {
+    for k in &t.kept {
+        ui.horizontal_top(|ui| {
+            icons::show(ui, Icon::Alert, 15.0, *ORANGE);
+            ui.add(egui::Label::new(k.text()).wrap());
+        });
+        ui.add_space(3.0);
+    }
+    let ready = t.state == State::Done && t.kept.iter().any(|k| k.by_word()) && !t.retry_fixes().is_empty();
+    (ready && ui.button(t!("queue-anyway")).tip(t!("queue-anyway.tip")).clicked()).then_some(Act::Anyway(t.id))
 }
 
 /// A file's name without the `.jar` the list never shows.

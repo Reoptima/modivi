@@ -22,7 +22,12 @@ ticked and removed in one go.
 ## The checks and their fixes in detail
 
 - One verdict on the main page, whether the game will start, plus the number of problems and a **Fix everything**
-  button.
+  button (**Fix** when there is one problem).
+- **One cause, one card.** Five mods that lack the same library, or six mods made for another loader, are one problem
+  with one button; the card names the mods it concerns, and each of them is marked in **My mods**. Only what that button
+  fixes completely is joined. When mods ask for different versions of one library, Modivi reads its versions on Modrinth
+  and offers the one that suits most of them; a mod it does not suit gets a card of its own. A button that switches off
+  or removes several files shows them first, with ticks.
 - What it detects:
   - duplicate mods;
   - missing dependencies;
@@ -45,6 +50,11 @@ ticked and removed in one go.
   36.1.10 to 53.0.11, while a newer Forge does. The rule was read in the loaders' code. The fix: install a version that
   fits, update the mod that asks for it, or switch one of the two off. The same is checked before an install and before
   an update.
+- **Mods packed inside other mods.** Forge and NeoForge check their requirements too, and do not start the game when one
+  is not met, so Modivi counts them as those of the file they are in: "Forgified Fabric API" itself accepts NeoForge
+  21.1.169, but most of its modules ask for 21.1.262. When several files carry the same mod, the loader takes the newest
+  copy, and only its requirements count; when the newest is in several of them, it may take any, so the requirements of
+  each count. Fabric and Quilt leave out a packed mod that does not fit, and the game starts.
 - **NeoForge for 1.20.1** also runs mods made for Forge, so for that version they count as compatible, and search,
   updates and missing mods take Forge builds too. Where a mod has a NeoForge build, that one is taken. In the official
   launcher this version calls itself Forge (`1.20.1-forge-47.1.106`); Modivi tells it from Forge by the libraries in its

@@ -17,6 +17,12 @@ windows-toast-done-n = Готово: { $n } { $n ->
     }
 # Several changes, one failed. $line: the line about the failure; $n: how many changes in all.
 windows-toast-failed = { $line } (всего изменений: { $n })
+# After a change the game has a problem it had not before. $what: what was done (“Updated: Sodium”); $problem: the problem, a sentence. The problem goes on a line of its own.
+windows-toast-trouble = { $what }
+    Появилась новая проблема. { $problem }
+# The same with several new problems. $n: how many; $problem: the first.
+windows-toast-troubles = { $what }
+    Появились новые проблемы: { $n }. Первая: { $problem }
 # The button that undoes the change just made by undoing (instead of "Вернуть").
 windows-toast-cancel = Отменить
 windows-toast-undo-tip = Вернуть как было: файлы ждут в резервной копии

@@ -119,7 +119,7 @@ impl Inputs {
                 Some(Cause::Missing(i, id) | Cause::Version(i, id)) => changed.contains(&i) || ids.contains(&id),
                 Some(Cause::File(i)) => changed.contains(&i),
                 Some(Cause::Pair(_, a, b, _)) => changed.contains(&a) || changed.contains(&b),
-                Some(Cause::Note(..)) | None => false,
+                Some(Cause::Unfit(..) | Cause::Note(..)) | None => false,
             };
             if affected { return None; }
         }
