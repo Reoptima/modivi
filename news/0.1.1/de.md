@@ -35,8 +35,10 @@ Modivi liest Abhängigkeiten jetzt genauso wie der Mod-Loader selbst, deshalb gi
 nennt es beim Namen statt bei ihrer ID. Bei Forge und NeoForge findet es optionale Mods, deren falsche Version den
 Start des Spiels verhindert. Einen Serverordner prüft es nach den Regeln für Server.
 
-Vor dem Aktualisieren siehst du sofort, welche Mods sich nur zusammen aktualisieren lassen, welche wegen eines
-Konflikts gar nicht und mit welcher Mod der Konflikt besteht.
+Vor dem Aktualisieren siehst du sofort, welche Mods sich nur zusammen aktualisieren lassen, welche wegen eines Konflikts
+gar nicht und mit welcher Mod der Konflikt besteht. Brauchen die neuen Versionen eine Mod, die du nicht hast,
+installiert Modivi sie gleich mit. Probleme mit derselben Ursache werden zusammengefasst, und eine Schaltfläche behebt
+sie alle.
 
 ## Modivi über das Startmenü öffnen
 

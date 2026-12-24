@@ -183,7 +183,9 @@ and the line. A third option, <strong>Fix by hand</strong>, opens the file as te
 <li>it is not ready yet;</li>
 <li>unknown: Modrinth does not know the mod, so its author&#39;s site is the place to look.</li>
 </ul>
-<p>A mod whose own build is out, but whose required library is not, counts as not ready, and the page names the library.</p>
+<p>A mod whose own build is out, but whose required library is not, counts as not ready, and the page names the library.
+For Fabric and Quilt, checking a version also reads the new files themselves: a library that used to be inside another
+mod and is now a mod of its own is named and comes along with the migration.</p>
 </li>
 <li><p><strong>Waiting for a version.</strong> <strong>Wait for</strong> keeps the mods you will not move without; My game then shows how many are ready
 and which are still missing, and offers the move once all of them are out:</p>
@@ -203,7 +205,9 @@ stays with its age;</li>
 <ul>
 <li>installs the loader for the new version and switches the launcher profile, keeping its memory setting;</li>
 <li>updates what has a new build;</li>
-<li>disables what declares it will not run there.</li>
+<li>disables what declares it will not run there;</li>
+<li>downloads everything first and reads the files whole. If something did not download, or there is a problem the page
+had not mentioned, the game stays on its version and the cause is named.</li>
 </ul>
 </li>
 <li><p><strong>Worlds are copied first.</strong> A world opened in a newer version no longer opens properly in the old one. The question

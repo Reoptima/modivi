@@ -36,7 +36,8 @@ los mods por su nombre, no por su identificador. En Forge y NeoForge detecta si 
 incorrecta que impediría iniciar el juego. La carpeta de un servidor la revisa según las reglas del servidor.
 
 Antes de actualizar se ve enseguida qué mods solo se pueden actualizar juntos, cuáles no se pueden actualizar por un
-conflicto y con qué mod es el conflicto.
+conflicto y con qué mod es el conflicto. Si las versiones nuevas necesitan un mod que no tienes, Modivi lo instala junto
+con ellas. Los problemas con la misma causa se muestran juntos y se arreglan con un solo botón.
 
 ## Abre Modivi desde el menú Inicio
 

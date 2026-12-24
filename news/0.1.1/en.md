@@ -34,7 +34,8 @@ their names, not their IDs. For Forge and NeoForge, it finds an optional mod of 
 from starting. A server folder is checked by the server’s rules.
 
 Before you update, you can see right away which mods can only be updated together, which can’t be updated because of a
-conflict, and which mod they conflict with.
+conflict, and which mod they conflict with. If the new versions need a mod you don’t have, Modivi installs it along with
+them. Problems with the same cause are shown as one, and a single button fixes them.
 
 ## Open Modivi from the Start menu
 

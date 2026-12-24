@@ -33,7 +33,8 @@ a nie jako identyfikatory. W przypadku Forge i NeoForge wykrywa opcjonalny mod w
 się nie uruchomi. Folder serwera sprawdza według zasad serwera.
 
 Przed aktualizacją od razu widać, które mody można zaktualizować tylko razem, których nie można zaktualizować przez
-konflikt i z którym modem jest ten konflikt.
+konflikt i z którym modem jest ten konflikt. Jeśli nowe wersje potrzebują moda, którego nie masz, Modivi zainstaluje go
+razem z nimi. Problemy z tą samą przyczyną są pokazane razem i naprawia je jeden przycisk.
 
 ## Otwieraj Modivi z menu Start
 

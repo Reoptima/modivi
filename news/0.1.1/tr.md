@@ -33,8 +33,9 @@ Modivi artık bağımlılıkları mod yükleyicisinin kendisi gibi okuyor, bu y�
 kimlikleriyle değil, adlarıyla gösteriyor. Forge ve NeoForge’da, yanlış sürümü yüzünden oyunun açılmasını engelleyecek
 isteğe bağlı modları buluyor. Sunucu klasörünü ise sunucu kurallarına göre kontrol ediyor.
 
-Güncellemeden önce hangi modların yalnızca birlikte güncellenebildiği, hangilerinin çakışma yüzünden güncellenemediği
-ve çakışmanın hangi modla olduğu hemen görülüyor.
+Güncellemeden önce hangi modların yalnızca birlikte güncellenebildiği, hangilerinin çakışma yüzünden güncellenemediği ve
+çakışmanın hangi modla olduğu hemen görülüyor. Yeni sürümler sende olmayan bir moda ihtiyaç duyuyorsa Modivi onu da
+birlikte kurar. Nedeni aynı olan sorunlar birlikte gösterilir ve tek düğmeyle düzelir.
 
 ## Modivi’yi Başlat menüsünden aç
 

@@ -36,7 +36,8 @@ chama os mods pelo nome, não pelo identificador. No Forge e no NeoForge, ele en
 que impediria o jogo de abrir. A pasta de um servidor é verificada pelas regras do servidor.
 
 Antes de atualizar, dá para ver na hora quais mods só podem ser atualizados juntos, quais não dá para atualizar por
-causa de um conflito e com qual mod é o conflito.
+causa de um conflito e com qual mod é o conflito. Se as versões novas precisarem de um mod que você não tem, o Modivi o
+instala junto com elas. Problemas com a mesma causa aparecem juntos, e um só botão resolve todos.
 
 ## Abra o Modivi pelo menu Iniciar
 
