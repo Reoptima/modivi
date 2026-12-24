@@ -27,15 +27,23 @@ Modivi dünyaları ve ayarları kopyalar, yeni sürüme uyan modları kurar. Esk
 ![Yeni sürümü beklerken: hangi modlar hazır](wait.en.webp)
 ![Geçişten önce dünyaları kopyalayabilirsin](before-move.en.webp)
 
+## Hangi modların güncellenebildiğini gör
+
+Modivi artık kaç yeni sürüm çıktığını değil, kaç güncellemenin kurulabileceğini gösteriyor. Güncelleme penceresinde
+hangi modların yalnızca birlikte güncellenebildiği, hangilerinin çakışma yüzünden güncellenemediği ve çakışmanın hangi
+modla olduğu hemen görülüyor. Yeni sürümler sende olmayan bir moda ihtiyaç duyuyorsa Modivi onu da birlikte kurar.
+
+Yeni bir mod da benzer bir pencerede kontrol edilir. En yeni sürümü başka modların değişmesini gerektiriyorsa Modivi,
+elindeki modlara olduğu gibi uyan bir sürüm arar.
+
+![Güncelleme penceresi: neler güncellenebilir ve hangi mod engel oluyor](update.en.webp)
+
 ## Mod kontrolü artık daha isabetli
 
 Modivi artık bağımlılıkları mod yükleyicisinin kendisi gibi okuyor, bu yüzden gereksiz uyarılar azaldı. Modları
 kimlikleriyle değil, adlarıyla gösteriyor. Forge ve NeoForge’da, yanlış sürümü yüzünden oyunun açılmasını engelleyecek
-isteğe bağlı modları buluyor. Sunucu klasörünü ise sunucu kurallarına göre kontrol ediyor.
-
-Güncellemeden önce hangi modların yalnızca birlikte güncellenebildiği, hangilerinin çakışma yüzünden güncellenemediği ve
-çakışmanın hangi modla olduğu hemen görülüyor. Yeni sürümler sende olmayan bir moda ihtiyaç duyuyorsa Modivi onu da
-birlikte kurar. Nedeni aynı olan sorunlar birlikte gösterilir ve tek düğmeyle düzelir.
+isteğe bağlı modları buluyor. Sunucu klasörünü ise sunucu kurallarına göre kontrol ediyor. Nedeni aynı olan sorunlar
+birlikte gösterilir ve tek düğmeyle düzelir.
 
 ## Modivi’yi Başlat menüsünden aç
 
@@ -48,6 +56,9 @@ bölümünde “Başlat menüsüne ekle”ye bas.
 
 Prism Launcher, Modivi ile güncellenen modları tanımaya devam eder. Oyunun belleğini “Oyun kasıyor mu?” bölümünde
 değiştirebilirsin.
+
+3D’de oyuncular oyundan çıktıkları yerde, üstlerinde zırhları ve ellerinde eşyalarıyla durur. Görünümleri
+varsayılandır.
 
 Modivi bir hata yüzünden kapanırsa bir sonraki açılışta bunu söyler ve raporu göstermeyi önerir. Sürüm numarası
 logonun altında görünür. 15 Aralık ile 14 Ocak arasında logonun üstünde kar olur; ayarlardan kapatabilirsin.

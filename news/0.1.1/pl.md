@@ -26,15 +26,23 @@ Modivi skopiuje światy i ustawienia oraz zainstaluje mody, które pasują do no
 ![Czekanie na nową wersję: które mody są już gotowe](wait.en.webp)
 ![Przed przejściem można skopiować światy](before-move.en.webp)
 
+## Zobacz, które mody można zaktualizować
+
+Modivi pokazuje teraz, ile aktualizacji można zainstalować, a nie ile wyszło nowych wersji. W oknie aktualizacji od
+razu widać, które mody można zaktualizować tylko razem, których nie można zaktualizować przez konflikt i z którym modem
+jest ten konflikt. Jeśli nowe wersje potrzebują moda, którego nie masz, Modivi zainstaluje go razem z nimi.
+
+Nowy mod jest sprawdzany w podobnym oknie. Jeśli jego najnowsza wersja wymaga zmiany innych modów, Modivi poszuka
+wersji, która pasuje do tych, które już masz.
+
+![Okno aktualizacji: co można zaktualizować i który mod przeszkadza](update.en.webp)
+
 ## Dokładniejsze sprawdzanie modów
 
 Modivi odczytuje teraz zależności tak samo jak loader modów, więc niepotrzebnych uwag jest mniej. Mody podaje z nazwy,
 a nie jako identyfikatory. W przypadku Forge i NeoForge wykrywa opcjonalny mod w niewłaściwej wersji, przez który gra
-się nie uruchomi. Folder serwera sprawdza według zasad serwera.
-
-Przed aktualizacją od razu widać, które mody można zaktualizować tylko razem, których nie można zaktualizować przez
-konflikt i z którym modem jest ten konflikt. Jeśli nowe wersje potrzebują moda, którego nie masz, Modivi zainstaluje go
-razem z nimi. Problemy z tą samą przyczyną są pokazane razem i naprawia je jeden przycisk.
+się nie uruchomi. Folder serwera sprawdza według zasad serwera. Problemy z tą samą przyczyną są pokazane razem i
+naprawia je jeden przycisk.
 
 ## Otwieraj Modivi z menu Start
 
@@ -46,6 +54,8 @@ Jest już instalator dla systemu Windows. Jeśli masz tylko sam plik Modivi, kli
 ## I jeszcze
 
 Prism Launcher nadal rozpoznaje mody zaktualizowane przez Modivi. Pamięć dla gry można zmienić w sekcji „Gra się tnie?”.
+
+W 3D gracze stoją tam, gdzie wyszli z gry, w swojej zbroi i z przedmiotami w rękach. Mają domyślne skórki.
 
 Jeśli Modivi zamknie się z powodu błędu, przy następnym uruchomieniu poinformuje o tym i zaproponuje pokazanie
 raportu. Numer wersji widać pod logo. Od 15 grudnia do 14 stycznia na logo leży śnieg, który można wyłączyć w

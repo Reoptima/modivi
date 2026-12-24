@@ -27,15 +27,23 @@ Modivi copies your worlds and settings and installs the mods that suit the new v
 ![Waiting for a new version: which mods are ready](wait.en.webp)
 ![You can copy your worlds before you switch](before-move.en.webp)
 
+## See which mods can be updated
+
+Modivi now shows how many updates can go in, not how many new versions are out. The update window shows which mods can
+only be updated together, which can’t be updated because of a conflict, and which mod they conflict with. If the new
+versions need a mod you don’t have, Modivi installs it along with them.
+
+A new mod is checked the same way, in a similar window. If its latest version would mean changing your other mods,
+Modivi looks for a version that fits your mods as they are.
+
+![The update window: what can be updated and which mod is in the way](update.en.webp)
+
 ## A more accurate check of your mods
 
-Modivi now reads dependencies the way the mod loader itself does, so there are fewer needless warnings. It calls mods by
-their names, not their IDs. For Forge and NeoForge, it finds an optional mod of the wrong version that would keep the game
-from starting. A server folder is checked by the server’s rules.
-
-Before you update, you can see right away which mods can only be updated together, which can’t be updated because of a
-conflict, and which mod they conflict with. If the new versions need a mod you don’t have, Modivi installs it along with
-them. Problems with the same cause are shown as one, and a single button fixes them.
+Modivi now reads dependencies the way the mod loader itself does, so there are fewer needless warnings. It calls mods
+by their names, not their IDs. For Forge and NeoForge, it finds an optional mod of the wrong version that would keep
+the game from starting. A server folder is checked by the server’s rules. Problems with the same cause are shown as
+one, and a single button fixes them.
 
 ## Open Modivi from the Start menu
 
@@ -48,6 +56,9 @@ There is now an installer for Windows. If all you have is the Modivi file, choos
 
 Prism Launcher still recognizes mods you’ve updated with Modivi. You can change the game’s memory in “Is the game
 slow?”.
+
+In 3D, players stand where they left the game, in their armor and with their items in hand. They wear the default
+skins.
 
 If Modivi closes because of an error, it tells you the next time it opens and offers to show the report. The version number
 is under the logo. From December 15 to January 14 there is snow on the logo; you can turn it off in the settings.

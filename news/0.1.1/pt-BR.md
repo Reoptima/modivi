@@ -29,15 +29,24 @@ está.
 ![À espera da versão nova: quais mods já estão prontos](wait.en.webp)
 ![Antes da mudança, você pode copiar os mundos](before-move.en.webp)
 
+## Veja quais mods podem ser atualizados
+
+Agora o Modivi mostra quantas atualizações dá para instalar, e não quantas versões novas saíram. Na janela de
+atualização, dá para ver na hora quais mods só podem ser atualizados juntos, quais não dá para atualizar por causa de
+um conflito e com qual mod é o conflito. Se as versões novas precisarem de um mod que você não tem, o Modivi o instala
+junto com elas.
+
+Um mod novo é verificado em uma janela parecida. Se a versão mais recente dele exigir mudanças em outros mods, o Modivi
+procura uma que funcione com os seus mods como estão.
+
+![A janela de atualização: o que dá para atualizar e qual mod atrapalha](update.en.webp)
+
 ## A verificação dos mods ficou mais precisa
 
 Agora o Modivi lê as dependências do mesmo jeito que o próprio carregador de mods, por isso há menos avisos à toa. Ele
 chama os mods pelo nome, não pelo identificador. No Forge e no NeoForge, ele encontra um mod opcional na versão errada
-que impediria o jogo de abrir. A pasta de um servidor é verificada pelas regras do servidor.
-
-Antes de atualizar, dá para ver na hora quais mods só podem ser atualizados juntos, quais não dá para atualizar por
-causa de um conflito e com qual mod é o conflito. Se as versões novas precisarem de um mod que você não tem, o Modivi o
-instala junto com elas. Problemas com a mesma causa aparecem juntos, e um só botão resolve todos.
+que impediria o jogo de abrir. A pasta de um servidor é verificada pelas regras do servidor. Problemas com a mesma
+causa aparecem juntos, e um só botão resolve todos.
 
 ## Abra o Modivi pelo menu Iniciar
 
@@ -50,6 +59,8 @@ Agora há um instalador para Windows. Se você tem só o arquivo do Modivi, cliq
 
 O Prism Launcher continua reconhecendo os mods atualizados pelo Modivi. Você pode mudar a memória do jogo em “O jogo
 está lento?”.
+
+No 3D, os jogadores ficam onde saíram do jogo, com a armadura e os itens na mão. As skins são as padrão.
 
 Se o Modivi fechar por causa de um erro, ele avisa na próxima vez que abrir e se oferece para mostrar o relatório. O
 número da versão fica embaixo do logotipo. De 15 de dezembro a 14 de janeiro há neve sobre o logotipo; dá para

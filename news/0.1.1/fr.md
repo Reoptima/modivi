@@ -29,16 +29,24 @@ L’ancien jeu reste tel quel.
 ![En attendant une nouvelle version : les mods déjà prêts](wait.en.webp)
 ![Avant le changement, tu peux copier les mondes](before-move.en.webp)
 
+## Vois quels mods peuvent être mis à jour
+
+Modivi indique maintenant combien de mises à jour sont possibles, et non combien de nouvelles versions sont sorties.
+Dans la fenêtre de mise à jour, on voit tout de suite quels mods se mettent à jour seulement ensemble, lesquels sont
+bloqués par un conflit et avec quel mod. Si les nouvelles versions ont besoin d’un mod que tu n’as pas, Modivi
+l’installe avec elles.
+
+Un nouveau mod est vérifié dans une fenêtre semblable. Si sa dernière version oblige à changer d’autres mods, Modivi
+cherche une version qui va avec tes mods tels qu’ils sont.
+
+![La fenêtre de mise à jour : ce qui peut être mis à jour et quel mod bloque](update.en.webp)
+
 ## Une vérification des mods plus précise
 
-Modivi lit maintenant les dépendances comme le chargeur de mods lui-même : il y a donc moins d’avertissements
-inutiles. Il désigne les mods par leur nom, et non par leur identifiant. Pour Forge et NeoForge, il repère un mod
-facultatif dont la mauvaise version empêcherait le jeu de démarrer. Il vérifie le dossier d’un serveur selon les
-règles du serveur.
-
-Avant une mise à jour, on voit tout de suite quels mods se mettent à jour seulement ensemble, lesquels sont bloqués par
-un conflit et avec quel mod. Si les nouvelles versions ont besoin d’un mod que tu n’as pas, Modivi l’installe avec
-elles. Les problèmes qui ont la même cause sont réunis, et un seul bouton les corrige.
+Modivi lit maintenant les dépendances comme le chargeur de mods lui-même : il y a donc moins d’avertissements inutiles.
+Il désigne les mods par leur nom, et non par leur identifiant. Pour Forge et NeoForge, il repère un mod facultatif dont
+la mauvaise version empêcherait le jeu de démarrer. Il vérifie le dossier d’un serveur selon les règles du serveur. Les
+problèmes qui ont la même cause sont réunis, et un seul bouton les corrige.
 
 ## Ouvre Modivi depuis le menu Démarrer
 
@@ -51,6 +59,9 @@ au menu Démarrer » dans « Paramètres » → « Jeu et Modivi ».
 
 Prism Launcher reconnaît toujours les mods mis à jour avec Modivi. Tu peux changer la mémoire du jeu dans
 « Le jeu rame ? ».
+
+En 3D, les joueurs se tiennent là où ils ont quitté le jeu, avec leur armure et leurs objets en main. Ils portent les
+skins par défaut.
 
 Si Modivi se ferme à cause d’une erreur, il te le dit au prochain démarrage et propose de voir le rapport. Le numéro
 de version se trouve sous le logo. Du 15 décembre au 14 janvier, il y a de la neige sur le logo ; tu peux l’enlever

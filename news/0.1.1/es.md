@@ -29,15 +29,24 @@ se queda como está.
 ![A la espera de una versión nueva: qué mods ya están listos](wait.en.webp)
 ![Antes de pasar puedes copiar los mundos](before-move.en.webp)
 
+## Mira qué mods se pueden actualizar
+
+Modivi muestra ahora cuántas actualizaciones se pueden instalar, y no cuántas versiones nuevas han salido. En la
+ventana de actualización se ve enseguida qué mods solo se pueden actualizar juntos, cuáles no se pueden actualizar por
+un conflicto y con qué mod es el conflicto. Si las versiones nuevas necesitan un mod que no tienes, Modivi lo instala
+junto con ellas.
+
+Un mod nuevo se revisa en una ventana parecida. Si su última versión obliga a cambiar otros mods, Modivi busca una que
+encaje con tus mods tal como están.
+
+![La ventana de actualización: qué se puede actualizar y qué mod lo impide](update.en.webp)
+
 ## Una revisión de mods más precisa
 
 Ahora Modivi lee las dependencias igual que el propio cargador de mods, así que hay menos avisos innecesarios. Llama a
 los mods por su nombre, no por su identificador. En Forge y NeoForge detecta si un mod opcional tiene una versión
-incorrecta que impediría iniciar el juego. La carpeta de un servidor la revisa según las reglas del servidor.
-
-Antes de actualizar se ve enseguida qué mods solo se pueden actualizar juntos, cuáles no se pueden actualizar por un
-conflicto y con qué mod es el conflicto. Si las versiones nuevas necesitan un mod que no tienes, Modivi lo instala junto
-con ellas. Los problemas con la misma causa se muestran juntos y se arreglan con un solo botón.
+incorrecta que impediría iniciar el juego. La carpeta de un servidor la revisa según las reglas del servidor. Los
+problemas con la misma causa se muestran juntos y se arreglan con un solo botón.
 
 ## Abre Modivi desde el menú Inicio
 
@@ -50,6 +59,9 @@ Ya hay un instalador para Windows. Si solo tienes el archivo de Modivi, pulsa «
 
 Prism Launcher sigue reconociendo los mods que actualizas con Modivi. Puedes cambiar la memoria del juego en «¿El juego
 va lento?».
+
+En 3D, los jugadores están donde salieron del juego, con su armadura y sus objetos en la mano. Llevan los aspectos
+predeterminados.
 
 Si Modivi se cierra por un error, te lo dirá la próxima vez que lo abras y te ofrecerá ver el informe. El número de
 versión está debajo del logotipo. Del 15 de diciembre al 14 de enero hay nieve sobre el logotipo; puedes quitarla en

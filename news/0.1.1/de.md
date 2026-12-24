@@ -29,16 +29,24 @@ Spiel bleibt, wie es ist.
 ![Warten auf eine neue Version: welche Mods schon bereit sind](wait.en.webp)
 ![Vor dem Wechsel kannst du die Welten kopieren](before-move.en.webp)
 
+## Sehen, welche Mods sich aktualisieren lassen
+
+Modivi zeigt jetzt, wie viele Aktualisierungen möglich sind, und nicht, wie viele neue Versionen erschienen sind. Im
+Aktualisierungsfenster siehst du sofort, welche Mods sich nur zusammen aktualisieren lassen, welche wegen eines
+Konflikts gar nicht und mit welcher Mod der Konflikt besteht. Brauchen die neuen Versionen eine Mod, die du nicht hast,
+installiert Modivi sie gleich mit.
+
+Eine neue Mod wird in einem ähnlichen Fenster geprüft. Müssten für ihre neueste Version andere Mods geändert werden,
+sucht Modivi eine Version, die zu deinen Mods passt, so wie sie sind.
+
+![Das Aktualisierungsfenster: was sich aktualisieren lässt und welche Mod im Weg ist](update.en.webp)
+
 ## Die Mod-Prüfung ist genauer geworden
 
 Modivi liest Abhängigkeiten jetzt genauso wie der Mod-Loader selbst, deshalb gibt es weniger unnötige Hinweise. Mods
 nennt es beim Namen statt bei ihrer ID. Bei Forge und NeoForge findet es optionale Mods, deren falsche Version den
-Start des Spiels verhindert. Einen Serverordner prüft es nach den Regeln für Server.
-
-Vor dem Aktualisieren siehst du sofort, welche Mods sich nur zusammen aktualisieren lassen, welche wegen eines Konflikts
-gar nicht und mit welcher Mod der Konflikt besteht. Brauchen die neuen Versionen eine Mod, die du nicht hast,
-installiert Modivi sie gleich mit. Probleme mit derselben Ursache werden zusammengefasst, und eine Schaltfläche behebt
-sie alle.
+Start des Spiels verhindert. Einen Serverordner prüft es nach den Regeln für Server. Probleme mit derselben Ursache
+werden zusammengefasst, und eine Schaltfläche behebt sie alle.
 
 ## Modivi über das Startmenü öffnen
 
@@ -51,6 +59,9 @@ Für Windows gibt es jetzt ein Installationsprogramm. Hast du nur die einzelne M
 
 Der Prism Launcher erkennt Mods auch dann noch, wenn du sie mit Modivi aktualisiert hast. Den Arbeitsspeicher für das
 Spiel kannst du unter „Ruckelt das Spiel?“ ändern.
+
+In 3D stehen Spieler dort, wo sie das Spiel verlassen haben, in ihrer Rüstung und mit ihren Gegenständen in der Hand.
+Sie tragen Standard-Skins.
 
 Schließt sich Modivi wegen eines Fehlers, sagt es dir das beim nächsten Start und bietet an, den Bericht zu zeigen.
 Die Versionsnummer steht unter dem Logo. Vom 15. Dezember bis zum 14. Januar liegt Schnee auf dem Logo. In den

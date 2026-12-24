@@ -52,6 +52,22 @@ in it, or all of them when none is selected:</p>
 release); <strong>Other versions</strong> picks a version for this game before installing (pinned unless unticked). A version in
 several files (Sildur&#39;s Vibrant Shaders 2.02: Lite … Extreme) asks which; an update keeps the variant installed.</p>
 </li>
+<li><p><strong>How many mods can be updated.</strong> The card of the updates gives the number that will go in, not of all the versions that
+are out; the button, the <strong>With updates</strong> filter and the update window show the same number from the same reckoning. The
+others are marked in the list, &quot;The new version doesn&#39;t fit yet&quot;, and a click shows why.</p>
+<ul>
+<li>The reckoning runs in the background after the game is checked. It reads the metadata of the new versions, small files
+first, up to 50 MB at a time. When the limit is reached, the card says &quot;New versions are out: N&quot;, and the update window
+reads the rest: it has no limit. The setting <strong>Check big modpacks ahead of time too</strong> lifts the limit;</li>
+<li>what was read is kept in <code>modivi/versions-v14.json</code> by the file&#39;s SHA-1 and is not downloaded again. Which versions are
+out and what works with what is not kept: it is asked and worked out anew at every check. If Modrinth does not answer,
+no number is given;</li>
+<li>nothing is read ahead while the game is open, a task is running, downloading in small parts is on, or the pre-update
+check is off;</li>
+<li>when Modrinth&#39;s answer is more than an hour old, Modivi asks again once you come back to its window. The list, its
+scroll position and the ticks stay as they were.</li>
+</ul>
+</li>
 <li><p><strong>Pre-update check:</strong></p>
 <ul>
 <li>Modivi reads the metadata of the new versions straight from the CDN with HTTP range requests instead of
@@ -109,12 +125,13 @@ by hand, a pinned mod stays pinned at its new version.</p>
 &quot;My mods&quot;, or drop them onto the window:</p>
 <ul>
 <li>each is read (<code>fabric.mod.json</code>, <code>quilt.mod.json</code> or <code>mods.toml</code>) and recognised on Modrinth by SHA-1;</li>
-<li>the same checks run as if the files were already installed: game version and loader, missing dependencies,
-version ranges, declared and known incompatibilities;</li>
-<li>one window shows, per file, what it is, whether it fits, what it lacks and which current problems it would solve.
-Missing dependencies found on Modrinth are ticked to come along. A file made for another game version or loader
-is offered as the version Modrinth has for this game instead. A file that is already installed, older than the
-installed copy or broken is said so and not ticked;</li>
+<li>then the same reckoning runs as <a href="en-find.html">before a mod from the catalog is installed</a>: game version and loader,
+missing dependencies, version ranges, declared and known incompatibilities, the updates of installed mods it needs;</li>
+<li>one window shows, per file, what it is, whether it fits and which current problems it would solve. Missing
+dependencies found on Modrinth and the updates it needs come along with it and are named under it. If an installed
+mod that no other mod needs is in the way, the window offers to switch it off; that is not ticked beforehand. A file
+made for another game version or loader is offered as the version Modrinth has for this game instead. A file that is
+already installed, older than the installed copy or broken is said so and not ticked;</li>
 <li>the file is <strong>copied</strong> into <code>mods</code> (the original stays where it was), replacing an older copy of the same mod, as
 an ordinary change that can be undone.</li>
 </ul>
