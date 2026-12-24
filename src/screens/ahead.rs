@@ -136,7 +136,7 @@ mod tests {
     use super::*;
     use crate::game::ahead::Ups;
     use crate::net::peeks::fake;
-    use crate::screens::updating::tests::{Case, Mod, has};
+    use crate::screens::updating::{Check, tests::{Case, Mod, has}};
     use crate::testkit::fabric_mod;
     use eframe::egui::accesskit::Role;
 
@@ -154,13 +154,18 @@ mod tests {
         c.app.report.as_ref().unwrap().ups(|_| true)
     }
 
-    /// Frames until the count that goes has come.
-    fn wait(c: &mut Case) {
+    /// Frames while `more` holds: work done off the window's thread, which a busy computer gives little time to.
+    fn frames(c: &mut Case, more: impl Fn(&App) -> bool, what: &str) {
         let start = std::time::Instant::now();
-        while (c.app.ahead.due || c.app.ahead.going.is_some()) && start.elapsed().as_secs() < 10 {
+        while more(&c.app) {
+            assert!(start.elapsed().as_secs() < 60, "{what} did not come");
             c.tree();
         }
-        assert!(c.app.ahead.going.is_none() && !c.app.ahead.due, "the count ended");
+    }
+
+    /// Frames until the count that goes has come.
+    fn wait(c: &mut Case) {
+        frames(c, |a| a.ahead.due || a.ahead.going.is_some(), "the count");
     }
 
     const THREE: &[Mod] = &[("small", &[], &[], &[], &[], 200), ("mid", &[], &[], &[], &[], 200), ("big", &[], &[], &[], &[], 200), ("voxel", &[("mid", "1")], &[], &[], &[], -1)];
@@ -179,10 +184,8 @@ mod tests {
         let t = c.tree();
         assert!(has(&t, "Вышли новые версии: 3") && has(&t, &t!("pages-show-updates-n", n = 3)));
         c.press(Role::Button, &t!("pages-ups-new.button"));
-        let start = std::time::Instant::now();
-        while ups(&c) == Ups::New(3) && start.elapsed().as_secs() < 10 {
-            c.tree();
-        }
+        // The window's own answer: the number comes a moment before it, and moves no tick.
+        frames(&mut c, |a| matches!(a.ask.open.as_ref().unwrap().updates.as_ref().unwrap().check, Check::Waiting(_)), "the window's answer");
         assert_eq!((ups(&c), reads()), (Ups::Known { can: 2, held: 1 }, [1, 1, 1]));
         assert_eq!(c.on(), ["big", "small"], "all three were looked into, and «voxel» wants the old «mid»");
         c.app.ask.open = None;
