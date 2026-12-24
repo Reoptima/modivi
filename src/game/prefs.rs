@@ -23,6 +23,8 @@ pub const TOUR: &str = "tour";
 pub const LEARNING: &str = "learning_v2";
 /// Whether an update window checks what the new versions would break.
 pub const PRECHECK: &str = "precheck";
+/// Whether the updates are counted ahead however much is to be read for it (`screens::ahead`); no key: up to 50 MB.
+pub const PRECHECK_BIG: &str = "precheck_big";
 /// «Загрузка по частям» (`net::auto`): false once the player turned it off; on, nothing is kept.
 pub const PARTS: &str = "parts";
 /// Whether Modivi looks for its own new version once a day; whether its betas count too (no key: they do not); and

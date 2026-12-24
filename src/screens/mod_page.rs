@@ -395,7 +395,13 @@ impl App {
                         };
                         ui.label(RichText::new(state).weak());
                         // An update waits: said by the state, with its button, not lost among the grey ones above.
-                        if let Some(u) = &it.update {
+                        if let Some(u) = it.update.as_ref().filter(|_| r.held(it)) {
+                            ui.add_space(6.0);
+                            ui.label(RichText::new(t!("page-newer", version = format!("{}{}", u.version, tag(&u.channel)))).weak());
+                            if ui.add_enabled(!queued, Button::new(t!("pages-held"))).tip(t!("pages-held.tip", version = &u.version)).clicked() {
+                                fixes.extend(update_fix(it));
+                            }
+                        } else if let Some(u) = &it.update {
                             ui.add_space(6.0);
                             ui.label(RichText::new(t!("page-newer", version = format!("{}{}", u.version, tag(&u.channel)))).color(GREEN));
                             let text = t!("pages-update", tag = "");

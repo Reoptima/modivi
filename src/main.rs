@@ -54,6 +54,8 @@ enum Msg {
     RollbackFailed(u64, String),
     Running(PathBuf, PathBuf, bool), // whether the game is open (`App::game_probe`): its folder, jar and answer
     Updates(u64, Box<(game::together::Read, game::together::Study, Option<game::install::Loader>)>), // which updates go in and which not, for their question
+    Ahead(u64, Option<game::ahead::Count>), // which updates go in, counted before anyone asks
+    Counted(game::ahead::Count),            // the same, by the question about all of them
     Log(String),
     Failed(String, String), // a failure's line for the log, and the error as it came, for its «Подробности»
     Upgrade(upgrade::Msg), // the newer game versions, and what is out for the one picked
@@ -144,6 +146,7 @@ struct App {
     // Over the page.
     finder: search::Finder,         // the search over everything (Ctrl+K)
     ask: dialogs::Ask,              // a question before a change
+    ahead: screens::ahead::Ahead,   // the updates counted before anyone asks
     setup: setup::Setup,            // «Настройки» of Modivi: the language read, the game's memory
     history: history::History,      // «Что менял Modivi»: the batches, with their sizes
     viewer: Option<(Vec<(String, String)>, usize)>, // screenshots at full size
@@ -593,6 +596,7 @@ impl App {
         let update = update_view::Update::start(&root);
         let learning = tour::Learning::load(&root);
         let tour = (prefs::setting(&root, prefs::TOUR).is_null() && !learning.paused()).then(tour::Tour::new); // opens by itself once
+        let big = prefs::setting(&root, prefs::PRECHECK_BIG).as_bool().unwrap_or(false);
         let precheck = prefs::setting(&root, prefs::PRECHECK).as_bool().unwrap_or(true); // 0.1-1 MB a mod, a few MB for the biggest: worth it
         crate::net::set_auto(prefs::setting(&root, prefs::PARTS).as_bool().unwrap_or(true));
         let look = ui::Look::load(&root);
@@ -625,6 +629,7 @@ impl App {
             page: Default::default(),
             viewer: None,
             ask: dialogs::Ask { precheck, ..Default::default() },
+            ahead: screens::ahead::Ahead::new(big),
             history: Default::default(),
             sharing: Default::default(),
             friends: Default::default(),
@@ -999,6 +1004,7 @@ impl App {
     fn check(&mut self) {
         let p = self.profile().cloned().unwrap_or_default();
         self.reading = true;
+        self.ahead.quiet = false;
         let (root, send) = (self.root.clone(), self.sender());
         let n = round();
         self.fresh = n;
@@ -1628,6 +1634,7 @@ impl eframe::App for App {
         }
         self.upkeep(&ctx);
         self.access_frame(&ctx); // the system's settings read again when the window is come back to
+        self.ahead_frame(&ctx); // and Modrinth asked again
         self.games_frame(&ctx); // and the installations
         // Ctrl+K: the search over everything (its window is drawn here too, so a pick shows in this very frame).
         self.finder_frame(&ctx);
@@ -1678,6 +1685,8 @@ impl App {
             Msg::Crashes(root, scans, at, groups) => self.crashes_came(root, scans, at, groups),
             Msg::Running(root, jar, open) => self.running_came(root, jar, open),
             Msg::Page(m) => self.page_msg(m),
+            Msg::Ahead(round, count) => self.ahead_came(round, count),
+            Msg::Counted(count) => self.ahead_learn(count),
             Msg::Updates(id, came) => self.updates_came(id, *came),
             Msg::Upgrade(m) => self.upgrade_msg(m),
             Msg::Wait(came) => self.wait_came(came),
@@ -1740,6 +1749,10 @@ impl App {
         // Shown as they are: told about are only crashes the watch reads again (`crashes_came`).
         self.known.mark(&self.root, &r.profile, &mut r.crashes);
         self.play.crashes.news(&r.crashes);
+        // The number stays while it is counted anew (`ahead_frame`).
+        if let (true, Some(old)) = (done, &self.report) && old.profile == r.profile {
+            r.ahead = old.ahead.clone();
+        }
         self.report = Some(*r);
         self.scans += 1;
         if done {
@@ -1749,6 +1762,7 @@ impl App {
             self.space_scanned(); // the disk, counted in the background
             self.quiz_scanned(); // a loader put in by its own installer: back to «Подобрать моды»
             self.updates_scanned();
+            self.ahead_scanned();
         }
     }
 

@@ -581,6 +581,7 @@ pub struct Report {
     pub not_out: std::collections::HashSet<String>, // those of them with no version there that would do here (`together`, `causes`)
     pub(crate) suits: HashMap<String, Suit>, // and the version of the others that would (`causes`)
     pub configs: Vec<Config>,          // the mods' settings files (filled by `full_scan`)
+    pub(crate) ahead: Option<super::ahead::Count>, // which updates go in, once that is counted (`screens::ahead`)
 }
 
 impl Report {
@@ -680,6 +681,7 @@ impl Report {
         self.kept = old.told().map(String::from);
         self.remembered = old.remembered;
         self.loader_latest = old.loader_latest.clone();
+        self.ahead = old.ahead.clone(); // each update's own: those of new files are not in it
         self.gone = old.gone.iter().filter(|g| self.items.iter().zip(&same).any(|(it, o)| o.is_some() && it.path == g.path)).cloned().collect();
         self.missing_titles = old.missing_titles.clone();
         (self.not_out, self.suits) = (old.not_out.clone(), old.suits.clone());

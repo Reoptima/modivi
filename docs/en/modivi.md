@@ -51,7 +51,7 @@
 
 - **Settings** (a page, from **More** and the gear at the top of the side menu), on four tabs:
   - **Mods**: which releases to offer (stable, beta, alpha; a new choice is applied by a button after a preview, and
-    changes no installed file), the pre-update check, downloading in small parts;
+    changes no installed file), the pre-update check and reading big modpacks ahead, downloading in small parts;
   - **Appearance and language**: the language, the theme, the playful animations and the festive look, which is snow on
     the logo from 15 December to 14 January (the text size, the contrast and reduced motion are in the accessibility
     section), and on Windows with two graphics cards which of them draws

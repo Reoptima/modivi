@@ -36,7 +36,7 @@ impl App {
             let reading = if self.sharing.reading {
                 Some(t!("queue-line-pack"))
             } else {
-                self.reading.then(|| t!("queue-line-reading"))
+                (self.reading && !self.ahead.quiet).then(|| t!("queue-line-reading"))
             };
             if let Some(words) = reading {
                 let l = ui.label(RichText::new(words).weak());

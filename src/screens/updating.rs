@@ -421,14 +421,21 @@ impl App {
         let loader = u.add.as_ref().is_some_and(|a| a.loader.is_none());
         let (r, read, channel) = (r.clone(), u.read.clone(), crate::game::prefs::load_channel(&self.root));
         self.ask.seq += 1;
-        let id = self.ask.seq;
+        let (id, root) = (self.ask.seq, self.root.clone());
+        // Of all there are, with nothing switched off: then the number the card says is known by it too.
+        let (all, send) = (u.add.is_none() && u.off.is_empty(), self.sender());
         self.spawn(move || {
-            let reader = r.profile.reader();
-            let (get, find) = (|list| crate::net::modrinth::peek_all(list, reader), |lack| crate::net::modrinth::lacking(lack, &r.profile, &channel));
+            let purse = crate::net::peeks::Purse::new(u64::MAX);
+            let (peeks, reader) = (crate::net::peeks::open(&root), r.profile.reader());
+            let (get, find) = (|list| peeks.read(list, reader, Some(&purse)), |lack| crate::game::ahead::lacking(lack, &r, &channel, &purse));
             let (read, study, loader) = if loader { crate::game::install::study(&r, &ask, read, get, find) } else {
                 let (read, study) = together::study(&r, &ask, read, get, find);
                 (read, study, None)
             };
+            let unread = study.ups.iter().any(|u| matches!(u.doubt, Some(Doubt::Unread(_))));
+            if all && !unread && !purse.missed() && let Some(count) = crate::game::ahead::Count::of(&r, &study) {
+                send(crate::Msg::Counted(count));
+            }
             crate::Msg::Updates(id, Box::new((read, study, loader)))
         });
         if let Some(u) = self.ask.open.as_mut().and_then(|c| c.updates.as_mut()) {
@@ -447,6 +454,10 @@ impl App {
         if c.choices.is_empty() && c.fixes.is_empty() {
             self.ask.open = None;
             return;
+        }
+        // What Modrinth said may be another thing now; the files read are kept (`net::peeks`).
+        if let Some(u) = &mut c.updates {
+            u.read = Read::default();
         }
         self.look_updates();
     }

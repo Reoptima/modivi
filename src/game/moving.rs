@@ -116,7 +116,8 @@ pub(crate) enum Why {
 pub(crate) fn plan(r: &Report, mc: &str, loader: &str, found: &HashMap<String, Remote>) -> Move {
     let mut p = r.profile.clone();
     (p.mc, p.loader_ver) = (mc.into(), loader.into());
-    by_files(r, mc, loader, found, |list| crate::net::modrinth::peek_all(list, p.reader()), |lack| crate::net::modrinth::lacking(lack, &p, &r.channel))
+    let peeks = crate::net::peeks::apart();
+    by_files(r, mc, loader, found, |list| peeks.read(list, p.reader(), None), |lack| crate::net::modrinth::lacking(lack, &p, &r.channel))
 }
 
 #[cfg(test)]

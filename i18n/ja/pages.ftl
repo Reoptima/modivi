@@ -97,9 +97,25 @@ pages-home-crash = { $when }にゲームがクラッシュしました
     .text = 調べた結果はもうできています。何がこわれたか、何をためせばいいかが分かります。
     .button = 調べる
 
-pages-home-updates = アップデートが{ $n }個
-    .text = 必ずしなくてもだいじょうぶです。アップデートの前に、何が新しくなるか見せます。
-    .button = 見る
+pages-ups-new = 新しいバージョンが出ました：{ $n }個
+    .text = アップデートの前に、ほかのModといっしょに動くものを調べます。
+    .button = 調べてアップデート
+pages-ups-can = { $kind ->
+        [mods] アップデートできるMod：{ $n }個
+       *[files] アップデートできるファイル：{ $n }個
+    }
+    .text = { $held ->
+        [0] 必ずしなくてもだいじょうぶです。アップデートの前に、何が新しくなるか見せます。
+       *[other] ほかに{ $held }個の新しいバージョンは、まだほかのModといっしょに動きません。
+    }
+    .button = アップデート（{ $n }）
+pages-ups-held = まだ合わない新しいバージョン：{ $n }個
+    .text = ほかのModといっしょに動きません。新しいものが出たら、また調べます。
+    .button = なぜ？
+    .tip = どのModがじゃまをしているか、どうすればいいかを見せます
+pages-ups-look = 見る
+pages-held = 新しいバージョンはまだ合いません
+    .tip = バージョン{ $version }は、ほかのModといっしょに動きません。クリックすると理由を見せます
 # The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
 pages-update-picked = アップデート{ $all }個のうち{ $n }個を選びました
     .text = アップデートの前に、何が新しくなるか見せます。

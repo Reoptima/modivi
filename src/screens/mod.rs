@@ -1,5 +1,6 @@
 //! The window's screens and the windows over them.
 
+pub mod ahead;
 pub mod catalog;
 pub mod crashes;
 mod crashflow;

@@ -31,6 +31,19 @@ the same way.
 - **Versions and variants.** **Install** follows the update channel from Settings (a beta only where there is no
   release); **Other versions** picks a version for this game before installing (pinned unless unticked). A version in
   several files (Sildur's Vibrant Shaders 2.02: Lite … Extreme) asks which; an update keeps the variant installed.
+- **How many mods can be updated.** The card of the updates gives the number that will go in, not of all the versions that
+  are out; the button, the **With updates** filter and the update window show the same number from the same reckoning. The
+  others are marked in the list, "The new version doesn't fit yet", and a click shows why.
+  - The reckoning runs in the background after the game is checked. It reads the metadata of the new versions, small files
+    first, up to 50 MB at a time. When the limit is reached, the card says "New versions are out: N", and the update window
+    reads the rest: it has no limit. The setting **Check big modpacks ahead of time too** lifts the limit;
+  - what was read is kept in `modivi/versions-v14.json` by the file's SHA-1 and is not downloaded again. Which versions are
+    out and what works with what is not kept: it is asked and worked out anew at every check. If Modrinth does not answer,
+    no number is given;
+  - nothing is read ahead while the game is open, a task is running, downloading in small parts is on, or the pre-update
+    check is off;
+  - when Modrinth's answer is more than an hour old, Modivi asks again once you come back to its window. The list, its
+    scroll position and the ticks stay as they were.
 - **Pre-update check:**
   - Modivi reads the metadata of the new versions straight from the CDN with HTTP range requests instead of
     downloading the jars. Measured in November 2026: FerriteCore 73 KB (its whole jar), Lithium 150 KB of 0.9 MB,

@@ -100,9 +100,25 @@ pages-home-crash = Oyun çöktü: { $when }
     .text = İnceleme hazır: ne bozuldu ve ne denenebilir.
     .button = İncele
 
-pages-home-updates = { $n } güncelleme
-    .text = Şart değil. Güncellemeden önce neyin yenilendiğini gösteririm.
-    .button = Bak
+pages-ups-new = Yeni sürümler çıktı: { $n }
+    .text = Güncellemeden önce hangilerinin diğer modlarla çalıştığını kontrol ederim.
+    .button = Kontrol et ve güncelle
+pages-ups-can = { $kind ->
+        [mods] { $n } mod güncellenebilir
+       *[files] { $n } dosya güncellenebilir
+    }
+    .text = { $held ->
+        [0] Şart değil. Güncellemeden önce neyin yenilendiğini gösteririm.
+       *[other] { $held } yeni sürüm daha var, ama şimdilik diğer modlarla çalışmıyor.
+    }
+    .button = Güncelle ({ $n })
+pages-ups-held = Şimdilik uymayan yeni sürümler: { $n }
+    .text = Diğer modlarınla çalışmıyorlar. Yeni bir şey çıkınca yine kontrol ederim.
+    .button = Neden?
+    .tip = Hangi modların engel olduğunu ve ne yapabileceğini gösteririm
+pages-ups-look = Bak
+pages-held = Yeni sürüm şimdilik uymuyor
+    .tip = { $version } sürümü diğer modlarınla çalışmıyor. Tıkla, nedenini göstereyim
 # The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
 pages-update-picked = { $all } güncellemeden { $n } tanesi seçili
     .text = Güncellemeden önce neyin yenilendiğini gösteririm.

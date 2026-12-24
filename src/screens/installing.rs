@@ -8,15 +8,14 @@ use super::updating::{Act, Check as Stand, Group, Updates, blocker, few, fresh, 
 use crate::App;
 use crate::apply::Fix;
 use crate::game::install::{self, Loader, Order, Plan};
-use crate::game::model::{Choice, Kind, Local, Look, Profile, Remote, Report, loader_name, loader_title};
+use crate::game::model::{Choice, Kind, Look, Profile, Remote, Report, loader_name, loader_title};
 use crate::game::together::{Ask, Coming, Read, Study, Why};
 use crate::net::{self, modrinth::{self, Face, Lost}};
 use crate::queue::Title;
 use crate::ui::*;
 use eframe::egui::{self, Label, RichText, vec2};
 use std::collections::HashMap;
-use std::path::PathBuf;
-use std::sync::Mutex;
+use std::path::{Path, PathBuf};
 
 /// How wide the question is where all of it goes in.
 pub(super) const SMALL: f32 = 620.0;
@@ -153,9 +152,9 @@ impl Adding {
             return;
         }
         self.other = Other::Looking;
-        let (id, r, order) = (self.check.id, r.clone(), self.check.order.clone());
+        let (id, r, order, root) = (self.check.id, r.clone(), self.check.order.clone(), app.root.clone());
         let channel = crate::game::prefs::load_channel(&app.root);
-        let job = move || crate::Msg::Search(Msg::Other(id, Box::new(another(&r, &order, &shown, &channel).unwrap_or_default())));
+        let job = move || crate::Msg::Search(Msg::Other(id, Box::new(another(&root, &r, &order, &shown, &channel).unwrap_or_default())));
         if !cfg!(test) { // the tests bring the answer themselves, without the network
             app.spawn(job);
         }
@@ -213,9 +212,9 @@ impl App {
             it.update.take_if(|new| self.queue.has(&self.root, &Fix::Update { kind: it.kind, old: it.path.clone(), new: new.clone() }));
         }
         let channel = crate::game::prefs::load_channel(&self.root);
-        let sent = order.clone();
+        let (sent, root) = (order.clone(), self.root.clone());
         let id = self.catalog.installing.start(whose, name, order, fixes);
-        self.spawn(move || crate::Msg::Search(Msg::Checked(id, look(&r, &sent, &channel).map(Box::new))));
+        self.spawn(move || crate::Msg::Search(Msg::Checked(id, look(&root, &r, &sent, &channel).map(Box::new))));
     }
 
     /// Whether mods are being checked before they go in: one «Поставить» at a time.
@@ -375,9 +374,9 @@ impl Found {
 }
 
 /// What putting it in would do. Asks Modrinth, so off the window's thread.
-fn look(r: &Report, order: &Order, channel: &str) -> Result<Found, String> {
-    let reader = r.profile.reader();
-    let read = |list| modrinth::peek_all(list, reader);
+fn look(root: &Path, r: &Report, order: &Order, channel: &str) -> Result<Found, String> {
+    let (peeks, reader) = (crate::net::peeks::open(root), r.profile.reader());
+    let read = |list| peeks.read(list, reader, None);
     let plan = install::plan(r, order, read)?;
     // Nothing but a pack or a shader: it has no description to read, and breaks no mod.
     let (had, study, loader) = if plan.coming.is_empty() { Default::default() } else {
@@ -387,18 +386,10 @@ fn look(r: &Report, order: &Order, channel: &str) -> Result<Found, String> {
 }
 
 /// `install::other`, asking Modrinth.
-pub(crate) fn another(r: &Report, order: &Order, shown: &Remote, channel: &str) -> Result<Another, String> {
+pub(crate) fn another(root: &Path, r: &Report, order: &Order, shown: &Remote, channel: &str) -> Result<Another, String> {
     let list = modrinth::versions_only(&shown.project, order.kind, &r.profile)?;
-    let kept: Mutex<HashMap<String, Local>> = Mutex::default(); // read once, whatever they are read for
-    let read = |list: Vec<(PathBuf, Remote)>| {
-        let (had, new): (Vec<_>, Vec<_>) = list.into_iter().partition(|(_, v)| kept.lock().unwrap().contains_key(&v.version_id));
-        let ids: HashMap<PathBuf, String> = new.iter().map(|(p, v)| (p.clone(), v.version_id.clone())).collect();
-        let (mut found, failed) = modrinth::peek_all(new, r.profile.reader());
-        let mut kept = kept.lock().unwrap();
-        kept.extend(found.iter().map(|(p, l)| (ids[p].clone(), l.clone())));
-        found.extend(had.into_iter().map(|(p, v)| (p, kept[&v.version_id].clone())));
-        (found, failed)
-    };
+    let (peeks, reader) = (crate::net::peeks::open(root), r.profile.reader());
+    let read = |list| peeks.read(list, reader, None);
     let plan = |v: &Remote| install::plan(r, &Order { projects: vec![(v.project.clone(), Some(v.version_id.clone()))], ..order.clone() }, read);
     let (seen, found) = install::other(r, &list, shown, read, plan, |lack| modrinth::lacking(lack, &r.profile, channel));
     Ok((seen, found.map(|(v, plan, read, study)| (v, Found { plan, read, study, loader: None }))))

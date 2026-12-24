@@ -97,9 +97,25 @@ pages-home-crash = 게임이 튕겼어요: { $when }
     .text = 분석이 벌써 끝났어요. 뭐가 고장 났는지, 뭘 해 볼지 알려 줘요.
     .button = 살펴보기
 
-pages-home-updates = 업데이트 { $n }개
-    .text = 꼭 안 해도 돼요. 업데이트하기 전에 새로운 점을 보여 줄게요.
-    .button = 보기
+pages-ups-new = 새 버전이 나왔어요: { $n }개
+    .text = 업데이트하기 전에 다른 모드와 맞는 것이 어떤 것인지 확인할게요.
+    .button = 확인하고 업데이트
+pages-ups-can = { $kind ->
+        [mods] 업데이트할 수 있는 모드: { $n }개
+       *[files] 업데이트할 수 있는 파일: { $n }개
+    }
+    .text = { $held ->
+        [0] 꼭 안 해도 돼요. 업데이트하기 전에 새로운 점을 보여 줄게요.
+       *[other] 다른 새 버전 { $held }개는 아직 다른 모드와 맞지 않아요.
+    }
+    .button = 업데이트 ({ $n })
+pages-ups-held = 아직 맞지 않는 새 버전: { $n }개
+    .text = 다른 모드와 함께 작동하지 않아요. 새로운 것이 나오면 다시 확인할게요.
+    .button = 왜요?
+    .tip = 어떤 모드 때문인지, 무엇을 할 수 있는지 보여 줄게요
+pages-ups-look = 보기
+pages-held = 새 버전이 아직 맞지 않아요
+    .tip = { $version } 버전은 다른 모드와 함께 작동하지 않아요. 누르면 이유를 보여 줄게요
 # The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
 pages-update-picked = 업데이트 { $all }개 중 { $n }개 선택
     .text = 업데이트하기 전에 새로운 점을 보여 줄게요.

@@ -93,6 +93,7 @@ Every module and what it does.
 | `src/game/variants.rs` | A project's versions as the versions window shows them: one line per number, re-uploads once, the files of one number as its variants (told apart by the version's name), the one **Install** takes |
 | `src/game/crash.rs`, `fabric_error.rs` | Crash reports, game logs, JVM crashes, suspects, grouping, what changed, suggestions; Fabric's refusal to start, read from its own message |
 | `src/game/care.rs`, `data/known.txt` | Pinned versions, incompatibilities the mods do not declare, abandoned mods and similar ones |
+| `src/game/ahead.rs`, `src/screens/ahead.rs` | How many updates go in, counted before anyone asks, by the same `together.rs`; when that is done, and when Modrinth is asked again |
 | `src/game/install.rs` | What installing brings: the fitting versions of the mods asked for and all they need; reckoned with `together.rs`, once more with a newer loader if the one here is too old; another version of the mod that needs nothing here changed |
 | `src/game/dropped.rs` | Mod files dropped onto the window: recognised on Modrinth, reckoned with `together.rs` like any new mod, then copied in |
 | `src/game/options.rs`, `keys.rs`, `keys_view.rs`, `speed.rs` | Reading and editing `options.txt`; key conflicts and rebinding (the screen is `keys_view.rs`); "Is the game slow?" |
@@ -106,6 +107,7 @@ Every module and what it does.
 | `src/game/space/` | Disk space: counting with a folder-time cache, what each folder is (mods' caches with their sources), freeing, mods' settings that fill the disk, one world's parts |
 | `src/game/server.rs` | The server check: `servers.dat`, the Server List Ping, Forge mod lists, SRV lookups |
 | `src/net/mod.rs`, `modrinth.rs` | The one connection setup and why an answer did not come; Modrinth (SHA-1 lookup, updates, downloads, removed files, its last answer kept for when it does not answer) |
+| `src/net/peeks.rs` | What new versions' files say of themselves, read once and kept by SHA-1; how much may be read ahead |
 | `src/net/download.rs` | One file into a `.part`: tried again, carried on with `Range`, checked by SHA-1; why it did not come |
 | `src/net/loaders.rs` | The mod loaders' own servers: newest versions, the game's versions as Fabric lists them, Fabric API from Fabric's Maven |
 | `src/net/update.rs`, `update_view.rs` | Updating Modivi itself: the release check, the download with SHA-256, swapping the exe; the note, the window and the settings' part |

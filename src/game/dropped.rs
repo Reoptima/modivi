@@ -137,7 +137,8 @@ pub fn plan(paths: Vec<PathBuf>, r: &Report) -> Plan {
     } else {
         HashMap::new()
     };
-    let peek = |list: Vec<(PathBuf, Remote)>| if online { net::modrinth::peek_all(list, p.reader()) } else { Peeked::default() };
+    let peeks = net::peeks::apart();
+    let peek = |list: Vec<(PathBuf, Remote)>| if online { peeks.read(list, p.reader(), None) } else { Peeked::default() };
     let find = |lack| if online { net::modrinth::lacking(lack, p, &r.channel) } else { Vec::new() };
     let mut plan = decide(read, r, online, &fitting, peek, find);
     plan.offline = !online && plan.files.iter().any(|d| !matches!(d.state, State::Bad(_)));

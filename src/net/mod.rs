@@ -5,6 +5,7 @@
 pub mod download;
 pub mod loaders;
 pub mod modrinth;
+pub(crate) mod peeks;
 pub mod update;
 pub mod update_view;
 

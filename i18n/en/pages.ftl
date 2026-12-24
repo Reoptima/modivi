@@ -103,12 +103,32 @@ pages-home-crash = The game crashed on { $when }
     .text = The explanation is ready: what broke and what to try.
     .button = Look into it
 
-pages-home-updates = { $n } { $n ->
-        [one] update
-       *[other] updates
+pages-ups-new = New versions are out: { $n }
+    .text = Before updating, I'll check which of them work with your other mods.
+    .button = Check and update
+pages-ups-can = { $kind ->
+        [mods] { $n ->
+            [one] { $n } mod can be updated
+           *[other] { $n } mods can be updated
+        }
+       *[files] { $n ->
+            [one] { $n } file can be updated
+           *[other] { $n } files can be updated
+        }
     }
-    .text = Optional. Before updating, I'll show what's new.
-    .button = View
+    .text = { $held ->
+        [0] Optional. Before updating, I'll show what's new.
+        [one] { $held } more new version doesn't work with your other mods yet.
+       *[other] { $held } more new versions don't work with your other mods yet.
+    }
+    .button = Update { $n }
+pages-ups-held = New versions that don't fit yet: { $n }
+    .text = They don't work with your other mods. When something new comes out, I'll check again.
+    .button = Why?
+    .tip = I'll show which mods are in the way and what you can do
+pages-ups-look = View
+pages-held = The new version doesn't fit yet
+    .tip = Version { $version } doesn't work with your other mods. Click to see why
 # The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
 pages-update-picked = { $n } of { $all } { $all ->
         [one] update

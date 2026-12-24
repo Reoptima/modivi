@@ -97,9 +97,25 @@ pages-home-crash = 游戏在 { $when } 崩溃了
     .text = 分析已经准备好了：什么坏了，可以试试什么。
     .button = 去分析
 
-pages-home-updates = { $n } 个更新
-    .text = 不是必须的。更新前我会先告诉你有什么新内容。
-    .button = 看看
+pages-ups-new = 出了 { $n } 个新版本
+    .text = 更新前我会检查哪些能和其他模组一起用。
+    .button = 检查并更新
+pages-ups-can = { $kind ->
+        [mods] 可以更新 { $n } 个模组
+       *[files] 可以更新 { $n } 个文件
+    }
+    .text = { $held ->
+        [0] 不是必须的。更新前我会先告诉你有什么新内容。
+       *[other] 还有 { $held } 个新版本暂时不能和其他模组一起用。
+    }
+    .button = 更新（{ $n }）
+pages-ups-held = 暂时不合适的新版本：{ $n } 个
+    .text = 它们不能和你的其他模组一起用。出了新的，我会再检查。
+    .button = 为什么？
+    .tip = 我会告诉你是哪些模组妨碍了，以及可以怎么办
+pages-ups-look = 看看
+pages-held = 新版本暂时不合适
+    .tip = { $version } 版不能和你的其他模组一起用。点一下，我告诉你为什么
 # The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
 pages-update-picked = 已选 { $all } 个更新中的 { $n } 个
     .text = 更新前我会告诉你有什么新内容。

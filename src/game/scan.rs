@@ -10,7 +10,7 @@ use crate::game::jar::{asset_names, entry, json, pack_meta, read_mod};
 use crate::game::version::cmp_ver;
 use serde_json::Value;
 use sha1::{Digest, Sha1};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::{BufReader, ErrorKind, Read};
 use std::path::{Path, PathBuf};
@@ -263,8 +263,8 @@ pub fn full_scan(root: &Path, p: &Profile, mut send: impl FnMut(Report, bool)) {
     with_fabric_api(&mut found, &missing, p);
     r.missing_titles = found.iter().map(|(id, (_, title))| (id.clone(), title.clone())).collect();
     if r.online.as_deref() == Some("") {
-        let (channel, reader) = (r.channel.clone(), p.reader());
-        super::causes::settle(&mut r, &mut found, |l| crate::net::modrinth::lacking(l, p, &channel), |v| crate::net::modrinth::peek(v, reader).ok().map(|x| x.0));
+        let (channel, reader, peeks) = (r.channel.clone(), p.reader(), crate::net::peeks::open(root));
+        super::causes::settle(&mut r, &mut found, |l| crate::net::modrinth::lacking(l, p, &channel), |v| peeks.one(v, reader, None).ok());
     }
     relations(&mut r); // Modrinth may have marked more libraries
     r.issues = check(&r, &found).0;
@@ -302,13 +302,18 @@ pub(super) fn configs(root: &Path, items: &[Item]) -> Vec<Config> {
 pub fn scan_local(root: &Path, profile: &Profile) -> Report {
     let t = Instant::now();
     let cache_path = cache_file(root);
-    let cache: HashMap<String, Local> = read_json(&cache_path).unwrap_or_default();
+    let kept = fs::read(&cache_path).unwrap_or_default();
+    let cache: HashMap<String, Local> = serde_json::from_slice(&kept).unwrap_or_default();
     let (mut items, stray, nested) = files(root);
     let sure = read_all(&mut items, &cache, profile.reader());
-    let keep: HashMap<String, &Local> =
+    let keep: BTreeMap<String, &Local> =
         items.iter().zip(&sure).filter(|(_, sure)| **sure).map(|(i, _)| (i.path.to_string_lossy().into_owned(), &i.local)).collect();
-    let _ = fs::create_dir_all(home(root));
-    let _ = fs::write(&cache_path, serde_json::to_vec(&keep).unwrap_or_default());
+    // In one order each time, and written only when something in it changed.
+    let keep = serde_json::to_vec(&keep).unwrap_or_default();
+    if keep != kept {
+        let _ = fs::create_dir_all(home(root));
+        let _ = fs::write(&cache_path, keep);
+    }
 
     // Which resource packs are switched on, in game order (last one wins).
     let options = crate::game::options::read(root).unwrap_or_default();
@@ -361,13 +366,16 @@ pub(super) fn forget_cached(root: &Path, old: &Path, new: &Path) {
     }
 }
 
-/// Where what the files say is kept between scans. Bump the name when `Local` gains fields, so old entries are read
-/// again. A file's entry keeps a few words in the window's language (what is wrong with it): one
+/// Which way of reading a file what is kept of it comes from. Bump it when `Local` gains fields, so old entries are read
+/// again (here and in `net::peeks`).
+pub(crate) const READ: &str = "v14";
+
+/// Where what the files say is kept between scans. A file's entry keeps a few words in the window's language (what is wrong with it): one
 /// cache per language, and the one of another language goes when the language changes.
 fn cache_file(root: &Path) -> PathBuf {
     let name = match crate::i18n::current() {
-        "ru" => "cache-v14.json".to_string(),
-        lang => format!("cache-v14-{lang}.json"),
+        "ru" => format!("cache-{READ}.json"),
+        lang => format!("cache-{READ}-{lang}.json"),
     };
     for e in fs::read_dir(home(root)).into_iter().flatten().flatten() {
         let file = e.file_name().to_string_lossy().into_owned();
@@ -730,6 +738,30 @@ mod tests {
     use crate::game::model::{Cause, Note, Remote};
     use crate::game::prefs::{save_mark, save_setting, setting, settings_path};
     use crate::testkit::fabric_mod as item;
+
+    /// What the files say is written again only when it changed, whatever order it is kept in.
+    #[test]
+    fn the_same_is_not_written_again() {
+        let root = crate::testkit::temp("scan-same");
+        fs::create_dir_all(root.join("mods")).unwrap();
+        for id in ["a", "b", "c", "d", "e"] {
+            let json = format!(r#"{{"schemaVersion":1,"id":"{id}","version":"1","depends":{{"x":"*","y":">=1"}}}}"#);
+            fs::write(root.join(format!("mods/{id}.jar")), crate::testkit::jar(&[("fabric.mod.json", json.as_bytes())])).unwrap();
+        }
+        let p = crate::testkit::fabric_game();
+        assert_eq!(scan_local(&root, &p).items.len(), 5);
+        let cache = fs::read_dir(root.join("modivi")).unwrap().flatten().find(|e| e.file_name().to_string_lossy().starts_with("cache-")).unwrap().path();
+        let old = std::time::SystemTime::now() - std::time::Duration::from_secs(1000);
+        fs::File::options().write(true).open(&cache).unwrap().set_modified(old).unwrap();
+        let at = || fs::metadata(&cache).unwrap().modified().unwrap();
+        let was = at();
+        scan_local(&root, &p);
+        assert_eq!(at(), was);
+        fs::remove_file(root.join("mods/c.jar")).unwrap();
+        scan_local(&root, &p);
+        assert_ne!(at(), was, "a file less");
+        let _ = fs::remove_dir_all(&root);
+    }
 
     /// Datapacks are found inside worlds, with their format read from pack.mcmeta.
     #[test]

@@ -5,7 +5,8 @@ use super::lists::{self, Show, Sort, View, Way, bulk_bar, intro, list, visible_i
 use crate::apply::Fix;
 use crate::game::causes::{self, Card};
 use crate::game::crash;
-use crate::game::model::{Issue, Item, Level, Site};
+use crate::game::ahead::Ups;
+use crate::game::model::{Issue, Item, Kind, Level, Report, Site};
 use crate::screens::incoming::For;
 use crate::ui::find_box;
 use crate::ui::*;
@@ -71,8 +72,8 @@ impl App {
         let problems: Vec<Card> = causes::cards(r, &issues);
         let said: Vec<Said> = problems.iter().map(|c| Said::of(r, c)).collect();
         let errors = problems.iter().filter(|c| c.level() == Level::Error).count();
-        let ups = r.items.iter().filter_map(safe_update).count();
-        let update_note = update_note(r);
+        let ups = r.ups(|_| true);
+        let ups = (ups.all() > 0).then(|| UpCard::of(r, ups, |_| true, self.ask.precheck));
         let updates_tab = [Tab::Mods, Tab::Packs, Tab::Shaders, Tab::Datapacks].into_iter()
             .find(|&tab| r.items.iter().any(|it| it.kind == lists::kind_of(tab) && it.enabled && it.update.is_some())).unwrap_or(Tab::Mods);
         let recent = r.crashes.iter().find(|g| g.on_home()).map(crash::Group::newest);
@@ -243,7 +244,7 @@ impl App {
         self.home.faded.retain(|(_, since)| now - since < pop + fold);
         let keys = crate::game::keys::home_card(&self.opts); // two actions on one key
         let waited = self.wait_shown(); // the mods a move to a newer game waits for: all out, or not yet
-        if problems.len() > usize::from(featured.is_some()) || !ghosts.is_empty() || ups > 0 || (fresh.is_some() && !crashed) || keys.is_some() || waited == Some(true) {
+        if problems.len() > usize::from(featured.is_some()) || !ghosts.is_empty() || ups.is_some() || (fresh.is_some() && !crashed) || keys.is_some() || waited == Some(true) {
             arrive(ui, base, &mut k);
             ui.add_space(22.0);
             caption(ui, &if problems.len() == 1 && featured.is_some() && fresh.is_none() && keys.is_none() { t!("pages-later") } else { t!("pages-home-todo") });
@@ -292,8 +293,8 @@ impl App {
                     self.open_options(crate::game::options::Screen::Keys);
                 }
             }
-            if ups > 0 {
-                let b = action_card(ui, Icon::Up, BLUE, &t!("pages-home-updates", n = ups), &update_note, &t!("pages-home-updates.button"), false, true);
+            if let Some(card) = &ups {
+                let b = action_card(ui, Icon::Up, card.color, &card.title, &card.text, &t!("pages-ups-look"), false, true);
                 if b.clicked() {
                     (self.tab, self.lists.tab, self.lists.show) = (updates_tab, updates_tab, Show::Updates);
                     self.lists.filter.clear();
@@ -464,13 +465,14 @@ impl App {
         // what narrows the list together with it.
         let in_kind = |it: &Item| in_tab(tab, it) || (tab == Tab::Mods && in_tab(Tab::Libraries, it));
         let ups: Vec<Fix> = r.items.iter().filter(|it| in_kind(it)).filter_map(safe_update).collect();
+        let count = r.ups(in_kind);
         let problems = r.items.iter().enumerate().filter(|(i,it)| in_kind(it) && r.problems(*i).next().is_some()).count();
         // The chip in the colour of the worst of them, as their rows and the first page show them.
         let worst = r.items.iter().enumerate().filter(|(_, it)| in_kind(it)).flat_map(|(i, _)| r.problems(i)).map(|p| p.level).min_by_key(|l| matches!(l, Level::Warn));
         ui.horizontal_wrapped(|ui| {
             find_box::show(ui, &mut self.lists.filter, egui::Id::unique("search"), &lists::search_hint(tab), 230.0);
             ui.add_space(4.0);
-            let updates = if ups.is_empty() { t!("pages-show-updates") } else { t!("pages-show-updates-n", n = ups.len()) };
+            let updates = if count.worth() == 0 { t!("pages-show-updates") } else { t!("pages-show-updates-n", n = count.worth()) };
             for (s, label) in [(Show::All, t!("pages-show-all")), (Show::Problems, format!("{} · {problems}", t!("pages-problems"))), (Show::Updates, updates), (Show::Off, t!("pages-show-off")), (Show::Unknown, t!("pages-show-unknown"))] {
                 let label = match worst.filter(|_| s == Show::Problems && problems > 0) {
                     Some(l) => RichText::new(label).color(level_color(l)),
@@ -522,15 +524,19 @@ impl App {
             let key = ui.scope_id().with(("updates-tall", ui.available_width() as i32));
             let top = ui.cursor().top();
             if picked.is_empty() {
-                let (title, button) = (t!("pages-home-updates", n = ups.len()), if ups.len() == 1 { t!("pages-update", tag = "") } else { t!("pages-update-all", n = ups.len()) });
+                // The question is of all of them: it says of those that do not go in why.
+                let card = UpCard::of(r, count, in_kind, self.ask.precheck);
                 let all: Vec<Fix> = ups.iter().filter(new).cloned().collect();
-                if action_card(ui, Icon::Up, *BLUE, &title, &update_note(r), &button, true, !all.is_empty()).tip(t!("pages-update-all.tip")).clicked() {
+                let tip = if card.goes { t!("pages-update-all.tip") } else { t!("pages-ups-held.tip") };
+                if action_card(ui, Icon::Up, card.color, &card.title, &card.text, &card.button, card.goes, !all.is_empty()).tip(tip).clicked() {
                     fixes.extend(all);
                 }
                 let tall = ui.cursor().top() - top;
                 ui.data_mut(|d| d.insert_temp(key, tall));
             } else {
-                let (title, button) = (t!("pages-update-picked", n = picked.len(), all = ups.len()), t!("pages-update-picked.button", n = picked.len()));
+                let n = r.ups(|it| picked.iter().any(|f| matches!(f, Fix::Update { old, .. } if *old == it.path))).worth();
+                let button = if n == 0 { t!("pages-ups-held.button") } else { t!("pages-update-picked.button", n = n) };
+                let title = t!("pages-update-picked", n = picked.len(), all = ups.len());
                 if picked_card(ui, &title, &t!("pages-update-picked.text"), &button).clicked() {
                     fixes.extend(picked);
                 }
@@ -851,14 +857,43 @@ pub(crate) fn problem_card(ui: &mut egui::Ui, i: &Issue, button: Option<Icon>, q
     ui.add_space(2.0);
 }
 
-fn update_note(r: &crate::game::model::Report) -> String {
+/// Of an update that has nothing to do with the problem the card may stand under.
+fn update_note(r: &Report) -> Option<String> {
     if let Some(it) = r.issues.iter().find_map(super::replacement::minecraft).and_then(|i| r.items.get(i))
         && it.update.is_none()
         && let Some((other, v)) = r.items.iter().find_map(|o| o.update.as_ref().filter(|_| o.enabled).map(|v| (o, v)))
     {
-        return format!("{} {} · {}", other.name(), v.version, t!("pages-separate", name = it.name()));
+        return Some(format!("{} {} · {}", other.name(), v.version, t!("pages-separate", name = it.name())));
     }
-    t!("pages-home-updates.text")
+    None
+}
+
+/// What the card of the updates says: how many go in, once that is known (`Report::ups`).
+struct UpCard {
+    title: String,
+    text: String,
+    button: String,
+    color: Color32,
+    goes: bool, // the button updates; else it only shows why nothing can go in
+}
+
+impl UpCard {
+    /// `which`: the files `ups` counts; `checks`: the new versions are looked into before they go in.
+    fn of(r: &Report, ups: Ups, which: impl Fn(&Item) -> bool, checks: bool) -> UpCard {
+        let (title, text, button) = match ups {
+            Ups::Known { can: 0, held } => {
+                return UpCard { title: t!("pages-ups-held", n = held), text: t!("pages-ups-held.text"), button: t!("pages-ups-held.button"), color: *GRAY, goes: false };
+            }
+            Ups::Known { can, held } => {
+                let mods = r.items.iter().filter(|it| it.enabled && it.update.is_some() && which(it)).all(|it| it.kind == Kind::Mod);
+                let button = if can == 1 { t!("pages-update", tag = "") } else { t!("pages-ups-can.button", n = can) };
+                (t!("pages-ups-can", n = can, kind = if mods { "mods" } else { "files" }), t!("pages-ups-can.text", held = held), button)
+            }
+            Ups::New(n) if checks => (t!("pages-ups-new", n = n), t!("pages-ups-new.text"), t!("pages-ups-new.button")),
+            Ups::New(n) => (t!("pages-ups-new", n = n), t!("pages-update-picked.text"), if n == 1 { t!("pages-update", tag = "") } else { t!("pages-update-all", n = n) }),
+        };
+        UpCard { title, text: update_note(r).unwrap_or(text), button, color: *BLUE, goes: true }
+    }
 }
 
 /// A card with an icon, a line, a grey line and one button (`main`: the green one). Returns the button.
@@ -867,17 +902,18 @@ fn action_card(ui: &mut egui::Ui, icon: Icon, color: impl Into<Color32>, title: 
     let b = if main && icon == Icon::Up {
         Button::new((icons::atom(Icon::Up, 15.0), RichText::new(button).color(BLUE))).fill(BLUE.gamma_multiply(0.12))
     } else if main { green_button(Icon::Up, 15.0, button) } else { Button::new(button) };
-    card_with(ui, icon, color.into(), title, text, b, enabled)
+    card_with(ui, icon, color.into(), title, text, b, enabled, true)
 }
 
 /// The updates' card while some are ticked in the list: its button does those, and stands out more than when it does
-/// all.
+/// all. Its grey line is one, so the card is no higher than that one: the rows under it do not move.
 fn picked_card(ui: &mut egui::Ui, title: &str, text: &str, button: &str) -> egui::Response {
     let words = RichText::new(button).color(Color32::WHITE).strong();
-    card_with(ui, Icon::Up, *BLUE, title, text, filled(Button::new((icons::atom_white(Icon::Up, 15.0), words)), BLUE), true)
+    card_with(ui, Icon::Up, *BLUE, title, text, filled(Button::new((icons::atom_white(Icon::Up, 15.0), words)), BLUE), true, false)
 }
 
-fn card_with(ui: &mut egui::Ui, icon: Icon, color: Color32, title: &str, text: &str, button: Button, enabled: bool) -> egui::Response {
+#[allow(clippy::too_many_arguments)]
+fn card_with(ui: &mut egui::Ui, icon: Icon, color: Color32, title: &str, text: &str, button: Button, enabled: bool, wrap: bool) -> egui::Response {
     let mut b = None;
     tinted(ui, color, |ui| {
         egui::Sides::new().shrink_left().show(
@@ -887,7 +923,8 @@ fn card_with(ui: &mut egui::Ui, icon: Icon, color: Color32, title: &str, text: &
                 ui.vertical(|ui| {
                     ui.spacing_mut().item_spacing.y = 2.0;
                     ui.add(egui::Label::new(RichText::new(title).strong()).wrap());
-                    ui.add(egui::Label::new(RichText::new(text).small().weak()).wrap());
+                    let text = egui::Label::new(RichText::new(text).small().weak());
+                    ui.add(if wrap { text.wrap() } else { text.truncate() });
                 });
             },
             |ui| {

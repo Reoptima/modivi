@@ -143,6 +143,8 @@ pub fn visible_items(r: &Report, tab: Tab, q: &Query, show: Show, sort: Sort) ->
     };
     let mut ids: Vec<usize> = (0..r.items.len()).filter(|&i| in_tab(tab, &r.items[i]) && shown(i, &r.items[i]) && (q.is_empty() || q.fits(&words(&r.items[i])))).collect();
     match sort {
+        // Of the updates, those that go in come first.
+        Sort::Problems if show == Show::Updates => ids.sort_by_key(|&i| (r.problems(i).next().is_none(), r.held(&r.items[i]))),
         Sort::Problems => ids.sort_by_key(|&i| r.problems(i).next().is_none()),
         Sort::Name => {} // the report is sorted by name already
         Sort::Newest => ids.sort_by_key(|&i| std::cmp::Reverse(r.items[i].local.mtime)),
@@ -255,7 +257,7 @@ pub fn bulk_bar(ui: &mut egui::Ui, r: &Report, visible: &[usize], fixes: &mut Ve
                 picked.iter().filter(|it| it.enabled != on && it.kind != Kind::Datapack).map(|it| Fix::Toggle { kind: it.kind, path: it.path.clone(), on }).collect()
             };
             let (switch_on, switch_off) = (toggle(true), toggle(false));
-            let ups: Vec<Fix> = picked.iter().filter(|_| update).filter_map(|it| update_fix(it)).collect();
+            let ups: Vec<Fix> = picked.iter().filter(|it| update && !r.held(it)).filter_map(|it| update_fix(it)).collect();
             let many_shaders = switch_on.len() > 1 && picked[0].kind == Kind::Shader;
             if many_shaders {
                 ui.add_enabled(false, Button::new(t!("pages-switch-on"))).on_disabled_hover_text(t!("pages-one-shader"));
@@ -670,6 +672,15 @@ fn row(ui: &mut egui::Ui, id: egui::Id, r: &Report, i: usize, addon: bool, libra
                             };
                             name_for_reader(&b, || t!("pages-row-button", button = &label, name = it.name()));
                             review = b.tip(issue.text.as_str()).clicked();
+                        } else if let (Some(fix), Some(u), true) = (update_fix(it), &it.update, r.held(it)) {
+                            // It does not go in as things are: no button that would do nothing, but it says why.
+                            let words = t!("pages-held");
+                            let b = if whole < 700.0 { Button::new(crate::ui::icons::atom(Icon::Up, 15.0)) } else { Button::new(RichText::new(words.as_str()).color(weak)) };
+                            let b = ui.add(b.frame(false));
+                            name_for_reader(&b, || t!("pages-row-button", button = words.as_str(), name = it.name()));
+                            if b.tip(t!("pages-held.tip", version = &u.version)).clicked() {
+                                fixes.push(fix);
+                            }
                         } else if let (Some(fix), Some(u)) = (update_fix(it), &it.update) {
                             let words = t!("pages-update", tag = tag(&u.channel));
                             let b = soft_button(ui, true, Some(Icon::Up), &words, BLUE);

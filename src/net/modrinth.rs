@@ -1,6 +1,7 @@
 //! Modrinth: recognise files by their hash, find updates and versions, search, read a new version's own
 //! description without downloading it, and remember what it said for when it does not answer.
 
+use super::peeks::Purse;
 use super::{each, enc, get_url, q, s, web};
 use crate::game::model::{Gone, Item, Kind, Local, Profile, Project, Remote};
 use crate::game::together::{Found as Lacking, Lack};
@@ -9,6 +10,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 const API: &str = "https://api.modrinth.com/v2";
 
@@ -828,8 +830,8 @@ fn said_path(root: &Path) -> PathBuf {
     crate::game::prefs::home(root).join("modrinth.json")
 }
 
-/// After a lookup that worked: remembers what Modrinth said about the files there now. Written when that changed,
-/// or when the last time is an hour old, so the date it shows stays close.
+/// After a lookup that worked: remembers what Modrinth said about the files there now. Written when that changed; else only
+/// the file's own time moves, once an hour, so the date it shows stays close.
 pub fn remember(root: &Path, items: &[Item]) {
     if items.iter().any(|it| it.local.busy) {
         return; // keep the previous complete lookup for the next offline scan
@@ -845,17 +847,26 @@ pub fn remember(root: &Path, items: &[Item]) {
         })
         .collect();
     let now = crate::time::now();
-    if files == old.files && now.saturating_sub(old.at) < 3600 {
+    if files == old.files {
+        if now.saturating_sub(asked_at(&path, &old)) >= 3600 {
+            let _ = fs::File::options().write(true).open(&path).and_then(|f| f.set_modified(std::time::SystemTime::now()));
+        }
         return;
     }
     let _ = fs::create_dir_all(crate::game::prefs::home(root));
     let _ = crate::game::prefs::write_whole(&path, &serde_json::to_vec(&Said { at: now, files }).unwrap_or_default());
 }
 
+/// When Modrinth said this last: as the file has it, or later, by the file's time.
+fn asked_at(path: &Path, said: &Said) -> u64 {
+    crate::time::mtime(path).min(crate::time::now()).max(said.at)
+}
+
 /// When Modrinth did not answer: what it said about these files at the last lookup that worked. When that was, if
 /// it knew any of them.
 pub fn recall(root: &Path, items: &mut [Item]) -> Option<u64> {
-    let said: Said = crate::game::scan::read_json(&said_path(root))?;
+    let path = said_path(root);
+    let said: Said = crate::game::scan::read_json(&path)?;
     let mut any = false;
     for it in items.iter_mut().filter(|it| it.current.is_none()) {
         if let Some((current, project)) = said.files.get(&it.local.sha1) {
@@ -863,7 +874,7 @@ pub fn recall(root: &Path, items: &mut [Item]) -> Option<u64> {
             any = true;
         }
     }
-    any.then_some(said.at)
+    any.then(|| asked_at(&path, &said))
 }
 
 /// Finds Modrinth projects for missing mod ids (mod ids usually match project slugs).
@@ -892,10 +903,17 @@ pub fn try_resolve(ids: &[String]) -> Result<HashMap<String, (String, String)>, 
 /// usually is the project's address, then among the projects their pages name: a page is no proof, so what is in the
 /// file decides (`together::Read::fill`). `channel`: the setting «Какие обновления предлагать»; the rest come after.
 pub(crate) fn lacking(list: Vec<Lack>, p: &Profile, channel: &str) -> Vec<Lacking> {
+    lacking_told(list, p, channel).0
+}
+
+/// `lacking`, and whether Modrinth answered all that was asked: if not, a mod that is not in the list may be there.
+pub(crate) fn lacking_told(list: Vec<Lack>, p: &Profile, channel: &str) -> (Vec<Lacking>, bool) {
     let mut ask: Vec<String> = list.iter().flat_map(|l| [l.id.clone(), l.id.replace('_', "-")].into_iter().chain(l.projects.iter().cloned())).collect();
     ask.sort_unstable();
     ask.dedup();
-    let known: Vec<Value> = ask.chunks(100).filter_map(|c| get(&format!("/projects?ids={}", q(json!(c)))).ok()?.as_array().cloned()).flatten().filter(|x| x["project_type"] == "mod").collect();
+    let answers: Vec<Option<Vec<Value>>> = ask.chunks(100).map(|c| get(&format!("/projects?ids={}", q(json!(c)))).ok()?.as_array().cloned()).collect();
+    let mut told = answers.iter().all(Option::is_some);
+    let known: Vec<Value> = answers.into_iter().flatten().flatten().filter(|x| x["project_type"] == "mod").collect();
     let mut out: Vec<Lacking> = Vec::new();
     for l in &list {
         let own = |x: &Value| x["slug"].as_str().is_some_and(|slug| [l.id.clone(), l.id.replace('_', "-")].iter().any(|i| i.eq_ignore_ascii_case(slug)));
@@ -912,11 +930,13 @@ pub(crate) fn lacking(list: Vec<Lack>, p: &Profile, channel: &str) -> Vec<Lackin
             options: Vec::new(),
         }));
     }
-    each(&out, 6, |f| (f.clone(), versions_only(&f.project, Kind::Mod, p))).into_iter().filter_map(|(f, all)| {
-        let mut options = all.ok()?; // Modrinth did not tell: nothing is claimed of it
+    let found = each(&out, 6, |f| (f.clone(), versions_only(&f.project, Kind::Mod, p))).into_iter().filter_map(|(f, all)| {
+        // Modrinth did not tell: nothing is claimed of it.
+        let mut options = all.inspect_err(|_| told = false).ok()?;
         options.sort_by_key(|v| !offered(channel, &v.channel));
         Some(Lacking { options, ..f })
-    }).collect()
+    }).collect();
+    (found, told)
 }
 
 /// How many of the projects a page names are looked into for one lacking mod.
@@ -936,6 +956,8 @@ pub(crate) struct Pieces {
     piece: u64, // how much to ask for next: it grows while reading straight on
     got: u64,   // downloaded so far
     most: u64,  // and no more than this
+    purse: Option<Arc<Purse>>, // nor more than is in it
+    broke: bool, // a request failed: what was read is not all there is
 }
 
 /// Per file, a safety net. A part packed inside is read whole (packed again in the jar, it cannot be read from its end),
@@ -962,6 +984,21 @@ impl Pieces {
 
     /// Bytes `from..=to` of the file, into `buf`.
     fn get(&mut self, from: u64, to: u64) -> std::io::Result<()> {
+        if self.purse.as_ref().is_some_and(|p| !p.take(to - from + 1)) {
+            self.broke = true;
+            return Err(std::io::Error::other(t!("net-read-enough")));
+        }
+        let got = self.ask(from, to);
+        if got.is_err() {
+            self.broke = true;
+            if let Some(p) = &self.purse {
+                p.miss();
+            }
+        }
+        got
+    }
+
+    fn ask(&mut self, from: u64, to: u64) -> std::io::Result<()> {
         let resp = web().get(&self.url).header("Range", &format!("bytes={from}-{to}")).call().map_err(std::io::Error::other)?;
         if resp.status().as_u16() != 206 {
             // The server would send the whole file instead: not what this is for.
@@ -1012,12 +1049,17 @@ impl Seek for Pieces {
     }
 }
 
-/// The zip at `url`, `size` bytes long, to be read in pieces: no more than `most` bytes of it.
+#[cfg(test)]
 pub(crate) fn in_pieces(url: &str, size: u64, most: u64) -> Result<zip::ZipArchive<Pieces>, String> {
+    open(url, size, most, None)
+}
+
+/// The zip at `url`, `size` bytes long, to be read in pieces: no more than `most` bytes of it.
+fn open(url: &str, size: u64, most: u64, purse: Option<&Arc<Purse>>) -> Result<zip::ZipArchive<Pieces>, String> {
     if size == 0 {
         return Err(t!("net-no-size"));
     }
-    let mut pieces = Pieces { url: url.to_string(), len: size, pos: 0, buf: Vec::new(), at: 0, piece: 32 << 10, got: 0, most };
+    let mut pieces = Pieces { url: url.to_string(), len: size, pos: 0, buf: Vec::new(), at: 0, piece: 32 << 10, got: 0, most, purse: purse.cloned(), broke: false };
     // A tiny file: one request for all of it costs no more than its pieces would. (For bigger ones the pieces
     // win: 40-80 KB of a 400 KB mod.)
     if size <= 128 << 10 && !super::parts() {
@@ -1028,33 +1070,52 @@ pub(crate) fn in_pieces(url: &str, size: u64, most: u64) -> Result<zip::ZipArchi
 
 /// What a version on Modrinth says about itself inside (which mods and versions it needs, what it breaks),
 /// read without downloading the file; and how many bytes that took. `reader`: for which loader (`Profile::reader`).
+/// Modivi itself asks `Peeks`, which keeps the answers.
+#[cfg(test)]
 pub fn peek(r: &Remote, reader: &str) -> Result<(Local, u64), String> {
+    let p = peek_with(r, reader, None)?;
+    if p.local.loaders.is_empty() { Err(t!("net-unreadable")) } else { Ok((p.local, p.bytes)) }
+}
+
+/// What was read of a version's file.
+pub(super) struct Peek {
+    pub local: Local, // no loaders in it: no mod
+    pub whole: bool,  // no request failed: the next reading would say the same
+    #[cfg_attr(not(test), expect(dead_code, reason = "tests measure by it"))]
+    pub bytes: u64,
+}
+
+/// `purse`: the bytes there are for it; none: as many as it takes.
+pub(super) fn peek_with(r: &Remote, reader: &str, purse: Option<&Arc<Purse>>) -> Result<Peek, String> {
+    #[cfg(test)]
+    if let Some(p) = super::peeks::fake::peek(r, purse) {
+        return p;
+    }
     if !on_cdn(&r.url) {
         return Err(t!("net-suspicious-link", url = &r.url));
     }
-    let mut zip = in_pieces(&r.url, r.size, PIECES_LIMIT)?;
+    let mut zip = open(&r.url, r.size, PIECES_LIMIT, purse)?;
+    // Nearly all of it is mods packed inside, which are read whole: in pieces, with what each brings too much, that is
+    // more than the file.
+    let inside: u64 = (0..zip.len()).filter_map(|i| zip.by_index_data(i).ok()).filter(|e| e.size() <= PIECES_SKIP && e.name().is_ok_and(|n| n.ends_with(".jar"))).map(|e| e.compressed_size()).sum();
+    if inside * 5 >= r.size * 4 && r.size <= PIECES_LIMIT && !super::parts() {
+        let mut p = zip.into_inner();
+        if p.buf.len() as u64 != r.size {
+            p.get(0, r.size - 1).map_err(|e| e.to_string())?;
+        }
+        zip = zip::ZipArchive::new(p).map_err(|e| e.to_string())?;
+    }
     let mut l = Local::default();
     crate::game::jar::read_mod(&mut zip, &mut l, 0, PIECES_SKIP, reader);
-    if l.loaders.is_empty() {
-        return Err(t!("net-unreadable"));
+    let p = zip.into_inner();
+    if purse.is_some_and(|x| p.broke && x.out()) {
+        return Err(t!("net-read-enough"));
     }
-    Ok((l, zip.into_inner().got))
+    Ok(Peek { local: l, whole: !p.broke, bytes: p.got })
 }
 
-/// New versions as `peek_all` read them: (old file, what its new version says), and (old file, why it was not read).
+/// New versions as `Peeks::read` read them: (old file, what its new version says), and (old file, why it was not read).
 pub type Peeked = (Vec<(PathBuf, Local)>, Vec<(PathBuf, String)>);
-
-/// `peek` for several new versions, a few at a time.
-pub fn peek_all(list: Vec<(PathBuf, Remote)>, reader: &str) -> Peeked {
-    let (mut found, mut failed) = (Vec::new(), Vec::new());
-    for (p, res) in each(&list, 6, |(p, r)| (p.clone(), peek(r, reader))) {
-        match res {
-            Ok((l, _)) => found.push((p, l)),
-            Err(e) => failed.push((p, e)),
-        }
-    }
-    (found, failed)
-}
 
 #[cfg(test)]
 mod tests {

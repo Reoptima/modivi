@@ -500,6 +500,25 @@ fn popular_updates() {
 /// Thirty popular mods put into each pack that has none of them, one after another: what comes, what is updated along,
 /// what is in the way. Into `<temp>/modivi-popular/out/installs-<pack>.json`, for the judge. `MODIVI_MODS`: only these
 /// projects, by their addresses.
+/// What counting the updates ahead costs, with nothing read before, and again: how many go in, and what is read for it.
+#[test]
+#[ignore]
+fn popular_counts() {
+    crate::i18n::set("ru");
+    each_pack(|kept, mut r| {
+        updated(kept, &mut r);
+        r.channel = "release".into();
+        let root = std::env::temp_dir().join(format!("modivi-count-{}-{}", std::process::id(), kept.name.len()));
+        for (what, most) in [("first", super::ahead::MOST), ("the rest", u64::MAX), ("again", u64::MAX)] {
+            let (purse, t) = (crate::net::peeks::Purse::new(most), std::time::Instant::now());
+            r.ahead = super::ahead::count(&root, &r, &purse);
+            let store = fs::read_dir(root.join("modivi")).into_iter().flatten().flatten().filter_map(|e| e.metadata().ok()).map(|m| m.len()).sum::<u64>();
+            println!("{} | {what}: {:?} | {:.1} MB in {} ms | store {} KB", kept.name, r.ups(|it| it.kind == Kind::Mod), (most - purse.left()) as f64 / 1e6, t.elapsed().as_millis(), store / 1000);
+        }
+        let _ = fs::remove_dir_all(&root);
+    });
+}
+
 #[test]
 #[ignore]
 fn popular_installs() {

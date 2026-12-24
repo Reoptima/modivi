@@ -1,6 +1,7 @@
 //! What Modivi knows about a game: its folder read (mods, packs, shaders, crashes, worlds), the checks, the mods'
 //! settings, the history of changes and the room the game takes.
 
+pub(crate) mod ahead;
 pub mod amend;
 pub mod care;
 pub(crate) mod causes;

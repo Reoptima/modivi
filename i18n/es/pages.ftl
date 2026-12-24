@@ -68,12 +68,32 @@ pages-home-todo = Qué hacer
 pages-home-crash = El juego crasheó el { $when }
     .text = El análisis ya está listo: qué falló y qué probar.
     .button = Verlo
-pages-home-updates = { $n } { $n ->
-        [one] actualización
-       *[other] actualizaciones
+pages-ups-new = Hay versiones nuevas: { $n }
+    .text = Antes de actualizar comprobaré cuáles funcionan con tus otros mods.
+    .button = Comprobar y actualizar
+pages-ups-can = { $kind ->
+        [mods] { $n ->
+            [one] Se puede actualizar { $n } mod
+           *[other] Se pueden actualizar { $n } mods
+        }
+       *[files] { $n ->
+            [one] Se puede actualizar { $n } archivo
+           *[other] Se pueden actualizar { $n } archivos
+        }
     }
-    .text = No es obligatorio. Antes de actualizar te mostraré las novedades.
-    .button = Ver
+    .text = { $held ->
+        [0] No es obligatorio. Antes de actualizar te mostraré las novedades.
+        [one] Otra versión nueva ({ $held }) todavía no funciona con tus otros mods.
+       *[other] Otras { $held } versiones nuevas todavía no funcionan con tus otros mods.
+    }
+    .button = Actualizar { $n }
+pages-ups-held = Versiones nuevas que todavía no encajan: { $n }
+    .text = No funcionan con tus otros mods. Cuando salga algo nuevo, volveré a comprobarlo.
+    .button = ¿Por qué?
+    .tip = Te mostraré qué mods lo impiden y qué puedes hacer
+pages-ups-look = Ver
+pages-held = La versión nueva todavía no encaja
+    .tip = La versión { $version } no funciona con tus otros mods. Haz clic y te muestro por qué
 # The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
 pages-update-picked = { $n } de { $all } { $all ->
         [one] actualización elegida

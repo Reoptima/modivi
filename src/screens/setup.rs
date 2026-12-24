@@ -213,7 +213,7 @@ impl App {
         self.spots.insert("setup-tabs", tabs.response.rect);
         let ctx = ui.ctx().clone();
         let mut asked = Asked::default();
-        let mut precheck = self.ask.precheck;
+        let (mut precheck, mut big) = (self.ask.precheck, self.ahead.big);
         match self.setup.part {
             Part::Mods => {
                 self.learning.inline(ui, super::tour::Advice::Channel);
@@ -244,6 +244,11 @@ impl App {
                 });
                 section_card(ui, Icon::Check, &t!("setup-precheck-title"), &t!("setup-precheck-hint"), |ui| {
                     tick(ui, &mut precheck, t!("setup-precheck"));
+                    ui.add_space(4.0);
+                    ui.add_enabled_ui(precheck, |ui| {
+                        tick(ui, &mut big, t!("setup-precheck-big"));
+                        hint(ui, &t!("setup-precheck-big.hint"));
+                    });
                 });
                 let mut parts = crate::net::auto();
                 section_card(ui, Icon::Down, &t!("setup-parts-title"), &t!("setup-parts-hint"), |ui| {
@@ -344,6 +349,9 @@ impl App {
                 self.place_part(ui);
                 crate::net::update_view::settings_part(ui, &mut self.update);
             }
+        }
+        if big != self.ahead.big {
+            self.ahead_set(big);
         }
         self.settings_asked(&ctx, asked, precheck);
     }
@@ -469,6 +477,7 @@ impl App {
         if precheck != self.ask.precheck {
             self.ask.precheck = precheck;
             prefs::save_setting(&self.root, prefs::PRECHECK, precheck.into());
+            self.ahead_again();
         }
         if let Some(c) = asked.channel {
             self.save_update_channel(c);

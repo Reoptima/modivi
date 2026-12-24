@@ -98,14 +98,41 @@ pages-home-todo = Что сделать
 pages-home-crash = Игра вылетела { $when }
     .text = Разбор уже готов: что сломалось и что попробовать.
     .button = Разобрать
-# $n: how many files have a new version.
-pages-home-updates = { $n } { $n ->
-        [one] обновление
-        [few] обновления
-       *[many] обновлений
+# The card of the updates, before it is known which go in: how many files have a new version.
+pages-ups-new = Вышли новые версии: { $n }
+    .text = Перед обновлением проверю, какие из них подойдут к остальным модам.
+    .button = Проверить и обновить
+# The same card once that is known. $n: how many go in; $kind: mods, or files (a resource pack or a shader among
+# them); $held: how many more do not go in as things are.
+pages-ups-can = { $kind ->
+        [mods] Можно обновить { $n } { $n ->
+            [one] мод
+            [few] мода
+           *[many] модов
+        }
+       *[files] Можно обновить { $n } { $n ->
+            [one] файл
+            [few] файла
+           *[many] файлов
+        }
     }
-    .text = Не обязательно. Перед обновлением покажу, что нового.
-    .button = Посмотреть
+    .text = { $held ->
+        [0] Не обязательно. Перед обновлением покажу, что нового.
+        [one] Ещё { $held } новая версия пока не подходит к остальным модам.
+        [few] Ещё { $held } новые версии пока не подходят к остальным модам.
+       *[many] Ещё { $held } новых версий пока не подходят к остальным модам.
+    }
+    .button = Обновить { $n }
+# The same card when none of the $n goes in.
+pages-ups-held = Новые версии пока не подходят: { $n }
+    .text = Они не работают с другими твоими модами. Выйдет что-то новое — проверю снова.
+    .button = Почему?
+    .tip = Покажу, какие моды мешают и что можно сделать
+# The button of that card on the first page: to the list.
+pages-ups-look = Посмотреть
+# In a mod's row and on its page, in place of «Обновить»; a click tells why. $version: the new version.
+pages-held = Новая версия пока не подходит
+    .tip = Версия { $version } не работает с другими твоими модами. Нажми — покажу, почему
 # The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
 pages-update-picked = Выбрано { $n } из { $all } { $all ->
         [one] обновления
