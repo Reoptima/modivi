@@ -53,7 +53,7 @@ enum Msg {
     Crashes(PathBuf, u64, crash::Stamp, Vec<crash::Group>), // the crashes read again (`crash::Watch`): the game folder, the report `scans` they are for, the files read
     RollbackFailed(u64, String),
     Running(PathBuf, PathBuf, bool), // whether the game is open (`App::game_probe`): its folder, jar and answer
-    Updates(u64, Box<(game::together::Read, game::together::Study)>), // which updates go in and which not, for their question
+    Updates(u64, Box<(game::together::Read, game::together::Study, Option<game::install::Loader>)>), // which updates go in and which not, for their question
     Log(String),
     Failed(String, String), // a failure's line for the log, and the error as it came, for its «Подробности»
     Upgrade(upgrade::Msg), // the newer game versions, and what is out for the one picked
@@ -758,7 +758,7 @@ impl App {
         let mut before = None;
         for (title, f) in each {
             let game = self.game_at(at.clone(), std::slice::from_ref(&f));
-            before = Some(self.enqueue_as(game, vec![f], Some(title), before));
+            before = Some(self.enqueue_as(game, vec![f], Some(title.into()), before));
         }
     }
 
@@ -804,13 +804,13 @@ impl App {
     }
 
     /// The same with a title of its own, and after task `after` (it starts only once that one went whole); its id.
-    fn enqueue_as(&mut self, game: queue::Game, fixes: Vec<Fix>, title: Option<String>, after: Option<u64>) -> u64 {
+    fn enqueue_as(&mut self, game: queue::Game, fixes: Vec<Fix>, title: Option<queue::Title>, after: Option<u64>) -> u64 {
         let r = self.report_of(&game);
         let items = r.map_or(&[][..], |r| &r.items[..]);
         // Switching on and off is not in the journal: its undo is switching back. Worked out now, while the report still
         // shows how things are.
         let undo = (fixes.iter().filter_map(|f| dialogs::switch_back(f, items)).collect(), fixes.iter().any(|f| matches!(f, Fix::Restore(_))));
-        let title = title.map(queue::Title::from).unwrap_or_else(|| self.task_title(r, &game.root, &fixes));
+        let title = title.unwrap_or_else(|| self.task_title(r, &game.root, &fixes));
         // What its removals break as the question told it: what more they break when its turn comes is asked about.
         let asked = r.map(|r| queue::needed_names(r, &fixes)).unwrap_or_default();
         let agreed = self.ask.agreed.iter().cloned().chain(r.map(|r| queue::needed_keys(r, &fixes)).unwrap_or_default()).collect();
@@ -1074,6 +1074,21 @@ impl App {
                 ..Default::default()
             });
             return;
+        }
+        // Mods to put in and nothing else: as from the catalog, by what they bring.
+        let known = at.is_none() && self.ask.precheck && !r.profile.loader.is_empty() && !self.checking() && self.ask.open.is_none();
+        let new: Option<Vec<_>> = fixes.iter().map(|f| match f {
+            Fix::Install { project, kind: Kind::Mod, version, .. } => Some((project.clone(), version.clone())),
+            _ => None,
+        }).collect();
+        if let Some(projects) = new.filter(|list| known && !list.is_empty()) {
+            let mut have: Vec<String> = fixes.iter().filter_map(|f| if let Fix::Install { have, .. } = f { Some(have) } else { None }).flatten().cloned().collect();
+            have.sort_unstable();
+            have.dedup();
+            have.retain(|id| !projects.iter().any(|(p, _)| p == id));
+            self.log.push(t!("updating-checking", what = "new"));
+            let order = game::install::Order { kind: Kind::Mod, projects, have };
+            return self.check_first(screens::installing::For::Set, String::new(), order, fixes);
         }
         let root = at.as_ref().map_or_else(|| self.root.clone(), |s| s.root.clone());
         // The rest of a batch that asks about one thing (the loader, the memory): said a line each under it.

@@ -10,6 +10,7 @@ pub mod config;
 pub mod crash;
 pub mod dropped;
 pub mod enable;
+pub(crate) mod install;
 pub mod intact;
 pub mod jar;
 pub mod keys;
@@ -18,7 +19,7 @@ pub mod model;
 pub(crate) mod moving;
 pub mod options;
 #[cfg(test)]
-mod popular;
+pub(crate) mod popular;
 pub mod prefs;
 pub mod rollback;
 pub mod scan;

@@ -1,5 +1,5 @@
-//! A .jar dropped onto the window: it is read and recognised on Modrinth, then the checks run as if it were already
-//! in place (the same way the pre-update check works). A window tells what it is, whether it fits and what it lacks;
+//! A .jar dropped onto the window: it is read and recognised on Modrinth, then it is worked out what becomes of the game
+//! with it, by the same reckoning as for a mod from the catalog (`install::study`). A window tells what it is, whether it fits and what it lacks;
 //! the file is then copied in as an ordinary change with a backup and undo. The player's own file stays where it
 //! was. What is kept for it lives in `care::Care`.
 
@@ -8,7 +8,10 @@ use crate::ui::icons::{self, Icon};
 use crate::net;
 use crate::game::scan;
 use crate::apply::Fix;
-use crate::game::model::{Issue, Item, Kind, Level, Local, Profile, Remote, Report};
+use crate::game::install;
+use crate::game::model::{Item, Kind, Local, Profile, Remote, Report, loader_title};
+use crate::game::together::{Ask, Coming, Found, Lack, Read, Stop, Study, Up, Why};
+use crate::net::modrinth::Peeked;
 use crate::ui::*;
 use crate::game::{checks, model};
 use eframe::egui::{self, RichText};
@@ -27,6 +30,7 @@ pub(crate) enum Stage {
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum How {
     File,     // copy this very file in (or switch on the same file already there)
+    Off,      // the same, with the mod in its way switched off
     Modrinth, // download the version Modrinth has for this game instead
     Skip,
 }
@@ -43,19 +47,25 @@ enum State {
     Older(String),    // a newer version is in
 }
 
-/// A change that goes with a dropped file: a mod it needs, a newer loader, another mod to update or take out.
-#[derive(Clone, Debug)]
-struct Extra {
-    text: String,
-    fix: Fix,
-    on: bool,
+/// What goes in with a dropped file, which does not go without it: a mod it needs, an update, a newer loader.
+type Extra = (String, Fix);
+
+/// The mod in the way of a file, where it can be switched off.
+#[derive(Debug)]
+struct InWay {
+    name: String,
+    worlds: Vec<String>, // with its things
+    extra: Vec<Extra>,   // switching it off, and what comes then
+    with: Vec<PathBuf>,
 }
 
 /// One dropped file, read, with what putting it in would do.
 pub struct Dropped {
     item: Item,             // as read from the file, with what Modrinth knows about it
     state: State,
-    problems: Vec<Issue>,   // what it would bring that there is not now (`Issue::warns`)
+    path: PathBuf, // what the reckoning knows it by
+    problems: Vec<String>,  // what keeps it out: none, and it fits
+    doubt: bool,            // not all of it could be read, or not all that comes with it
     fixes: Vec<String>,     // problems there are now that it would solve
     notes: Vec<String>,
     how: How,
@@ -63,12 +73,13 @@ pub struct Dropped {
     file_fix: Option<Fix>,
     alt: Option<(String, Fix)>, // the version for this game on Modrinth: its number, and how it comes
     extra: Vec<Extra>,
+    with: Vec<PathBuf>, // the other dropped files it does not go in without
+    off: Option<InWay>,
 }
 
 /// What dropping files onto the window would do. Nothing changes until the player says so.
 pub struct Plan {
     files: Vec<Dropped>,
-    together: Vec<Issue>, // problems the dropped files bring only together
     offline: bool,
     no_loader: bool, // the game shown has no mod loader
     unchecked: Option<String>, // a file Modrinth does not know is to go in, and no antivirus will look at it first: why
@@ -126,7 +137,9 @@ pub fn plan(paths: Vec<PathBuf>, r: &Report) -> Plan {
     } else {
         HashMap::new()
     };
-    let mut plan = decide(read, r, online, &fitting, |ids| if online { net::modrinth::resolve(ids) } else { HashMap::new() });
+    let peek = |list: Vec<(PathBuf, Remote)>| if online { net::modrinth::peek_all(list, p.reader()) } else { Peeked::default() };
+    let find = |lack| if online { net::modrinth::lacking(lack, p, &r.channel) } else { Vec::new() };
+    let mut plan = decide(read, r, online, &fitting, peek, find);
     plan.offline = !online && plan.files.iter().any(|d| !matches!(d.state, State::Bad(_)));
     if plan.files.iter().any(|d| matches!(d.file_fix, Some(Fix::Foreign { .. }))) {
         plan.unchecked = match crate::os::antivirus() {
@@ -143,33 +156,39 @@ fn order(new: &Item, old: &Item) -> Option<Ordering> {
     crate::game::version::newer((new.current.as_ref(), &new.local.version), (old.current.as_ref(), &old.local.version), false)
 }
 
-/// The checks of `checks::check`, as if these files were in place (each instead of the file in the pair, if any); each
-/// problem with what it is known by (`checks::same_as`).
-fn simulate(r: &Report, adds: &[(Item, Option<PathBuf>)], found: &HashMap<String, (String, String)>) -> (Vec<(String, Issue)>, Vec<String>) {
+/// The problems there are now that this file would solve.
+fn solves(r: &Report, it: &Item, old: Option<&Path>) -> Vec<String> {
+    let now = || r.issues.iter().filter(|i| i.warns());
+    if now().next().is_none() {
+        return Vec::new();
+    }
     let mut sim = r.clone();
     sim.crashes.clear();
-    sim.items.retain(|it| !adds.iter().any(|(_, old)| old.as_deref() == Some(it.path.as_path())));
-    sim.items.extend(adds.iter().map(|(it, _)| it.clone()));
+    sim.items.retain(|x| old != Some(x.path.as_path()));
+    sim.items.push(it.clone());
     super::amend::apply(&mut sim);
     scan::relations(&mut sim);
-    let (list, missing) = checks::check(&sim, found);
-    (list.into_iter().map(|i| (checks::same_as(&sim.items, &i), i)).collect(), missing)
+    let after: HashSet<String> = checks::check(&sim, &HashMap::new()).0.iter().map(|i| checks::same_as(&sim.items, i)).collect();
+    let mut out: Vec<String> = now().filter(|i| !after.contains(&checks::same_as(&r.items, i))).map(|i| i.text.clone()).collect();
+    out.sort();
+    out
 }
 
-/// `plan` without the network: whether Modrinth answered, `fitting` (sha1 -> the version for this game) and
-/// `resolve` (missing mod ids -> Modrinth projects) are handed in.
+/// `plan` without the network: whether Modrinth answered, `fitting` (sha1 -> the version for this game), and how updates
+/// are read and lacking mods found are handed in.
 fn decide(
     read: Vec<Result<Item, (PathBuf, String)>>,
     r: &Report,
     online: bool,
     fitting: &HashMap<String, Remote>,
-    resolve: impl Fn(&[String]) -> HashMap<String, (String, String)>,
+    peek: impl Fn(Vec<(PathBuf, Remote)>) -> Peeked,
+    find: impl Fn(Vec<Lack>) -> Vec<Found>,
 ) -> Plan {
     let mut files = stand(read, r);
     let newer = outdone(&files);
-    let together = check_each(&mut files, &newer, r, resolve);
+    reckon(&mut files, &newer, r, online, peek, find);
     offer(&mut files, &newer, r, online, fitting);
-    Plan { files: files.into_iter().map(|(d, _)| d).collect(), together, offline: false, no_loader: r.profile.loader.is_empty(), unchecked: None }
+    Plan { files: files.into_iter().map(|(d, _)| d).collect(), offline: false, no_loader: r.profile.loader.is_empty(), unchecked: None }
 }
 
 /// Is installed `x` the mod of dropped `it`: the same id inside, or the same project on Modrinth?
@@ -230,56 +249,93 @@ fn outdone(files: &[(Dropped, Option<PathBuf>)]) -> Vec<bool> {
         .collect()
 }
 
-/// The checks, as if each file were in on its own, then all together: what each file would bring and solve, and
-/// what its problems' own buttons would do. What is missing is looked up once. The problems the files bring only
-/// together.
-fn check_each(files: &mut [(Dropped, Option<PathBuf>)], newer: &[bool], r: &Report, resolve: impl Fn(&[String]) -> HashMap<String, (String, String)>) -> Vec<Issue> {
-    let adds: Vec<Option<(Item, Option<PathBuf>)>> = files.iter().map(|(d, old)| d.ready().then(|| (d.item.clone(), old.clone()))).collect();
-    let all: Vec<(Item, Option<PathBuf>)> = adds.iter().zip(newer).filter(|(_, n)| !**n).filter_map(|(a, _)| a.clone()).collect();
-    let alone: Vec<Option<_>> = adds.iter().map(|a| a.as_ref().map(|add| simulate(r, std::slice::from_ref(add), &HashMap::new()))).collect();
-    let both = (all.len() > 1).then(|| simulate(r, &all, &HashMap::new()));
-    let mut missing: Vec<String> = alone.iter().flatten().chain(&both).flat_map(|(_, m)| m.iter().cloned()).collect();
-    missing.sort();
-    missing.dedup();
-    let found = if missing.is_empty() { HashMap::new() } else { resolve(&missing) };
-    // Nothing found to add: the checks would come out the same, so they are not run again.
-    let again = !found.is_empty();
-    let now: HashMap<String, &str> = r.issues.iter().filter(|i| i.warns()).map(|i| (checks::same_as(&r.items, i), i.text.as_str())).collect();
-    let installed = |path: &Path| r.items.iter().any(|x| x.path == path);
-    let mut by_one: HashSet<String> = HashSet::new();
-    for (((d, old), add), first) in files.iter_mut().zip(&adds).zip(alone) {
-        let Some(add) = add else { continue };
-        let issues = match first {
-            Some((issues, _)) if !again => issues,
-            _ => simulate(r, std::slice::from_ref(add), &found).0,
-        };
-        let after: HashSet<&String> = issues.iter().map(|(k, _)| k).collect();
-        d.fixes = now.iter().filter(|(k, _)| !after.contains(k)).map(|(_, t)| t.to_string()).collect();
-        d.fixes.sort();
-        let new: Vec<(String, Issue)> = issues.into_iter().filter(|(k, i)| i.warns() && !now.contains_key(k)).collect();
-        by_one.extend(new.iter().map(|(k, _)| k.clone()));
-        d.problems = new.into_iter().map(|(_, i)| i).collect();
-        // What the problems' own buttons do, where that is about something already installed (never the player's
-        // file, nor the copy it replaces): mods to download and a newer loader ticked, the rest left to choose.
-        for i in &d.problems {
-            let Some((text, fix)) = &i.fix else { continue };
-            let on = match fix {
-                Fix::Install { .. } | Fix::Loader { .. } => true,
-                Fix::Update { old: o, .. } if installed(o) && old.as_ref() != Some(o) => true,
-                Fix::Backup(o) | Fix::Toggle { path: o, .. } if installed(o) && old.as_ref() != Some(o) => false,
-                _ => continue,
-            };
-            if !d.extra.iter().any(|e| &e.text == text) {
-                d.extra.push(Extra { text: text.clone(), fix: fix.clone(), on });
-            }
+/// What becomes of the game with these files in: those that would go in by themselves all together, each of the others
+/// on its own. What a file does not go in without comes with it; what is in its way may be switched off.
+fn reckon(files: &mut [(Dropped, Option<PathBuf>)], newer: &[bool], r: &Report, online: bool, peek: impl Fn(Vec<(PathBuf, Remote)>) -> Peeked, find: impl Fn(Vec<Lack>) -> Vec<Found>) {
+    let (mut all, mut each) = (Vec::new(), Vec::new());
+    for (k, ((d, _), newer)) in files.iter().zip(newer).enumerate() {
+        if d.ready() {
+            if *newer || matches!(d.state, State::Same(_) | State::Older(_)) { each.push(vec![k]) } else { all.push(k) }
         }
     }
-    match both {
-        Some((issues, _)) => {
-            let issues = if again { simulate(r, &all, &found).0 } else { issues };
-            issues.into_iter().filter(|(k, i)| i.warns() && !now.contains_key(k) && !by_one.contains(k)).map(|(_, i)| i).collect()
+    let mut read = Read::default();
+    for group in std::iter::once(all).chain(each).filter(|g| !g.is_empty()) {
+        let mut ask = Ask::default();
+        if online {
+            ask.more = install::updates(&r.items).collect();
         }
-        None => Vec::new(),
+        for &k in &group {
+            let (d, old) = &files[k];
+            let new = Remote { file: d.item.file.clone(), version: version_of(&d.item).to_string(), sha1: d.item.local.sha1.clone(), ..d.item.current.clone().unwrap_or_default() };
+            match old.as_ref().filter(|o| r.items.iter().any(|x| x.enabled && x.path == **o)) {
+                Some(o) => {
+                    read.news.insert(o.clone(), Ok(d.item.local.clone()));
+                    ask.more.retain(|(p, _)| p != o);
+                    ask.asked.push((o.clone(), new));
+                }
+                None => ask.coming.push(Coming { new, read: Ok(d.item.local.clone()), title: d.item.name().to_string(), icon: icon_of(&d.item).to_string(), about: String::new(), by: Vec::new() }),
+            }
+        }
+        let place = |k: usize| if ask.asked.iter().any(|(p, _)| Some(p) == files[k].1.as_ref()) { files[k].1.clone().unwrap_or_default() } else { PathBuf::from(&files[k].0.item.file) };
+        let places: Vec<(usize, PathBuf)> = group.iter().map(|&k| (k, place(k))).collect();
+        let (had, s, loader) = install::study(r, &ask, std::mem::take(&mut read), &peek, &find);
+        read = had;
+        let with = |s: &Study, u: &Up, loader: &Option<install::Loader>| -> (Vec<Extra>, Vec<PathBuf>) {
+            let (mine, more): (Vec<&Up>, Vec<&Up>) = u.with.iter().filter_map(|p| s.up(p)).partition(|x| places.iter().any(|(_, p)| *p == x.path));
+            let mut out: Vec<Extra> = more.into_iter().map(|x| come(r, x)).collect();
+            if let Some(l) = loader.as_ref().filter(|l| l.on.contains(&u.path)) {
+                out.push((t!("scan-fix-loader", loader = loader_title(&r.profile.loader), version = &l.version), l.fix.clone()));
+            }
+            (out, mine.into_iter().map(|x| x.path.clone()).collect())
+        };
+        for (k, path) in &places {
+            let Some(u) = s.up(path) else { continue };
+            let mut off = None;
+            if u.why.is_some() && let Some(b) = s.blockers.iter().find(|b| !b.needed && b.frees.contains(path)) {
+                let (had, s, loader) = install::study(r, &Ask { off: vec![b.who.path.clone()], ..ask.clone() }, std::mem::take(&mut read), &peek, &find);
+                read = had;
+                off = s.up(path).filter(|u| u.why.is_none()).map(|u| {
+                    let (extra, with) = with(&s, u, &loader);
+                    let at = r.items.iter().position(|it| it.path == b.who.path);
+                    let worlds = at.and_then(|at| crate::world::mods::at_risk(r, &[at]).pop()).map(|(_, w)| w).unwrap_or_default();
+                    let switch = (t!("main-change-off", name = &b.who.name), Fix::Toggle { kind: Kind::Mod, path: b.who.path.clone(), on: false });
+                    InWay { name: b.who.name.clone(), worlds, extra: std::iter::once(switch).chain(extra).collect(), with }
+                });
+            }
+            let (extra, with) = if u.why.is_none() { with(&s, u, &loader) } else { Default::default() };
+            let (d, old) = &mut files[*k];
+            if u.why.is_some() {
+                // What it needs that cannot go in, and what is wrong with that one; not all that is wrong along the way.
+                let needs = match &u.why {
+                    Some(Why::Needs(w)) => s.up(&w.path).filter(|x| !x.stops.is_empty()).map(|x| (w, x)),
+                    _ => None,
+                };
+                if let Some((w, x)) = needs {
+                    d.problems.push(t!("updating-needs", what = if x.fresh.is_some() { "new" } else { "old" }, name = &w.name));
+                }
+                let own = |x: &&Stop| needs.is_none_or(|(w, _)| x.on.is_empty() || x.on.contains(&w.path));
+                for x in needs.map_or(&u.stops, |(_, x)| &x.stops).iter().filter(own) {
+                    if !d.problems.contains(&x.text) { d.problems.push(x.text.clone()) }
+                }
+            }
+            d.path = path.clone();
+            (d.doubt, d.extra, d.with, d.off) = (u.doubt.is_some(), extra, with, off);
+            d.fixes = solves(r, &d.item, old.as_deref());
+        }
+    }
+}
+
+/// What a file brings along, as a line with its change.
+fn come(r: &Report, x: &Up) -> Extra {
+    let new = x.new.clone();
+    let to = format!("{}{}", new.version, tag(&new.channel));
+    match &x.fresh {
+        Some(f) => (t!("updating-new-line", name = &f.title, version = to), Fix::Get { kind: Kind::Mod, new }),
+        None => {
+            let it = r.items.iter().find(|it| it.path == x.path);
+            let line = t!("main-update-line", name = it.map_or("", |it| it.name()), from = it.map_or("", version_of), to = to);
+            (line, Fix::Update { kind: Kind::Mod, old: x.path.clone(), new })
+        }
     }
 }
 
@@ -322,15 +378,15 @@ fn offer(files: &mut [(Dropped, Option<PathBuf>)], newer: &[bool], r: &Report, o
             };
             (format!("{}{}", v.version, tag(&v.channel)), fix)
         });
-        // A problem with no ticked fix stops the file from going in by itself.
-        let ticked = |text: &str| d.extra.iter().any(|e| e.on && e.text == text);
-        let blocking = d.problems.iter().any(|i| i.level == Level::Error && !i.fix.as_ref().is_some_and(|(t, _)| ticked(t)));
         d.hows = vec![How::File];
+        if d.off.is_some() {
+            d.hows.push(How::Off);
+        }
         if d.alt.is_some() {
             d.hows.push(How::Modrinth);
         }
         d.hows.push(How::Skip);
-        d.how = match (&d.state, blocking, &d.alt) {
+        d.how = match (&d.state, !d.problems.is_empty(), &d.alt) {
             (State::Same(_) | State::Older(_), _, _) => How::Skip,
             (_, false, _) => How::File,
             (_, true, Some(_)) => How::Modrinth,
@@ -344,7 +400,7 @@ fn offer(files: &mut [(Dropped, Option<PathBuf>)], newer: &[bool], r: &Report, o
 
 impl Dropped {
     fn new(item: Item, state: State) -> Dropped {
-        Dropped { item, state, problems: Vec::new(), fixes: Vec::new(), notes: Vec::new(), how: How::Skip, hows: Vec::new(), file_fix: None, alt: None, extra: Vec::new() }
+        Dropped { item, state, problems: Vec::new(), doubt: false, fixes: Vec::new(), notes: Vec::new(), how: How::Skip, hows: Vec::new(), file_fix: None, alt: None, extra: Vec::new(), with: Vec::new(), off: None, path: PathBuf::new() }
     }
 
     /// It can go in: it is read, and not the very file switched on already.
@@ -352,18 +408,48 @@ impl Dropped {
         !matches!(self.state, State::Bad(_) | State::Have)
     }
 
+    /// What comes with it as it is picked to go in.
+    fn comes(&self) -> &[Extra] {
+        match (self.how, &self.off) {
+            (How::File, _) => &self.extra,
+            (How::Off, Some(o)) => &o.extra,
+            _ => &[],
+        }
+    }
+
+    /// The other dropped files that have to go in for that.
+    fn needs(&self) -> &[PathBuf] {
+        match (self.how, &self.off) {
+            (How::File, _) => &self.with,
+            (How::Off, Some(o)) => &o.with,
+            _ => &[],
+        }
+    }
+
     /// What goes into the batch for this file.
     fn chosen(&self) -> Vec<Fix> {
         match self.how {
-            How::File => self.file_fix.iter().cloned().chain(self.extra.iter().filter(|e| e.on).map(|e| e.fix.clone())).collect(),
+            How::File | How::Off => self.comes().iter().map(|e| e.1.clone()).chain(self.file_fix.clone()).collect(),
             How::Modrinth => self.alt.iter().map(|(_, f)| f.clone()).collect(),
             How::Skip => Vec::new(),
         }
     }
 }
 
+/// `files[k]` was picked to go in or not: what it does not go in without goes with it, and none goes without what it needs.
+fn tie(files: &mut [Dropped], k: usize) {
+    if matches!(files[k].how, How::File | How::Off) {
+        let with = files[k].needs().to_vec();
+        files.iter_mut().filter(|d| d.how != How::File && with.contains(&d.path)).for_each(|d| d.how = How::File);
+        return;
+    }
+    let gone = files[k].path.clone();
+    files.iter_mut().filter(|d| d.needs().contains(&gone)).for_each(|d| d.how = How::Skip);
+}
+
 /// A dropped file's card: what it is, where it stands, what it would bring, and the choice.
-fn drop_card(ui: &mut egui::Ui, d: &mut Dropped, game: &str) {
+fn drop_card(ui: &mut egui::Ui, d: &mut Dropped, game: &str) -> bool {
+    let was = d.how;
     card(ui, |ui| {
         let it = &d.item;
         ui.horizontal_top(|ui| {
@@ -403,16 +489,17 @@ fn drop_card(ui: &mut egui::Ui, d: &mut Dropped, game: &str) {
         if matches!(d.state, State::Bad(_) | State::Have) {
             return;
         }
-        if d.problems.is_empty() {
+        if d.problems.is_empty() && d.doubt {
+            say(ui, *ORANGE, &t!("updating-parts"));
+        } else if d.problems.is_empty() {
             ui.horizontal(|ui| {
                 icons::show(ui, Icon::Check, 16.0, GREEN);
                 ui.label(RichText::new(t!("dropped-fits", game = game)).color(GREEN));
             });
         }
-        // A problem that a ticked change below takes care of is not as bad.
-        let solved = |i: &Issue| d.how == How::File && i.fix.as_ref().is_some_and(|(t, _)| d.extra.iter().any(|e| e.on && &e.text == t));
-        for i in &d.problems {
-            say(ui, if i.level == Level::Error && !solved(i) { *RED } else { *ORANGE }, &i.text);
+        // Red while it is picked to go in all the same.
+        for text in &d.problems {
+            say(ui, if d.how == How::File { *RED } else { *ORANGE }, &term::plain(text));
         }
         for f in &d.fixes {
             say(ui, *GREEN, &t!("dropped-fixes", problem = f));
@@ -427,6 +514,7 @@ fn drop_card(ui: &mut egui::Ui, d: &mut Dropped, game: &str) {
                     let label = match h {
                         How::File if matches!(d.state, State::Off(_)) => t!("dropped-how-on"),
                         How::File => t!("dropped-how-file"),
+                        How::Off => t!("installing-off", name = d.off.as_ref().map_or("", |o| o.name.as_str())),
                         How::Modrinth => t!("dropped-how-modrinth", version = d.alt.as_ref().map_or("", |(v, _)| v.as_str())),
                         How::Skip => t!("dropped-how-skip"),
                     };
@@ -435,17 +523,18 @@ fn drop_card(ui: &mut egui::Ui, d: &mut Dropped, game: &str) {
                 }
             });
         }
-        if d.how == How::File && !d.extra.is_empty() {
+        if let Some(o) = d.off.as_ref().filter(|o| d.how == How::Off && !o.worlds.is_empty()) {
+            say(ui, *ORANGE, &t!("main-worlds-risk", name = &o.name, place = crate::world::mods::place(&o.worlds)));
+        }
+        if !d.comes().is_empty() {
             ui.add_space(2.0);
             ui.label(RichText::new(t!("dropped-also")).weak());
-            for e in &mut d.extra {
-                ui.horizontal(|ui| {
-                    ui.add_space(14.0);
-                    tick(ui, &mut e.on, e.text.as_str());
-                });
+            for (text, _) in d.comes() {
+                point(ui, plain_color, text.as_str());
             }
         }
     });
+    d.how != was
 }
 
 impl App {
@@ -499,14 +588,9 @@ impl App {
                     }
                     let room = (screen - 260.0).max(160.0);
                     egui::ScrollArea::vertical().max_height(room).roomy(ui, |ui| {
-                        for d in &mut plan.files {
-                            drop_card(ui, d, &game);
-                        }
-                        if !plan.together.is_empty() {
-                            ui.add_space(4.0);
-                            ui.label(RichText::new(t!("dropped-together")).strong());
-                            for i in &plan.together {
-                                point(ui, if i.level == Level::Error { RED } else { ORANGE }, i.text.as_str());
+                        for k in 0..plan.files.len() {
+                            if drop_card(ui, &mut plan.files[k], &game) {
+                                tie(&mut plan.files, k);
                             }
                         }
                     });
@@ -625,20 +709,23 @@ mod tests {
         let mut read = read;
         read[1] = Ok(old_game_item);
         let fitting = HashMap::from([(read[1].as_ref().unwrap().local.sha1.clone(), fit)]);
-        let plan = decide(read, &r, true, &fitting, |ids| ids.iter().filter(|i| *i == "needed").map(|i| (i.clone(), ("NEED".to_string(), "Needed".to_string()))).collect());
+        let plan = decide(read, &r, true, &fitting, |list| (list.into_iter().map(|(p, v)| (p, crate::testkit::fabric("needed", &v.version))).collect(), Vec::new()), |lack| {
+            let options = vec![Remote { project: "NEED".into(), version: "3".into(), file: "needed-3.jar".into(), ..Default::default() }];
+            lack.iter().filter(|l| l.id == "needed").map(|l| Found { id: l.id.clone(), project: "NEED".into(), title: "Needed".into(), sure: true, options: options.clone(), ..Default::default() }).collect()
+        });
         let f = |file: &str| plan.files.iter().find(|d| d.item.file == file).unwrap();
 
-        // Fits, but needs another mod: it is found on Modrinth and ticked to come too.
+        // Fits, but needs another mod: it is found on Modrinth and comes too.
         let d = f("fine.jar");
         assert_eq!((d.state.clone(), d.how), (State::New, How::File));
-        assert!(d.problems.iter().any(|i| i.text.contains("«Needed»")), "{:?}", d.problems);
-        assert!(matches!(d.extra.as_slice(), [Extra { fix: Fix::Install { project, .. }, on: true, .. }] if project == "NEED"), "{:?}", d.extra);
+        assert!(d.problems.is_empty(), "{:?}", d.problems);
+        assert!(matches!(d.extra.as_slice(), [(_, Fix::Get { new, .. })] if new.project == "NEED"), "{:?}", d.extra);
         assert!(matches!(&d.file_fix, Some(Fix::Foreign { pack, entry, old: None, .. }) if pack == &got && entry == "fine.jar"));
         let fixes = d.chosen();
         assert_eq!(fixes.len(), 2);
         // Made for another game version: the version for this game is offered instead.
         let d = f("oldgame.jar");
-        assert!(d.problems.iter().any(|i| i.level == Level::Error), "{:?}", d.problems);
+        assert!(!d.problems.is_empty());
         assert_eq!(d.how, How::Modrinth);
         assert!(matches!(&d.alt, Some((v, Fix::Install { project, .. })) if v == "2.0" && project == "OG"));
         // A newer version than the one in: it goes in its place.
@@ -668,7 +755,7 @@ mod tests {
         scan::relations(&mut r);
         r.issues = checks::check(&r, &HashMap::from([("needed".to_string(), ("NEED".to_string(), "Needed".to_string()))])).0;
         for (file, solved) in [(&any, 0), (&that, 1)] {
-            let plan = decide(vec![Ok(read_jar(file, "fabric").unwrap())], &r, false, &HashMap::new(), |_| HashMap::new());
+            let plan = decide(vec![Ok(read_jar(file, "fabric").unwrap())], &r, false, &HashMap::new(), |_| Default::default(), |_| Vec::new());
             let d = &plan.files[0];
             assert_eq!((d.problems.len(), d.fixes.len()), (0, solved), "{:?} {:?}", d.problems, d.fixes);
         }
@@ -689,12 +776,45 @@ mod tests {
         let installed = |file: &str, id: &str, ver: &str| Item { path: mods.join(file), ..item(file, id, ver) };
         let r = Report { profile: crate::testkit::fabric_game(), items: vec![installed("fine-1.0.jar", "fine", "1.0"), installed("other.jar", "other", "3.0")], ..Default::default() };
         let read = [&older, &newer, &named].iter().map(|p| read_jar(p, "fabric").map_err(|e| ((*p).clone(), e))).collect();
-        let plan = decide(read, &r, false, &HashMap::new(), |_| HashMap::new());
+        let plan = decide(read, &r, false, &HashMap::new(), |_| Default::default(), |_| Vec::new());
         let f = |file: &str| plan.files.iter().find(|d| d.item.file == file).unwrap();
         assert_eq!((f("fine-1.2.jar").how, f("fine-1.1.jar").how), (How::File, How::Skip));
         assert!(!f("fine-1.1.jar").notes.is_empty());
-        assert!(plan.together.is_empty(), "{:?}", plan.together.iter().map(|i| &i.text).collect::<Vec<_>>());
+        assert!(plan.files.iter().all(|d| d.problems.is_empty()));
         assert!(matches!(&f("other.jar").state, State::Bad(why) if why.contains("other")), "{:?}", f("other.jar").state);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// Two dropped files of which one needs the other go in and stay out together. A mod in the way is offered to be
+    /// switched off, and is not until the player picks that; an update a file needs comes with it.
+    #[test]
+    fn what_a_dropped_file_needs() {
+        let dir = crate::testkit::temp("care-needs");
+        let addon = jar(&dir, "addon.jar", r#"{"schemaVersion":1,"id":"addon","version":"1.0","depends":{"base":"*"}}"#);
+        let base = jar(&dir, "base.jar", r#"{"schemaVersion":1,"id":"base","version":"1.0"}"#);
+        let odd = jar(&dir, "odd.jar", r#"{"schemaVersion":1,"id":"odd","version":"1.0","breaks":{"voxel":"*"},"depends":{"lib":">=2"}}"#);
+        let mods = dir.join("game/mods");
+        let installed = |id: &str| Item { path: mods.join(format!("{id}.jar")), ..item(&format!("{id}.jar"), id, "1.0") };
+        let mut lib = installed("lib");
+        lib.update = Some(Remote { project: "LIB".into(), version: "2.0".into(), file: "lib-2.jar".into(), ..Default::default() });
+        let r = Report { profile: crate::testkit::fabric_game(), items: vec![installed("voxel"), lib], ..Default::default() };
+        let read = [&addon, &base, &odd].iter().map(|p| read_jar(p, "fabric").map_err(|e| ((*p).clone(), e))).collect();
+        let peek = |list: Vec<(PathBuf, Remote)>| (list.into_iter().map(|(p, v)| (p, crate::testkit::fabric("lib", &v.version))).collect(), Vec::new());
+        let mut plan = decide(read, &r, true, &HashMap::new(), peek, |_| Vec::new());
+        let hows = |plan: &Plan| plan.files.iter().map(|d| d.how).collect::<Vec<_>>();
+        assert_eq!(hows(&plan), [How::File, How::File, How::Skip]);
+        assert!(plan.files[0].problems.is_empty() && plan.files[0].extra.is_empty(), "{:?}", plan.files[0].problems);
+        plan.files[1].how = How::Skip;
+        tie(&mut plan.files, 1);
+        assert_eq!(hows(&plan), [How::Skip; 3]);
+        plan.files[0].how = How::File;
+        tie(&mut plan.files, 0);
+        assert_eq!(hows(&plan), [How::File, How::File, How::Skip]);
+        let d = &mut plan.files[2];
+        assert!(d.problems.iter().any(|t| t.contains("voxel")), "{:?}", d.problems);
+        d.how = How::Off;
+        let fixes = d.chosen();
+        assert!(matches!(&fixes[..], [Fix::Toggle { path, on: false, .. }, Fix::Update { new, .. }, Fix::Foreign { .. }] if path.ends_with("voxel.jar") && new.file == "lib-2.jar"), "{fixes:?}");
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -733,7 +853,7 @@ mod tests {
         assert_eq!(plan.files.len(), 1, "the same file twice is read once");
         let d = &plan.files[0];
         assert!(d.item.current.is_some() && d.item.project.as_ref().is_some_and(|p| p.title == "Fabric API"));
-        assert!(d.problems.iter().any(|i| i.level == Level::Error && i.text.contains("другой версии игры")), "{:?}", d.problems);
+        assert!(d.problems.iter().any(|t| t.contains("другой версии игры")), "{:?}", d.problems);
         assert!(matches!(&d.alt, Some((_, Fix::Install { project, .. })) if project == &v.project));
         assert_eq!(d.how, How::Modrinth);
         assert!(!plan.offline);

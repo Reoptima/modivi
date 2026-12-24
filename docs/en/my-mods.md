@@ -79,12 +79,13 @@ the same way.
 - **A mod file from disk is checked before it goes in.** Pick one or several `.jar` files with "Mod from file…" in
   "My mods", or drop them onto the window:
   - each is read (`fabric.mod.json`, `quilt.mod.json` or `mods.toml`) and recognised on Modrinth by SHA-1;
-  - the same checks run as if the files were already installed: game version and loader, missing dependencies,
-    version ranges, declared and known incompatibilities;
-  - one window shows, per file, what it is, whether it fits, what it lacks and which current problems it would solve.
-    Missing dependencies found on Modrinth are ticked to come along. A file made for another game version or loader
-    is offered as the version Modrinth has for this game instead. A file that is already installed, older than the
-    installed copy or broken is said so and not ticked;
+  - then the same reckoning runs as [before a mod from the catalog is installed](find.md): game version and loader,
+    missing dependencies, version ranges, declared and known incompatibilities, the updates of installed mods it needs;
+  - one window shows, per file, what it is, whether it fits and which current problems it would solve. Missing
+    dependencies found on Modrinth and the updates it needs come along with it and are named under it. If an installed
+    mod that no other mod needs is in the way, the window offers to switch it off; that is not ticked beforehand. A file
+    made for another game version or loader is offered as the version Modrinth has for this game instead. A file that is
+    already installed, older than the installed copy or broken is said so and not ticked;
   - the file is **copied** into `mods` (the original stays where it was), replacing an older copy of the same mod, as
     an ordinary change that can be undone.
 - **Resource packs and shaders from a file.** "Resource pack from file…" and "Shader from file…" on their tabs, or

@@ -275,7 +275,7 @@ impl App {
         for path in backups.iter().rev() {
             let fix = Fix::Restore(path.clone());
             let game = self.game_at(None, std::slice::from_ref(&fix));
-            let id = self.enqueue_as(game, vec![fix], Some(format!("{} · {world}", t!("windows-undo"))), after);
+            let id = self.enqueue_as(game, vec![fix], Some(format!("{} · {world}", t!("windows-undo")).into()), after);
             tasks.push(id);
             after = Some(id);
         }

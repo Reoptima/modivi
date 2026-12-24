@@ -15,7 +15,6 @@ dropped-offline = O Modrinth não está respondendo agora, então só conferi o 
 
 dropped-unchecked = O antivírus está desligado ou não existe, então não dá para verificar os arquivos que não são do Modrinth.
 
-dropped-together = Se instalar estes arquivos juntos:
 
 dropped-copy = Vou copiar os arquivos para a pasta mods. Os originais ficam onde estão.
 

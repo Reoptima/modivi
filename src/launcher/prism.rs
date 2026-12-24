@@ -750,7 +750,9 @@ project-id = 238222";
             Fix::Backup(root.join("mods/jei-15.75.jar")),
         ];
         let job = Job { root: root.clone(), p: Profile::default(), stamp: "a".into(), what: What::Change, fixes };
-        let ran = apply::run(&job, &Shared::asked(asked), &|_, r| assert!(r.is_ok(), "{r:?}"));
+        let mut shared = Shared::asked(asked);
+        shared.agreed = vec![crate::stage::AS_IT_IS.into()];
+        let ran = apply::run(&job, &shared, &|_, r| assert!(r.is_ok(), "{r:?}"));
         assert_eq!(ran.failed, 0);
         agree(&root);
         let names: Vec<String> = read(&root.join("mods/.index")).iter().map(|r| changes::name(&r.path)).collect();

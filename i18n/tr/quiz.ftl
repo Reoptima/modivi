@@ -109,7 +109,6 @@ quiz-after = Kurduktan sonra
     .server = { server-title }
 
 quiz-ask-safe = Bu setlerin modları yeni blok ya da eşya eklemez; bu yüzden dünyaların onlara bağlı olmaz: istediğini sonra kapatabilirsin. Bir şey hoşuna gitmezse her şey “{ history-title }” içinden geri gelir.
-quiz-ask-check = Bu modlar kurulursa oyun açılmayabilir
 
 quiz-other-no-loader = Bu oyun örneğinde mod yükleyicisi yok. Onu { $launcher } kurar: bu örneğin ayarlarında ya da Fabric'li yeni bir örnekte. Yükleyici orada olunca buraya dön; Modivi modları seçer.
 quiz-has-loader = Yükleyici: { $loader } { $version }, Minecraft { $mc }.

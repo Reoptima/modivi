@@ -472,12 +472,9 @@ impl App {
         let new: Vec<(&String, &Vec<String>)> = put.iter().filter_map(|f| match f { Fix::Install { project, have, .. } => Some((project, have)), _ => None }).collect();
         match new.first() {
             Some((project, have)) if self.ask.precheck => {
-                let title = match KNOWN.iter().find(|k| new.len() == 1 && k.project == *project) {
-                    Some(k) => t!("installflow-ask-title", name = k.title),
-                    None => t!("quiz-ask-check"),
-                };
-                let (projects, have) = (new.iter().map(|(p, _)| (p.to_string(), None)).collect(), have.to_vec());
-                self.check_first(crate::screens::catalog::For::Speed, title, projects, have, put);
+                let name = known(project).map(|(name, _)| name.to_string()).unwrap_or_default();
+                let order = crate::game::install::Order { kind: Kind::Mod, projects: new.iter().map(|(p, _)| (p.to_string(), None)).collect(), have: have.to_vec() };
+                self.check_first(crate::screens::installing::For::Set, name, order, put);
             }
             _ => fixes.extend(put),
         }
@@ -621,8 +618,8 @@ mod tests {
         drop(t);
         let t = w.draw(&mut app);
         assert!(crate::testkit::node(&t, &t!("catalog-checking")).is_some() && button(&t, &t!("speed-install-all", n = 2)).is_none());
-        w.until(&mut app, 60.0, |t| t.nodes.iter().any(|(_, n)| n.label().or(n.value()).is_some_and(|l| l.contains(&t!("quiz-ask-check")))));
-        assert!(app.catalog_asks() && !app.checking() && app.queue.tasks.is_empty());
+        w.until(&mut app, 60.0, |t| crate::testkit::node(t, &t!("updating-new-mods")).is_some());
+        assert!(app.ask.open.is_some() && !app.checking() && app.queue.tasks.is_empty());
         let _ = std::fs::remove_dir_all(root);
     }
 

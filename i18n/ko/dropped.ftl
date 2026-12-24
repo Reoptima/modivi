@@ -12,7 +12,6 @@ dropped-offline = 지금 Modrinth가 대답하지 않아서, 파일에 적힌 �
 
 dropped-unchecked = 백신 프로그램이 꺼져 있거나 없어서 Modrinth에서 온 게 아닌 파일은 검사할 수 없어요.
 
-dropped-together = 이 파일들을 함께 설치하면:
 
 dropped-copy = 파일을 mods 폴더에 복사해요. 원본은 그대로 남아요.
 

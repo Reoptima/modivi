@@ -15,7 +15,6 @@ dropped-offline = Modrinth şu an cevap vermiyor, o yüzden sadece dosyaların k
 
 dropped-unchecked = Antivirüs kapalı ya da yok, bu yüzden Modrinth'ten olmayan dosyaları kontrol edemez.
 
-dropped-together = Bu dosyaları birlikte kurarsan:
 
 dropped-copy = Dosyaları mods klasörüne kopyalayacağım. Asılları yerinde kalacak.
 

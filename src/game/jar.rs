@@ -100,6 +100,13 @@ pub(crate) fn read_mod<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, l: &mut Loc
     }
     if top {
         l.loaders = loaders(zip, &here, reader);
+        // One file for all of them may have a description for Fabric alone: Forge takes it by its services.
+        if !here.is_empty() && ![NEOFORGE, FORGE].iter().any(|d| here.contains(d)) {
+            l.loaders.extend(services(zip, Vec::new()));
+            if l.loaders.iter().any(|x| reader.starts_with(x.as_str()) && x.contains("forge")) {
+                (l.depends, l.breaks) = Default::default(); // rules for the other loader
+            }
+        }
     }
     let bare = top && here.is_empty();
     let mut brought = Vec::new(); // the loaders of the mods in a jar that has no description itself
@@ -1051,6 +1058,11 @@ mod tests {
             assert_eq!(told(&[(service, b"x")], "forge").loaders, whose, "{service}");
         }
         assert!(told(&[("a/B.class", b"")], "forge").loaders.is_empty(), "not a mod");
+        let both = [(FABRIC, &br#"{"schemaVersion":1,"id":"a","version":"1","depends":{"fabricloader":"*"}}"#[..]), ("META-INF/services/net.minecraftforge.forgespi.locating.IModLocator", b"x")];
+        for (reader, rules) in [("forge", 0), ("fabric", 1)] {
+            let l = told(&both, reader);
+            assert_eq!((l.loaders, l.depends.len(), l.id.as_str()), (vec!["fabric".to_string(), "forge".to_string()], rules, "a"), "{reader}");
+        }
 
         // The mod packed in it says whose it is, and is found by its name when there is no list.
         let inner = made(&[(NEOFORGE, b"[[mods]]\nmodId = \"kotlinforforge\"\nversion = \"5\"")]);

@@ -115,7 +115,6 @@ quiz-after = Depois de instalar
     .server = { server-title }
 
 quiz-ask-safe = Os mods destes conjuntos não adicionam blocos nem itens novos, então seus mundos não dependem deles: qualquer um pode ser desligado depois. E se algo não agradar, tudo volta em “{ history-title }”.
-quiz-ask-check = Se esses mods forem instalados, o jogo pode não abrir
 
 quiz-other-no-loader = Esta instância não tem carregador de mods. Quem instala é o { $launcher }: nas configurações desta instância ou em uma instância nova com Fabric. Quando o carregador estiver lá, volte aqui e o Modivi escolhe os mods.
 quiz-has-loader = Carregador: { $loader } { $version }, Minecraft { $mc }.

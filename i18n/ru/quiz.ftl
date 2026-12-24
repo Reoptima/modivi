@@ -179,8 +179,6 @@ quiz-ask-download = Саму игру { $mc } лаунчер скачает, к�
 quiz-ask-close = Закрой лаунчер Minecraft перед этим: открытый лаунчер не увидит новую установку.
 quiz-ask-open = Лаунчер Minecraft сейчас открыт. Закрой его, а потом нажми «{ quiz-ok }».
 quiz-ask-safe = Моды из этих наборов не добавляют новых блоков и предметов, поэтому миры от них не зависят: любой можно потом выключить. А если что-то не понравится, всё вернётся в окне «{ history-title }».
-# Into a game with mods, when the check before it finds something (the catalog's window).
-quiz-ask-check = Если поставить эти моды, игра может не запуститься
 
 ## Another launcher's game. $launcher: Prism Launcher, Modrinth App… (names, as they are).
 quiz-other-no-loader = В этой установке нет загрузчика модов. Его ставит { $launcher }: в настройках этой установки или в новой установке с Fabric. Когда загрузчик там появится, вернись сюда — Modivi подберёт моды.

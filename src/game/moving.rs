@@ -54,7 +54,7 @@ pub(crate) fn by_files(r: &Report, mc: &str, loader: &str, found: &HashMap<Strin
         let mut out: Vec<Lacking> = Vec::new();
         for (p, _) in s.rest.iter().filter(|(p, _)| p.level == Level::Error) {
             let users = |i: usize| then.needed_by.get(i).map_or(0, Vec::len);
-            let gives = |id: &str| (0..r.items.len()).find(|&k| then.items[k].local.id == id || r.items[k].local.provides.iter().any(|(x, _)| x == id));
+            let gives = |id: &str| (0..r.items.len()).filter(|&k| then.items[k].local.id == id || r.items[k].local.provides.iter().any(|(x, _)| x == id)).min_by_key(|&k| then.items[k].local.id != id);
             let (i, other, id) = match &p.cause {
                 Some(Cause::Missing(i, id) | Cause::Version(i, id)) => (*i, gives(id), id.as_str()),
                 // Of two that do not get on, the one the fewest need stays behind.

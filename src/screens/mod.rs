@@ -23,6 +23,7 @@ pub mod space;
 pub mod support;
 pub mod tour;
 pub(crate) mod updating;
+pub(crate) mod installing;
 pub mod upgrade;
 pub mod versions;
 pub mod wait;

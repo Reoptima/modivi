@@ -3,20 +3,16 @@
 //! the check that runs before updates: the files' own descriptions are read and the checks run as if they were in.
 //! A resource pack and a shader are checked for the mods they bring.
 
-use crate::net::{self, modrinth::{Ask, Hit, Lost, Side}};
+use crate::net::{self, modrinth::{Ask, Hit, Side}};
 use crate::ui::outline::{self, Outline};
-use crate::game::scan;
 use crate::apply::Fix;
-use crate::game::model::{Issue, Item, Kind, Level, Local, Remote, Report};
+use crate::game::model::{Kind, Report};
 use crate::ui::*;
 use crate::{App, time};
-use crate::game::{checks, model, prefs};
+use crate::game::{model, prefs};
+use super::installing::{Another, Found, Installing};
 use eframe::egui::{self, Align, Color32, Layout, RichText, Sense, vec2};
 use std::collections::{HashMap, HashSet};
-use std::path::{Path, PathBuf};
-
-#[path = "installflow.rs"]
-mod installflow;
 
 /// The catalog: what is searched for and what was found.
 #[derive(Default)]
@@ -33,13 +29,10 @@ pub(crate) struct Catalog {
     error: String,
     pub(crate) started: bool,
     asked: u64,                 // newest search; checking an install must not discard its answer
-    check_id: u64,
     typed: Option<f64>,         // when the words last changed: they are looked up after a short pause
     tags: Tags,                 // Modrinth's categories, asked once a session
     filters_open: bool,         // in a narrow window the filters fold away above the results
-    check: Option<Check>,       // a mod being checked before it goes in
-    deferred: Option<(u64, Result<Look, String>)>,
-    question: Option<Question>, // what putting it in would break, asked
+    pub(super) installing: Installing, // «Поставить» pressed: what it would do is being looked into
     pub(crate) names: HashMap<String, String>, // what «Поставить» was pressed for, and what comes with it: Modrinth's id -> the name there
 }
 
@@ -47,7 +40,8 @@ pub(crate) struct Catalog {
 pub(crate) enum Msg {
     Found(u64, usize, Result<(Vec<Hit>, usize), String>), // which search, from which hit, the page
     Tags(Result<Vec<Tag>, String>),
-    Checked(u64, Result<Look, String>),
+    Checked(u64, Result<Box<Found>, String>),
+    Other(u64, Box<Another>),
 }
 
 #[derive(Default)]
@@ -65,43 +59,6 @@ pub(crate) struct Tag {
     kind: Kind, // data packs use the mods' ones
     header: String,
     icon: Option<Outline>,
-}
-
-/// Whose «Поставить» a check is for.
-#[derive(Clone, PartialEq)]
-pub(crate) enum For {
-    One(String), // a project in the catalog or on its page
-    Quiz,        // a set of «Подобрать моды»
-    Speed,       // one or all that «Игра тормозит?» offers
-}
-
-/// Mods being checked before they go in.
-struct Check {
-    id: u64,
-    whose: For,
-    title: String,   // of the question, if it finds something
-    fixes: Vec<Fix>,
-}
-
-/// What putting a project in would do, worked out without downloading it.
-pub(crate) struct Look {
-    files: Vec<Remote>,
-    issues: Vec<Issue>,  // problems there would be that there are not now; `Level::Info`: only to know
-    unread: Vec<String>, // files whose description could not be read, mods that could not be found
-    names: HashMap<String, String>, // the files' projects: Modrinth's id -> the name there
-    keys: Vec<String>,   // by what the problems are known (`checks::key`)
-}
-
-/// The question when putting mods in would break something.
-struct Question {
-    files: Vec<Remote>,
-    skipped: bool,
-    whose: For,
-    title: String,
-    fixes: Vec<Fix>,
-    issues: Vec<(Issue, bool)>, // each problem; with its fix ticked to go along, when it has one that can
-    unread: Vec<String>,
-    keys: Vec<String>, // of those problems: a yes takes them
 }
 
 /// What was clicked among the results.
@@ -207,7 +164,7 @@ fn header_tip(header: &str) -> Option<String> {
 }
 
 /// The Modrinth projects installed in this game.
-fn installed(r: &Report) -> HashSet<&str> {
+pub(super) fn installed(r: &Report) -> HashSet<&str> {
     r.items.iter().filter_map(|it| it.current.as_ref().map(|c| c.project.as_str())).collect()
 }
 
@@ -312,13 +269,13 @@ impl Catalog {
             crate::screens::queue::row_state(ui, row);
             return false;
         }
-        if self.check.as_ref().is_some_and(|c| matches!(&c.whose, For::One(p) if p == project)) {
+        if self.installing.busy_with(project) {
             ui.label(RichText::new(t!("catalog-checking")).weak());
             crate::ui::spinner(ui);
             return false;
         }
         let label = format!("{}…", t!("catalog-install"));
-        ui.add_enabled(self.check.is_none(), filled(egui::Button::new((icons::atom(Icon::Down, 15.0), RichText::new(label).strong().color(Color32::WHITE))), ACCENT)).clicked()
+        ui.add_enabled(!self.installing.busy(), filled(egui::Button::new((icons::atom(Icon::Down, 15.0), RichText::new(label).strong().color(Color32::WHITE))), ACCENT)).clicked()
     }
 
     /// A new installation needs its own results, even if the old search or check is still in flight.
@@ -330,16 +287,7 @@ impl Catalog {
         self.busy = false;
         self.error.clear();
         self.typed = None;
-        self.check = None;
-        self.question = None;
-        self.deferred = None;
-    }
-
-    fn start_check(&mut self, whose: For, title: String, fixes: Vec<Fix>) -> u64 {
-        self.check_id += 1;
-        let id = self.check_id;
-        self.check = Some(Check { id, whose, title, fixes });
-        id
+        self.installing.forget();
     }
 
     fn picked_of(&self, kind: Kind) -> Vec<String> {
@@ -792,156 +740,9 @@ impl App {
                     Err(e) => Tags::Failed(e),
                 }
             }
-            Msg::Checked(id, look) => {
-                if self.ask.open.is_some() && self.catalog.check.as_ref().is_some_and(|c| c.id == id) {
-                    self.catalog.deferred = Some((id, look));
-                    return;
-                }
-                let Some(c) = self.catalog.check.take_if(|c| c.id == id) else { return };
-                let look = look.unwrap_or_else(|why| Look { files: Vec::new(), issues: Vec::new(), unread: vec![why], names: HashMap::new(), keys: Vec::new() });
-                self.catalog.names.extend(look.names); // the queue shows them too
-                if !matches!(c.whose, For::One(_)) && look.issues.is_empty() && look.unread.is_empty() {
-                    if c.whose == For::Quiz {
-                        self.quiz_accepted();
-                    }
-                    self.run(c.fixes);
-                    return;
-                }
-                let mut fixes = c.fixes;
-                // Keep the version selected by the preview when the project was not pinned.
-                for fix in &mut fixes {
-                    if let Fix::Install { project, version, .. } = fix && version.is_none()
-                        && let Some(file) = look.files.iter().find(|f| f.project == *project && !f.version_id.is_empty()) {
-                        *version = Some(file.version_id.clone());
-                    }
-                }
-                let mut issues: Vec<(Issue, bool)> = Vec::new();
-                for issue in look.issues {
-                    // One toggle for one operation, even if multiple mods need it.
-                    if let Some((_, fix)) = &issue.fix
-                        && let Some((previous, _)) = issues.iter_mut().find(|(i, _)| i.fix.as_ref().is_some_and(|(_, f)| f == fix)) {
-                        previous.text.push('\n');
-                        previous.text.push_str(&issue.text);
-                    } else {
-                        let on = issue.fix.is_some();
-                        issues.push((issue, on));
-                    }
-                }
-                self.catalog.question = Some(Question { whose: c.whose, title: c.title, fixes, issues, unread: look.unread, keys: look.keys, files: look.files, skipped: false });
-            }
+            Msg::Checked(id, found) => self.install_checked_came(id, found.map(|f| *f)),
+            Msg::Other(id, found) => self.other_came(id, *found),
         }
-    }
-
-    /// «Поставить» in the catalog or on a mod's page (`version`: the one picked in the versions window, else the
-    /// newest offered). A mod is checked first, as an update is: its file and the mods it needs are read from
-    /// Modrinth (a small part of each). Even without the metadata check the player confirms first.
-    pub(crate) fn install_checked(&mut self, project: String, kind: Kind, name: String, version: Option<String>, fixes: &mut Vec<Fix>) {
-        let Some(r) = self.report.as_ref() else { return };
-        // No mod runs without a loader: that first. An installation not read for sure may have one.
-        if kind == Kind::Mod && r.profile.loader.is_empty() && !r.profile.unconfirmed && !r.profile.server() {
-            return self.quiz_before_mod(name);
-        }
-        // A data pack from its page goes in as the mod it comes as (a lone data pack belongs in one world).
-        let kind = if kind == Kind::Datapack && !r.profile.loader.is_empty() { Kind::Mod } else { kind };
-        let have: Vec<String> = installed(r).into_iter().map(String::from).collect();
-        let fix = Fix::Install { project: project.clone(), kind, have: have.clone(), version: version.clone() };
-        if self.catalog.check.is_some() || self.catalog.question.is_some() { return; }
-        self.catalog.names.insert(project.clone(), name.clone());
-        let title = name;
-        // Nothing is known of what runs in a game whose loader is not known. A game without one takes a resource pack
-        // and a shader, but none of the mods they ask for.
-        let known = !r.profile.loader.is_empty() || kind != Kind::Mod && r.profile.plain();
-        let check = self.ask.precheck && known && kind != Kind::Plugin;
-        let here: Vec<String> = if r.profile.loader.is_empty() {
-            r.items.iter().filter(|it| it.kind != Kind::Mod).filter_map(|it| Some(it.current.as_ref()?.project.clone())).collect()
-        } else {
-            have
-        };
-        // The versions window already confirmed an exact variant: only what a mod breaks or a pack brings is asked.
-        if let Some(v) = &version
-            && (!check || kind != Kind::Mod && self.page.required(v).is_some_and(|list| list.iter().all(|p| here.contains(p)))) {
-            fixes.push(fix);
-            return;
-        }
-        if !check {
-            self.catalog.check_id += 1;
-            self.catalog.question = Some(Question {
-                title, whose: For::One(project), fixes: vec![fix], issues: vec![], unread: vec![], keys: vec![], files: vec![], skipped: true,
-            });
-            return;
-        }
-        self.check_first(For::One(project.clone()), title, vec![(project, version)], here, vec![fix]);
-    }
-
-    /// The mods `projects` (or a pack, a shader) checked as if they were in (`look`), off the window's thread, with
-    /// what is here already (`have`: Modrinth's projects, none of them brought again); then the question titled
-    /// `title`, or straight in.
-    pub(crate) fn check_first(&mut self, whose: For, title: String, projects: Vec<(String, Option<String>)>, have: Vec<String>, fixes: Vec<Fix>) {
-        let Some(r) = self.report.as_ref() else { return };
-        let (report, root, name) = (r.clone(), self.root.clone(), title.clone());
-        // Of one kind: a pack or a shader goes in alone, a set is of mods.
-        let kind = fixes.iter().find_map(|f| match f { Fix::Install { kind, .. } => Some(*kind), _ => None }).unwrap_or(Kind::Mod);
-        let id = self.catalog.start_check(whose, title, fixes);
-        self.spawn(move || crate::Msg::Search(Msg::Checked(id, look(&root, &report, (kind, &name), &projects, &have))));
-    }
-
-    /// Whether mods are being checked before they go in: one «Поставить» at a time.
-    pub(crate) fn checking(&self) -> bool {
-        self.catalog.check.is_some()
-    }
-
-    /// The installation preview is open, including when there were no problems.
-    pub(crate) fn catalog_asks(&self) -> bool {
-        self.catalog.question.is_some()
-    }
-
-    /// The proposed files, optional repairs and any remaining risks.
-    pub(crate) fn catalog_window(&mut self, ctx: &egui::Context) {
-        if self.ask.open.is_some() {
-            return;
-        }
-        if let Some((id, look)) = self.catalog.deferred.take() {
-            self.catalog_msg(Msg::Checked(id, look));
-        }
-        let Some(q) = &mut self.catalog.question else { return };
-        let Some(report) = self.report.as_ref() else { return };
-        let answer = installflow::show(ctx, q, report, (&self.catalog.hits, &self.catalog.names), self.play.running, self.catalog.check_id);
-        match answer {
-            Some(true) => {
-                let Some(q) = self.catalog.question.take() else { return };
-                let mut fixes = q.fixes;
-                fixes.extend(q.issues.into_iter().filter(|(_, on)| *on).filter_map(|(i, _)| i.fix.map(|(_, f)| f)));
-                crate::each_once(&mut fixes); // two problems may have one fix (both «Обновить Fabric API»)
-                // A new loader asks its own question (the launcher must be closed), and so does a mod taken out that
-                // others need or that worlds have things of: this question did not say so. The rest was asked here.
-                let warned = self.report.as_ref().is_some_and(|r| !crate::warnings(r, &fixes).1.is_empty());
-                if warned || fixes.iter().any(|f| matches!(f, Fix::Loader { .. } | Fix::Rollback(_))
-                    || matches!(f, Fix::Update { old, new, .. } if report.items.iter().any(|it| it.path == *old && it.current.as_ref().is_some_and(|v| v.date > new.date && v.version != new.version)))) {
-                    self.request(fixes);
-                    if let Some(c) = self.ask.open.as_mut() {
-                        c.agreed.extend(q.keys);
-                        if q.whose == For::Quiz { c.from = crate::screens::dialogs::Asker::Quiz; }
-                    }
-                } else {
-                    if q.whose == For::Quiz {
-                        self.quiz_accepted();
-                    }
-                    self.agreeing(q.keys, |app| app.run(fixes));
-                }
-            }
-            Some(false) => self.catalog.question = None,
-            None => {}
-        }
-    }
-}
-
-/// A problem's own fix that may go along with putting the project in: one that touches only files already there
-/// (`added`: the ones that would come), or brings something from Modrinth.
-fn goes_along(fix: &Fix, added: &[PathBuf]) -> bool {
-    match fix {
-        Fix::Update { old, .. } | Fix::Toggle { path: old, on: true, .. } | Fix::Backup(old) => !added.contains(old),
-        Fix::Install { .. } | Fix::Get { .. } | Fix::Loader { .. } => true,
-        _ => false,
     }
 }
 
@@ -950,441 +751,10 @@ fn made(t: net::modrinth::Tag) -> Tag {
     Tag { icon: outline::read(&t.icon), name: t.name, kind: t.kind, header: t.header }
 }
 
-/// A file Modrinth would give, as the item it would be in `mods`, with what it says inside.
-fn item(root: &Path, r: &Remote, mut local: Local) -> Item {
-    (local.sha1, local.size) = (r.sha1.clone(), r.size);
-    Item { kind: Kind::Mod, path: root.join("mods").join(&r.file), file: r.file.clone(), enabled: true, local, current: Some(r.clone()), ..Default::default() }
-}
-
-/// Problems the game would have with these files in as well, that it does not have now (notes left out), and the
-/// mod ids none of them has. The same checks as for the game itself, as `checks::after_update` runs them.
-pub(crate) fn after_install(r: &Report, adds: &[Item], found: &HashMap<String, (String, String)>) -> (Vec<Issue>, Vec<String>) {
-    let mut sim = r.clone();
-    sim.crashes.clear();
-    sim.online = None; // no "could not ask Modrinth": nobody asked
-    sim.items.extend(adds.iter().cloned());
-    crate::game::amend::apply(&mut sim);
-    scan::relations(&mut sim);
-    let (list, missing) = checks::check(&sim, found);
-    (checks::brought(r, &sim.items, list), missing)
-}
-
-/// What putting `projects` in would do: the files `Fix::Install` would take for each (each leaves the others to
-/// their own lines, as the batch does), read without downloading (about 100 KB each), then the checks for all of
-/// them at once. Off the UI thread: it asks Modrinth.
-fn look(root: &Path, r: &Report, (kind, title): (Kind, &str), projects: &[(String, Option<String>)], have: &[String]) -> Result<Look, String> {
-    let (mut files, mut unread): (Vec<Remote>, Vec<String>) = (Vec::new(), Vec::new());
-    let mut plan = Vec::<Remote>::new();
-    let mut lost = Vec::new();
-    for (project, version) in projects {
-        let mut have = have.to_vec();
-        have.extend(projects.iter().filter(|(p, _)| p != project).map(|(p, _)| p.clone()));
-        let (got, failed) = net::modrinth::install_plan(project, kind, &r.profile, &have, &r.channel, version.as_deref())?;
-        for (kind, f) in got {
-            // A mod two of them need comes once. A resource pack one of them asks for cannot stop the game: not read.
-            if !plan.iter().any(|x| x.project == f.project) { plan.push(f.clone()); }
-            if kind == Kind::Mod && !files.iter().any(|x| x.project == f.project) {
-                files.push(f);
-            }
-        }
-        lost.extend(failed);
-    }
-    // What each is called: the window shows the names. One mod that comes alone is named already.
-    let ids: Vec<&str> = plan.iter().map(|f| f.project.as_str()).chain(lost.iter().map(|l| l.project.as_str())).collect();
-    let told = net::modrinth::titles(if ids.len() > 1 { &ids } else { &[] });
-    let (without, untold) = lacks(title, &lost, &told, &r.profile);
-    let mut names: HashMap<String, String> = told.into_iter().map(|(id, (name, _))| (id, name)).collect();
-    if let [(project, _)] = projects { names.insert(project.clone(), title.to_string()); }
-    unread.extend(untold);
-    // Nothing but a pack or a shader: it has no description to read, and breaks no mod.
-    if files.is_empty() {
-        return Ok(Look { issues: without.into_iter().collect(), unread, files: plan, names, keys: Vec::new() });
-    }
-    let mut adds = Vec::new();
-    for (f, read) in files.iter().zip(net::each(&files, 6, |f| net::modrinth::peek(f, r.profile.reader()))) {
-        match read {
-            Ok((l, _)) => {
-                // Of what lies in the parts not read, nothing is promised.
-                if !l.unread.is_empty() {
-                    unread.push(format!("{} — {}", names.get(&f.project).unwrap_or(&f.file), t!("updating-parts")));
-                }
-                adds.push(item(root, f, l));
-            }
-            Err(e) => unread.push(format!("{} — {}", names.get(&f.project).unwrap_or(&f.file), net::say(&e, "Modrinth"))),
-        }
-    }
-    let (mut issues, missing) = after_install(r, &adds, &HashMap::new());
-    // A mod needed that none of them brings: if Modrinth has it, the problem gets a button to get it too.
-    if !issues.is_empty() && !missing.is_empty() {
-        let found = net::modrinth::resolve(&missing);
-        if !found.is_empty() {
-            issues = after_install(r, &adds, &found).0;
-        }
-    }
-    let added: Vec<PathBuf> = adds.iter().map(|a| a.path.clone()).collect();
-    // A fix that would touch the coming files themselves cannot go along: the window shows it as said only.
-    for i in &mut issues {
-        if i.fix.as_ref().is_some_and(|(_, f)| !goes_along(f, &added)) {
-            i.fix = None;
-        }
-    }
-    let who = |k: usize| r.items.iter().chain(&adds).nth(k).map(|it| it.id()).unwrap_or_default();
-    let keys = issues.iter().map(|i| checks::key(i, who)).collect();
-    let mut with = r.clone();
-    with.items.extend(adds);
-    let mut issues = crate::game::causes::merged(&with, &issues);
-    issues.extend(without);
-    Ok(Look { issues, unread, files: plan, names, keys })
-}
-
-/// The required projects that would not come (`names`: `modrinth::titles`), in words: what the resource pack or the
-/// shader `title` goes in without, which the game starts with all the same; and the rest, which are a risk.
-fn lacks(title: &str, lost: &[Lost], names: &HashMap<String, (String, bool)>, p: &model::Profile) -> (Option<Issue>, Vec<String>) {
-    let (mut lines, mut mods, mut untold) = (Vec::new(), Vec::new(), Vec::new());
-    for l in lost {
-        match names.get(&l.project) {
-            Some((name, true)) if l.none && l.by != Kind::Mod => {
-                lines.push(t!("scan-dep-missing", name = title, mod = name, count = 0, rule = "", search = "none"));
-                mods.push(name.as_str());
-            }
-            Some((name, _)) if l.none && l.by != Kind::Mod => lines.push(format!("{name} — {}", l.why)),
-            Some((name, _)) => untold.push(format!("{name} — {}", l.why)),
-            None => untold.push(l.why.clone()),
-        }
-    }
-    if !mods.is_empty() {
-        lines.push(if p.loader.is_empty() { t!("speed-no-loader") } else { format!("{} — {}", mods.join(&t!("common-list-sep")), net::modrinth::no_version(Some(Kind::Mod), p)) });
-    }
-    let issue = |text| Issue { cause: None, level: Level::Info, text, fix: None, link: None, site: None, off: false };
-    ((!lines.is_empty()).then(|| issue(lines.join("\n"))), untold)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::game::model::{Dep, Profile};
-
-    fn game() -> Report {
-        let p = Profile { id: "fabric-loader-0.17.2-26.3".into(), mc: "26.3".into(), loader: "fabric".into(), loader_ver: "0.17.2".into(), ..Default::default() };
-        let fapi = Local { id: "fabric-api".into(), name: "Fabric API".into(), version: "0.110.0".into(), loaders: vec!["fabric".into()], provides: vec![("fabric-api".into(), "0.110.0".into())], ..Default::default() };
-        let sodium = Local { id: "sodium".into(), name: "Sodium".into(), version: "0.6.13".into(), loaders: vec!["fabric".into()], provides: vec![("sodium".into(), "0.6.13".into())], ..Default::default() };
-        let mk = |file: &str, l: Local, project: &str| Item {
-            kind: Kind::Mod,
-            path: PathBuf::from("/game/mods").join(file),
-            file: file.into(),
-            enabled: true,
-            local: l,
-            current: Some(Remote { project: project.into(), ..Default::default() }),
-            ..Default::default()
-        };
-        let mut r = Report { profile: p, items: vec![mk("fabric-api.jar", fapi, "P7dR8mSH"), mk("sodium.jar", sodium, "AANobbMI")], ..Default::default() };
-        scan::relations(&mut r);
-        r.issues = checks::check(&r, &HashMap::new()).0;
-        r
-    }
-
-    fn coming(id: &str, needs: Vec<Dep>, breaks: Vec<Dep>) -> Item {
-        let l = Local { id: id.into(), name: id.into(), version: "1.0".into(), loaders: vec!["fabric".into()], provides: vec![(id.into(), "1.0".into())], depends: needs, breaks, ..Default::default() };
-        let r = Remote { project: format!("p-{id}"), file: format!("{id}.jar"), ..Default::default() };
-        item(Path::new("/game"), &r, l)
-    }
-
-    /// A mod that asks only for what is there brings no problem; one that needs a newer Fabric API, or breaks
-    /// Sodium, or needs a mod nobody has, does, and only the new problem is told.
-    #[test]
-    fn what_a_new_mod_would_break() {
-        let r = game();
-        let dep = |id: &str, any: &[&str]| Dep { id: id.into(), any: any.iter().map(|s| s.to_string()).collect() };
-        let fine = coming("fine", vec![dep("fabric-api", &[">=0.100.0"]), dep("minecraft", &["26.3"])], vec![]);
-        assert!(after_install(&r, &[fine], &HashMap::new()).0.is_empty());
-
-        let newer = coming("newer", vec![dep("fabric-api", &[">=0.119.0"])], vec![]);
-        let (issues, _) = after_install(&r, &[newer], &HashMap::new());
-        assert_eq!(issues.len(), 1, "{issues:?}");
-        assert!(issues[0].text.contains("Fabric API"), "{}", issues[0].text);
-
-        let rival = coming("rival", vec![], vec![dep("sodium", &["*"])]);
-        let (issues, _) = after_install(&r, &[rival], &HashMap::new());
-        assert!(issues.iter().any(|i| i.text.contains("Sodium")), "{issues:?}");
-
-        let lonely = coming("lonely", vec![dep("cloth-config", &[])], vec![]);
-        let (issues, missing) = after_install(&r, std::slice::from_ref(&lonely), &HashMap::new());
-        assert!(!issues.is_empty() && missing.contains(&"cloth-config".to_string()), "{issues:?} {missing:?}");
-        // Found on Modrinth: the problem gets a button to put it in, and that may go along.
-        let found = HashMap::from([("cloth-config".to_string(), ("9s6osm5g".to_string(), "Cloth Config API".to_string()))]);
-        let (issues, _) = after_install(&r, std::slice::from_ref(&lonely), &found);
-        let fix = issues.iter().find_map(|i| i.fix.as_ref()).map(|(_, f)| f.clone()).expect("a fix to get it");
-        assert!(matches!(&fix, Fix::Install { project, .. } if project == "9s6osm5g") && goes_along(&fix, std::slice::from_ref(&lonely.path)));
-        // A fix that would take away the very file coming cannot go along.
-        assert!(!goes_along(&Fix::Backup(lonely.path.clone()), &[lonely.path]));
-        assert!(goes_along(&Fix::Backup(PathBuf::from("/game/mods/sodium.jar")), &[]));
-    }
-
-    #[test]
-    fn clean_unread_and_skipped_plans_require_a_decision() {
-        let ctx = egui::Context::default();
-        let root = crate::testkit::game_folder("install-preview");
-        let mut app = App::before_check(&ctx, root.clone());
-        app.report = Some(game());
-        app.queue.pause();
-        let fix = Fix::Install { project: "demo".into(), kind: Kind::Mod, have: vec![], version: None };
-        let file = Remote { project: "demo".into(), file: "demo.jar".into(), version: "2".into(), version_id: "id-2".into(), ..Default::default() };
-        for result in [
-            Ok(Look { issues: vec![], files: vec![file.clone()], unread: vec![], names: HashMap::new(), keys: Vec::new() }),
-            Ok(Look { issues: vec![], files: vec![file.clone()], unread: vec!["demo.jar".into()], names: HashMap::new(), keys: Vec::new() }),
-            Err("offline".into()),
-        ] {
-            let risk = !result.as_ref().is_ok_and(|look| look.unread.is_empty());
-            let id = app.catalog.start_check(For::One("demo".into()), "Demo".into(), vec![fix.clone()]);
-            app.catalog_msg(Msg::Checked(id, result));
-            let question = app.catalog.question.take().unwrap();
-            assert_eq!(question.risk(), risk);
-            if !question.files.is_empty() {
-                assert!(matches!(&question.fixes[0], Fix::Install { version: Some(v), .. } if v == "id-2"));
-            }
-            assert!(app.queue.tasks.is_empty());
-        }
-        app.ask.precheck = false;
-        let mut fixes = vec![];
-        app.install_checked("demo".into(), Kind::Mod, "Demo".into(), None, &mut fixes);
-        assert!(fixes.is_empty() && app.catalog.question.as_ref().unwrap().skipped);
-        app.catalog.game_changed();
-        assert!(!app.catalog_asks() && app.queue.tasks.is_empty());
-        let _ = std::fs::remove_dir_all(root);
-    }
-
-    /// A resource pack or a shader asks its question without a card where nothing was read; with a mod coming along the
-    /// card tells of the check; what it goes in without is told, and stops nothing. Not checked: a warning, as for a mod.
-    #[test]
-    fn a_pack_says_what_comes_with_it() {
-        crate::i18n::set("ru");
-        let ctx = egui::Context::default();
-        ctx.enable_accesskit();
-        let root = crate::testkit::game_folder("install-pack");
-        let mut app = App::before_check(&ctx, root.clone());
-        let r = game();
-        (app.profiles, app.sel) = (vec![r.profile.clone()], 0);
-        app.report = Some(r);
-        app.queue.pause();
-        let mut w = crate::testkit::Window::new(&ctx, 1000.0, 800.0);
-        let fix = Fix::Install { project: "patrix".into(), kind: Kind::Pack, have: vec![], version: None };
-        let file = |project: &str, file: &str| Remote { project: project.into(), file: file.into(), version: "1".into(), ..Default::default() };
-        let pack = file("patrix", "Patrix.zip");
-        let lost = |by, none| Lost { project: "etf".into(), by, none, why: "нет".into() };
-        let names = HashMap::from([("etf".to_string(), ("ETF".to_string(), true))]);
-        let plain = model::Profile { mc: "26.3".into(), no_loader: true, ..Default::default() };
-        let (without, untold) = lacks("Patrix", &[lost(Kind::Pack, true)], &names, &plain);
-        assert!(untold.is_empty());
-        let without = without.unwrap();
-        assert_eq!(without.text, format!("Для «Patrix» нужен ещё один мод — «ETF», а его нет.\n{}", t!("speed-no-loader")));
-        // With a loader it is Modrinth that has none. A mod's own need, and what Modrinth did not tell, stay a risk.
-        let fabric = crate::testkit::fabric_game();
-        assert!(lacks("Patrix", &[lost(Kind::Pack, true)], &names, &fabric).0.unwrap().text.ends_with("\nETF — на Modrinth нет версии под Fabric 26.3"));
-        for l in [lost(Kind::Mod, true), lost(Kind::Pack, false)] {
-            let (without, untold) = lacks("Patrix", &[l], &names, &fabric);
-            assert!(without.is_none() && untold == ["ETF — нет"], "{untold:?}");
-        }
-
-        let (checked, not_checked) = (t!("installflow-checked"), t!("installflow-skipped"));
-        let alone = Look { files: vec![pack.clone()], issues: vec![], unread: vec![], names: HashMap::new(), keys: Vec::new() };
-        let with = Look { files: vec![pack.clone(), file("etf", "etf.jar")], issues: vec![], unread: vec![], names: HashMap::new(), keys: Vec::new() };
-        let bare = Look { files: vec![pack], issues: vec![without.clone()], unread: vec![], names: HashMap::new(), keys: Vec::new() };
-        for (look, card, note) in [(alone, false, false), (with, true, false), (bare, false, true)] {
-            let id = app.catalog.start_check(For::One("patrix".into()), "Patrix".into(), vec![fix.clone()]);
-            app.catalog_msg(Msg::Checked(id, Ok(look)));
-            let t = w.settle(&mut app);
-            let q = app.catalog.question.as_ref().unwrap();
-            assert!(!q.risk() && !q.skipped);
-            assert!(crate::testkit::node(&t, &t!("catalog-install")).is_some());
-            assert_eq!(crate::testkit::node(&t, &checked).is_some(), card);
-            assert_eq!(crate::testkit::node(&t, &without.text).is_some(), note);
-            assert!(crate::testkit::node(&t, &not_checked).is_none());
-            app.catalog.question = None;
-        }
-        app.ask.precheck = false;
-        app.install_checked("patrix".into(), Kind::Pack, "Patrix".into(), None, &mut vec![]);
-        let t = w.settle(&mut app);
-        assert!(app.catalog.question.as_ref().unwrap().risk() && crate::testkit::node(&t, &not_checked).is_some());
-        let _ = std::fs::remove_dir_all(root);
-    }
-
-    #[test]
-    #[ignore] // global language
-    fn installation_in_every_language() {
-        use egui::accesskit::{Action, ActionRequest, Role, TreeId};
-        for lang in crate::i18n::LANGS {
-            crate::i18n::set(lang.code);
-            let ctx = egui::Context::default();
-            let root = crate::testkit::game_folder(&format!("install-{}", lang.code));
-            let mut app = App::before_check(&ctx, root.clone());
-            let r = game();
-            app.profiles = vec![r.profile.clone()];
-            app.sel = 0;
-            app.report = Some(r);
-            app.queue.pause();
-            let fix = Fix::Install { project: "demo".into(), kind: Kind::Mod, have: vec![], version: None };
-            let update = Fix::Update { kind: Kind::Mod, old: "/game/mods/sodium.jar".into(), new: Remote { version: "1.7".into(), ..Default::default() } };
-            let problem = Issue { cause: None, level: Level::Error, text: "Demo → Sodium 1.7".into(), fix: Some(("Sodium".into(), update)), link: None, site: None, off: false };
-            let start = |app: &mut App| {
-                let id = app.catalog.start_check(For::One("demo".into()), "Demo ".repeat(20), vec![fix.clone()]);
-                app.catalog_msg(Msg::Checked(id, Ok(Look { files: vec![], issues: vec![problem.clone(), problem.clone()], unread: vec![], names: HashMap::new(), keys: Vec::new() })));
-                assert_eq!(app.catalog.question.as_ref().unwrap().issues.len(), 1);
-            };
-            let click = |tree: &egui::accesskit::TreeUpdate, name: &str| {
-                let (id, n) = tree.nodes.iter().find(|(_, n)| matches!(n.role(), Role::Button | Role::CheckBox) && n.label() == Some(name)).unwrap_or_else(|| panic!("{} {name}", lang.code));
-                let b = n.bounds().unwrap();
-                assert!(b.x1 <= 900.0 && b.y1 <= 560.0, "{} {name} {b:?}", lang.code);
-                vec![egui::Event::AccessKitActionRequest(ActionRequest { action: Action::Click, target_tree: TreeId::ROOT, target_node: *id, data: None })]
-            };
-            let mut window = crate::testkit::Window::new(&ctx, 900.0, 560.0);
-            start(&mut app);
-            let tree = window.settle(&mut app);
-            assert!(ctx.memory(|m| m.focused().is_some()));
-            let _ = click(&tree, &t!("installflow-update"));
-            window.draw_with(&mut app, click(&tree, "Sodium"));
-            let tree = window.settle(&mut app);
-            assert!(app.catalog.question.as_ref().unwrap().risk());
-            let _ = click(&tree, &t!("installflow-without"));
-            let key = |key| egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE };
-            window.draw_with(&mut app, vec![key(egui::Key::Tab)]);
-            window.draw_with(&mut app, vec![key(egui::Key::Escape)]);
-            assert!(!app.catalog_asks() && app.queue.tasks.is_empty());
-            start(&mut app);
-            let tree = window.settle(&mut app);
-            window.draw_with(&mut app, click(&tree, "Sodium"));
-            let tree = window.settle(&mut app);
-            window.draw_with(&mut app, click(&tree, &t!("installflow-without")));
-            assert_eq!(app.queue.tasks[0].fixes, [fix]);
-            let _ = std::fs::remove_dir_all(root);
-        }
-        crate::i18n::set("ru");
-    }
-
-    #[test]
-    fn search_and_install_answers_belong_to_their_game() {
-        let ctx = egui::Context::default();
-        let mut app = App::before_check(&ctx, crate::testkit::game_folder("catalog-answers"));
-        app.queue.pause();
-        app.catalog.busy = true;
-        let search = app.catalog.asked;
-        let old = app.catalog.start_check(For::One("one".into()), String::new(), vec![Fix::Backup("a.jar".into())]);
-        app.catalog_msg(Msg::Found(search, 0, Ok((vec![], 5))));
-        assert!(!app.catalog.busy && app.catalog.total == 5 && app.checking());
-        app.catalog.game_changed();
-        assert!(!app.checking() && !app.catalog.started && app.catalog.total == 0);
-        let new = app.catalog.start_check(For::One("two".into()), String::new(), vec![]);
-        app.catalog_msg(Msg::Found(search, 0, Err("old".into())));
-        app.catalog_msg(Msg::Checked(old, Err("old".into())));
-        assert!(app.catalog.error.is_empty() && app.queue.tasks.is_empty());
-        assert_eq!(app.catalog.check.as_ref().unwrap().id, new);
-    }
-
-    #[test]
-    fn confirmed_quiz_waits_for_other_questions_without_asking_twice() {
-        let ctx = egui::Context::default();
-        let mut app = App::before_check(&ctx, crate::testkit::game_folder("quiz-one-question"));
-        app.queue.pause();
-        app.report = Some(game());
-        let fixes = ["a", "b"].map(|p| Fix::Install { project: p.into(), kind: Kind::Mod, have: vec![], version: None }).to_vec();
-        app.ask.open = Some(Default::default());
-        let id = app.catalog.start_check(For::Quiz, "Set".into(), fixes.clone());
-        app.catalog_msg(Msg::Checked(id, Ok(Look { files: vec![], issues: vec![], unread: vec![], names: HashMap::new(), keys: Vec::new() })));
-        assert!(app.ask.open.is_some() && app.queue.tasks.is_empty());
-        app.ask.open = None;
-        app.catalog_window(&ctx);
-        assert!(app.ask.open.is_none());
-        assert_eq!(app.queue.tasks[0].fixes, fixes);
-    }
-
-    /// What «Игра тормозит?» puts in goes straight in when it goes with the mods here, and is asked about when it does
-    /// not; «Подобрать моды» is a page of its own, and its offer stays.
-    #[test]
-    fn mods_for_speed_are_checked_too() {
-        crate::i18n::set("ru");
-        let ctx = egui::Context::default();
-        let root = crate::testkit::game_folder("speed-check");
-        let mut app = App::before_check(&ctx, root.clone());
-        app.report = Some(game());
-        app.queue.pause();
-        let fixes = vec![Fix::Install { project: "a".into(), kind: Kind::Mod, have: vec![], version: None }];
-        let offer = |app: &App| crate::game::prefs::setting(&app.root, crate::game::prefs::QUIZ);
-        let before = offer(&app);
-        let mut answer = |issues: Vec<Issue>| {
-            let id = app.catalog.start_check(For::Speed, "Не пойдёт".into(), fixes.clone());
-            app.catalog_msg(Msg::Checked(id, Ok(Look { files: vec![], issues, unread: vec![], names: HashMap::new(), keys: Vec::new() })));
-            (app.queue.tasks.len(), app.catalog.question.as_ref().map(|q| q.title.clone()))
-        };
-        assert_eq!(answer(vec![]), (1, None));
-        let bad = Issue { cause: None, level: Level::Error, text: "Не вместе".into(), fix: None, link: None, site: None, off: false };
-        assert_eq!(answer(vec![bad]), (1, Some("Не пойдёт".into())));
-        assert_eq!(offer(&app), before);
-        let _ = std::fs::remove_dir_all(root);
-    }
-
-    /// «Поставить и исправить» takes away a mod another one needs: its warning comes first, as everywhere (it went with
-    /// no word of it, and nothing asked later). Two problems with one fix: it goes once (two downloads of one file
-    /// shared its `.part`). The game closed: the question says only the way back, not that the game is open.
-    #[test]
-    fn a_fix_that_takes_a_needed_mod_says_so() {
-        crate::i18n::set("ru");
-        let root = crate::testkit::game_folder("catalog-fix-warns");
-        let ctx = egui::Context::default();
-        let mut app = crate::App::before_check(&ctx, root.clone());
-        let mut r = game();
-        let user = Item { local: Local { depends: vec![Dep { id: "sodium".into(), any: vec!["*".into()] }], ..r.items[1].local.clone() }, ..r.items[1].clone() };
-        r.items.push(Item { path: PathBuf::from("/game/mods/extra.jar"), file: "extra.jar".into(), local: Local { id: "extra".into(), provides: vec![("extra".into(), "1".into())], ..user.local }, ..user });
-        scan::relations(&mut r);
-        app.report = Some(r);
-        app.queue.pause(); // what goes in waits: nothing is asked of Modrinth
-        let install = Fix::Install { project: "p-rival".into(), kind: Kind::Mod, have: Vec::new(), version: None };
-        let issue = |fix: Fix| (Issue { cause: None, level: crate::game::model::Level::Error, text: "x".into(), fix: Some(("y".into(), fix)), link: None, site: None, off: false }, true);
-        let out = Fix::Backup(PathBuf::from("/game/mods/sodium.jar"));
-        app.catalog.question = Some(Question { files: vec![], skipped: false, whose: For::One(String::new()), title: "Поставить?".into(), fixes: vec![install.clone()], issues: vec![issue(out)], unread: Vec::new(), keys: Vec::new() });
-        let mut w = crate::testkit::Window::new(&ctx, 1707.0, 996.0);
-        let t = w.settle(&mut app);
-        assert!(crate::testkit::node(&t, &t!("windows-back-anytime")).is_some(), "the game is closed: not «Игра сейчас открыта»");
-        let ok = t.nodes.iter().find(|(_, n)| n.label() == Some(t!("installflow-ask-mend").as_str())).map(|(id, _)| *id).unwrap();
-        let click = |id| vec![egui::Event::AccessKitActionRequest(egui::accesskit::ActionRequest { action: egui::accesskit::Action::Click, target_tree: egui::accesskit::TreeId::ROOT, target_node: id, data: None })];
-        w.draw_with(&mut app, click(ok));
-        assert!(app.queue.tasks.is_empty(), "not straight in");
-        assert!(app.ask.open.as_ref().is_some_and(|c| c.warn.iter().any(|l| l.contains("Sodium"))), "its warning, asked about");
-
-        // Nothing taken away, one fix twice: in at once, once.
-        app.ask.open = None;
-        let update = Fix::Install { project: "P7dR8mSH".into(), kind: Kind::Mod, have: Vec::new(), version: None };
-        app.catalog.question = Some(Question { files: vec![], skipped: false, whose: For::One(String::new()), title: "Поставить?".into(), fixes: vec![install], issues: vec![issue(update.clone()), issue(update)], unread: Vec::new(), keys: Vec::new() });
-        let t = w.settle(&mut app);
-        let ok = t.nodes.iter().find(|(_, n)| n.label() == Some(t!("installflow-ask-mend").as_str())).map(|(id, _)| *id).unwrap();
-        w.draw_with(&mut app, click(ok));
-        let fixes: Vec<&Fix> = app.queue.tasks.iter().flat_map(|t| &t.fixes).collect();
-        assert_eq!(fixes.len(), 2, "the mod and the fix, once: {fixes:?}");
-        let _ = std::fs::remove_dir_all(&root);
-    }
-
-    /// What comes along with a mod is shown by its title, the file under it; the queue calls it so as well.
-    #[test]
-    fn what_comes_along_is_named() {
-        let root = crate::testkit::game_folder("catalog-along");
-        let ctx = egui::Context::default();
-        let mut app = crate::App::before_check(&ctx, root.clone());
-        app.report = Some(game());
-        app.queue.pause();
-        let file = |project: &str, file: &str| Remote { project: project.into(), file: file.into(), version: "15.0".into(), ..Default::default() };
-        let fix = Fix::Install { project: "demo".into(), kind: Kind::Mod, have: vec![], version: None };
-        let id = app.catalog.start_check(For::One("demo".into()), "Demo".into(), vec![fix]);
-        let names = HashMap::from([("9s6osm5g".to_string(), "Cloth Config API".to_string())]);
-        let files = vec![file("demo", "demo.jar"), file("9s6osm5g", "cloth-config-15.jar"), file("QqQq1111", "unnamed.jar")];
-        app.catalog_msg(Msg::Checked(id, Ok(Look { issues: vec![], files, unread: vec![], names, keys: Vec::new() })));
-        let mut w = crate::testkit::Window::new(&ctx, 1280.0, 820.0);
-        let t = w.settle(&mut app);
-        for s in ["Demo", "Cloth Config API", "15.0 · cloth-config-15.jar", "unnamed.jar"] {
-            assert!(crate::testkit::node(&t, s).is_some(), "{s}");
-        }
-        assert!(crate::testkit::node(&t, "cloth-config-15.jar").is_none(), "the file is only the second line");
-        assert!(!t.nodes.iter().any(|(_, n)| n.label().is_some_and(|l| l.contains("QqQq1111"))), "no code");
-        assert_eq!(app.catalog.name_of("9s6osm5g").as_deref(), Some("Cloth Config API"));
-        let _ = std::fs::remove_dir_all(&root);
-    }
+    use crate::game::model::Profile;
 
     /// A filter drawn by hand (where it works, a category) says its name and whether it is on to a screen reader, as a
     /// chip does: Tab reached it, and the reader said nothing.
@@ -1459,41 +829,6 @@ mod tests {
         assert!(d.contains("all_project_types:datapack") && d.contains("categories:quilt") && !d.contains("server_side"), "{d}");
         let pack = net::modrinth::facets(&Ask { kind: Kind::Pack, ..Default::default() }, &p).to_string();
         assert!(pack.contains("project_type:resourcepack") && !pack.contains("categories:"), "{pack}");
-    }
-
-    /// Real network: Iris for Fabric 26.3 brings Sodium, both read without downloading; on a game with nothing
-    /// else that breaks nothing (it takes the Sodium Iris names: the newest one, a beta, says it breaks this Iris).
-    /// With a very old Sodium already in, Iris would not start: that is told.
-    #[test]
-    #[ignore]
-    fn checks_before_install() {
-        let p = Profile { id: "t".into(), mc: "26.3".into(), loader: "fabric".into(), loader_ver: "0.99.0".into(), ..Default::default() };
-        let empty = Report { profile: p.clone(), ..Default::default() };
-        let (files, failed) = net::modrinth::install_plan("iris", Kind::Mod, &p, &[], "release", None).unwrap();
-        assert!(files.len() >= 2 && failed.is_empty(), "{files:?} {failed:?}");
-        let fine = look(Path::new("/game"), &empty, (Kind::Mod, "Iris"), &[("iris".into(), None)], &[]).unwrap();
-        assert!(fine.issues.is_empty() && fine.unread.is_empty(), "{:?} {:?}", fine.issues, fine.unread);
-
-        let old = Local { id: "sodium".into(), name: "Sodium".into(), version: "0.1.0".into(), loaders: vec!["fabric".into()], provides: vec![("sodium".into(), "0.1.0".into())], ..Default::default() };
-        let sodium = Item { kind: Kind::Mod, path: "/game/mods/sodium.jar".into(), file: "sodium.jar".into(), enabled: true, local: old, current: Some(Remote { project: "AANobbMI".into(), ..Default::default() }), ..Default::default() };
-        let mut r = Report { profile: p, items: vec![sodium], ..Default::default() };
-        scan::relations(&mut r);
-        r.issues = checks::check(&r, &HashMap::new()).0;
-        let bad = look(Path::new("/game"), &r, (Kind::Mod, "Iris"), &[("iris".into(), None)], &["AANobbMI".into()]).unwrap();
-        assert!(bad.issues.iter().any(|i| i.text.contains("Sodium")), "{:?}", bad.issues);
-    }
-
-    /// Real network: Patrix 32x brings its three mods to a Fabric game, and none to a game without a loader, which is told.
-    #[test]
-    #[ignore]
-    fn a_pack_with_mods_on_modrinth() {
-        let fabric = Profile { id: "t".into(), mc: "26.3".into(), loader: "fabric".into(), loader_ver: "0.99.0".into(), ..Default::default() };
-        let plain = Profile { mc: "26.3".into(), no_loader: true, ..Default::default() };
-        let ask = |p: &Profile| look(Path::new("/game"), &Report { profile: p.clone(), ..Default::default() }, (Kind::Pack, "Patrix"), &[("patrix-32x".into(), None)], &[]).unwrap();
-        let (with, without) = (ask(&fabric), ask(&plain));
-        assert!(with.files.iter().filter(|f| f.file.ends_with(".jar")).count() >= 3 && with.unread.is_empty(), "{:?} {:?}", with.files, with.unread);
-        assert!(without.files.len() == 1 && without.unread.is_empty(), "{:?} {:?}", without.files, without.unread);
-        assert!(without.issues[0].text.lines().count() == 4 && without.issues[0].text.contains("Entity Texture Features"), "{:?}", without.issues);
     }
 
     #[test]

@@ -30,16 +30,38 @@ version and its required dependencies) and checks all of it as if it were alread
   version for this game: "Fits 26.3 — Fabric 0.20.1" (an example) or "No version for your game". Told by the game
   versions and loaders the project page lists, which Modrinth sends with the page anyway; the pre-install check then
   looks at the very version.
-- **Pre-install check.** Before a mod goes in from the catalog or from its page, Modivi works out what installing
-  would put in: the newest version that fits, then its required dependencies. Where a mod names the exact version of
-  a dependency and that version fits the game, that version is taken. Their metadata is read with range requests,
-  and the same checks as before an update run as if they were installed.
-  - Before anything is installed the plan is shown, also when the check found nothing: the files, their versions and
-    required dependencies, and a tick for each repair offered with it (a library update, a missing mod, a newer
-    loader).
+- **Pre-install check.** Before a mod goes in, Modivi works out what installing would put in: the newest version that
+  fits, then its required dependencies. Where a mod names the exact version of a dependency and that version fits the
+  game, that version is taken. Their metadata is read with range requests, and then the same reckoning runs as
+  [before an update](my-mods.md): over the new mods, the installed ones and their updates at once.
+  - **Everything fits:** a small window with the mod, its version and what is installed along with it.
+  - **There is something to decide:** a window in two parts, like the one for updates. On the left are the new mods and
+    the updates of those mods the new one cannot do without; on the right, the cause and what mends it. Only the mods
+    needed for this are updated.
+  - **An installed mod is in the way.** The window names it and the rule by which the two do not go together. If
+    everything goes in without it and no other mod needs it, there is a "Turn off … and install" button. Modivi itself
+    never ticks an installed mod to be switched off or removed.
+  - **A newer loader is needed.** Fabric Loader and Quilt Loader are updated along with the installation, under a tick
+    of their own; mods the new loader does not suit are named. For Forge and NeoForge, the window gives the version
+    needed and a link to the installer.
+  - **Another version with nothing changed.** If the new mod would need something updated or switched off, Modivi looks
+    through its 24 latest versions for the newest one that goes in with the installed mods in their present versions.
+    If there is one, a "Take this version" button appears on the right, and there is a way back to the previous choice.
+    This also helps when a [pinned](my-mods.md) mod is in the way: Modivi does not update those by itself. Example
+    (December 2026): Distant Horizons 3.5.0 needs a newer Iris, which Voxy does not work with, while version 3.3.4 goes in
+    beside all of them.
+  - **The mod is here already** (under another file name or as another project): the window says so, and a second copy
+    is not installed.
   - A resource pack or a shader may require mods, too: Patrix 32x, for example, brings Entity Texture Features, Entity
-    Model Features and Continuity. They are listed in the same plan and checked. If the game has no loader, or a mod
+    Model Features and Continuity. They are listed in the same window and checked. If the game has no loader, or a mod
     has no version for it, Modivi says what the pack goes in without and does not hold the installation.
-  - It follows the pre-update check setting.
-  - Example (November 2026): Iris 1.11.7 for 26.3 asks for Sodium 0.9.2, while the newest Sodium, 0.9.3-beta.5,
-    declares that it breaks Iris up to 1.12.0. Installing Iris now brings the Sodium it names.
+  - If the check is switched off in the settings or Modrinth did not answer, the window says plainly that the mods were
+    not checked.
+  - Example (December 2026): Just Enough Items for 1.20.1 with Fabric Loader 0.19.3 brings MezzConfig and asks for a
+    newer Fabric API and Fabric Loader. The window offers to install the two mods and update the rest with one button.
+- **The same wherever a new mod is installed:** the catalog, a mod's page, the list of versions,
+  [Pick mods](pick-mods.md), "Is the game slow?" and the "Download …" buttons on the main page and in "My mods". A set
+  with no problems goes in at once; if a part of it cannot go in now, the rest does not depend on that part.
+- **Files are read whole before they go in.** Once everything is downloaded, Modivi repeats the checks on the files
+  themselves. If they show a problem the window did not tell of, the mod and whatever came only for its sake are not
+  installed, and the result names the cause.

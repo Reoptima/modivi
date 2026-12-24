@@ -15,7 +15,6 @@ dropped-offline = Modrinth isn't answering right now, so I only checked what the
 
 dropped-unchecked = The antivirus is off or there isn't one, so it can't check the files that aren't from Modrinth.
 
-dropped-together = If you install these files together:
 
 dropped-copy = I'll copy the files into the mods folder. The originals stay where they are.
 

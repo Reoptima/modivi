@@ -381,7 +381,7 @@ impl App {
                 }
                 return;
             }
-            if !(self.queue.busy_with(&self.root) || self.ask.open.is_some() || self.checking() || self.catalog_asks()) {
+            if !(self.queue.busy_with(&self.root) || self.ask.open.is_some() || self.checking()) {
                 self.page.going = None;
             }
         }

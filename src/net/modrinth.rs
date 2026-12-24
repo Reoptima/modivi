@@ -24,7 +24,11 @@ pub(crate) fn on_cdn(url: &str) -> bool {
 }
 
 pub(crate) fn get(path: &str) -> Result<Value, String> {
-    get_url(&format!("{API}{path}"))
+    let ask = || get_url(&format!("{API}{path}"));
+    #[cfg(test)]
+    return crate::game::popular::kept(path, ask);
+    #[cfg(not(test))]
+    ask()
 }
 
 /// id -> name for Modrinth users or organizations, one request for all of them.
@@ -457,6 +461,7 @@ pub(crate) fn no_version(kind: Option<Kind>, p: &Profile) -> String {
 
 /// A required project that would not come.
 #[derive(Debug)]
+#[derive(Clone)]
 pub struct Lost {
     pub project: String,
     pub by: Kind,   // what asks for it: without it a mod may stop the game, a resource pack or a shader does not
@@ -467,13 +472,24 @@ pub struct Lost {
 /// What `install_plan` tells: the files that would come, each with its kind, and the required projects not found.
 pub type Plan = (Vec<(Kind, Remote)>, Vec<Lost>);
 
-/// Names of projects, and whether each is a mod: one request for all of them. Empty when Modrinth does not answer.
-pub fn titles(ids: &[&str]) -> HashMap<String, (String, bool)> {
-    if ids.is_empty() {
-        return HashMap::new();
+/// A project as a line shows it.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Face {
+    pub title: String,
+    pub icon: String,
+    pub about: String, // what it is, in its author's words
+    pub is_mod: bool,
+}
+
+/// What projects are called and look like: one request for a hundred of them. Empty when Modrinth does not answer.
+pub(crate) fn faces(ids: &[&str]) -> HashMap<String, Face> {
+    let mut out = HashMap::new();
+    for chunk in ids.chunks(100) {
+        let Ok(Value::Array(list)) = get(&format!("/projects?ids={}", q(json!(chunk)))) else { break };
+        let face = |x: &Value| Face { title: s(&x["title"]), icon: s(&x["icon_url"]), about: s(&x["description"]), is_mod: x["project_type"] == "mod" };
+        out.extend(list.iter().filter(|x| x["title"].is_string()).map(|x| (s(&x["id"]), face(x))));
     }
-    let Ok(Value::Array(list)) = get(&format!("/projects?ids={}", q(json!(ids)))) else { return HashMap::new() };
-    list.iter().filter(|x| x["title"].is_string()).map(|x| (s(&x["id"]), (s(&x["title"]), x["project_type"] == "mod"))).collect()
+    out
 }
 
 /// What Prism Launcher's records take from these projects (`launcher::prism`): the names and where they run. Empty when
@@ -891,6 +907,7 @@ pub(crate) fn lacking(list: Vec<Lack>, p: &Profile, channel: &str) -> Vec<Lackin
             project: s(&x["id"]),
             title: s(&x["title"]),
             icon: s(&x["icon_url"]),
+            about: s(&x["description"]),
             sure,
             options: Vec::new(),
         }));

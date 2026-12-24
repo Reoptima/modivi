@@ -12,7 +12,6 @@ dropped-offline = いまModrinthが答えないので、ファイルに書いて
 
 dropped-unchecked = ウイルス対策ソフトがオフか入っていないので、Modrinth 以外のファイルはチェックできません。
 
-dropped-together = これらのファイルをいっしょに入れると：
 
 dropped-copy = ファイルを mods フォルダーにコピーします。元のファイルはそのまま残ります。
 

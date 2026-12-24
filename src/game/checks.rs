@@ -4,7 +4,7 @@
 use super::model::{Unfit, Cause, Dep, Issue, Item, Kind, Level, Local, Note, Profile, Remote, Report, Site, client_only, is_library, loader_name, loader_title, mark_key, mod_page};
 use super::scan::relations;
 use crate::apply::Fix;
-use crate::game::version::{allows, also, binds_optional, cmp_ver};
+use crate::game::version::{allows, also, at_least, binds_optional, cmp_ver};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -175,6 +175,17 @@ impl<'a> Ctx<'a> {
         self.r.requires.iter().any(|list| list.contains(&i))
     }
 
+    /// Of the files that provide `id`, the one the game takes it from, with the version it gives.
+    fn gives(&self, id: &str) -> Option<&(String, Option<usize>)> {
+        self.have.get(id)?.iter().max_by(|a, b| first(self.p, self.items, id, (&a.0, a.1), (&b.0, b.1)))
+    }
+
+    /// An update of the file `o`, unless it is known not to meet the rule `d` of another one either.
+    fn update_for(&self, o: usize, d: &Dep, maven: bool) -> Option<(String, Fix)> {
+        let meets = self.items[o].next_version(&d.id).and_then(|v| allows(d, v, maven));
+        self.update(o).filter(|_| meets != Some(false))
+    }
+
     fn update(&self, i: usize) -> Option<(String, Fix)> {
         let it = &self.items[i];
         it.update.as_ref().map(|u| (t!("scan-fix-update", name = it.name()), Fix::Update { kind: it.kind, old: it.path.clone(), new: u.clone() }))
@@ -202,6 +213,22 @@ impl<'a> Ctx<'a> {
         let (pid, t) = self.found.get(id)?;
         Some((t!("scan-fix-download", name = t), Fix::Install { project: pid.clone(), kind: Kind::Mod, have: self.r.have_for_install(pid), version: self.r.suits.get(id).map(|s| s.version_id.clone()) }))
     }
+}
+
+/// Which of two that provide `id` the game takes it from (a version, and the file; None: the game or the loader): the
+/// newer. Forge and NeoForge take a mod that is here as a file of its own from there.
+fn first(p: &Profile, items: &[Item], id: &str, a: (&str, Option<usize>), b: (&str, Option<usize>)) -> std::cmp::Ordering {
+    let own = |o: Option<usize>| o.is_some_and(|o| items[o].local.id == id);
+    let forge = matches!(p.loader.as_str(), "forge" | "neoforge");
+    let sure = |(v, o): (&str, Option<usize>)| (o.is_none() && !v.is_empty(), forge && own(o));
+    sure(a).cmp(&sure(b)).then_with(|| cmp_ver(a.0, b.0)).then_with(|| own(a.1).cmp(&own(b.1)))
+}
+
+/// The file here that the game takes the mod `id` from.
+pub(super) fn giver(r: &Report, id: &str) -> Option<usize> {
+    let gives = |(i, it): (usize, &'_ Item)| it.local.provides.iter().find(|(x, _)| x == id).map(|(_, v)| (v.clone(), i));
+    let all = r.items.iter().enumerate().filter(|(_, it)| it.enabled && it.kind == Kind::Mod && r.profile.accepts(it)).filter_map(gives);
+    all.max_by(|a, b| first(&r.profile, &r.items, id, (&a.0, Some(a.1)), (&b.0, Some(b.1)))).map(|(_, i)| i)
 }
 
 /// The usual conflict cards name two files. A library can also reject a built-in
@@ -384,7 +411,7 @@ fn dependencies(c: &Ctx, out: &mut Out) {
             if d.id == "java" && c.r.java.is_none() {
                 continue; // the game's Java is not known (its jar is not there): nothing to say about it
             }
-            let Some(list) = c.have.get(&d.id) else {
+            if !c.have.contains_key(&d.id) {
                 if incomplete || unread_off {
                     continue; // an unread jar may provide this id
                 }
@@ -417,16 +444,16 @@ fn dependencies(c: &Ctx, out: &mut Out) {
                 out.add_or_off(c, Level::Error, t!("scan-dep-missing", name = name, mod = c.missing_name(&d.id), count = count, rule = versions, search = search), fix, i);
                 out.mark(Cause::Missing(i, d.id.clone()));
                 continue;
-            };
-            let (v, prov) = &list[0];
+            }
+            let Some((v, prov)) = c.gives(&d.id) else { continue };
             if incomplete && prov.is_some() {
                 continue;
             }
             let (_, versions) = rule(d); // never empty here: a rule that allows any version is met
             let fix = match prov {
                 // Either may be the one that is behind.
-                Some(o) if may => c.update(*o).or_else(|| c.update(i)),
-                Some(o) => c.update(*o),
+                Some(o) if may => c.update_for(*o, d, m.maven).or_else(|| c.update(i)),
+                Some(o) => c.update_for(*o, d, m.maven),
                 None if d.id == "minecraft" => c.update(i),
                 None if d.id == "fabricloader" || d.id == "quilt_loader" => c.loader_fix.clone(),
                 None => None,
@@ -463,9 +490,7 @@ fn rules(c: &Ctx, out: &mut Out) {
         let mut told = HashSet::new();
         for (rules, breaks) in [(it.breaks().collect::<Vec<_>>(), true), (it.conflicts().collect(), false)] {
             for d in rules {
-                // Of several files that provide one id the game loads the newest: that is the one the rule is about.
-                let loaded = c.have.get(&d.id).and_then(|list| list.iter().max_by(|a, b| cmp_ver(&a.0, &b.0)));
-                let hit = loaded.and_then(|(v, prov)| prov.filter(|&o| o != i && allows(d, v, m.maven).unwrap_or(false)));
+                let hit = c.gives(&d.id).and_then(|(v, prov)| prov.filter(|&o| o != i && allows(d, v, m.maven).unwrap_or(false)));
                 if let Some(o) = hit.filter(|&o| told.insert((o, breaks, &d.id))) {
                     let other = c.items[o].name();
                     if breaks {
@@ -907,9 +932,12 @@ pub(crate) fn folder_name(kind: Kind) -> String {
 }
 
 /// The versions a dependency allows, as the window says them ("1.2 или 1.3"), and how many (0: any will do).
-fn rule(d: &Dep) -> (usize, String) {
+pub(crate) fn rule(d: &Dep) -> (usize, String) {
     let any: Vec<&str> = d.any.iter().map(|s| s.as_str()).filter(|s| !s.is_empty() && *s != "*").collect();
-    let text = if any.len() > 1 { any.join(&t!("scan-rule-or")) } else { any.concat() };
+    let text = match any[..] {
+        [one] => at_least(one).map_or_else(|| one.to_string(), |low| t!("replacement-minimum", rule = low)),
+        _ => any.join(&t!("scan-rule-or")),
+    };
     (any.len(), text)
 }
 
@@ -918,6 +946,47 @@ mod tests {
     use super::*;
     use crate::game::model::Gone;
     use crate::testkit::fabric_mod as item;
+
+    /// Better MC and JEI: two files give Fabric API, an old one packed in another mod among them. The one the game loads
+    /// is told of. And an update that does not meet the rule either is not offered (Indium: Sodium 0.5.11, by its page's
+    /// "mc1.21-0.8.15-fabric").
+    #[test]
+    fn the_file_the_game_loads_is_told_of() {
+        crate::i18n::set("ru");
+        let page = |v: &str| Remote { version: v.into(), ..Default::default() };
+        let mut coro = item("a-coro.jar", "coroutil", "1", &[], &[]);
+        coro.local.provides.push(("fabric-api".into(), "0.76".into()));
+        let mut api = item("fabric-api.jar", "fabric-api", "0.92.7+1.20.1", &[], &[]);
+        (api.current, api.update) = (Some(page("0.92.7+1.20.1")), Some(page("0.92.13+1.20.1")));
+        let jei = |rule| item("jei.jar", "jei", "15", &[("fabric-api", rule)], &[]);
+        let told = |items: Vec<Item>, loader: &str| {
+            let mut r = Report { profile: Profile { loader: loader.into(), ..crate::testkit::fabric_game() }, items, ..Default::default() };
+            r.items.iter_mut().for_each(|it| it.local.loaders = vec![loader.into()]);
+            let list = check(&r, &HashMap::new()).0;
+            let i = list.into_iter().find(|i| matches!(i.cause, Some(Cause::Version(..)))).unwrap();
+            (i.text, i.fix.map(|(_, f)| f), giver(&r, "fabric-api"))
+        };
+        let (text, fix, giver) = told(vec![coro.clone(), api.clone(), jei(">=0.92.11")], "fabric");
+        assert!(text.contains("fabric-api") && text.contains("0.92.7") && giver == Some(1), "{text}");
+        assert!(matches!(&fix, Some(Fix::Update { old, .. }) if old.ends_with("fabric-api.jar")), "{fix:?}");
+        // The packed one is newer: Fabric takes that, and Forge the file of its own all the same.
+        coro.local.provides[1].1 = "0.92.9".into();
+        assert!(told(vec![coro.clone(), api.clone(), jei(">=0.92.11")], "fabric").0.contains("0.92.9"));
+        let mut old = jei("[0.92.11,)");
+        old.local.maven = true;
+        assert!(told(vec![coro, api, old], "forge").0.contains("0.92.7"));
+
+        let mut sodium = item("sodium.jar", "sodium", "0.8.13+mc1.21.1", &[], &[]);
+        (sodium.current, sodium.update) = (Some(page("mc1.21.1-0.8.13-fabric")), Some(page("mc1.21.1-0.8.15-fabric")));
+        assert_eq!(sodium.next_version("sodium"), Some("0.8.15"));
+        let indium = |rule| item("indium.jar", "indium", "1", &[("sodium", rule)], &[]);
+        let fix = |rule| told(vec![sodium.clone(), indium(rule)], "fabric").1;
+        assert!(matches!(fix("0.5.11"), Some(Fix::Toggle { on: false, .. })), "{:?}", fix("0.5.11"));
+        assert!(matches!(fix(">=0.8.14"), Some(Fix::Update { .. })));
+        // How the page calls it is not clear: that is no reason to say the update does not help.
+        sodium.current = Some(page("Sodium for 1.21"));
+        assert!(matches!(told(vec![sodium.clone(), indium("0.5.11")], "fabric").1, Some(Fix::Update { .. })));
+    }
 
     /// A broken settings file's button says whose it is, for «Что менял Modivi» (its file's name when no mod's).
     #[test]
@@ -1074,9 +1143,9 @@ mod tests {
         assert_eq!(missing, vec!["c"]);
         for want in [
             "установлен два раза",
-            "нужна другая версия «b»: нужна >=2, а стоит 1.5",
+            "нужна другая версия «b»: нужна 2 или новее, а стоит 1.5",
             "«c», а его нет",
-            "«Fabric Loader»: нужна >=0.21",
+            "«Fabric Loader»: нужна 0.21 или новее",
             "«b» и «a» не работают вместе",
         ] {
             assert!(text.iter().any(|t| t.contains(want)), "нет «{want}» в {text:#?}");
@@ -1217,7 +1286,7 @@ mod tests {
             issue.clone()
         };
         let issue = one(&mut r);
-        assert!(["«create»", "«jei»", "[19.8,)", "19.5"].iter().all(|w| issue.text.contains(w)), "{}", issue.text);
+        assert!(["«create»", "«jei»", "19.8 или новее", "19.5"].iter().all(|w| issue.text.contains(w)), "{}", issue.text);
         assert_eq!(issue.cause, Some(Cause::Version(0, "jei".into())));
         assert!(issue.off && matches!(&issue.fix, Some((_, Fix::Toggle { path, on: false, .. })) if path.ends_with("create.jar")));
         r.items.push(addon);
@@ -1241,8 +1310,19 @@ mod tests {
         assert!(matches!(&brought[..], [Issue { level: Level::Error, cause: Some(Cause::Version(0, id)), .. }] if id == "jei"), "{brought:#?}");
         let mut gone = item("gone.jar", "gone", "1.0", &[], &[]);
         gone.local.loaders = vec!["neoforge".into()];
-        let brought = crate::screens::catalog::after_install(&r, &[gone], &HashMap::new()).0;
+        let brought = after_install(&r, gone);
         assert!(matches!(&brought[..], [Issue { cause: Some(Cause::Version(0, id)), .. }] if id == "gone"), "{brought:#?}");
+    }
+
+    /// The problems the game would have with this mod in as well, that it does not have now.
+    fn after_install(r: &Report, new: Item) -> Vec<Issue> {
+        let mut with = r.clone();
+        (with.crashes, with.online) = (Vec::new(), None);
+        with.items.push(new);
+        crate::game::amend::apply(&mut with);
+        relations(&mut with);
+        let list = check(&with, &HashMap::new()).0;
+        brought(r, &with.items, list)
     }
 
     #[test]
@@ -1284,10 +1364,10 @@ mod tests {
         let new = item("lib.jar", "lib", "2", &[], &[]).local;
         assert!(after_update(&r, &[("lib.jar".into(), new)]).is_empty());
         let good = item("good.jar", "good", "1", &[], &[]);
-        assert!(crate::screens::catalog::after_install(&r, &[good], &HashMap::new()).0.is_empty());
+        assert!(after_install(&r, good).is_empty());
         // Its own need is news, even of the same mod.
         let same = item("same.jar", "same", "1", &[("only-by-hand", "*")], &[]);
-        assert_eq!(crate::screens::catalog::after_install(&r, &[same], &HashMap::new()).0.len(), 1);
+        assert_eq!(after_install(&r, same).len(), 1);
     }
 
     /// Moving to 26.4: what is out gets updated, what says no is switched off, the rest stays.

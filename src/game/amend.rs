@@ -349,7 +349,7 @@ mod tests {
         };
         let (r, issue) = one(&p);
         assert_eq!(issue.cause, Some(Cause::Version(0, "neoforge".into())));
-        assert!(["api", "[21.1.262,)", "21.1.176"].iter().all(|w| issue.text.contains(w)), "{}", issue.text);
+        assert!(["api", "21.1.262", "21.1.176"].iter().all(|w| issue.text.contains(w)), "{}", issue.text);
         assert_eq!(after_update(&was, &[(r.items[0].path.clone(), r.items[0].local.clone())]).len(), 1);
         let newer = Profile { loader_ver: "21.1.262".into(), ..p.clone() };
         assert!(look(&root, &newer).1.is_empty());
@@ -359,7 +359,7 @@ mod tests {
         let inside: Vec<(&str, &[u8])> = light.iter().map(|(n, b)| (n.as_str(), &b[..])).collect();
         put("other.jar", &neo("other", "1", &[], &inside));
         put("0.jar", &neo("zero", "1", &[], &[("base.jar", &neo("base", "0.4.42", &on("[21.1.57,)"), &[]))]));
-        assert!(one(&p).1.text.contains("[21.1.219,)"), "any of the two may be the one loaded");
+        assert!(one(&p).1.text.contains("21.1.219"), "any of the two may be the one loaded");
         put("base.jar", &neo("base", "0.4.41", &[], &[]));
         assert!(look(&root, &p).1.is_empty(), "a file of its own comes first");
         let _ = std::fs::remove_dir_all(root);

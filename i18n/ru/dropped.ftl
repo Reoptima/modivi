@@ -13,7 +13,6 @@ dropped-no-loader = В этой игре нет [загрузчика модов
 dropped-offline = Modrinth сейчас не отвечает, поэтому я проверил только то, что написано в самих файлах.
 # A file Modrinth does not know is to go in, but no antivirus is on to look at it first.
 dropped-unchecked = Антивирус сейчас выключен или его нет — файлы не с Modrinth проверить им не получится.
-dropped-together = Если поставить эти файлы вместе:
 dropped-copy = Скопирую файлы в папку mods. Оригиналы останутся на месте.
 # $n: how many files will go in
 dropped-ok = Поставить ({ $n })

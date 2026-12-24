@@ -1,4 +1,4 @@
-//! A batch that puts new versions of mods in the place of those there. All of it comes first and is read whole; what the
+//! A batch that puts mods in: new ones, or new versions in the place of those there. All of it comes first and is read whole; what the
 //! game would be with it is worked out as the window did it (`game::together`), but from the files themselves; and only
 //! then do they go in, those that need each other all or none. The files wait in `apply::downloads` meanwhile, so
 //! nothing of a batch cut short or held is in the game, and a later try does not download them again.
@@ -58,12 +58,13 @@ impl Kept {
     pub(crate) fn text(&self) -> String {
         let names = |list: &[String]| crate::ui::short_list(&list.iter().map(String::as_str).collect::<Vec<_>>(), 4);
         let mods = names(&self.names);
+        let what = if self.fixes.iter().all(|f| replaces(f).is_none()) { "new" } else { "old" };
         match (&self.why, self.names.is_empty()) {
             (Why::NotCome(lost), true) => t!("stage-move-lost", lost = names(lost)),
             (Why::Problem(p) | Why::Busy(p), true) => t!("stage-move-problem", problem = crate::ui::term::plain(p)),
-            (Why::NotCome(lost), _) => t!("stage-lost", names = mods, lost = names(lost)),
-            (Why::Problem(p), _) => t!("stage-problem", names = mods, problem = crate::ui::term::plain(p)),
-            (Why::Busy(name), _) => t!("stage-busy", names = mods, name = name),
+            (Why::NotCome(lost), _) => t!("stage-lost", what = what, names = mods, lost = names(lost)),
+            (Why::Problem(p), _) => t!("stage-problem", what = what, names = mods, problem = crate::ui::term::plain(p)),
+            (Why::Busy(name), _) => t!("stage-busy", what = what, names = mods, name = name),
             (Why::Idle, _) => t!("stage-idle", names = mods),
         }
     }
@@ -74,9 +75,18 @@ impl Kept {
     }
 }
 
-/// Whether a batch goes this way: a mod's file in it takes the place of another.
-pub(crate) fn wanted(fixes: &[Fix]) -> bool {
-    fixes.iter().any(|f| matches!(f, Fix::Update { kind: Kind::Mod, .. } | Fix::Extract { kind: Kind::Mod, old: Some(_), .. } | Fix::Foreign { kind: Kind::Mod, old: Some(_), .. }))
+/// Among the problems a player took (`Shared::agreed`): a pack put in as its author made it. What one of its mods lacks is
+/// told once it is in, as of any mod there; only one that gets in the way of the batch's updates stays out.
+pub(crate) const AS_IT_IS: &str = "as it is";
+
+/// Whether a batch goes this way: it brings mods into a game that is there. One that moves the game to another version
+/// `mc` was asked about as a whole, so it does only when a mod's file in it takes the place of another.
+pub(crate) fn wanted(fixes: &[Fix], mc: &str) -> bool {
+    if fixes.iter().any(|f| matches!(f, Fix::NewInstall { .. } | Fix::Carry(_))) {
+        return false;
+    }
+    let moves = fixes.iter().any(|f| matches!(f, Fix::Loader { mc: to, .. } if to != mc));
+    fixes.iter().any(|f| if moves { matches!(f, Fix::Update { kind: Kind::Mod, .. }) || brings(f) && replaces(f).is_some() } else { brings(f) })
 }
 
 /// Whether this fix of such a batch brings its files first.
@@ -177,7 +187,7 @@ pub(crate) fn judge(job: &Job, fixes: &[Fix], files: &[File], failed: &[usize], 
     let study = |off: Vec<PathBuf>| -> Study {
         let ask = Ask {
             asked: mods().filter_map(|(f, _)| Some((f.old.clone()?, f.new.clone()))).collect(),
-            coming: mods().filter(|(f, _)| f.old.is_none()).map(|(f, l)| Coming { new: f.new.clone(), local: l.clone(), title: f.name.clone() }).collect(),
+            coming: mods().filter(|(f, _)| f.old.is_none()).map(|(f, l)| Coming { new: f.new.clone(), read: Ok(l.clone()), title: f.name.clone(), icon: String::new(), about: String::new(), by: Vec::new() }).collect(),
             off,
             agreed: shared.agreed.iter().cloned().collect(),
             ..Default::default()
@@ -192,14 +202,13 @@ pub(crate) fn judge(job: &Job, fixes: &[Fix], files: &[File], failed: &[usize], 
     let lost_old: HashSet<&PathBuf> = failed.iter().filter_map(|&i| replaces(&fixes[i])).collect();
     let lost_new = failed.iter().any(|&i| replaces(&fixes[i]).is_none());
 
+    let as_it_is = job.p.server() || shared.agreed.iter().any(|a| a == AS_IT_IS);
     let mut held: HashMap<usize, (Why, Vec<String>)> = HashMap::new();
     for f in files {
         let Some(up) = s.up(&at(f)) else { continue };
         let Some(needs) = out.needs.get_mut(&f.fix) else { continue };
         needs.extend(up.with.iter().filter_map(|p| owner.get(p)).filter(|j| **j != f.fix));
-        // A mod that is only put in is held where it gets in the way of this batch's updates; what else it lacks is told
-        // once it is in, as of any mod put in.
-        if up.why.is_none() || f.old.is_none() && !up.stops.iter().flat_map(|s| &s.on).any(|p| replaced.contains(p)) {
+        if up.why.is_none() || as_it_is && f.old.is_none() && !up.stops.iter().flat_map(|s| &s.on).any(|p| replaced.contains(p)) {
             continue;
         }
         let lost = |s: &Stop| s.lacks && lost_new || s.on.iter().any(|p| lost_old.contains(p));
@@ -274,7 +283,7 @@ fn moved(shared: &Shared, fixes: &[Fix], files: &[File], locals: &[Option<Local>
     let ups: Vec<(PathBuf, Remote, Local)> = mods().filter_map(|(f, l)| Some((f.old.clone()?, f.new.clone(), l.clone()))).collect();
     let then = checks::moved(r, &mc, &loader, &ups, &off.iter().map(|(_, p)| p.clone()).collect::<Vec<_>>());
     let ask = Ask {
-        coming: mods().filter(|(f, _)| f.old.is_none()).map(|(f, l)| Coming { new: f.new.clone(), local: l.clone(), title: f.name.clone() }).collect(),
+        coming: mods().filter(|(f, _)| f.old.is_none()).map(|(f, l)| Coming { new: f.new.clone(), read: Ok(l.clone()), title: f.name.clone(), icon: String::new(), about: String::new(), by: Vec::new() }).collect(),
         agreed: shared.agreed.iter().cloned().chain(r.issues.iter().map(|i| checks::key(i, |k| r.items[k].id()))).collect(),
         whole: true,
         ..Default::default()
@@ -546,6 +555,28 @@ mod tests {
         // Cut off by force there, the journal has all of it: the same as is written before the files come.
         let (ran, _) = g.go("b", &fixes, Shared::default());
         assert_eq!((ran.failed, g.mods().len()), (0, 4), "the files that came are taken from the disk");
+    }
+
+    /// New mods alone: one is not put in without the library that did not come, or that it turns out to need, unless the
+    /// player takes it; of a pack, as it is.
+    #[test]
+    fn a_new_mod_lacks_something() {
+        let g = library("stage-new");
+        let get = |file: &str, b: Vec<u8>, comes| Fix::Get { kind: Kind::Mod, new: g.new_file(file, &b, comes) };
+        let jei = || get("jei-1.jar", jar("jei", "1", r#","depends":{"mezz":"*"}"#, &[]), true);
+        let all = [jei(), get("mezz-1.jar", jar("mezz", "1", "", &[]), false), get("jade-1.jar", jar("jade", "1", "", &[]), true)];
+        let (ran, _) = g.go("a", &all, Shared::default());
+        assert_eq!(g.mods(), ["end-1.jar", "jade-1.jar", "solo-1.jar", "wover-1.jar"]);
+        assert!(matches!(&ran.kept[..], [k] if matches!(k.why, Why::NotCome(_)) && k.fixes.len() == 1), "{:?}", ran.kept);
+        let (ran, _) = g.go("b", &[jei()], Shared::default());
+        assert_eq!((ran.kept[0].keys.as_slice(), ran.kept[0].by_word(), g.mods().len()), (&["missing|jei|mezz".to_string()][..], true, 4));
+        for (stamp, agreed) in [("c", ran.kept[0].keys[0].as_str()), ("d", AS_IT_IS)] {
+            let mut shared = Shared::default();
+            shared.agreed = vec![agreed.into()];
+            let (ran, _) = g.go(stamp, &[jei()], shared);
+            assert_eq!((ran.failed, g.mods().len()), (0, 5), "{agreed}");
+            std::fs::remove_file(g.0.join("mods/jei-1.jar")).unwrap();
+        }
     }
 
     /// A mod is switched off only to let an update in, and that one does not come: it stays on.

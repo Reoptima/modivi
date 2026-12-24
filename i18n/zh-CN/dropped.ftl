@@ -12,7 +12,6 @@ dropped-offline = Modrinth 现在没有回应，所以我只检查了文件本�
 
 dropped-unchecked = 杀毒软件已关闭或没有安装，所以无法检查不是来自 Modrinth 的文件。
 
-dropped-together = 如果把这些文件一起安装：
 
 dropped-copy = 文件将复制到 mods 文件夹。原文件保留在原处。
 

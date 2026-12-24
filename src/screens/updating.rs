@@ -1,12 +1,15 @@
 //! The question before files are updated («Обновить N файлов?»). On the left the updates, in groups by what
 //! `game::together` worked out of them off the window's thread; on the right what is in the way, and what is new in the
 //! one picked. A tick takes along the updates it does not go without, so there is nothing to find out one by one.
+//! «Поставить N?» is the same window (`installing::Adding`): there the new mods are asked for, and the updates come along.
 
 use super::dialogs::Confirm;
+use super::installing::{self, Adding};
 use super::mod_page::{News, news_ui};
 use crate::App;
 use crate::apply::Fix;
 use crate::game::model::{Choice, Kind, Look, Remote, Report};
+use crate::game::install::Loader;
 use crate::game::together::{self, Ask, Blocker, Doubt, Fresh, Read, Study, Up, Who, Why};
 use crate::ui::*;
 use eframe::egui::{self, Align, Color32, FontId, Label, Layout, Rect, RichText, Sense, Shape, Stroke, UiBuilder, pos2, vec2};
@@ -15,30 +18,31 @@ use std::path::{Path, PathBuf};
 
 /// How far the look into the new versions has come.
 #[derive(Default)]
-enum Check {
+pub(super) enum Check {
     #[default]
     Off, // switched off in the settings, a server's folder, or no mod among them: nothing is claimed of them
     Waiting(u64),
     Ready,
-    Failed(String), // not one of the new versions could be read
+    Failed(String), // not one of the new versions could be read, or Modrinth did not say what would come
 }
 
 /// What the question knows of its updates; their ticks are in `Confirm::choices`.
 #[derive(Default)]
 pub(crate) struct Updates {
-    check: Check,
+    pub(super) check: Check,
+    pub(super) add: Option<Adding>, // new mods are asked for, not updates
     read: Read,
-    study: Option<Study>, // kept while it is worked out again
+    pub(super) study: Option<Study>, // kept while it is worked out again
     added: HashSet<PathBuf>, // not asked for: brought by those that need them
-    off: Vec<Off>,
+    pub(super) off: Vec<Off>,
     shown: Option<PathBuf>, // the one whose news is on the right
     said: Option<String>,   // what the last tick took along
-    risk: HashMap<PathBuf, Vec<String>>, // mods in the way whose things are in worlds, and these worlds
+    pub(super) risk: HashMap<PathBuf, Vec<String>>, // mods in the way whose things are in worlds, and these worlds
 }
 
 /// A mod in the way that is to be switched off with the updates.
-struct Off {
-    who: Who,
+pub(super) struct Off {
+    pub(super) who: Who,
     worlds: Vec<String>,
     frees: Vec<PathBuf>,
     own: bool, // its own update had a tick
@@ -48,16 +52,19 @@ struct Off {
 type Page = HashMap<String, Result<Vec<News>, String>>;
 
 /// What was pressed in the question, done once it is drawn.
-enum Act {
+pub(super) enum Act {
     News(String, Kind), // what changed did not load: once more
     Again,              // the check failed: once more
     Off(Blocker),
     Keep(PathBuf),
     Fix(Box<Fix>), // what is lacking: the loader, a mod
+    Loader(bool),  // the tick of the loader's version that goes in too
+    Other,         // another version of the mod, with which nothing here changes
+    OtherBack,
 }
 
 /// The file an update replaces; of a mod that is not here and comes with them, the name of its own (`Up::path`).
-fn old(c: &Choice) -> Option<&Path> {
+pub(super) fn old(c: &Choice) -> Option<&Path> {
     match &c.fix {
         Fix::Update { old, .. } => Some(old),
         Fix::Get { kind: Kind::Mod, new } => Some(Path::new(&new.file)),
@@ -66,7 +73,7 @@ fn old(c: &Choice) -> Option<&Path> {
 }
 
 /// A mod that is not here.
-fn fresh(c: &Choice) -> bool {
+pub(super) fn fresh(c: &Choice) -> bool {
     matches!(c.fix, Fix::Get { .. })
 }
 
@@ -75,7 +82,7 @@ fn age(c: &Choice) -> Option<u64> {
     if let Fix::Update { new, .. } = &c.fix { crate::game::version::fresh(&new.date, crate::time::now()) } else { None }
 }
 
-fn name(c: &Choice) -> &str {
+pub(super) fn name(c: &Choice) -> &str {
     c.look.as_ref().map_or(c.text.as_str(), |l| l.name.as_str())
 }
 
@@ -94,11 +101,11 @@ pub(crate) fn choice(r: &Report, f: Fix, on: bool) -> Choice {
     Choice { look, group: "", text, more: new.changelog.clone(), on, fix: f }
 }
 
-/// A mod that is not here, as a line among the updates that need it.
+/// A mod that is not here, as a line of the question.
 fn coming(up: &Up, f: &Fresh) -> Choice {
     let version = format!("{}{}", up.new.version, tag(&up.new.channel));
     let text = t!("updating-new-line", name = &f.title, version = &version);
-    let look = Some(Look { icon: f.icon.clone(), name: f.title.clone(), version, ..Default::default() });
+    let look = Some(Look { icon: f.icon.clone(), name: f.title.clone(), version, about: f.about.clone(), ..Default::default() });
     Choice { look, group: "", text, more: String::new(), on: false, fix: Fix::Get { kind: Kind::Mod, new: up.new.clone() } }
 }
 
@@ -110,13 +117,23 @@ impl Updates {
         Updates { shown, ..Default::default() }
     }
 
-    fn up(&self, c: &Choice) -> Option<&Up> {
+    pub(super) fn up(&self, c: &Choice) -> Option<&Up> {
         self.study.as_ref()?.up(old(c)?)
     }
 
     /// Cannot go in as things are.
-    fn stuck(&self, c: &Choice) -> bool {
+    pub(super) fn stuck(&self, c: &Choice) -> bool {
         self.up(c).is_some_and(|u| u.why.is_some())
+    }
+
+    /// Asked for itself, not brought by those that need it.
+    pub(super) fn asked(&self, c: &Choice) -> bool {
+        old(c).is_some_and(|p| !self.added.contains(p))
+    }
+
+    /// Whether new mods are asked for or updates, for the words that tell them apart.
+    fn what(&self) -> &'static str {
+        if self.add.is_some() { "new" } else { "old" }
     }
 
     /// An update of a mod that is to be switched off: not shown.
@@ -128,13 +145,18 @@ impl Updates {
         old(c).is_some() && !self.stuck(c) && !self.gone(c)
     }
 
+    /// Nothing is being worked out: a press while it is would act on what was.
+    pub(super) fn idle_now(&self) -> bool {
+        !matches!(self.check, Check::Waiting(_))
+    }
+
     fn all_on(&self, choices: &[Choice]) -> bool {
         choices.iter().filter(|c| self.can(c)).all(|c| c.on)
     }
 
     /// The study came: the updates it brings get their lines, those that cannot go in lose their ticks, and no tick is
     /// left without the ones it needs.
-    fn arrive(&mut self, choices: &mut Vec<Choice>, r: &Report, read: Read, study: Study) {
+    pub(super) fn arrive(&mut self, choices: &mut Vec<Choice>, r: &Report, read: Read, study: Study) {
         let first = self.study.is_none();
         let held: HashSet<PathBuf> = self.study.iter().flat_map(|s| &s.ups).filter(|u| u.why.is_some()).map(|u| u.path.clone()).collect();
         (self.read, self.check) = (read, Check::Ready);
@@ -143,17 +165,21 @@ impl Updates {
             Some((b.who.path.clone(), crate::world::mods::at_risk(r, &[at]).pop()?.1))
         }).chain(self.off.iter().filter(|o| !o.worlds.is_empty()).map(|o| (o.who.path.clone(), o.worlds.clone()))).collect();
         let is = |path: &Path, list: &[Choice]| list.iter().position(|c| old(c) == Some(path));
-        // A mod that is not here is not told of where none of those that need it can go in.
-        let brought = |u: &Up| u.added && !(u.fresh.is_some() && u.why.is_some());
+        // A mod that is not here is not told of where none of those that need it can go in; but it may be why one asked
+        // for cannot.
+        let install = self.add.is_some();
+        let brought = |u: &Up| install || u.added && !(u.fresh.is_some() && u.why.is_some());
         choices.retain(|c| old(c).is_none_or(|p| !self.added.contains(p) || study.up(p).is_some_and(brought)));
         self.added.retain(|p| study.up(p).is_some_and(brought));
         for up in study.ups.iter().filter(|u| brought(u)) {
             if is(&up.path, choices).is_none() {
                 choices.push(match &up.fresh {
-                    Some(f) => coming(up, f),
+                    Some(f) => Choice { on: !up.added, ..coming(up, f) },
                     None => choice(r, Fix::Update { kind: Kind::Mod, old: up.path.clone(), new: up.new.clone() }, false),
                 });
-                self.added.insert(up.path.clone());
+                if up.added {
+                    self.added.insert(up.path.clone());
+                }
             }
         }
         let set = |list: &mut [Choice], path: &Path, on: bool| {
@@ -170,18 +196,22 @@ impl Updates {
         for up in free().filter(|u| held.contains(&u.path)) {
             set(choices, &up.path, true);
         }
-        for up in free().filter(|u| u.fresh.is_none()) {
+        for up in free().filter(|u| !self.along(u)) {
             if ticked(choices, &up.path) {
                 whole(choices, up);
             }
         }
-        idle(&study, choices);
-        if let (true, more) = (first, self.names(choices, |c| old(c).is_some_and(|p| self.added.contains(p)) && c.on))
+        self.idle(&study, choices);
+        if let (true, more) = (first && !install, self.names(choices, |c| old(c).is_some_and(|p| self.added.contains(p)) && c.on))
             && !more.is_empty()
         {
             self.said = Some(t!("updating-said-added", n = more.len(), names = few(&more)));
         }
+        let apart = !self.off.is_empty() || study.ups.iter().any(|u| u.why.is_some() || u.fresh.is_none());
         self.study = Some(study);
+        if let Some(a) = &mut self.add {
+            a.wide |= apart || a.loader.is_some();
+        }
     }
 
     fn names(&self, choices: &[Choice], which: impl Fn(&Choice) -> bool) -> Vec<String> {
@@ -195,8 +225,8 @@ impl Updates {
         let (on, new, me) = (choices[k].on, fresh(&choices[k]), name(&choices[k]).to_string());
         // A mod that is not here goes in for those that need it, so with them.
         let all = |path: &Path| study.up(path).into_iter().flat_map(|u| u.with.iter());
-        let needs = study.up(&path).and_then(|u| u.fresh.as_ref()).map_or(&[][..], |f| &f.needs);
-        let tied: HashSet<&PathBuf> = all(&path).chain(needs).chain(needs.iter().flat_map(|p| all(p))).collect();
+        let users: Vec<&Up> = study.up(&path).filter(|u| self.along(u)).into_iter().flat_map(|u| study.users(&u.path)).filter(|u| !self.along(u)).collect();
+        let tied: HashSet<&PathBuf> = all(&path).chain(users.iter().flat_map(|u| u.with.iter().chain([&u.path]))).collect();
         let (mut moved, mut news) = (Vec::new(), Vec::new());
         for c in choices.iter_mut() {
             let Some(p) = old(c) else { continue };
@@ -206,17 +236,36 @@ impl Updates {
                 if fresh(c) { &mut news } else { &mut moved }.push(name(c).to_string());
             }
         }
-        news.extend(idle(study, choices));
+        news.extend(self.idle(study, choices));
         self.said = if on && moved.len() + news.len() > 0 {
             moved.extend(news);
             let (names, n) = (few(&moved), moved.len());
-            Some(if new { t!("updating-said-with", name = me, names = names) } else { t!("updating-said-on", name = me, names = names, n = n) })
+            Some(if new { t!("updating-said-with", name = me, names = names) } else { t!("updating-said-on", what = self.what(), name = me, names = names, n = n) })
         } else if !moved.is_empty() {
             let (names, n) = (few(&moved), moved.len());
-            Some(if new { t!("updating-said-without", name = me, names = names) } else { t!("updating-said-off", name = me, names = names, n = n) })
+            Some(if new || self.add.is_some() { t!("updating-said-without", what = self.what(), name = me, names = names) } else { t!("updating-said-off", name = me, names = names, n = n) })
         } else {
             (!news.is_empty()).then(|| t!("updating-said-idle", names = few(&news)))
         };
+    }
+
+    /// Goes in only for others: a mod that is not here and that they need; for a new mod, an update as well.
+    fn along(&self, u: &Up) -> bool {
+        u.added && (self.add.is_some() || u.fresh.is_some())
+    }
+
+    /// Takes the ticks off those that go in only for others, none of which is ticked; their names.
+    fn idle(&self, study: &Study, choices: &mut [Choice]) -> Vec<String> {
+        let up = |c: &Choice| study.up(old(c)?);
+        let kept: HashSet<&PathBuf> = choices.iter().filter(|c| c.on).filter_map(up).filter(|u| !self.along(u)).flat_map(|u| &u.with).collect();
+        let mut out = Vec::new();
+        for c in choices.iter_mut().filter(|c| c.on) {
+            if up(c).is_some_and(|u| self.along(u) && !kept.contains(&u.path)) {
+                c.on = false;
+                out.push(name(c).to_string());
+            }
+        }
+        out
     }
 
     /// «Отметить всё», «Снять всё»: what cannot go in stays as it is, or goes with the rest.
@@ -229,16 +278,23 @@ impl Updates {
 
     /// The problems the player takes with what is ticked although it cannot go in (`checks::key`).
     pub(crate) fn agreed(&self, choices: &[Choice]) -> Vec<String> {
-        choices.iter().filter(|c| c.on).filter_map(|c| self.up(c)).filter(|u| u.why.is_some()).flat_map(|u| u.stops.iter().map(|s| s.key.clone())).collect()
+        let held = choices.iter().filter(|c| c.on).filter_map(|c| self.up(c)).filter(|u| u.why.is_some()).flat_map(|u| &u.stops);
+        held.chain(self.study.iter().filter(|_| self.loader().is_some()).flat_map(|s| &s.loader)).map(|s| s.key.clone()).collect()
     }
 
-    /// What goes beside the ticked updates: the mods in the way are switched off.
+    /// The loader's version that goes in too.
+    pub(super) fn loader(&self) -> Option<&Loader> {
+        self.add.as_ref()?.loader.as_ref().filter(|l| l.1).map(|l| &l.0)
+    }
+
+    /// What goes beside the ticked lines: the mods in the way are switched off, and the loader is renewed.
     pub(crate) fn fixes(&self) -> impl Iterator<Item = Fix> {
-        self.off.iter().map(|o| Fix::Toggle { kind: Kind::Mod, path: o.who.path.clone(), on: false })
+        let off = self.off.iter().map(|o| Fix::Toggle { kind: Kind::Mod, path: o.who.path.clone(), on: false });
+        off.chain(self.loader().map(|l| l.fix.clone()))
     }
 
     /// The groups on the left, in their order, by the places of their lines in `choices`.
-    fn groups(&self, choices: &[Choice]) -> Vec<Group> {
+    pub(super) fn groups(&self, choices: &[Choice]) -> Vec<Group> {
         let mut out = Vec::new();
         let mut add = |title: String, rows: Vec<usize>, main: bool| {
             if !rows.is_empty() {
@@ -256,16 +312,23 @@ impl Updates {
                 let place = |k: usize| old(&choices[k]).and_then(|p| s.place(p)).unwrap_or(usize::MAX);
                 let mut part = |title: String, f: &dyn Fn(&Choice) -> bool, main: bool| {
                     let mut rows = of(&|c| old(c).is_some() && !self.gone(c) && f(c));
-                    rows.sort_by_key(|&k| place(k));
+                    // Of the new ones first those asked for, then what they need.
+                    rows.sort_by_key(|&k| (self.add.is_some() && fresh(&choices[k]) && !self.asked(&choices[k]), place(k)));
                     add(title, rows, main);
                 };
                 let added = |c: &Choice| old(c).is_some_and(|p| self.added.contains(p));
                 let clash = |c: &Choice| self.up(c).is_some_and(|u| u.clash);
                 let asked = choices.iter().filter(|c| old(c).is_some() && !added(c)).count();
+                if self.add.is_some() {
+                    part(t!("updating-stuck", what = "new"), &|c| fresh(c) && self.stuck(c), false);
+                    part(t!("updating-new-mods"), &|c| fresh(c) && !self.stuck(c), asked > 1);
+                    part(t!("updating-along", n = asked), &|c| !fresh(c), false);
+                    return out;
+                }
                 part(t!("updating-can"), &|c| !self.stuck(c) && !added(c), true);
                 part(t!("updating-needed", n = asked), &|c| !self.stuck(c) && added(c), false);
                 part(t!("updating-held"), &|c| self.stuck(c) && clash(c), false);
-                part(t!("updating-stuck"), &|c| self.stuck(c) && !clash(c), false);
+                part(t!("updating-stuck", what = "old"), &|c| self.stuck(c) && !clash(c), false);
             }
         }
         add(last.to_string(), rest.into_iter().filter(|&k| !choices[k].group.is_empty()).collect(), false);
@@ -273,13 +336,19 @@ impl Updates {
     }
 
     /// The grey or orange lines under a mod's name: with which it goes in, or why it does not; how new it is.
-    fn lines(&self, c: &Choice, choices: &[Choice]) -> Vec<(String, bool)> {
+    pub(super) fn lines(&self, c: &Choice, choices: &[Choice]) -> Vec<(String, bool)> {
         let mut out = Vec::new();
         if let Some(u) = self.up(c) {
-            if let Some(f) = &u.fresh {
+            if let Some(f) = u.fresh.as_ref().filter(|_| u.added) {
                 out.push((t!("updating-new", names = few(&f.users)), false));
             }
+            // For new mods the groups say what comes along; under an update, which of them it is for.
+            let install = self.add.is_some();
+            if install && !u.wanted.is_empty() {
+                out.push((t!("updating-wanted", names = few(&u.wanted)), false));
+            }
             match &u.why {
+                None if install && (u.fresh.is_some() || !u.wanted.is_empty()) => {}
                 None if !u.with.is_empty() => {
                     let names: Vec<String> = u.with.iter().filter_map(|p| choices.iter().find(|c| old(c) == Some(p))).map(|c| name(c).to_string()).collect();
                     // A new mod goes in with those that need it: said already.
@@ -291,7 +360,11 @@ impl Updates {
                 None => {}
                 Some(Why::Refuses(w)) => out.push((t!("updating-refuses", name = &w.name, version = &w.version), true)),
                 Some(Why::Refused(w)) => out.push((t!("updating-refused", name = &w.name, version = &w.version), true)),
-                Some(Why::Needs(w)) => out.push((t!("updating-needs", name = &w.name), false)),
+                Some(Why::Needs(w)) => {
+                    let new = self.study.as_ref().and_then(|s| s.up(&w.path)).is_some_and(|w| w.fresh.is_some());
+                    out.push((t!("updating-needs", what = if new { "new" } else { "old" }, name = &w.name), install));
+                }
+                Some(Why::Twice(w)) => out.push((t!("updating-twice", name = &w.name, version = &w.version), true)),
                 Some(Why::Other(i)) => out.push((term::plain(&i.text), true)),
             }
             match u.doubt.as_ref().filter(|_| u.why.is_none()) {
@@ -308,29 +381,15 @@ impl Updates {
     }
 }
 
-/// Takes the ticks off the mods that are not here and that nothing ticked needs; their names.
-fn idle(study: &Study, choices: &mut [Choice]) -> Vec<String> {
-    let on: HashSet<PathBuf> = choices.iter().filter(|c| c.on).filter_map(old).map(Path::to_path_buf).collect();
-    let mut out = Vec::new();
-    for c in choices.iter_mut().filter(|c| c.on && fresh(c)) {
-        let needs = old(c).and_then(|p| study.up(p)).and_then(|u| u.fresh.as_ref()).map(|f| &f.needs);
-        if needs.is_some_and(|n| !n.iter().any(|p| on.contains(p) && !p.as_os_str().is_empty() && !study.up(p).is_some_and(|u| u.fresh.is_some()))) {
-            c.on = false;
-            out.push(name(c).to_string());
-        }
-    }
-    out
-}
-
 /// A heading on the left and its lines. `main`: the updates that can go in, with «Отметить всё».
-struct Group {
-    title: String,
-    rows: Vec<usize>,
-    main: bool,
+pub(super) struct Group {
+    pub(super) title: String,
+    pub(super) rows: Vec<usize>,
+    pub(super) main: bool,
 }
 
 /// The first of `names`, and how many more.
-fn few(names: &[String]) -> String {
+pub(super) fn few(names: &[String]) -> String {
     short_list(&names.iter().map(String::as_str).collect::<Vec<_>>(), 3)
 }
 
@@ -349,7 +408,7 @@ impl App {
         let mods = |c: &&Choice| matches!(c.fix, Fix::Update { kind: Kind::Mod, .. });
         let both = |c: &Choice| if let Fix::Update { old, new, .. } = &c.fix { Some((old.clone(), new.clone())) } else { None };
         let asked: Vec<(PathBuf, Remote)> = c.choices.iter().filter(mods).filter(|c| old(c).is_some_and(|p| !u.added.contains(p))).filter_map(both).collect();
-        if !self.ask.precheck || c.at.is_some() || asked.is_empty() {
+        if !self.ask.precheck || c.at.is_some() || asked.is_empty() && u.add.is_none() {
             return;
         }
         let has = |p: &PathBuf| asked.iter().any(|(q, _)| q == p);
@@ -357,12 +416,20 @@ impl App {
         let more = r.items.iter().filter(|it| it.kind == Kind::Mod && it.enabled && !has(&it.path)).filter_map(|it| Some((it.path.clone(), it.update.clone()?)));
         let more = more.filter(|(p, n)| !self.queue.has(&self.root, &fix(p, n))).collect();
         let ask = Ask { asked, more, off: u.off.iter().map(|o| o.who.path.clone()).collect(), ..Default::default() };
+        let ask = u.add.as_ref().map_or(ask.clone(), |a| a.ask(ask));
+        // Once it is offered, its tick decides.
+        let loader = u.add.as_ref().is_some_and(|a| a.loader.is_none());
         let (r, read, channel) = (r.clone(), u.read.clone(), crate::game::prefs::load_channel(&self.root));
         self.ask.seq += 1;
         let id = self.ask.seq;
         self.spawn(move || {
             let reader = r.profile.reader();
-            crate::Msg::Updates(id, Box::new(together::study(&r, &ask, read, |list| crate::net::modrinth::peek_all(list, reader), |lack| crate::net::modrinth::lacking(lack, &r.profile, &channel))))
+            let (get, find) = (|list| crate::net::modrinth::peek_all(list, reader), |lack| crate::net::modrinth::lacking(lack, &r.profile, &channel));
+            let (read, study, loader) = if loader { crate::game::install::study(&r, &ask, read, get, find) } else {
+                let (read, study) = together::study(&r, &ask, read, get, find);
+                (read, study, None)
+            };
+            crate::Msg::Updates(id, Box::new((read, study, loader)))
         });
         if let Some(u) = self.ask.open.as_mut().and_then(|c| c.updates.as_mut()) {
             u.check = Check::Waiting(id);
@@ -376,8 +443,8 @@ impl App {
         if c.updates.is_none() || c.at.is_some() {
             return;
         }
-        c.choices.retain(|ch| old(ch).is_none_or(|p| r.items.iter().any(|it| it.path == *p)));
-        if c.choices.is_empty() {
+        c.choices.retain(|ch| fresh(ch) || old(ch).is_none_or(|p| r.items.iter().any(|it| it.path == *p)));
+        if c.choices.is_empty() && c.fixes.is_empty() {
             self.ask.open = None;
             return;
         }
@@ -385,14 +452,17 @@ impl App {
     }
 
     /// The study came: for the question still open, if it is the one that asked.
-    pub(crate) fn updates_came(&mut self, id: u64, (read, study): (Read, Study)) {
+    pub(crate) fn updates_came(&mut self, id: u64, (read, study, loader): (Read, Study, Option<Loader>)) {
         let (Some(c), Some(r)) = (&mut self.ask.open, &self.report) else { return };
         let Some(u) = c.updates.as_mut().filter(|u| matches!(u.check, Check::Waiting(w) if w == id)) else { return };
         // Not one was read: Modrinth does not answer, and there is nothing to say of any.
         let unread = |u: &Up| if let Some(Doubt::Unread(e)) = &u.doubt { Some(e.clone()) } else { None };
-        if let Some(e) = study.ups.first().and_then(unread).filter(|_| study.ups.iter().all(|u| unread(u).is_some())) {
+        if let Some(e) = study.ups.first().and_then(unread).filter(|_| u.add.is_none() && study.ups.iter().all(|u| unread(u).is_some())) {
             u.check = Check::Failed(e);
             return;
+        }
+        if let (Some(a), Some(l)) = (&mut u.add, loader) {
+            a.loader = Some((l, true));
         }
         u.arrive(&mut c.choices, r, read, study);
         let news = c.choices.iter().filter_map(|c| if let Fix::Update { kind, new, .. } = &c.fix { Some((new.project.clone(), *kind)) } else { None }).collect();
@@ -406,7 +476,8 @@ impl App {
         let report = if c.at.is_some() { self.own.report() } else { self.report.as_ref() };
         let (news, queue, root) = (&self.page.news, &self.queue, &self.root);
         let screen = ctx.content_rect().size();
-        let wide = (screen.x - 72.0).min(1010.0);
+        let small = c.updates.as_ref().and_then(|u| u.add.as_ref()).is_some_and(|a| !a.wide);
+        let wide = (screen.x - 72.0).min(if small { installing::SMALL } else { 1010.0 });
         let (mut act, mut answer) = (None, None);
         let head = head(c);
         let closed = dialog(ctx, "confirm", wide, None, &head, |ui| {
@@ -424,23 +495,29 @@ impl App {
             // The screen less the title above, and below the line, the buttons, the frame and some air around it.
             let room = (screen.y - 40.0 - 22.0 * 1.3 - 4.0 - foot - 34.0 - 25.0 - 32.0).max(120.0);
             let going = |f: &Fix| queue.has(root, f);
-            act = if two { halves(ui, c, report, news, &going, room) } else { stacked(ui, c, report, news, &going, room) };
+            act = if small { installing::small(ui, c, room) } else if two { halves(ui, c, report, news, &going, room) } else { stacked(ui, c, report, news, &going, room) };
             ui.add_space(4.0);
             ui.separator();
-            if let Some(words) = long.as_ref().or((!two).then_some(&back)) {
+            if let Some(words) = long.as_ref().or((!two && !small).then_some(&back)) {
                 hint(ui, words);
             }
-            let picked = c.choices.iter().filter(|ch| ch.on && !fresh(ch)).count();
-            let risky = c.updates.as_ref().is_some_and(|u| c.choices.iter().any(|ch| ch.on && u.stuck(ch)));
+            let Some(u) = &c.updates else { return };
+            let (picked, ok) = match &u.add {
+                Some(a) => a.button(u, c),
+                None => match c.choices.iter().filter(|ch| ch.on && !fresh(ch)).count() {
+                    0 => (0, c.ok.clone()),
+                    n => (n, t!("windows-ok-count", ok = &c.ok, n = n)),
+                },
+            };
+            let risky = c.choices.iter().any(|ch| ch.on && u.stuck(ch)) || u.loader().is_some() && u.study.as_ref().is_some_and(|s| !s.loader.is_empty());
             ui.horizontal(|ui| {
-                let ok = if picked > 0 { t!("windows-ok-count", ok = &c.ok, n = picked) } else { c.ok.clone() };
                 if primary(ui, picked > 0, &ok, if c.danger || risky { *RED } else { ACCENT }).clicked() {
                     answer = Some(true);
                 }
                 if ui.button(t!("common-cancel")).clicked() {
                     answer = Some(false);
                 }
-                if two && long.is_none() {
+                if two && !small && long.is_none() {
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| ui.add(Label::new(RichText::new(&back).weak()).truncate()));
                 }
             });
@@ -460,12 +537,19 @@ impl App {
         }
         match act {
             Some(Act::News(project, kind)) => self.news_again(&project, kind),
-            Some(Act::Again) => self.look_updates(),
+            Some(Act::Again) => self.check_again(),
+            Some(Act::Loader(on)) => self.loader_ticked(on),
+            Some(Act::Other) => self.other_taken(),
+            Some(Act::OtherBack) => self.other_left(),
             Some(Act::Off(b)) => self.blocker_off(b),
             Some(Act::Keep(path)) => self.blocker_stays(&path),
             // Its own question comes over this one, which is back after it: on «Отмена», and where there is nothing
             // to ask. Once the mod is in, the game is read again, and this question with it.
             Some(Act::Fix(fix)) => {
+                // A mod: worked out here already that it is what they lack.
+                if matches!(*fix, Fix::Install { .. }) {
+                    return self.run(vec![*fix]);
+                }
                 let back = self.ask.open.take();
                 self.request(vec![*fix]);
                 match &mut self.ask.open {
@@ -519,6 +603,9 @@ impl App {
 /// («Исправить всё») it counts them all by their ticks.
 fn head(c: &Confirm) -> String {
     let Some(u) = &c.updates else { return c.title.clone() };
+    if let Some(a) = &u.add {
+        return a.head(u, c);
+    }
     if let Some(title) = c.counted {
         return title(c.choices.iter().filter(|ch| ch.on).count().max(1));
     }
@@ -531,9 +618,11 @@ fn head(c: &Confirm) -> String {
 /// The updates on the left, the rest on the right, each with its own scrolling.
 fn halves(ui: &mut egui::Ui, c: &mut Confirm, r: Option<&Report>, news: &Page, going: &dyn Fn(&Fix) -> bool, room: f32) -> Option<Act> {
     // As high as the list needs, within the window: what is new, or a tick, does not move the question about.
-    let key = ui.scope_id().with("updating-tall");
+    let (key, side_key) = (ui.scope_id().with("updating-tall"), ui.scope_id().with("updating-side"));
     let was = ui.data(|d| d.get_temp::<f32>(key));
-    let tall = was.unwrap_or(LOW).max(LOW).min(room);
+    // The cards on the right too; it does not grow lower again when one of them goes.
+    let cards_tall = ui.data(|d| d.get_temp::<f32>(side_key)).unwrap_or(0.0);
+    let tall = was.unwrap_or(LOW).max(LOW).max(cards_tall).min(room);
     let all = Rect::from_min_size(ui.cursor().min, vec2(ui.available_width(), tall));
     let cut = all.left() + (all.width() * 0.53).round();
     let mut l = ui.new_child(UiBuilder::new().id_salt("rows").max_rect(all.with_max_x(cut - 14.0)));
@@ -549,11 +638,19 @@ fn halves(ui: &mut egui::Ui, c: &mut Confirm, r: Option<&Report>, news: &Page, g
     let side = egui::ScrollArea::vertical().id_salt(("about", &shown)).auto_shrink(false).max_height(tall).roomy(&mut right, |ui| {
         let act = cards(ui, c, r, going);
         let act = act.or(status(ui, c));
-        act.or(about(ui, c, r, news))
+        let told = ui.min_rect().height();
+        let act = act.or(about(ui, c, r, news));
+        // With nothing picked there is only a hint under them.
+        (act, if shown.is_none() { ui.min_rect().height() } else { told })
     });
     fade_below(&right, &side);
+    let (act, told) = side.inner;
+    if told > cards_tall + 0.5 {
+        ui.data_mut(|d| d.insert_temp(side_key, told));
+        ui.ctx().request_discard("updating: the cards' height");
+    }
     ui.advance_cursor_after_rect(all);
-    out.inner.or(side.inner)
+    out.inner.or(act)
 }
 
 /// The same one under the other: what a tick took along stays in sight above the list, what is new opens under its
@@ -585,6 +682,9 @@ fn rows(ui: &mut egui::Ui, c: &mut Confirm, r: Option<&Report>, news: &Page, ins
     }
     let mut act = None;
     let u = c.updates.as_mut()?;
+    if let Some(a) = &u.add {
+        a.plain_lines(ui);
+    }
     let groups = u.groups(&c.choices);
     for (n, g) in groups.iter().enumerate() {
         if n > 0 {
@@ -617,7 +717,7 @@ fn rows(ui: &mut egui::Ui, c: &mut Confirm, r: Option<&Report>, news: &Page, ins
 
 /// A group's title with how many it has, and on the right «Отметить всё» or «Снять всё»
 /// (`all`: whether all are ticked; None: no such link). True when that was pressed.
-fn heading(ui: &mut egui::Ui, g: &Group, all: Option<bool>) -> bool {
+pub(super) fn heading(ui: &mut egui::Ui, g: &Group, all: Option<bool>) -> bool {
     let mut pressed = false;
     egui::Sides::new().shrink_left().show(
         ui,
@@ -679,11 +779,11 @@ fn row(ui: &mut egui::Ui, ch: &mut Choice, lines: &[(String, bool)], shown: bool
             n.set_description(said);
         }
     });
-    let news = old(ch).is_some();
+    let (news, new) = (old(ch).is_some(), fresh(ch));
     let press = Rect::from_min_max(pos2(rect.left() + tick_w, rect.top()), rect.max);
     let resp = ui.interact(press, ui.scope_id().with(("line", &key)), if news { Sense::click() } else { Sense::hover() });
     if news {
-        resp.widget_info(|| egui::WidgetInfo::labeled(egui::accesskit::Role::Button, true, t!("windows-news-of", name = &title)));
+        resp.widget_info(|| egui::WidgetInfo::labeled(egui::accesskit::Role::Button, true, about_title(new, &title)));
         resp.ctx.accesskit_node_builder(resp.id, |n| if inside { n.set_expanded(shown) } else { n.set_selected(shown) });
         for one in [&ticked, &resp] {
             if one.gained_focus() && keyboard_used(ui.ctx()) && !ui.clip_rect().contains_rect(rect) {
@@ -721,7 +821,7 @@ fn row(ui: &mut egui::Ui, ch: &mut Choice, lines: &[(String, bool)], shown: bool
 }
 
 /// What a world loses without a mod that is to be switched off.
-fn risk(who: &Who, worlds: &[String]) -> String {
+pub(super) fn risk(who: &Who, worlds: &[String]) -> String {
     t!("main-worlds-risk", name = &who.name, place = crate::world::mods::place(worlds))
 }
 
@@ -731,18 +831,13 @@ fn cards(ui: &mut egui::Ui, c: &Confirm, r: Option<&Report>, going: &dyn Fn(&Fix
     let s = u.study.as_ref()?;
     let mut act = None;
     let held = s.ups.iter().filter(|x| x.clash).count();
-    let idle = !matches!(u.check, Check::Waiting(_)); // a press while it is worked out again would act on what was
+    let idle = u.idle_now();
+    if u.add.is_some() {
+        return installing::cards(ui, c, r).or(lacking(ui, u, s, going)).or(installing::other(ui, c));
+    }
     if held > 0 || !u.off.is_empty() {
         tinted(ui, ORANGE, |ui| {
-            for o in &u.off {
-                let mut lines = vec![(t!("updating-goes-off"), false)];
-                if !o.worlds.is_empty() {
-                    lines.push((risk(&o.who, &o.worlds), true));
-                }
-                if blocker(ui, r, &o.who, &lines, Some((t!("updating-keep"), idle))) {
-                    act = Some(Act::Keep(o.who.path.clone()));
-                }
-            }
+            act = going_off(ui, u, r);
             if held == 0 {
                 return;
             }
@@ -765,7 +860,7 @@ fn cards(ui: &mut egui::Ui, c: &Confirm, r: Option<&Report>, going: &dyn Fn(&Fix
                 if b.needed {
                     lines.push((t!("updating-blocker-needed"), false));
                 } else if b.frees.is_empty() {
-                    lines.push((t!("updating-blocker-both"), false));
+                    lines.push((t!("updating-blocker-both", what = "old"), false));
                 } else if let Some(worlds) = u.risk.get(&b.who.path) {
                     lines.push((risk(&b.who, worlds), true));
                 }
@@ -777,22 +872,42 @@ fn cards(ui: &mut egui::Ui, c: &Confirm, r: Option<&Report>, going: &dyn Fn(&Fix
         });
         ui.add_space(8.0);
     }
-    act.or(lacking(ui, s, going))
+    act.or(lacking(ui, u, s, going))
 }
 
-/// A mod in the way: its picture, name and version, some lines under them, and a button at the right, or under them
-/// where it does not fit. True when that was pressed.
-fn blocker(ui: &mut egui::Ui, r: Option<&Report>, who: &Who, lines: &[(String, bool)], button: Option<(String, bool)>) -> bool {
-    let mut pressed = false;
+/// The mods that are to be switched off, each with «Не выключать».
+pub(super) fn going_off(ui: &mut egui::Ui, u: &Updates, r: Option<&Report>) -> Option<Act> {
+    let mut act = None;
+    for o in &u.off {
+        let mut lines = vec![(t!("updating-goes-off"), false)];
+        if !o.worlds.is_empty() {
+            lines.push((risk(&o.who, &o.worlds), true));
+        }
+        if blocker(ui, r, &o.who, &lines, Some((t!("updating-keep"), u.idle_now()))) {
+            act = Some(Act::Keep(o.who.path.clone()));
+        }
+    }
+    act
+}
+
+/// A mod in the way (`told`).
+pub(super) fn blocker(ui: &mut egui::Ui, r: Option<&Report>, who: &Who, lines: &[(String, bool)], button: Option<(String, bool)>) -> bool {
     let face = r.and_then(|r| r.items.iter().find(|it| it.path == who.path)?.project.as_ref()).map_or("", |p| p.icon.as_str());
+    told(ui, face, (&who.name, &who.version), lines, button)
+}
+
+/// A mod on a card: its picture, name and version, some lines under them, and a button at the right, or under them where
+/// it does not fit. True when that was pressed.
+pub(super) fn told(ui: &mut egui::Ui, face: &str, (name, version): (&str, &str), lines: &[(String, bool)], button: Option<(String, bool)>) -> bool {
+    let mut pressed = false;
     let left = |ui: &mut egui::Ui| {
-        icon(ui, face, &who.name, 28.0);
+        icon(ui, face, name, 28.0);
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 1.0;
             if lines.is_empty() {
                 ui.add_space(((28.0 - ui.text_style_height(&egui::TextStyle::Body)) / 2.0).max(0.0)); // level with the picture
             }
-            ui.add(Label::new(format!("{} {}", who.name, who.version)).wrap());
+            ui.add(Label::new(format!("{name} {version}")).wrap());
             for (text, loud) in lines {
                 let text = RichText::new(text).small();
                 ui.add(Label::new(if *loud { text.color(*ORANGE) } else { text.weak() }).wrap());
@@ -805,7 +920,7 @@ fn blocker(ui: &mut egui::Ui, r: Option<&Report>, who: &Who, lines: &[(String, b
     let mut press = |ui: &mut egui::Ui| {
         if let Some((text, on)) = &button {
             let b = ui.add_enabled(*on, egui::Button::new(text.as_str()));
-            name_for_reader(&b, || format!("{text}. {}", t!("common-quote", text = &who.name)));
+            name_for_reader(&b, || format!("{text}. {}", t!("common-quote", text = name)));
             pressed = b.clicked();
         }
     };
@@ -820,35 +935,45 @@ fn blocker(ui: &mut egui::Ui, r: Option<&Report>, who: &Who, lines: &[(String, b
 
 /// The updates no mod is in the way of, but the loader, the game or a mod that is not here: the check's own words are
 /// by each on the left; here the buttons, each once with the mods it is for.
-fn lacking(ui: &mut egui::Ui, s: &Study, going: &dyn Fn(&Fix) -> bool) -> Option<Act> {
-    let n = s.ups.iter().filter(|u| u.why.is_some() && !u.clash).count();
-    if n == 0 || s.others.is_empty() {
+fn lacking(ui: &mut egui::Ui, u: &Updates, s: &Study, going: &dyn Fn(&Fix) -> bool) -> Option<Act> {
+    // Of an update that comes along nothing is told where what it is for cannot go in all the same.
+    let n = s.ups.iter().filter(|x| x.why.is_some() && !x.clash && !(x.added && u.add.is_some())).count();
+    // The loader has a tick of its own by then, and that a mod is here already is said under its name.
+    let offered = u.add.as_ref().is_some_and(|a| a.loader.is_some());
+    let told = |i: &&crate::game::model::Issue| {
+        offered && i.fix.as_ref().is_some_and(|(_, f)| matches!(f, Fix::Loader { .. })) || matches!(i.cause, Some(crate::game::model::Cause::Pair("duplicate", ..)))
+    };
+    let others: Vec<_> = s.others.iter().filter(|i| !told(i)).collect();
+    if n == 0 || others.is_empty() {
         return None;
     }
     let mut act = None;
     tinted(ui, ORANGE, |ui| {
-        let words = ui.add(Label::new(RichText::new(t!("updating-lacking", n = n)).size(16.0).strong()).wrap());
+        let words = ui.add(Label::new(RichText::new(if u.add.is_some() { t!("updating-stuck", what = "new") } else { t!("updating-lacking", n = n) }).size(16.0).strong()).wrap());
         as_heading(&words, 2);
         // What mends it, or the words where nothing does: one cause for all with the same.
-        let key = |i: &crate::game::model::Issue| i.fix.as_ref().filter(|_| !i.off).map(|(label, _)| label.clone()).or_else(|| super::home::site(i).map(|(label, ..)| label)).unwrap_or_else(|| i.text.clone());
+        // A file that is not here is not to be taken away.
+        let taken = |f: &Fix| u.add.is_some() && matches!(f, Fix::Backup(_) | Fix::Toggle { .. });
+        let mends = |i: &crate::game::model::Issue| i.fix.clone().filter(|(_, f)| !i.off && !taken(f));
+        let key = |i: &crate::game::model::Issue| mends(i).map(|(label, _)| label).or_else(|| super::home::site(i).map(|(label, ..)| label)).unwrap_or_else(|| i.text.clone());
         let mut told: Vec<String> = Vec::new();
-        for i in &s.others {
-            let (k, fix, site) = (key(i), i.fix.as_ref().filter(|_| !i.off), super::home::site(i));
+        for i in others {
+            let (k, fix, site) = (key(i), mends(i), super::home::site(i));
             if told.contains(&k) {
                 continue;
             }
             ui.add_space(4.0);
             term::text(ui, &i.text, |r| r.weak());
             let holds = s.ups.iter().filter(|u| matches!(&u.why, Some(Why::Other(o)) if key(o) == k)).count();
-            if holds > 1 {
+            if holds > 1 && u.add.is_none() {
                 ui.label(RichText::new(t!("updating-holds", n = holds)).small().weak());
             }
             told.push(k);
             if let Some((label, fix)) = fix {
-                if going(fix) {
-                    waiting(ui, label);
+                if going(&fix) {
+                    waiting(ui, &label);
                 } else if ui.button(label.as_str()).clicked() {
-                    act = Some(Act::Fix(Box::new(fix.clone())));
+                    act = Some(Act::Fix(Box::new(fix)));
                 }
             } else if let Some((label, tip, url)) = site
                 && ui.button(label).tip(tip).clicked()
@@ -862,13 +987,22 @@ fn lacking(ui: &mut egui::Ui, s: &Study, going: &dyn Fn(&Fix) -> bool) -> Option
 }
 
 /// One line on how things stand: the check on its way or failed, what the last tick took along, or that nothing breaks.
-fn status(ui: &mut egui::Ui, c: &Confirm) -> Option<Act> {
+pub(super) fn status(ui: &mut egui::Ui, c: &Confirm) -> Option<Act> {
     let u = c.updates.as_ref()?;
+    let what = u.what();
     match &u.check {
-        Check::Off => {}
-        Check::Waiting(_) => waiting(ui, &t!("updating-checking")),
+        Check::Off => {
+            if let Some(a) = &u.add {
+                hint(ui, &a.unchecked());
+            }
+        }
+        Check::Waiting(_) => waiting(ui, &t!("updating-checking", what = what)),
         Check::Failed(e) => {
-            if failure(ui, &t!("updating-failed", error = crate::net::say(e, "Modrinth")), e, true) {
+            let again = failure(ui, &t!("updating-failed", what = what, error = crate::net::say(e, "Modrinth")), e, true);
+            if let Some(a) = &u.add {
+                hint(ui, &a.unchecked());
+            }
+            if again {
                 return Some(Act::Again);
             }
         }
@@ -881,18 +1015,19 @@ fn status(ui: &mut egui::Ui, c: &Confirm) -> Option<Act> {
                 let words = ui.add(Label::new(said).wrap());
                 words.ctx.accesskit_node_builder(words.id, |n| n.set_live(egui::accesskit::Live::Polite));
             } else if ticked().any(|ch| u.stuck(ch)) {
-                ui.add(Label::new(RichText::new(t!("updating-breaks")).color(*RED)).wrap());
+                ui.add(Label::new(RichText::new(t!("updating-breaks", what = what)).color(*RED)).wrap());
             } else if ticked().next().is_some() && ticked().all(|ch| doubt(ch).is_none()) {
                 ui.horizontal_top(|ui| {
                     icons::show(ui, Icon::Check, 16.0, GREEN);
-                    ui.add(Label::new(RichText::new(t!("updating-fine")).color(GREEN)).wrap());
+                    ui.add(Label::new(RichText::new(t!("updating-fine", what = what)).color(GREEN)).wrap());
                 });
             }
             if !unread.is_empty() {
                 let errors = unread.iter().map(|(name, e)| t!("net-file-failed", name = name, why = crate::net::say(e, "Modrinth"))).collect::<Vec<_>>().join("; ");
                 hint(ui, &t!("updating-not-read", errors = errors));
             }
-            if ticked().any(|ch| doubt(ch).is_some()) {
+            // With new mods in two halves something here is changed too.
+            if ticked().any(|ch| doubt(ch).is_some() || !fresh(ch) && u.add.is_some()) {
                 hint(ui, &t!("updating-doubt"));
             }
         }
@@ -905,18 +1040,27 @@ fn about(ui: &mut egui::Ui, c: &Confirm, r: Option<&Report>, news: &Page) -> Opt
     let u = c.updates.as_ref()?;
     ui.add_space(6.0);
     let Some(ch) = c.choices.iter().find(|ch| u.shown.is_some() && old(ch) == u.shown.as_deref()) else {
-        card(ui, |ui| hint(ui, &t!("updating-pick")));
+        card(ui, |ui| hint(ui, &t!("updating-pick", what = u.what())));
         return None;
     };
-    let words = ui.add(Label::new(RichText::new(t!("windows-news-of", name = name(ch))).size(16.0).strong()).wrap());
+    let words = ui.add(Label::new(RichText::new(about_title(fresh(ch), name(ch))).size(16.0).strong()).wrap());
     as_heading(&words, 2);
     ui.add_space(2.0);
     whats_new(ui, ch, r, news)
 }
 
+/// Over what is on the right: what is new in a mod, or what a mod that is not here is.
+fn about_title(new: bool, name: &str) -> String {
+    if new { t!("updating-about", name = name) } else { t!("windows-news-of", name = name) }
+}
+
 fn whats_new(ui: &mut egui::Ui, ch: &Choice, r: Option<&Report>, news: &Page) -> Option<Act> {
     if fresh(ch) {
-        hint(ui, &t!("updating-new-about"));
+        // In its author's words.
+        match ch.look.as_ref().map(|l| l.about.as_str()).filter(|a| !a.is_empty()) {
+            Some(about) => drop(ui.add(Label::new(about).wrap())),
+            None => hint(ui, &t!("updating-new-about")),
+        }
         return None;
     }
     let Fix::Update { kind, old, new } = &ch.fix else { return None };
@@ -930,14 +1074,14 @@ fn whats_new(ui: &mut egui::Ui, ch: &Choice, r: Option<&Report>, news: &Page) ->
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use crate::testkit::{Window, fabric_game, fabric_mod};
     use eframe::egui::accesskit::{Action, ActionRequest, Role, TreeId, TreeUpdate};
 
     /// A mod with a newer version: (id, what the version here needs and breaks, the same of the new one, how many hours
     /// ago that came out).
-    type Mod = (&'static str, &'static [(&'static str, &'static str)], &'static [(&'static str, &'static str)], &'static [(&'static str, &'static str)], &'static [(&'static str, &'static str)], i64);
+    pub type Mod = (&'static str, &'static [(&'static str, &'static str)], &'static [(&'static str, &'static str)], &'static [(&'static str, &'static str)], &'static [(&'static str, &'static str)], i64);
 
     fn ago_date(hours: i64) -> String {
         let [y, mo, d, h, mi, s] = crate::time::civil(crate::time::now() as i64 - hours * 3600);
@@ -945,16 +1089,16 @@ mod tests {
     }
 
     /// A game with these mods in the window, nothing asked of the network, and what each new version says of itself.
-    struct Case {
-        root: PathBuf,
-        app: App,
-        win: Window,
+    pub struct Case {
+        pub root: PathBuf,
+        pub app: App,
+        pub win: Window,
         news: HashMap<PathBuf, Result<crate::game::model::Local, String>>,
-        there: Vec<crate::game::model::Item>, // mods that are not in the game, on Modrinth
+        pub there: Vec<crate::game::model::Item>, // mods that are not in the game, on Modrinth
     }
 
     impl Case {
-        fn new(name: &str, size: (f32, f32), mods: &[Mod]) -> Case {
+        pub fn new(name: &str, size: (f32, f32), mods: &[Mod]) -> Case {
             crate::i18n::set("ru");
             let root = crate::testkit::game_folder(name);
             let ctx = egui::Context::default();
@@ -979,7 +1123,7 @@ mod tests {
             Case { root, app, win: Window::new(&ctx, size.0, size.1), news, there: Vec::new() }
         }
 
-        fn path(&self, id: &str) -> PathBuf {
+        pub fn path(&self, id: &str) -> PathBuf {
             self.app.report.as_ref().unwrap().items.iter().find(|it| it.local.id == id).unwrap().path.clone()
         }
 
@@ -990,27 +1134,31 @@ mod tests {
             self.app.request(fixes);
         }
 
+        /// The new versions as Modrinth gives them.
+        pub fn peek(&self, list: Vec<(PathBuf, Remote)>) -> crate::net::modrinth::Peeked {
+            let (mut found, mut failed) = (Vec::new(), Vec::new());
+            for (p, _) in list {
+                let there = || self.there.iter().find(|it| Path::new(&it.file) == p).map(|it| Ok(it.local.clone()));
+                match self.news.get(&p).cloned().or_else(there).unwrap() {
+                    Ok(l) => found.push((p, l)),
+                    Err(e) => failed.push((p, e)),
+                }
+            }
+            (found, failed)
+        }
+
         /// The study comes, as from the background: of what is asked now.
-        fn study(&mut self) {
+        pub fn study(&mut self) {
             let c = self.app.ask.open.as_mut().unwrap();
             let u = c.updates.as_mut().unwrap();
             let asked: Vec<(PathBuf, Remote)> = c.choices.iter().filter_map(|c| if let Fix::Update { old, new, .. } = &c.fix { Some((old.clone(), new.clone())) } else { None }).filter(|(p, _)| !u.added.contains(p)).collect();
             let r = self.app.report.clone().unwrap();
             let more = r.items.iter().filter(|it| !asked.iter().any(|(p, _)| p == &it.path)).filter_map(|it| Some((it.path.clone(), it.update.clone()?))).collect();
             let ask = Ask { asked, more, off: u.off.iter().map(|o| o.who.path.clone()).collect(), ..Default::default() };
+            let ask = u.add.as_ref().map_or(ask.clone(), |a| a.ask(ask));
             u.check = Check::Waiting(7);
-            let read = |list: Vec<(PathBuf, Remote)>| {
-                let (mut found, mut failed) = (Vec::new(), Vec::new());
-                for (p, _) in list {
-                    let there = || self.there.iter().find(|it| Path::new(&it.file) == p).map(|it| Ok(it.local.clone()));
-                    match self.news.get(&p).cloned().or_else(there).unwrap() {
-                        Ok(l) => found.push((p, l)),
-                        Err(e) => failed.push((p, e)),
-                    }
-                }
-                (found, failed)
-            };
-            let came = together::study(&r, &ask, u.read.clone(), read, |lack| {
+            let had = u.read.clone();
+            let came = together::study(&r, &ask, had, |list| self.peek(list), |lack| {
                 let found = |it: &crate::game::model::Item| together::Found {
                     id: it.local.id.clone(),
                     project: it.local.id.clone(),
@@ -1021,21 +1169,21 @@ mod tests {
                 };
                 self.there.iter().filter(|it| lack.iter().any(|l| l.id == it.local.id)).map(found).collect()
             });
-            self.app.updates_came(7, came);
+            self.app.updates_came(7, (came.0, came.1, None));
         }
 
         /// The ids ticked, in the order of the question's lines.
-        fn on(&self) -> Vec<String> {
+        pub fn on(&self) -> Vec<String> {
             let mut out: Vec<String> = self.app.ask.open.as_ref().unwrap().choices.iter().filter(|c| c.on).map(|c| name(c).to_string()).collect();
             out.sort();
             out
         }
 
-        fn tree(&mut self) -> TreeUpdate {
+        pub fn tree(&mut self) -> TreeUpdate {
             self.win.settle(&mut self.app)
         }
 
-        fn press(&mut self, role: Role, label: &str) {
+        pub fn press(&mut self, role: Role, label: &str) {
             let t = self.tree();
             let id = t.nodes.iter().find(|(_, n)| n.role() == role && n.label() == Some(label)).unwrap_or_else(|| panic!("«{label}»")).0;
             self.win.draw_with(&mut self.app, vec![egui::Event::AccessKitActionRequest(ActionRequest { action: Action::Click, target_tree: TreeId::ROOT, target_node: id, data: None })]);
@@ -1052,7 +1200,7 @@ mod tests {
         }
     }
 
-    fn has(t: &TreeUpdate, s: &str) -> bool {
+    pub fn has(t: &TreeUpdate, s: &str) -> bool {
         t.nodes.iter().any(|(_, n)| [n.label(), n.value(), n.description()].into_iter().flatten().any(|w| w.contains(s)))
     }
 
@@ -1124,7 +1272,7 @@ mod tests {
         assert!(has(&c.tree(), "Lib"));
         c.press(Role::CheckBox, &lib);
         assert_eq!(c.on(), ["Lib", "end", "free", "nether"]);
-        c.press(Role::Button, &t!("windows-news-of", name = "Lib"));
+        c.press(Role::Button, &t!("updating-about", name = "Lib"));
         assert!(has(&c.tree(), &t!("updating-new-about")));
         assert!(c.app.ask.open.as_ref().unwrap().choices.iter().any(|c| matches!(&c.fix, Fix::Get { kind: Kind::Mod, new } if new.file == "lib-2.jar")));
     }
@@ -1297,7 +1445,7 @@ mod tests {
         assert!(stops[..end].iter().all(|s| !s.is_empty()), "a stop without a name: {stops:?}");
     }
 
-    trait AddName {
+    pub trait AddName {
         fn add_name(&self, name: &str) -> String;
     }
     impl AddName for str {

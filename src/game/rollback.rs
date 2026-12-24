@@ -283,7 +283,7 @@ impl Why {
 /// The title of a required project and the number of its required version, as Modrinth has them; empty: not told.
 fn named(project: Option<&str>, version: Option<&str>) -> (String, String) {
     let version = version.and_then(|v| api::versions_by_id(&[v]).ok()?.into_iter().next()).unwrap_or_default();
-    let title = project.or(version["project_id"].as_str()).and_then(|p| api::titles(&[p]).remove(p)).unwrap_or_default().0;
+    let title = project.or(version["project_id"].as_str()).and_then(|p| api::faces(&[p]).remove(p)).unwrap_or_default().title;
     (title, version["version_number"].as_str().unwrap_or_default().to_string())
 }
 

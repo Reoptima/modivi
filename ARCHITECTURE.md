@@ -76,14 +76,14 @@ Every module and what it does.
 | `src/own_crash/` | An error of Modivi itself: the report the panic hook writes (`mod.rs`) and the line about it on the first page (`view.rs`) |
 | `src/place/` | Modivi in the Start menu and where its own file lies (Windows): what is there now, the shortcut (`os::shortcut`), the file moved to the folder the installer uses, the old one deleted once the new one has drawn its first frame (`mod.rs`); the offer, the question and the settings' part (`view.rs`) |
 | `src/apply.rs` | Changes to the player's files: each `Fix` done, with what it takes to undo it; nothing is deleted. A batch in order (the loader first, mods six at a time), its journal after every fix. `Fix::Foreign`: a mod not from Modrinth, scanned by the antivirus before it reaches `mods` |
-| `src/stage.rs` | A batch that replaces versions of mods: all of it downloaded, read whole and checked before anything goes in; mods that need each other go in all or none |
+| `src/stage.rs` | A batch that puts in or replaces mods: all of it downloaded, read whole and checked before anything goes in; mods that need each other go in all or none |
 | `src/queue.rs` | The queue of changes: tasks (a batch each) with the game they are for, one at a time; their files as they come, waiting for the game to close or for the internet, **Stop**; what is left from last time |
 | `src/screens/queue.rs`, `queueflow.rs` | The line above the page and **Details**: what is being done and how far, each file, what waits, what is done; a row's state in the lists; the question on closing; the card for work left from last time |
 | `src/screens/games.rs` | **Which installation to show**: the official launcher's versions and other launchers' games, the ones played last first, with each one's work in the queue |
 | `src/game/scan.rs`, `model.rs` | Scanning the game folder; what is known of it once read: files, problems, the game itself (`Profile`), the whole `Report` |
 | `src/game/version_file.rs` | What a launcher version starts: the game version and the mod loader, read from the version's JSON and those it inherits from |
 | `src/game/checks.rs` | The checks (one function per kind of problem), dependency graph, readiness and migration plan |
-| `src/game/together.rs` | Which updates go in as they are, which only together, which not for now, and which mods come along with them |
+| `src/game/together.rs` | Which updates and new mods go in as they are, which only together, which not for now and what is in the way, and which mods come along with them |
 | `src/game/moving.rs` | A move to another game version worked out by the new files themselves |
 | `src/game/causes.rs` | Problems with one cause joined into one card, and the version of a lacking mod that suits most of its users |
 | `src/game/jar.rs` | Reading inside jars and zipped packs: mod and resource pack metadata (of a jar for several loaders, the description the game's own loader reads), the language files of the game and of mods |
@@ -93,7 +93,8 @@ Every module and what it does.
 | `src/game/variants.rs` | A project's versions as the versions window shows them: one line per number, re-uploads once, the files of one number as its variants (told apart by the version's name), the one **Install** takes |
 | `src/game/crash.rs`, `fabric_error.rs` | Crash reports, game logs, JVM crashes, suspects, grouping, what changed, suggestions; Fabric's refusal to start, read from its own message |
 | `src/game/care.rs`, `data/known.txt` | Pinned versions, incompatibilities the mods do not declare, abandoned mods and similar ones |
-| `src/game/dropped.rs` | Mod files dropped onto the window: recognised on Modrinth, checked as if already installed, then copied in |
+| `src/game/install.rs` | What installing brings: the fitting versions of the mods asked for and all they need; reckoned with `together.rs`, once more with a newer loader if the one here is too old; another version of the mod that needs nothing here changed |
+| `src/game/dropped.rs` | Mod files dropped onto the window: recognised on Modrinth, reckoned with `together.rs` like any new mod, then copied in |
 | `src/game/options.rs`, `keys.rs`, `keys_view.rs`, `speed.rs` | Reading and editing `options.txt`; key conflicts and rebinding (the screen is `keys_view.rs`); "Is the game slow?" |
 | `src/game/changes.rs` | Enabling and disabling, backups, the journal and undo |
 | `src/game/intact.rs` | Writing over a file of the player's: whole, with its links and rights kept |
@@ -145,7 +146,7 @@ Every module and what it does.
 | `src/screens/dialogs.rs`, `history.rs`, `historyflow.rs`, `versions.rs` | Questions before changes; the history and undo; the window with every version of a file |
 | `src/screens/incoming.rs` | What comes in from outside: files dropped onto the window or picked in the system's file window (`os::Picker`, rfd), a pack picture pasted; a `.zip` told by what is in it (`scan::zip_kind`); resource packs and shaders copied in |
 | `src/screens/mod_page.rs` | A mod's page: its description and screenshots from Modrinth, what changed in each version |
-| `src/screens/catalog.rs`, `installflow.rs` | Finding new content: Modrinth's catalog, only what fits this game; its filters; the check before a mod is installed and the plan shown before it goes in |
+| `src/screens/catalog.rs`, `installing.rs` | Finding new content: Modrinth's catalog, only what fits this game; its filters; the check before new mods go in and its window: the small one, or the window of the updates (`updating.rs`) with what is new in it |
 | `src/screens/upgrade.rs` | Moving to a new game version: which mods are ready, and the move in one batch |
 | `src/game/wait.rs`, `src/screens/wait.rs` | Waiting for a newer game version: the mods waited for, the question asked once a day and how it stands; its card, its window and the row on the first page |
 | `src/screens/search.rs` | The search window (Ctrl+K): the index of pages, mods and their settings |

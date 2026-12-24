@@ -115,7 +115,6 @@ quiz-after = Nach der Installation
     .server = { server-title }
 
 quiz-ask-safe = Die Mods dieser Sets fügen keine neuen Blöcke oder Gegenstände hinzu, deine Welten hängen also nicht von ihnen ab: Jeden kannst du später abschalten. Und wenn dir etwas nicht gefällt, kommt alles unter „{ history-title }“ zurück.
-quiz-ask-check = Wenn diese Mods installiert werden, startet das Spiel vielleicht nicht
 
 quiz-other-no-loader = Diese Instanz hat keinen Mod-Loader. Den installiert { $launcher }: in den Einstellungen dieser Instanz oder in einer neuen Instanz mit Fabric. Sobald der Loader dort ist, komm hierher zurück – Modivi sucht dann Mods aus.
 quiz-has-loader = Loader: { $loader } { $version }, Minecraft { $mc }.

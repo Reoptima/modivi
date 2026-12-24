@@ -809,6 +809,7 @@ impl App {
         };
         notes.extend(plan.notes);
         self.ask.open = Some(Confirm {
+            agreed: vec![crate::stage::AS_IT_IS.into()],
             from: crate::screens::dialogs::Asker::Pack,
             title: match &plan.world {
                 Some(w) if alone => t!("sharing-world-import.alone", world = w),
@@ -1140,7 +1141,7 @@ impl App {
         g.stage = Stage::Putting;
         let some = !fixes.is_empty();
         enable_packs(&mut fixes);
-        self.run(fixes);
+        self.agreeing(vec![crate::stage::AS_IT_IS.into()], |app| app.run(fixes));
         // The files are checked once the task that puts them in is over (with nothing to put in: the next reading).
         let task = self.queue.tasks.last().filter(|t| some && t.active()).map(|t| t.id);
         if let Some(g) = &mut self.sharing.getting {

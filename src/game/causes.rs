@@ -60,7 +60,10 @@ fn alike(r: &Report, a: &Issue, b: &Issue) -> bool {
     let both = |v: &str| all().all(|(d, maven)| allows(d, v, maven) == Some(true));
     match a.fix.as_ref().map(|(_, f)| f) {
         Some(Fix::Install { .. }) => r.suits.get(&x[0].id).is_some_and(|s| all().all(|(d, maven)| s.takes(d, maven) == Some(true))),
-        Some(Fix::Update { new, .. }) => both(&new.version),
+        Some(Fix::Update { new, old, .. }) => {
+            let written = r.items.iter().find(|it| it.path == *old).and_then(|it| it.next_version(&x[0].id));
+            both(written.unwrap_or(&new.version))
+        }
         Some(Fix::Loader { version, .. }) => both(version),
         _ => a.link.is_some() && r.loader_latest.as_deref().is_some_and(both),
     }
@@ -192,7 +195,7 @@ fn apart<'a>(r: &'a Report, id: &str) -> Option<&'a Suit> {
 
 /// A mod, or the loader, by its id: as Modrinth, its file or its makers call it.
 fn name(r: &Report, id: &str) -> String {
-    let here = || r.items.iter().find(|it| it.enabled && it.local.provides.iter().any(|(p, _)| p == id)).map(|it| it.name().to_string());
+    let here = || super::checks::giver(r, id).map(|i| r.items[i].name().to_string());
     match r.missing_titles.get(id).cloned().or_else(here) {
         Some(name) => name,
         None if id == r.profile.loader || id == "fabricloader" || id == "quilt_loader" => loader_title(&r.profile.loader),
@@ -226,22 +229,6 @@ pub(crate) fn cards<'a>(r: &Report, issues: impl IntoIterator<Item = &'a Issue>)
 /// The problems of the game shown that are not just notes.
 pub(crate) fn problems(r: &Report) -> Vec<Card<'_>> {
     cards(r, r.issues.iter().filter(|i| i.level != Level::Info))
-}
-
-/// The same problems where each has one line and one button at most: those of a card become one. Cards whose button does
-/// something with each file stay apart.
-pub(crate) fn merged(r: &Report, issues: &[Issue]) -> Vec<Issue> {
-    let mut out = Vec::new();
-    for c in cards(r, issues) {
-        if c.one().is_some() || c.fixes().len() > 1 {
-            out.extend(c.of.iter().chain(&c.also).map(|i| (*i).clone()));
-            continue;
-        }
-        let first = c.of[0].clone();
-        let fix = first.fix.clone().map(|(_, f)| (c.button(r).unwrap_or_default(), f));
-        out.push(Issue { text: format!("{}\n{}", c.title(r), c.line(r, false)), fix, ..first });
-    }
-    out
 }
 
 /// How many versions of a lacking mod are read before it is left as it is.
@@ -407,15 +394,5 @@ mod tests {
             assert_eq!(told(&r).len(), cards, "{new}: {:?}", told(&r));
             assert!(r.issues.iter().all(|i| matches!(i.fix, Some((_, Fix::Update { kind: Kind::Mod, .. })))));
         }
-    }
-
-    /// Where a line has one button at most: the same library once, files each on its own.
-    #[test]
-    fn lines_with_one_button() {
-        let r = game(fabric_game(), vec![needs("a", ">=2"), needs("b", "*")], &["lib"], &[("2.4", "2.4")]);
-        let one = merged(&r, &r.issues);
-        assert_eq!(one.iter().map(|i| i.text.as_str()).collect::<Vec<_>>(), ["Не хватает мода «lib by name»\nОн нужен модам: a, b."]);
-        let r = game(fabric_game(), vec![needs("a", ">=2"), needs("b", "*")], &[], &[]);
-        assert_eq!(merged(&r, &r.issues).len(), 2);
     }
 }

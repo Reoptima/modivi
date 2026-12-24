@@ -1,6 +1,7 @@
 //! Windows that open over the page: questions before changes, the note after them, and screenshots at full size.
 
 use crate::apply::Fix;
+use crate::game::install::Order;
 use crate::game::model::{Choice, Item, Kind};
 use crate::ui::*;
 use crate::{App, game::changes};
@@ -33,7 +34,7 @@ pub(crate) struct Confirm {
     pub(crate) game: Option<crate::queue::Game>, // the fixes are for this game, which may not be the one shown (an undo)
     pub(crate) strange: Option<Strange>, // mods Modrinth does not know among the choices: asked about once, if ticked
     #[allow(clippy::type_complexity)] // spelled out, with what each part is beside it: an alias would only hide them
-    pub(crate) check: Option<(String, Vec<String>, Vec<String>)>, // after «yes», checked as from the catalog (its question's title, the mods, what is here): asked again only if it finds something
+    pub(crate) check: Option<(Vec<String>, Vec<String>)>, // after «yes», checked as from the catalog (the mods, what is here): asked again only if it finds something
     pub(crate) way: Option<Way>, // a pack that can also go in as an installation of its own: the two ways to pick from
     /// Several undos at once: the fixes go a task each, in their order, with these titles, each after the one before
     /// went whole (`App::run_each`). Empty: one task.
@@ -739,7 +740,7 @@ impl App {
         self.place_window(ctx); // «Добавить Modivi в меню «Пуск»?»
         self.history_window(ctx); // under the question before deleting a backup, which it opens
         self.space_window(ctx); // «Место на диске»: the question before deleting
-        self.catalog_window(ctx); // what a mod from the catalog would break
+        self.install_waited(); // what a new mod would do came under another question
         if self.replacing() { self.replacement_window(ctx); } else { self.confirm_window(ctx); }
         self.danger_window(ctx);
         self.not_moved_window(ctx);
@@ -1030,6 +1031,7 @@ impl App {
         if !c.each.is_empty() {
             return self.run_each(c.at, c.each.into_iter().zip(c.fixes).collect());
         }
+        let title = c.updates.as_ref().and_then(|u| Some(u.add.as_ref()?.title(u, &c)));
         let mut fixes = c.fixes;
         fixes.extend(c.updates.iter().flat_map(|u| u.fixes()));
         fixes.extend(c.choices.into_iter().filter(|ch| ch.on).map(|ch| ch.fix));
@@ -1047,9 +1049,13 @@ impl App {
         match (c.lan, c.check) {
             (Some(lan), _) => self.start_getting(lan, fixes),
             // One check at a time: while the catalog checks a mod, the set goes in as it always could.
-            (None, Some((title, mods, have))) if !self.checking() => self.check_first(crate::screens::catalog::For::Quiz, title, mods.into_iter().map(|m| (m, None)).collect(), have, fixes),
+            (None, Some((mods, have))) if !self.checking() => self.check_first(super::installing::For::Quiz, String::new(), Order { kind: Kind::Mod, projects: mods.into_iter().map(|m| (m, None)).collect(), have }, fixes),
             (None, _) => match c.game {
                 Some(g) if g.at.is_none() && !self.shows(&g.root, &g.p.id) => self.enqueue(g, fixes),
+                _ if title.is_some() => {
+                    let game = self.game_at(None, &fixes);
+                    self.enqueue_as(game, fixes, title, None);
+                }
                 _ => self.run_at(c.at, fixes),
             },
         }

@@ -6,7 +6,10 @@ updating-list = アップデート
 # Updates nobody asked for, brought by those that need them. $n: how many were asked for.
 updating-needed = いっしょに必要なもの
 updating-held = ぶつかるのでアップデートできません
-updating-stuck = 今はアップデートできません
+updating-stuck = { $what ->
+        [new] 今は入れられません
+       *[old] 今はアップデートできません
+    }
 # Under a mod whose new version is less than a day old. $ago: "2 hours ago" (ui-ago-…).
 updating-fresh = 公開：{ $ago }
 # At the right of a mod's name: the version here and the new one.
@@ -15,8 +18,13 @@ updating-versions = { $from } から { $to } へ
 updating-with = いっしょに：{ $names }
 updating-refuses = 「{ $name }」{ $version } とはいっしょに動きません
 updating-refused = 「{ $name }」{ $version } は、このバージョンでは動きません
-updating-needs = 「{ $name }」の新しいバージョンが必要です
-updating-unread = 未チェック：新しいバージョンを読めませんでした
+updating-needs = { $what ->
+        [new] 「{ $name }」が必要ですが、今は入れられません
+       *[old] 「{ $name }」の新しいバージョンが必要です
+    }
+# Under a new mod that is here already.
+updating-twice = もう入っています：「{ $name }」{ $version }
+updating-unread = 未チェック：ファイルを読めませんでした
 # A part of the new version was not read. Said until the file is downloaded and read whole.
 updating-parts = チェックは途中まで：ファイルの一部を先に読めませんでした
 # $name: the mod it goes in with, which was not read, or not to the end.
@@ -25,27 +33,47 @@ updating-parts-with = チェックは途中まで：必要な「{ $name }」を�
 updating-new = 新しいMod。これに必要：{ $names }
 # The same mod as a screen reader says its tick.
 updating-new-line = { $name } { $version } を入れる
-# On the right, where an update has its changes.
-updating-new-about = このModはまだ入っていません。ほかのModの新しいバージョンに必要なので、いっしょに入れます。
+# On the right, where an update has its changes, if the mod's own words did not load.
+updating-new-about = このModはまだ入っていません。説明は読みこめませんでした。
+# Over it: a mod that is not here yet.
+updating-about = どんなMod：{ $name }
 # The title when not one can be updated.
 updating-none = 今はアップデートできません
-updating-checking = どれをいっしょにアップデートできるか、チェックしています…
+updating-checking = { $what ->
+        [new] ほかのModといっしょに動くか、チェックしています…
+       *[old] どれをいっしょにアップデートできるか、チェックしています…
+    }
 # $error: what went wrong.
-updating-failed = アップデートできるかどうか、チェックできませんでした：{ $error }
-updating-fine = チェックしました。Modたちが自分で書いていることを見るかぎり、アップデートしてもこわれるものはありません。
+updating-failed = { $what ->
+        [new] ほかのModといっしょに動くかどうか、チェックできませんでした：{ $error }
+       *[old] アップデートできるかどうか、チェックできませんでした：{ $error }
+    }
+updating-fine = { $what ->
+        [new] チェックしました。Modたちが自分で書いていることを見るかぎり、こわれるものはありません。
+       *[old] チェックしました。Modたちが自分で書いていることを見るかぎり、アップデートしてもこわれるものはありません。
+    }
 # In red: ones that cannot be updated were ticked by hand.
-updating-breaks = チェックしたものをぜんぶアップデートすると、ゲームが始まりません。Modにそう書いてあります。
+updating-breaks = { $what ->
+        [new] チェックしたものをぜんぶ入れると、ゲームが始まりません。Modにそう書いてあります。
+       *[old] チェックしたものをぜんぶアップデートすると、ゲームが始まりません。Modにそう書いてあります。
+    }
 # $errors: what went wrong, several joined.
-updating-not-read = 新しいバージョンのうち、読めなかったものがあります：{ $errors }
+updating-not-read = 読めなかったファイルがあります：{ $errors }
 # Under it, while a ticked one was not checked to the end.
 updating-doubt = ダウンロードしたら、ファイルをぜんぶチェックします。問題が見つかったら、何も入れかえずにお知らせします。
 # On the right: what Modivi ticked or unticked itself, and why. $n: how many are in $names; $name: the one clicked.
 updating-said-added = これも必要です：{ $names }。ないと、選んだものをアップデートできないので、チェックを入れてあります。
-updating-said-on = これにもチェックを入れました：{ $names }。「{ $name }」は、いっしょでないとアップデートできません。
+updating-said-on = { $what ->
+        [new] これにもチェックを入れました：{ $names }。「{ $name }」は、いっしょでないと入れられません。
+       *[old] これにもチェックを入れました：{ $names }。「{ $name }」は、いっしょでないとアップデートできません。
+    }
 updating-said-off = これのチェックも外しました：{ $names }。「{ $name }」の新しいバージョンがないと、アップデートできません。
 # The same where the mod clicked is not in the game yet ($name).
 updating-said-with = これにもチェックを入れました：{ $names }。「{ $name }」は、これといっしょのときだけ必要です。
-updating-said-without = 「{ $name }」がないとアップデートできません：{ $names }。こちらのチェックも外しました。
+updating-said-without = { $what ->
+        [new] 「{ $name }」にチェックがないと入れられません：{ $names }。こちらのチェックも外しました。
+       *[old] 「{ $name }」がないとアップデートできません：{ $names }。こちらのチェックも外しました。
+    }
 # Mods that are not in the game and that nothing ticked needs any more.
 updating-said-idle = これのチェックも外しました：{ $names }。ほかがなければ必要ありません。
 # The card on the right. $n: how many updates.
@@ -56,7 +84,10 @@ updating-blockers = ぶつかっているMod：
 # Under such a mod. $n: how many updates.
 updating-holds = 止めているアップデート：{ $n }個
 updating-blocker-needed = ほかのModに必要なので、オフにできません
-updating-blocker-both = このアップデートを止めているのは、このModだけではありません
+updating-blocker-both = { $what ->
+        [new] じゃましているModは、これだけではありません
+       *[old] このアップデートを止めているのは、このModだけではありません
+    }
 # The button beside it.
 updating-off = オフにして{ $n }個アップデート
 # Under it once that was pressed, and the way back.
@@ -65,6 +96,16 @@ updating-keep = オフにしない
 # The other card: the loader is old, or a mod is lacking; a sentence and a button for each follow.
 updating-lacking = 今はアップデートできません：{ $n }個
 # On the right until a mod is picked.
-updating-pick = 左のModを押すと、新しいところがここに出ます。
+updating-pick = { $what ->
+        [new] 左のModをクリックすると、どんなModか、何が新しいかがここに出ます。
+       *[old] 左のModを押すと、新しいところがここに出ます。
+    }
 # At the bottom, beside the buttons.
 updating-back = 「{ history-title }」でぜんぶ元にもどせます
+# In «Поставить «N»?».
+# Over the mods that are not here yet; how many is said beside it.
+updating-new-mods = 新しいMod
+# Over the updates that come along. $n: how many new mods were asked for.
+updating-along = いっしょにアップデートするもの
+# Under one of them, small. $names: the mods that need it.
+updating-wanted = 新しいバージョンがこれに必要：{ $names }

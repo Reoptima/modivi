@@ -109,7 +109,6 @@ quiz-after = 入れたあと
     .server = { server-title }
 
 quiz-ask-safe = このセットのModは新しいブロックやアイテムをふやしません。なのでワールドはこれらに頼りません。どれもあとで止められます。気に入らないところがあれば、「{ history-title }」でぜんぶ元にもどせます。
-quiz-ask-check = このModを入れると、ゲームが起動しないかもしれません
 
 quiz-other-no-loader = このインスタンスにはModローダーがありません。ローダーは{ $launcher }が入れます。このインスタンスの設定か、Fabricの新しいインスタンスで入れてください。ローダーが入ったらここにもどってください。ModiviがModをえらびます。
 quiz-has-loader = ローダー：{ $loader } { $version }、Minecraft { $mc }。

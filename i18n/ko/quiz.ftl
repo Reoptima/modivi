@@ -109,7 +109,6 @@ quiz-after = 설치한 다음
     .server = { server-title }
 
 quiz-ask-safe = 이 세트의 모드들은 새 블록이나 아이템을 더하지 않아서, 세계가 이 모드들에 기대지 않아요. 어떤 것이든 나중에 끌 수 있어요. 마음에 들지 않는 게 있으면 ‘{ history-title }’에서 모두 되돌릴 수 있어요.
-quiz-ask-check = 이 모드들을 설치하면 게임이 시작되지 않을 수 있어요
 
 quiz-other-no-loader = 이 인스턴스에는 모드 로더가 없어요. 로더는 { $launcher }이(가) 설치해요. 이 인스턴스의 설정에서, 또는 Fabric으로 새 인스턴스를 만들어서요. 로더가 생기면 여기로 돌아오세요. Modivi가 모드를 골라 줄게요.
 quiz-has-loader = 로더: { $loader } { $version }, Minecraft { $mc }.

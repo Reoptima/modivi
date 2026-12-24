@@ -270,6 +270,12 @@ pub fn pre_release(v: &str) -> bool {
     !split_ver(v).1.is_empty()
 }
 
+/// The version a rule asks for at least, where that is all it asks: `>=1.2`, `[1.2,)`.
+pub fn at_least(rule: &str) -> Option<&str> {
+    let low = rule.trim().strip_prefix(">=").or_else(|| rule.trim().strip_prefix('[')?.trim_end_matches([')', ']']).trim_end().strip_suffix(','))?.trim();
+    (low.starts_with(|c: char| c.is_ascii_digit()) && !low.contains([' ', ',', '[', '('])).then(|| low.trim_end_matches('-'))
+}
+
 pub fn cmp_ver(a: &str, b: &str) -> Ordering {
     let ((ca, pa), (cb, pb)) = (split_ver(a), split_ver(b));
     for i in 0..ca.len().max(cb.len()) {
@@ -329,6 +335,13 @@ mod tests {
 
     /// Less than a day old by this computer's clock; a clock a little slow does not hide it, one set to another year
     /// says nothing.
+    #[test]
+    fn at_least_this() {
+        for (rule, want) in [(">=0.19.4", Some("0.19.4")), ("[21.1.247,]", Some("21.1.247")), ("[21.1.219,)", Some("21.1.219")), (">=1.12-", Some("1.12")), (">=1 <2", None), ("[1,2)", None), ("(1,)", None), ("~1.2", None), ("[1.2]", None), ("*", None)] {
+            assert_eq!(at_least(rule), want, "{rule}");
+        }
+    }
+
     #[test]
     fn versions_less_than_a_day_old() {
         let now = crate::time::secs_of("2026-12-23T12:00:00Z").unwrap() as u64;

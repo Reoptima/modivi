@@ -182,6 +182,19 @@ pub struct Item {
 }
 
 impl Item {
+    /// The version its update has of the mod `id`, as the files write it: Modrinth's page often calls it otherwise
+    /// ("mc1.21.1-0.8.15-fabric" is 0.8.15), and how is told by the version here. None: not known.
+    pub fn next_version(&self, id: &str) -> Option<&str> {
+        let new = self.update.as_ref().map(|u| u.version.as_str()).filter(|_| self.local.id == id)?;
+        let (page, file) = (self.current.as_ref()?.version.as_str(), self.local.version.as_str());
+        if page == file {
+            return Some(new);
+        }
+        let number = file.split('+').next().filter(|n| !n.is_empty())?;
+        let (before, after) = page.rsplit_once(number)?;
+        new.strip_prefix(before)?.strip_suffix(after)
+    }
+
     /// The mods the file needs, those packed inside it too.
     pub fn needs(&self) -> impl DoubleEndedIterator<Item = &Dep> {
         self.local.depends.iter().chain(&self.packed.depends)

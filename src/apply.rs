@@ -7,7 +7,7 @@ use crate::launcher::official::{install_loader, set_memory};
 use crate::launcher::prism;
 use crate::net::download::Cut;
 use crate::net::loaders::{FABRIC_API_MAVEN, fabric_api_maven};
-use crate::net::modrinth::{FABRIC_API, chosen, on_cdn, titles};
+use crate::net::modrinth::{FABRIC_API, chosen, faces, on_cdn};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -192,9 +192,9 @@ impl Shared {
             let Ok(known) = self.titles.lock() else { return };
             projects.filter(|p| !p.is_empty() && !known.contains_key(*p)).collect()
         };
-        let told = titles(&new);
+        let told = faces(&new);
         if let Ok(mut known) = self.titles.lock() {
-            known.extend(told.into_iter().map(|(id, (title, _))| (id, title)));
+            known.extend(told.into_iter().map(|(id, f)| (id, f.title)));
         }
     }
 
@@ -803,9 +803,9 @@ fn plan(mut fixes: Vec<Fix>, mc: &str, here: bool) -> Plan {
     fixes.retain(|f| !matches!(f, Fix::Install { project, .. } if !seen.insert(project.clone())));
     let made = fixes.iter().any(|f| matches!(f, Fix::NewInstall { .. } | Fix::Carry(_))); // a new installation: nothing goes in without it
     let worlds = fixes.iter().any(|f| matches!(f, Fix::WorldBack { .. })) && fixes.iter().any(|f| matches!(f, Fix::Restore(_)));
-    // Updates may be made for that loader.
-    let updates = crate::stage::wanted(&fixes) && fixes.iter().any(|f| matches!(f, Fix::Loader { .. }));
-    let stop = made || worlds || updates || fixes.iter().find_map(|f| if let Fix::Loader { mc: to, .. } = f { Some(to != mc || !here) } else { None }).unwrap_or(false);
+    // The mods may be made for that loader.
+    let mods = crate::stage::wanted(&fixes, mc) && fixes.iter().any(|f| matches!(f, Fix::Loader { .. }));
+    let stop = made || worlds || mods || fixes.iter().find_map(|f| if let Fix::Loader { mc: to, .. } = f { Some(to != mc || !here) } else { None }).unwrap_or(false);
     let (mut copies, mut first, mut parallel, mut serial) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for (i, f) in fixes.iter().enumerate() {
         match f {
@@ -843,7 +843,7 @@ pub struct Ran {
 
 /// Runs a batch: the worlds' copies first (nothing is changed until all are made), the loader (the rest waits for it
 /// when it moves the game), mods six at a time, the rest one by one. A fix starts only once the game does not hold its
-/// files, and none after «Остановить» (`Watch`). Where mods are replaced, their files all come first, and those that need
+/// files, and none after «Остановить» (`Watch`). Where mods are put in, their files all come first, and those that need
 /// each other go in together or not at all (`crate::stage`). The journal is written after every fix with the fixes left, so a batch
 /// cut short is undone whole and can be finished. `told` gets each fix's line for the log, or why it failed.
 pub fn run(job: &Job, shared: &Shared, told: &(dyn Fn(&Fix, Result<String, String>) + Sync)) -> Ran {
@@ -854,7 +854,7 @@ pub fn run(job: &Job, shared: &Shared, told: &(dyn Fn(&Fix, Result<String, Strin
     // New installations must check that their folder is free before making
     // even a backup directory there (Prism checks the parent of the game).
     let installing = plan.first.first().is_some_and(|&i| matches!(plan.fixes[i], Fix::NewInstall { .. } | Fix::Carry(_)));
-    let staged = crate::stage::wanted(&plan.fixes);
+    let staged = crate::stage::wanted(&plan.fixes, &job.p.mc);
     // A long time may go by before the first change: what is left is written down before it.
     let initial = (staged || plan.fixes.iter().all(|f| matches!(f, Fix::Write { .. })))
         .then(|| serde_json::json!({"profile": &job.p.id, "fixes": &plan.fixes}));
@@ -1712,8 +1712,8 @@ mod tests {
         let _ = fs::remove_dir_all(&root);
     }
 
-    /// Each project is downloaded once; the loader goes first, mods side by side, the rest one by one; a loader
-    /// that moves the game holds the rest back.
+    /// Each project is downloaded once; the loader goes first, mods side by side, the rest one by one; without
+    /// the loader the mods, or the whole move of the game, wait.
     #[test]
     fn a_batch_in_order() {
         let get = |project: &str| Fix::Install { project: project.into(), kind: Kind::Mod, have: Vec::new(), version: None };
@@ -1722,7 +1722,8 @@ mod tests {
         let shader = Fix::Get { kind: Kind::Shader, new: Remote::default() };
         let p = plan(vec![get("a"), pack, loader("26.3"), get("a"), shader, get("b")], "26.3", true);
         assert_eq!(p.fixes.len(), 5);
-        assert_eq!((p.first, p.parallel, p.serial, p.stop), (vec![2], vec![0, 4], vec![1, 3], false));
+        assert_eq!((p.first, p.parallel, p.serial, p.stop), (vec![2], vec![0, 4], vec![1, 3], true), "the mods may be made for that loader");
+        assert!(!plan(vec![Fix::Get { kind: Kind::Shader, new: Remote::default() }, loader("26.3")], "26.3", true).stop, "a shader is not");
         assert!(plan(vec![get("a"), loader("26.4")], "26.3", true).stop, "to another game version");
         assert!(plan(vec![loader("26.3")], "26.3", false).stop, "into a game not set up yet");
         assert!(!plan(vec![get("a")], "26.4", false).stop, "no loader: nothing to wait for");

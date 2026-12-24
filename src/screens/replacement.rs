@@ -32,10 +32,7 @@ pub(crate) fn reason(issue: &Issue, it: &Item, r: &Report) -> String {
         return t!("replacement-clash", name = r.items[i].name(), other = r.items[other].name());
     }
     if minecraft(issue).is_some() && let Some(d) = it.local.depends.iter().find(|d| d.id == "minecraft") {
-        let rule = match d.any.as_slice() {
-            [one] if one.starts_with(">=") && one[2..].chars().all(|ch| ch.is_ascii_digit() || ch == '.') => t!("replacement-minimum", rule = &one[2..]),
-            _ => d.any.join(&t!("scan-rule-or")),
-        };
+        let (_, rule) = crate::game::checks::rule(d);
         if !rule.is_empty() {
             return t!("replacement-needs", rule = rule, game = &r.profile.mc);
         }

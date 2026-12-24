@@ -9,7 +9,10 @@ updating-needed = { $n ->
        *[other] Нужны вместе с ними
     }
 updating-held = Нельзя обновить из-за конфликта
-updating-stuck = Сейчас нельзя обновить
+updating-stuck = { $what ->
+        [new] Сейчас нельзя поставить
+       *[old] Сейчас нельзя обновить
+    }
 # Under a mod whose new version is less than a day old. $ago: "2 hours ago" (ui-ago-…).
 updating-fresh = Вышла { $ago }
 # At the right of a mod's name: the version here and the new one.
@@ -18,8 +21,13 @@ updating-versions = { $from } до { $to }
 updating-with = вместе с: { $names }
 updating-refuses = не работает с «{ $name }» { $version }
 updating-refused = «{ $name }» { $version } не работает с этой версией
-updating-needs = нужна новая версия «{ $name }»
-updating-unread = Не проверен: новую версию не удалось прочитать
+updating-needs = { $what ->
+        [new] нужен мод «{ $name }», а его сейчас нельзя поставить
+       *[old] нужна новая версия «{ $name }»
+    }
+# Under a new mod that is here already.
+updating-twice = уже стоит: «{ $name }» { $version }
+updating-unread = Не проверен: файл не удалось прочитать
 # A part of the new version was not read. Said until the file is downloaded and read whole.
 updating-parts = Проверен не до конца: часть файла не удалось прочитать заранее
 # $name: the mod it goes in with, which was not read, or not to the end.
@@ -28,18 +36,32 @@ updating-parts-with = Проверен не до конца: ему нужен �
 updating-new = новый мод, нужен для: { $names }
 # The same mod as a screen reader says its tick.
 updating-new-line = Поставить { $name } { $version }
-# On the right, where an update has its changes.
-updating-new-about = Этого мода у тебя ещё нет. Новым версиям других модов он нужен, поэтому встанет вместе с ними.
+# On the right, where an update has its changes, if the mod's own words did not load.
+updating-new-about = Этого мода у тебя ещё нет. Описание не загрузилось.
+# Over it: a mod that is not here yet.
+updating-about = Что это за мод: { $name }
 # The title when not one can be updated.
 updating-none = Обновить пока нельзя
-updating-checking = Проверяю, что с чем можно обновить…
+updating-checking = { $what ->
+        [new] Проверяю, подойдёт ли это к остальным модам…
+       *[old] Проверяю, что с чем можно обновить…
+    }
 # $error: what went wrong.
-updating-failed = Проверить, что можно обновить, не получилось: { $error }
-updating-fine = Проверил: по тому, что пишут сами моды, после обновления ничего не сломается.
+updating-failed = { $what ->
+        [new] Проверить, подойдёт ли это, не получилось: { $error }
+       *[old] Проверить, что можно обновить, не получилось: { $error }
+    }
+updating-fine = { $what ->
+        [new] Проверил: по тому, что пишут сами моды, ничего не сломается.
+       *[old] Проверил: по тому, что пишут сами моды, после обновления ничего не сломается.
+    }
 # In red: ones that cannot be updated were ticked by hand.
-updating-breaks = Если обновить всё отмеченное, игра не запустится: так написано в самих модах.
+updating-breaks = { $what ->
+        [new] Если поставить всё отмеченное, игра не запустится: так написано в самих модах.
+       *[old] Если обновить всё отмеченное, игра не запустится: так написано в самих модах.
+    }
 # $errors: what went wrong, several joined.
-updating-not-read = Не все новые версии удалось прочитать: { $errors }
+updating-not-read = Не все файлы удалось прочитать: { $errors }
 # Under it, while a ticked one was not checked to the end.
 updating-doubt = Когда файлы скачаются, проверю их целиком. Если найду проблему, ничего не заменю и скажу о ней.
 # On the right: what Modivi ticked or unticked itself, and why. $n: how many are in $names; $name: the one clicked.
@@ -50,10 +72,16 @@ updating-said-added = { $n ->
         [1] этого мода
        *[other] этих модов
     } выбранное не обновить, поэтому галочки уже стоят.
-updating-said-on = Отмечено ещё: { $names }. «{ $name }» обновляется только вместе с { $n ->
-        [1] этим модом
-       *[other] этими модами
-    }.
+updating-said-on = { $what ->
+        [new] Отмечено ещё: { $names }. «{ $name }» ставится только вместе с { $n ->
+                [1] этим модом
+               *[other] этими модами
+            }.
+       *[old] Отмечено ещё: { $names }. «{ $name }» обновляется только вместе с { $n ->
+                [1] этим модом
+               *[other] этими модами
+            }.
+    }
 updating-said-off = { $n ->
         [1] Снята ещё одна галочка
        *[other] Сняты и другие галочки
@@ -63,7 +91,10 @@ updating-said-off = { $n ->
     } не обновить.
 # The same where the mod clicked is not in the game yet ($name).
 updating-said-with = Отмечено ещё: { $names }. «{ $name }» нужен только вместе с этим.
-updating-said-without = Без «{ $name }» не обновить: { $names }. Эти галочки тоже сняты.
+updating-said-without = { $what ->
+        [new] Без галочки у «{ $name }» не поставить: { $names }. Эти галочки тоже сняты.
+       *[old] Без «{ $name }» не обновить: { $names }. Эти галочки тоже сняты.
+    }
 # Mods that are not in the game and that nothing ticked needs any more.
 updating-said-idle = Снята и галочка: { $names }. Без остального это не нужно.
 # The card on the right. $n: how many updates.
@@ -77,7 +108,10 @@ updating-blockers = { $n ->
 # Under such a mod. $n: how many updates.
 updating-holds = мешает обновить: { $n }
 updating-blocker-needed = Этот мод нужен другим, поэтому выключить его нельзя
-updating-blocker-both = Эти обновления держит не только этот мод
+updating-blocker-both = { $what ->
+        [new] Мешает не только этот мод
+       *[old] Эти обновления держит не только этот мод
+    }
 # The button beside it.
 updating-off = Выключить и обновить { $n }
 # Under it once that was pressed, and the way back.
@@ -86,6 +120,19 @@ updating-keep = Не выключать
 # The other card: the loader is old, or a mod is lacking; a sentence and a button for each follow.
 updating-lacking = Сейчас нельзя обновить: { $n }
 # On the right until a mod is picked.
-updating-pick = Нажми на мод слева — здесь будет, что в нём нового.
+updating-pick = { $what ->
+        [new] Нажми на мод слева — здесь будет, что это за мод или что в нём нового.
+       *[old] Нажми на мод слева — здесь будет, что в нём нового.
+    }
 # At the bottom, beside the buttons.
 updating-back = Всё можно вернуть в окне «{ history-title }»
+# In «Поставить «N»?».
+# Over the mods that are not here yet; how many is said beside it.
+updating-new-mods = Новые моды
+# Over the updates that come along. $n: how many new mods were asked for.
+updating-along = { $n ->
+        [1] Обновятся вместе с ним
+       *[other] Обновятся вместе с ними
+    }
+# Under one of them, small. $names: the mods that need it.
+updating-wanted = новая версия нужна для: { $names }

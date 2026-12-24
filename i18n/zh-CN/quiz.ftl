@@ -109,7 +109,6 @@ quiz-after = 装好之后
     .server = { server-title }
 
 quiz-ask-safe = 这些组里的模组不会添加新的方块或物品，所以你的世界不依赖它们：以后哪个都能关掉。如果有不喜欢的地方，所有改动都可以在“{ history-title }”里恢复。
-quiz-ask-check = 装上这些模组后，游戏可能启动不了
 
 quiz-other-no-loader = 这个实例没有模组加载器。加载器由 { $launcher } 来装：在这个实例的设置里，或者新建一个带 Fabric 的实例。装好后回到这里，Modivi 会帮你挑模组。
 quiz-has-loader = 加载器：{ $loader } { $version }，Minecraft { $mc }。

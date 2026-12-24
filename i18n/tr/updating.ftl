@@ -6,7 +6,10 @@ updating-list = Güncellemeler
 # Updates nobody asked for, brought by those that need them. $n: how many were asked for.
 updating-needed = Birlikte gerekenler
 updating-held = Çakışma yüzünden güncellenemez
-updating-stuck = Şu anda güncellenemez
+updating-stuck = { $what ->
+        [new] Şu anda yüklenemez
+       *[old] Şu anda güncellenemez
+    }
 # Under a mod whose new version is less than a day old. $ago: "2 hours ago" (ui-ago-…).
 updating-fresh = { $ago } çıktı
 # At the right of a mod's name: the version here and the new one.
@@ -15,8 +18,13 @@ updating-versions = { $from } yerine { $to }
 updating-with = birlikte: { $names }
 updating-refuses = “{ $name }” { $version } ile çalışmaz
 updating-refused = “{ $name }” { $version } bu sürümle çalışmaz
-updating-needs = “{ $name }” için yeni sürüm gerekiyor
-updating-unread = Kontrol edilmedi: yeni sürüm okunamadı
+updating-needs = { $what ->
+        [new] “{ $name }” modu gerekiyor, ama şu anda yüklenemez
+       *[old] “{ $name }” için yeni sürüm gerekiyor
+    }
+# Under a new mod that is here already.
+updating-twice = zaten yüklü: “{ $name }” { $version }
+updating-unread = Kontrol edilmedi: dosya okunamadı
 # A part of the new version was not read. Said until the file is downloaded and read whole.
 updating-parts = Tam kontrol edilmedi: dosyanın bir kısmı önceden okunamadı
 # $name: the mod it goes in with, which was not read, or not to the end.
@@ -25,18 +33,32 @@ updating-parts-with = Tam kontrol edilmedi: “{ $name }” gerekiyor, o da tama
 updating-new = yeni mod, şunlar için gerekli: { $names }
 # The same mod as a screen reader says its tick.
 updating-new-line = { $name } { $version } yükle
-# On the right, where an update has its changes.
-updating-new-about = Bu mod sende henüz yok. Diğer modların yeni sürümleri buna ihtiyaç duyuyor, bu yüzden onlarla birlikte yüklenir.
+# On the right, where an update has its changes, if the mod's own words did not load.
+updating-new-about = Bu mod sende henüz yok. Açıklaması yüklenemedi.
+# Over it: a mod that is not here yet.
+updating-about = Bu mod nedir: { $name }
 # The title when not one can be updated.
 updating-none = Şimdilik güncellenemez
-updating-checking = Nelerin birlikte güncellenebileceğine bakıyorum…
+updating-checking = { $what ->
+        [new] Bunun diğer modlarınla çalışıp çalışmadığına bakıyorum…
+       *[old] Nelerin birlikte güncellenebileceğine bakıyorum…
+    }
 # $error: what went wrong.
-updating-failed = Nelerin güncellenebileceği kontrol edilemedi: { $error }
-updating-fine = Kontrol ettim: modların kendi yazdıklarına göre güncellemeden sonra hiçbir şey bozulmaz.
+updating-failed = { $what ->
+        [new] Bunun diğer modlarınla çalışıp çalışmadığı kontrol edilemedi: { $error }
+       *[old] Nelerin güncellenebileceği kontrol edilemedi: { $error }
+    }
+updating-fine = { $what ->
+        [new] Kontrol ettim: modların kendi yazdıklarına göre hiçbir şey bozulmaz.
+       *[old] Kontrol ettim: modların kendi yazdıklarına göre güncellemeden sonra hiçbir şey bozulmaz.
+    }
 # In red: ones that cannot be updated were ticked by hand.
-updating-breaks = İşaretlilerin hepsi güncellenirse oyun açılmaz: modların kendisinde böyle yazıyor.
+updating-breaks = { $what ->
+        [new] İşaretlilerin hepsi yüklenirse oyun açılmaz: modların kendisinde böyle yazıyor.
+       *[old] İşaretlilerin hepsi güncellenirse oyun açılmaz: modların kendisinde böyle yazıyor.
+    }
 # $errors: what went wrong, several joined.
-updating-not-read = Yeni sürümlerin hepsi okunamadı: { $errors }
+updating-not-read = Dosyaların hepsi okunamadı: { $errors }
 # Under it, while a ticked one was not checked to the end.
 updating-doubt = Dosyalar inince hepsini baştan sona kontrol edeceğim. Sorun bulursam hiçbir şeyi değiştirmem ve sana söylerim.
 # On the right: what Modivi ticked or unticked itself, and why. $n: how many are in $names; $name: the one clicked.
@@ -47,11 +69,17 @@ updating-said-added = { $n ->
         [1] O olmadan
        *[other] Onlar olmadan
     } seçtiklerin güncellenemez, bu yüzden zaten işaretli.
-updating-said-on = Bunlar da işaretlendi: { $names }. “{ $name }” ancak onlarla birlikte güncellenebilir.
+updating-said-on = { $what ->
+        [new] Bunlar da işaretlendi: { $names }. “{ $name }” ancak onlarla birlikte yüklenebilir.
+       *[old] Bunlar da işaretlendi: { $names }. “{ $name }” ancak onlarla birlikte güncellenebilir.
+    }
 updating-said-off = Bunların işareti de kaldırıldı: { $names }. “{ $name }” yeni sürüme geçmeden güncellenemezler.
 # The same where the mod clicked is not in the game yet ($name).
 updating-said-with = Bunlar da işaretlendi: { $names }. “{ $name }” yalnızca bunlarla birlikte gerekiyor.
-updating-said-without = “{ $name }” olmadan güncellenemez: { $names }. Bunların işareti de kaldırıldı.
+updating-said-without = { $what ->
+        [new] “{ $name }” işaretli olmadan yüklenemez: { $names }. Bunların işareti de kaldırıldı.
+       *[old] “{ $name }” olmadan güncellenemez: { $names }. Bunların işareti de kaldırıldı.
+    }
 # Mods that are not in the game and that nothing ticked needs any more.
 updating-said-idle = Bunların işareti de kaldırıldı: { $names }. Diğerleri olmadan gerekmiyor.
 # The card on the right. $n: how many updates.
@@ -62,7 +90,10 @@ updating-blockers = Çakışan mod:
 # Under such a mod. $n: how many updates.
 updating-holds = engellediği güncelleme: { $n }
 updating-blocker-needed = Başka modların buna ihtiyacı var, bu yüzden kapatılamaz
-updating-blocker-both = Bu güncellemeleri engelleyen tek mod bu değil
+updating-blocker-both = { $what ->
+        [new] Engel olan tek mod bu değil
+       *[old] Bu güncellemeleri engelleyen tek mod bu değil
+    }
 # The button beside it.
 updating-off = Kapat ve { $n } modu güncelle
 # Under it once that was pressed, and the way back.
@@ -71,6 +102,16 @@ updating-keep = Kapatma
 # The other card: the loader is old, or a mod is lacking; a sentence and a button for each follow.
 updating-lacking = Şu anda güncellenemiyor: { $n }
 # On the right until a mod is picked.
-updating-pick = Soldan bir moda tıkla: yenilikleri burada görünür.
+updating-pick = { $what ->
+        [new] Soldan bir moda tıkla: ne olduğu veya yenilikleri burada görünür.
+       *[old] Soldan bir moda tıkla: yenilikleri burada görünür.
+    }
 # At the bottom, beside the buttons.
 updating-back = Her şey “{ history-title }” penceresinden geri alınabilir
+# In «Поставить «N»?».
+# Over the mods that are not here yet; how many is said beside it.
+updating-new-mods = Yeni modlar
+# Over the updates that come along. $n: how many new mods were asked for.
+updating-along = Birlikte güncellenecekler
+# Under one of them, small. $names: the mods that need it.
+updating-wanted = yeni sürüm şunlar için gerekli: { $names }

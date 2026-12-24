@@ -504,7 +504,7 @@ impl App {
         } else {
             let mods: Vec<String> = going.iter().filter(|(p, s)| p.kind == crate::game::model::Kind::Mod && matches!(s, State::Out(_))).map(|(p, _)| p.project.to_string()).collect();
             if !mods.is_empty() && self.ask.precheck {
-                check = Some((t!("quiz-ask-check"), mods, self.quiz_here().have()));
+                check = Some((mods, self.quiz_here().have()));
             }
             title
         };
@@ -1068,7 +1068,7 @@ mod tests {
         app.tab = Tab::Catalog;
         let mut fixes = Vec::new();
         app.install_checked("demo".into(), crate::game::model::Kind::Mod, "Demo".into(), None, &mut fixes);
-        assert!(fixes.is_empty() && !app.catalog_asks() && app.tab == Tab::Quiz && !app.quiz.wishes);
+        assert!(fixes.is_empty() && app.ask.open.is_none() && app.tab == Tab::Quiz && !app.quiz.wishes);
         draw(&mut app, Vec::new());
         let why = t!("quiz-mod-first", name = "Demo");
         assert!(said(&draw(&mut app, Vec::new()), &why));
