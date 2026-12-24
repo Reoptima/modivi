@@ -474,6 +474,8 @@ mod tests {
                 assert!(node(&t, text).is_some(), "{text}");
             }
             assert!(app.toast.now.is_none(), "said once");
+            // The pause ended with the only task: tried again, it would really start, up to asking the internet.
+            app.queue.pause();
             win.press(&mut app, &if again { t!("copies_move-not-again") } else { t!("copies_move-not-leave") });
             assert!(app.ask.not_moved.is_none());
             let left = app.queue.tasks.iter().find(|t| t.id == id).map(|t| t.fixes.clone());
