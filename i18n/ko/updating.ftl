@@ -29,6 +29,12 @@ updating-unread = 확인 안 됨: 파일을 읽지 못했어요
 updating-parts = 일부만 확인함: 파일의 일부를 미리 읽지 못했어요
 # $name: the mod it goes in with, which was not read, or not to the end.
 updating-parts-with = 일부만 확인함: 필요한 ‘{ $name }’을(를) 끝까지 읽지 못했어요
+# Under the name of a file that is no mod, while there are others in the question.
+updating-kind = { $kind ->
+        [pack] 리소스 팩
+        [shader] 셰이더
+       *[datapack] 데이터 팩
+    }
 # Under a mod that is not in the game and comes with the updates. $names: the mods that need it.
 updating-new = 새 모드, 필요한 곳: { $names }
 # The same mod as a screen reader says its tick.
@@ -95,10 +101,10 @@ updating-goes-off = 꺼질 거예요
 updating-keep = 끄지 않기
 # The other card: the loader is old, or a mod is lacking; a sentence and a button for each follow.
 updating-lacking = 지금 업데이트할 수 없어요: { $n }개
-# On the right until a mod is picked.
+# On the right until one is picked.
 updating-pick = { $what ->
         [new] 왼쪽에서 모드를 누르면 어떤 모드인지, 무엇이 새로운지 여기에 나와요.
-       *[old] 왼쪽에서 모드를 누르면 새로운 점이 여기에 나와요.
+       *[old] 왼쪽에서 이름을 누르면 새로운 점이 여기에 나와요.
     }
 # At the bottom, beside the buttons.
 updating-back = ‘{ history-title }’에서 모두 되돌릴 수 있어요

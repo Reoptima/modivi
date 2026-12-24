@@ -102,13 +102,28 @@ pages-home-crash = Игра вылетела { $when }
 pages-ups-new = Вышли новые версии: { $n }
     .text = Перед обновлением проверю, какие из них подойдут к остальным модам.
     .button = Проверить и обновить
-# The same card once that is known. $n: how many go in; $kind: mods, or files (a resource pack or a shader among
-# them); $held: how many more do not go in as things are.
+# The same card once that is known. $n: how many go in; $kind: what they all are, or files when the
+# kinds differ; $held: how many more do not go in as things are.
 pages-ups-can = { $kind ->
         [mods] Можно обновить { $n } { $n ->
             [one] мод
             [few] мода
            *[many] модов
+        }
+        [packs] Можно обновить { $n } { $n ->
+            [one] ресурспак
+            [few] ресурспака
+           *[many] ресурспаков
+        }
+        [shaders] Можно обновить { $n } { $n ->
+            [one] шейдер
+            [few] шейдера
+           *[many] шейдеров
+        }
+        [datapacks] Можно обновить { $n } { $n ->
+            [one] датапак
+            [few] датапака
+           *[many] датапаков
         }
        *[files] Можно обновить { $n } { $n ->
             [one] файл
@@ -128,7 +143,7 @@ pages-ups-held = Новые версии пока не подходят: { $n }
     .text = Они не работают с другими твоими модами. Выйдет что-то новое — проверю снова.
     .button = Почему?
     .tip = Покажу, какие моды мешают и что можно сделать
-# The button of that card on the first page: to the list.
+# The button of that card on the first page: opens the question of all the updates.
 pages-ups-look = Посмотреть
 # In a mod's row and on its page, in place of «Обновить»; a click tells why. $version: the new version.
 pages-held = Новая версия пока не подходит

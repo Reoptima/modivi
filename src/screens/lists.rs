@@ -92,6 +92,9 @@ pub fn tab_icon(tab: Tab) -> Icon {
     }
 }
 
+/// The lists, as their tabs stand.
+pub const TABS: [Tab; 4] = [Tab::Mods, Tab::Packs, Tab::Shaders, Tab::Datapacks];
+
 /// What a list holds: the kind the catalog looks for from it.
 pub fn kind_of(tab: Tab) -> Kind {
     match tab {

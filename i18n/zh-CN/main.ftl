@@ -105,7 +105,13 @@ main-memory = 给游戏设置 { $gb } GB 内存？
 
 main-close-launcher = 请先关掉 Minecraft 启动器，否则它可能会覆盖自己的设置。所有改动都可以在“{ history-title }”里恢复。
 
-main-update-files = 更新 { $n } 个文件？
+main-update-files = { $kind ->
+        [mods] 更新 { $n } 个模组？
+        [packs] 更新 { $n } 个资源包？
+        [shaders] 更新 { $n } 个光影？
+        [datapacks] 更新 { $n } 个数据包？
+       *[files] 更新 { $n } 个文件？
+    }
     .ok = 更新
 # Going back to an older version picked in the versions window. $n: how many files.
 main-rollback-check = 替换前，Modivi 会检查下载的文件和已启用的模组。如果出现新冲突或无法完成检查，模组将保持不变。

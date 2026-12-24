@@ -105,7 +105,13 @@ main-memory = Oyuna { $gb } GB bellek verilsin mi?
 
 main-close-launcher = Bundan önce Minecraft başlatıcısını kapat, yoksa kendi ayarlarının üstüne yazabilir. Her şeyi “{ history-title }”nden geri alabilirsin.
 
-main-update-files = { $n } dosya güncellensin mi?
+main-update-files = { $kind ->
+        [mods] { $n } mod güncellensin mi?
+        [packs] { $n } kaynak paketi güncellensin mi?
+        [shaders] { $n } shader güncellensin mi?
+        [datapacks] { $n } veri paketi güncellensin mi?
+       *[files] { $n } dosya güncellensin mi?
+    }
     .ok = Güncelle
 # Going back to an older version picked in the versions window. $n: how many files.
 main-rollback-check = Modivi değiştirmeden önce indirilen dosyayı ve etkin modları kontrol eder. Yeni bir çakışma olursa veya kontrol tamamlanamazsa mod olduğu gibi kalır.

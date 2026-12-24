@@ -1082,7 +1082,7 @@ impl App {
         self.opts.open = None;
     }
 
-    fn go_list(&mut self, tab: Tab, show: Show) {
+    pub(super) fn go_list(&mut self, tab: Tab, show: Show) {
         self.finder_leave();
         (self.tab, self.lists.tab, self.lists.show) = (tab, tab, show);
         self.lists.filter.clear(); // the whole list, not what was searched in it before
@@ -1102,7 +1102,10 @@ impl App {
             Place::Quiz => self.open_quiz(false),
             Place::OwnServer => self.open_own_server(),
             Place::Mods => self.go_list(Tab::Mods, Show::All),
-            Place::Updates => self.go_list(Tab::Mods, Show::Updates),
+            Place::Updates => {
+                self.finder_leave();
+                self.ask_updates();
+            }
             Place::Off => self.go_list(Tab::Mods, Show::Off),
             Place::Packs => self.go_list(Tab::Packs, Show::All),
             Place::Shaders => self.go_list(Tab::Shaders, Show::All),

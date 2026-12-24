@@ -137,8 +137,11 @@ mod tests {
     use crate::game::ahead::Ups;
     use crate::net::peeks::fake;
     use crate::screens::updating::{Check, tests::{Case, Mod, has}};
+    use crate::Tab;
+    use crate::game::model::Kind;
+    use crate::screens::search::Place;
     use crate::testkit::fabric_mod;
-    use eframe::egui::accesskit::Role;
+    use eframe::egui::accesskit::{Role, TreeUpdate};
 
     /// The new versions of `c` on Modrinth, each as big as it says (in megabytes).
     fn out(c: &mut Case, name: &str, big: &[(&str, u64)]) {
@@ -200,6 +203,131 @@ mod tests {
         c.app.ahead_scanned();
         wait(&mut c);
         assert_eq!(ups(&c), Ups::Known { can: 2, held: 1 });
+    }
+
+    /// Files that are no mods, each with a new version.
+    fn packs(c: &mut Case, files: &[(&str, Kind)]) {
+        let r = c.app.report.as_mut().unwrap();
+        for (id, kind) in files {
+            let mut it = fabric_mod(&format!("{id}.zip"), id, "1", &[], &[]);
+            it.kind = *kind;
+            it.update = Some(crate::game::model::Remote { project: format!("p{id}"), version: "2".into(), version_id: format!("{id}-2"), date: "2026-01-01T00:00:00Z".into(), ..Default::default() });
+            c.app.page.news.insert(format!("p{id}"), Ok(Vec::new()));
+            r.items.push(it);
+            r.copy_of.push(None);
+        }
+    }
+
+    /// «Посмотреть» on the first page.
+    fn look(c: &mut Case) {
+        c.app.tab = Tab::Home;
+        c.press(Role::Button, &t!("pages-ups-look"));
+        if c.app.ask.open.as_ref().is_some_and(|q| matches!(q.updates.as_ref().unwrap().check, Check::Waiting(_))) {
+            frames(c, |a| matches!(a.ask.open.as_ref().unwrap().updates.as_ref().unwrap().check, Check::Waiting(_)), "the window's answer");
+        }
+    }
+
+    fn tab(t: &TreeUpdate, tab: Tab, n: usize, ups: usize) -> bool {
+        let label = crate::screens::lists::intro(tab).0;
+        let name = if ups > 0 { t!("ui-tab-ups", label = label, n = n, ups = ups) } else { t!("ui-tab-count", label = label, n = n) };
+        t.nodes.iter().any(|(_, n)| n.role() == Role::Tab && n.label() == Some(name.as_str()))
+    }
+
+    const HELD: &[Mod] = &[("a", &[], &[], &[], &[], 200), ("b", &[], &[], &[], &[], 200), ("c", &[], &[], &[], &[], 200), ("d", &[], &[], &[], &[], 200), ("voxel", &[("a", "1"), ("b", "1"), ("c", "1"), ("d", "1")], &[], &[], &[], -1)];
+
+    /// The one file that goes in is a resource pack, and four mods do not: the card names it, its button shows it, and
+    /// its tab is marked, not that of the mods.
+    #[test]
+    fn a_pack_among_held_mods() {
+        for width in [1280.0, 620.0] {
+            let mut c = Case::new(&format!("ahead-pack-{width}"), (width, 820.0), HELD);
+            packs(&mut c, &[("skies", Kind::Pack)]);
+            out(&mut c, "ahead-pack", &[("a", 1), ("b", 1), ("c", 1), ("d", 1)]);
+            c.app.ahead_scanned();
+            wait(&mut c);
+            c.app.tab = Tab::Home;
+            let t = c.tree();
+            assert!(has(&t, "Можно обновить 1 ресурспак") && has(&t, "Ещё 4 новые версии пока не подходят"));
+            look(&mut c);
+            let t = c.tree();
+            assert!(has(&t, "Обновить 1 ресурспак?") && c.on() == ["skies"] && c.app.ask.open.as_ref().unwrap().choices.len() == 5);
+            assert!(t.nodes.iter().any(|(_, n)| n.role() == Role::CheckBox && n.label().is_some_and(|l| l.starts_with("skies")) && n.description() == Some("ресурспак")));
+            c.app.ask.open = None;
+            c.app.tab = Tab::Mods;
+            let t = c.tree();
+            assert!(tab(&t, Tab::Mods, 5, 0) && tab(&t, Tab::Packs, 1, 1) && tab(&t, Tab::Shaders, 0, 0), "{width}");
+            // It waits in the queue: the list that shows it, not a window with nothing that goes in.
+            let fix = c.app.report.as_ref().unwrap().items.last().and_then(crate::safe_update).unwrap();
+            let game = c.app.game_at(None, &[]);
+            c.app.queue.push("Demo".to_string().into(), game, vec![fix], Default::default());
+            look(&mut c);
+            assert!(c.app.ask.open.is_none() && (c.app.tab, c.app.lists.tab, c.app.lists.show) == (Tab::Packs, Tab::Packs, crate::screens::lists::Show::Updates));
+        }
+    }
+
+    /// Of several kinds: files, each that is no mod told apart; all of one kind: by its name. The search opens the same.
+    #[test]
+    fn kinds_together() {
+        let mut c = Case::new("ahead-kinds", (1280.0, 820.0), THREE);
+        packs(&mut c, &[("skies", Kind::Pack), ("sun", Kind::Shader)]);
+        out(&mut c, "ahead-kinds", &[("small", 1), ("mid", 1), ("big", 1)]);
+        c.app.ahead_scanned();
+        wait(&mut c);
+        c.app.tab = Tab::Home;
+        assert!(has(&c.tree(), "Можно обновить 4 файла"));
+        look(&mut c);
+        assert!(has(&c.tree(), "Обновить 4 файла?") && c.on() == ["big", "skies", "small", "sun"]);
+        c.app.ask.open = None;
+        c.app.tab = Tab::Mods;
+        let t = c.tree();
+        assert!(tab(&t, Tab::Mods, 4, 2) && tab(&t, Tab::Packs, 1, 1) && tab(&t, Tab::Shaders, 1, 1) && has(&t, "Можно обновить 2 мода"));
+        // One of them waits already: it is not asked of again.
+        let fix = c.app.report.as_ref().unwrap().items.last().and_then(crate::safe_update).unwrap();
+        let game = c.app.game_at(None, &[]);
+        c.app.queue.push("Demo".to_string().into(), game, vec![fix], Default::default());
+        c.app.go_place(Place::Updates);
+        assert_eq!(c.on(), ["big", "mid", "skies", "small"], "asked of; what goes in is worked out next");
+    }
+
+    /// Only mods that do not go in: the first page's button tells why. Nothing out: the list says so.
+    #[test]
+    fn only_held() {
+        let mut c = Case::new("ahead-held", (1280.0, 820.0), HELD);
+        out(&mut c, "ahead-held", &[("a", 1), ("b", 1), ("c", 1), ("d", 1)]);
+        c.app.ahead_scanned();
+        wait(&mut c);
+        c.app.tab = Tab::Home;
+        assert!(has(&c.tree(), "Новые версии пока не подходят: 4"));
+        look(&mut c);
+        assert!(has(&c.tree(), &t!("updating-none")) && c.on().is_empty());
+        c.app.ask.open = None;
+        c.app.report.as_mut().unwrap().items.iter_mut().for_each(|it| it.update = None);
+        c.app.go_place(Place::Updates);
+        assert!(c.app.ask.open.is_none() && c.app.tab == Tab::Mods && has(&c.tree(), &t!("pages-empty-show", show = "updates")));
+    }
+
+    /// Two rows of the search with names much alike: the updates of the game's files, and those of Modivi itself.
+    #[test]
+    fn updates_of_the_game_and_of_modivi() {
+        let mut c = Case::new("ahead-two-rows", (1280.0, 820.0), HELD);
+        c.app.go_place(Place::Update);
+        assert!(c.app.ask.open.is_none() && c.app.tab == Tab::Settings);
+        assert!(has(&c.tree(), &t!("update-section")), "the settings at the part about Modivi's version");
+        c.app.tab = Tab::Home;
+        c.app.go_place(Place::Updates);
+        assert!(c.app.tab == Tab::Home && c.app.ask.open.as_ref().is_some_and(|q| q.updates.is_some() && q.choices.len() == 4));
+    }
+
+    /// The new versions are not checked: the same window, and the tabs say how many are out.
+    #[test]
+    fn unchecked_the_same_window() {
+        let mut c = Case::new("ahead-off", (1280.0, 820.0), HELD);
+        packs(&mut c, &[("skies", Kind::Pack)]);
+        assert!(!c.app.ask.precheck && tab(&c.tree(), Tab::Mods, 5, 4) && tab(&c.tree(), Tab::Packs, 1, 1));
+        c.app.tab = Tab::Home;
+        assert!(has(&c.tree(), "Вышли новые версии: 5"));
+        look(&mut c);
+        assert!(has(&c.tree(), "Обновить 5 файлов?") && c.on().len() == 5);
     }
 
     /// None goes in: a calm card, whose button shows why; no «Обновить» anywhere.

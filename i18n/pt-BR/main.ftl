@@ -91,10 +91,28 @@ main-memory = Dar { $gb } GB de memória ao jogo?
     .ok = Dar
     .note = Vou mudar na sua instalação do launcher do Minecraft só a memória (em “[Argumentos da JVM](term-jvm-args)”, o número depois de -Xmx). O resto fica como estava.
 main-close-launcher = Antes disso, feche o launcher do Minecraft, senão ele pode sobrescrever as configurações dele. Dá para desfazer tudo em “{ history-title }”.
-main-update-files = Atualizar { $n } { $n ->
-        [1] arquivo
-       *[other] arquivos
-    }?
+main-update-files = { $kind ->
+        [mods] Atualizar { $n } { $n ->
+            [1] mod
+           *[other] mods
+        }?
+        [packs] Atualizar { $n } { $n ->
+            [1] pacote de recursos
+           *[other] pacotes de recursos
+        }?
+        [shaders] Atualizar { $n } { $n ->
+            [1] shader
+           *[other] shaders
+        }?
+        [datapacks] Atualizar { $n } { $n ->
+            [1] pacote de dados
+           *[other] pacotes de dados
+        }?
+       *[files] Atualizar { $n } { $n ->
+            [1] arquivo
+           *[other] arquivos
+        }?
+    }
     .ok = Atualizar
 # Going back to an older version picked in the versions window. $n: how many files.
 main-rollback-check = Antes da troca, o Modivi vai verificar o arquivo baixado e os mods ativos. Se houver um novo conflito ou a verificação não terminar, o mod ficará como está.

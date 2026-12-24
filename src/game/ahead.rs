@@ -67,6 +67,19 @@ impl Count {
     }
 }
 
+/// What updates of these `kinds` are called together, for the texts' choices: by their kind, or files when they differ.
+pub(crate) fn called(kinds: impl IntoIterator<Item = Kind>) -> &'static str {
+    let mut kinds = kinds.into_iter();
+    let one = kinds.next();
+    match one.filter(|k| kinds.all(|x| x == *k)) {
+        Some(Kind::Mod) => "mods",
+        Some(Kind::Pack) => "packs",
+        Some(Kind::Shader) => "shaders",
+        Some(Kind::Datapack) => "datapacks",
+        _ => "files",
+    }
+}
+
 impl Report {
     /// Whether the file's update goes in; None: not known. A pack or a shader breaks no mod.
     pub(crate) fn goes(&self, it: &Item) -> Option<bool> {

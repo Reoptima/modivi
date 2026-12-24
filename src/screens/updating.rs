@@ -6,9 +6,11 @@
 use super::dialogs::Confirm;
 use super::installing::{self, Adding};
 use super::mod_page::{News, news_ui};
-use crate::App;
+use super::lists::{Show, TABS};
+use crate::{App, Tab, on_page, safe_update};
 use crate::apply::Fix;
-use crate::game::model::{Choice, Kind, Look, Remote, Report};
+use crate::game::ahead::called;
+use crate::game::model::{Choice, Item, Kind, Look, Remote, Report};
 use crate::game::install::Loader;
 use crate::game::together::{self, Ask, Blocker, Doubt, Fresh, Read, Study, Up, Who, Why};
 use crate::ui::*;
@@ -68,6 +70,14 @@ pub(super) fn old(c: &Choice) -> Option<&Path> {
     match &c.fix {
         Fix::Update { old, .. } => Some(old),
         Fix::Get { kind: Kind::Mod, new } => Some(Path::new(&new.file)),
+        _ => None,
+    }
+}
+
+/// What the file it brings is.
+pub(crate) fn kind(c: &Choice) -> Option<Kind> {
+    match &c.fix {
+        Fix::Update { kind, .. } | Fix::Get { kind, .. } => Some(*kind),
         _ => None,
     }
 }
@@ -338,6 +348,10 @@ impl Updates {
     /// The grey or orange lines under a mod's name: with which it goes in, or why it does not; how new it is.
     pub(super) fn lines(&self, c: &Choice, choices: &[Choice]) -> Vec<(String, bool)> {
         let mut out = Vec::new();
+        // Among mods, or packs among shaders: what it is.
+        if let Some(k) = kind(c).filter(|k| *k != Kind::Mod && called(choices.iter().filter_map(kind)) == "files") {
+            out.push((t!("updating-kind", kind = match k { Kind::Pack => "pack", Kind::Shader => "shader", _ => "datapack" }), false));
+        }
         if let Some(u) = self.up(c) {
             if let Some(f) = u.fresh.as_ref().filter(|_| u.added) {
                 out.push((t!("updating-new", names = few(&f.users)), false));
@@ -610,6 +624,23 @@ impl App {
     }
 }
 
+impl App {
+    /// «Посмотреть» on the first page and «Обновления» in the search: the question of all there is to update, whatever
+    /// tab it is on. What waits in the queue is not asked of again; when only that would go in, or nothing is out, the
+    /// list shows it.
+    pub(crate) fn ask_updates(&mut self) {
+        let out = |it: &&Item| it.enabled && it.update.is_some();
+        let (waits, new): (Vec<&Item>, Vec<&Item>) = self.report.iter().flat_map(|r| &r.items).filter(out).partition(|it| safe_update(it).is_some_and(|f| self.queue.has(&self.root, &f)));
+        let held = |it: &&Item| self.report.as_ref().is_some_and(|r| r.held(it));
+        if new.is_empty() || (!waits.is_empty() && new.iter().all(held)) {
+            let tab = TABS.into_iter().find(|&t| waits.iter().any(|it| on_page(t, it))).unwrap_or(Tab::Mods);
+            return self.go_list(tab, Show::Updates);
+        }
+        let all = new.into_iter().filter_map(safe_update).collect();
+        self.request(all);
+    }
+}
+
 /// The question's title: how many can be updated, not how many are ticked, which the button says. Among other changes
 /// («Исправить всё») it counts them all by their ticks.
 fn head(c: &Confirm) -> String {
@@ -620,9 +651,10 @@ fn head(c: &Confirm) -> String {
     if let Some(title) = c.counted {
         return title(c.choices.iter().filter(|ch| ch.on).count().max(1));
     }
-    match c.choices.iter().filter(|ch| u.can(ch) && !fresh(ch)).count() {
+    let can = || c.choices.iter().filter(|ch| u.can(ch) && !fresh(ch));
+    match can().count() {
         0 => t!("updating-none"),
-        n => t!("main-update-files", n = n),
+        n => t!("main-update-files", n = n, kind = called(can().filter_map(kind))),
     }
 }
 
@@ -1228,7 +1260,7 @@ pub(super) mod tests {
         c.study();
         assert_eq!(c.on(), ["free", "now", "two"], "«voxel» does not take the new one");
         let t = c.tree();
-        assert!(has(&t, "Вышла 1 час назад") && has(&t, "Вышла только что") && has(&t, "Обновить 3 файла?") && has(&t, &t!("windows-untick-all")));
+        assert!(has(&t, "Вышла 1 час назад") && has(&t, "Вышла только что") && has(&t, "Обновить 3 мода?") && has(&t, &t!("windows-untick-all")));
         c.press(Role::Button, &t!("updating-off", n = 1).add_name("voxel"));
         c.study();
         assert_eq!(c.on(), ["free", "held", "now", "two"]);
@@ -1269,7 +1301,7 @@ pub(super) mod tests {
         c.study();
         assert_eq!(c.on(), ["Lib", "end", "free", "nether"]);
         let t = c.tree();
-        for words in ["Обновить 3 файла?", &t!("windows-ok-count", ok = t!("main-update-files.ok"), n = 3), "новый мод, нужен для: end, nether", &t!("updating-said-added", n = 1, names = "Lib")] {
+        for words in ["Обновить 3 мода?", &t!("windows-ok-count", ok = t!("main-update-files.ok"), n = 3), "новый мод, нужен для: end, nether", &t!("updating-said-added", n = 1, names = "Lib")] {
             assert!(has(&t, words), "«{words}»");
         }
         let lib = t!("updating-new-line", name = "Lib", version = "2");
@@ -1316,7 +1348,7 @@ pub(super) mod tests {
         c.study();
         assert_eq!(c.on(), ["end", "lib"], "however new");
         let t = c.tree();
-        assert!(has(&t, "Ещё нужен мод: lib") && has(&t, "Нужны вместе с ним") && has(&t, "Обновить 2 файла?") && has(&t, "вместе с: lib"));
+        assert!(has(&t, "Ещё нужен мод: lib") && has(&t, "Нужны вместе с ним") && has(&t, "Обновить 2 мода?") && has(&t, "вместе с: lib"));
         c.tick("lib");
         assert!(c.on().is_empty(), "«end» does not go without it");
         assert!(has(&c.tree(), "Без новой версии «lib»"));
@@ -1343,7 +1375,7 @@ pub(super) mod tests {
         c.study();
         assert_eq!(c.on(), ["free"]);
         let t = c.tree();
-        assert!(has(&t, "Обновить 1 файл?") && has(&t, "Из-за конфликта сейчас нельзя обновить: 2") && has(&t, "«voxel» 1 не работает с этой версией") && has(&t, "нужна новая версия «look»"));
+        assert!(has(&t, "Обновить 1 мод?") && has(&t, "Из-за конфликта сейчас нельзя обновить: 2") && has(&t, "«voxel» 1 не работает с этой версией") && has(&t, "нужна новая версия «look»"));
         c.tick("extra");
         assert_eq!(c.on(), ["extra", "free", "look"]);
         assert!(has(&c.tree(), "Отмечено ещё: look"));
@@ -1351,12 +1383,12 @@ pub(super) mod tests {
         c.study();
         assert_eq!(c.on(), ["extra", "free", "look"]);
         let t = c.tree();
-        assert!(has(&t, "Обновить 3 файла?") && has(&t, "будет выключен") && !has(&t, "Нельзя обновить"));
+        assert!(has(&t, "Обновить 3 мода?") && has(&t, "будет выключен") && !has(&t, "Нельзя обновить"));
         assert!(matches!(&c.app.ask.open.as_ref().unwrap().updates.as_ref().unwrap().fixes().collect::<Vec<_>>()[..], [Fix::Toggle { path, on: false, .. }] if *path == c.path("voxel")));
         c.press(Role::Button, &t!("updating-keep").add_name("voxel"));
         c.study();
         assert_eq!(c.on(), ["free"]);
-        assert!(has(&c.tree(), "Обновить 1 файл?"));
+        assert!(has(&c.tree(), "Обновить 1 мод?"));
     }
 
     /// The list has one button for several updates, over it: all of them, or the ones ticked. Ticking moves no row. With a
@@ -1423,11 +1455,11 @@ pub(super) mod tests {
         c.tick("a2");
         assert_eq!(c.on(), ["b2", "c1"]);
         let t = c.tree();
-        assert!(has(&t, "Обновить 5 файлов?") && has(&t, "нельзя обновить: 3") && has(&t, "мешает обновить: 2"));
+        assert!(has(&t, "Обновить 5 модов?") && has(&t, "нельзя обновить: 3") && has(&t, "мешает обновить: 2"));
         c.press(Role::Button, &t!("updating-off", n = 1).add_name("one"));
         c.study();
         assert_eq!(c.on(), ["b2", "c1", "held1"], "«both» is held by the other still");
-        assert!(has(&c.tree(), "Обновить 6 файлов?"));
+        assert!(has(&c.tree(), "Обновить 6 модов?"));
         c.press(Role::Button, &t!("updating-off", n = 2).add_name("other"));
         c.study();
         assert_eq!(c.on(), ["b2", "both", "c1", "held1", "held2"]);
@@ -1498,7 +1530,7 @@ pub(super) mod tests {
             c.ask(&ids);
             c.study();
             let t = c.tree();
-            for name in [t!("main-update-files", n = 40), t!("windows-ok-count", ok = t!("main-update-files.ok"), n = 40), t!("common-cancel")] {
+            for name in [t!("main-update-files", n = 40, kind = "mods"), t!("windows-ok-count", ok = t!("main-update-files.ok"), n = 40), t!("common-cancel")] {
                 let b = t.nodes.iter().filter(|(_, n)| [n.label(), n.value()].contains(&Some(&*name))).find_map(|(_, n)| n.bounds()).unwrap_or_else(|| panic!("«{name}»"));
                 assert!(b.y0 >= 0.0 && b.y1 <= h as f64 && b.x0 >= 0.0 && b.x1 <= w as f64, "«{name}» on screen {w}×{h}: {b:?}");
             }

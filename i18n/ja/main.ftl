@@ -105,7 +105,13 @@ main-memory = ゲームに { $gb } GBのメモリを使わせますか？
 
 main-close-launcher = その前にMinecraftランチャーをとじてください。そうしないと、ランチャーが自分の設定を書きなおしてしまうかもしれません。「{ history-title }」でぜんぶ元にもどせます。
 
-main-update-files = { $n }個のファイルをアップデートしますか？
+main-update-files = { $kind ->
+        [mods] { $n }個のModをアップデートしますか？
+        [packs] { $n }個のリソースパックをアップデートしますか？
+        [shaders] { $n }個のシェーダーをアップデートしますか？
+        [datapacks] { $n }個のデータパックをアップデートしますか？
+       *[files] { $n }個のファイルをアップデートしますか？
+    }
     .ok = アップデート
 # Going back to an older version picked in the versions window. $n: how many files.
 main-rollback-check = 置き換える前に、ダウンロードしたファイルと有効な MOD を確認します。新たな競合がある場合や確認を完了できない場合、MOD は変更しません。

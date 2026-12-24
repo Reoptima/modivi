@@ -11,6 +11,8 @@ ui-key-shift = Umschalt
 ui-short-list = { $names } und { $rest } weitere
 # For a screen reader: a tab or a row of the side menu with the number it shows ("Моды, 101").
 ui-tab-count = { $label }, { $n }
+# The same for a tab where something can be updated, and its hint. $ups: how many.
+ui-tab-ups = { $label }, { $n }, Aktualisierungen: { $ups }
 # For a screen reader, on a button that comes on by itself after a wait. $n: the seconds.
 ui-wait-button = Wird in { $n } { $n ->
         [one] Sekunde

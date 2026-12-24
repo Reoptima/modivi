@@ -116,11 +116,33 @@ main-memory = Dać grze { $gb } GB pamięci?
 
 main-close-launcher = Zamknij wcześniej launcher Minecraft, bo inaczej może nadpisać swoje ustawienia. Wszystko można przywrócić w oknie „{ history-title }”.
 
-main-update-files = Zaktualizować { $n } { $n ->
-        [one] plik
-        [few] pliki
-       *[many] plików
-    }?
+main-update-files = { $kind ->
+        [mods] Zaktualizować { $n } { $n ->
+            [one] mod
+            [few] mody
+           *[many] modów
+        }?
+        [packs] Zaktualizować { $n } { $n ->
+            [one] paczkę zasobów
+            [few] paczki zasobów
+           *[many] paczek zasobów
+        }?
+        [shaders] Zaktualizować { $n } { $n ->
+            [one] shader
+            [few] shadery
+           *[many] shaderów
+        }?
+        [datapacks] Zaktualizować { $n } { $n ->
+            [one] paczkę danych
+            [few] paczki danych
+           *[many] paczek danych
+        }?
+       *[files] Zaktualizować { $n } { $n ->
+            [one] plik
+            [few] pliki
+           *[many] plików
+        }?
+    }
     .ok = Zaktualizuj
 # Going back to an older version picked in the versions window. $n: how many files.
 main-rollback-check = Przed zamianą Modivi sprawdzi pobrany plik i włączone mody. Jeśli pojawi się nowy konflikt lub nie uda się ukończyć kontroli, mod pozostanie bez zmian.

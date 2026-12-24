@@ -29,6 +29,12 @@ updating-unread = Kontrol edilmedi: dosya okunamadı
 updating-parts = Tam kontrol edilmedi: dosyanın bir kısmı önceden okunamadı
 # $name: the mod it goes in with, which was not read, or not to the end.
 updating-parts-with = Tam kontrol edilmedi: “{ $name }” gerekiyor, o da tamamen okunamadı
+# Under the name of a file that is no mod, while there are others in the question.
+updating-kind = { $kind ->
+        [pack] kaynak paketi
+        [shader] shader
+       *[datapack] veri paketi
+    }
 # Under a mod that is not in the game and comes with the updates. $names: the mods that need it.
 updating-new = yeni mod, şunlar için gerekli: { $names }
 # The same mod as a screen reader says its tick.
@@ -101,10 +107,10 @@ updating-goes-off = kapatılacak
 updating-keep = Kapatma
 # The other card: the loader is old, or a mod is lacking; a sentence and a button for each follow.
 updating-lacking = Şu anda güncellenemiyor: { $n }
-# On the right until a mod is picked.
+# On the right until one is picked.
 updating-pick = { $what ->
         [new] Soldan bir moda tıkla: ne olduğu veya yenilikleri burada görünür.
-       *[old] Soldan bir moda tıkla: yenilikleri burada görünür.
+       *[old] Soldan bir ada tıkla: yenilikler burada görünür.
     }
 # At the bottom, beside the buttons.
 updating-back = Her şey “{ history-title }” penceresinden geri alınabilir

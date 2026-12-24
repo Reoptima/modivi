@@ -113,6 +113,21 @@ pages-ups-can = { $kind ->
             [few] mody
            *[many] modów
         }
+        [packs] Można zaktualizować { $n } { $n ->
+            [one] paczkę zasobów
+            [few] paczki zasobów
+           *[many] paczek zasobów
+        }
+        [shaders] Można zaktualizować { $n } { $n ->
+            [one] shader
+            [few] shadery
+           *[many] shaderów
+        }
+        [datapacks] Można zaktualizować { $n } { $n ->
+            [one] paczkę danych
+            [few] paczki danych
+           *[many] paczek danych
+        }
        *[files] Można zaktualizować { $n } { $n ->
             [one] plik
             [few] pliki

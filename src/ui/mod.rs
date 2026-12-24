@@ -846,23 +846,28 @@ pub fn glide(ctx: &egui::Context, id: egui::Id, target: impl Into<Color32>, secs
 }
 
 /// A row of choices in one rounded box, each with an icon and a count; the light under the chosen one slides
-/// when the choice changes. The response is marked changed on a new choice. In a narrow window the counts go
-/// first, then the names (the name is then said on hover), so the row is never wider than the page.
-pub fn segmented<T: PartialEq + Copy>(ui: &mut egui::Ui, id: &str, items: &[(T, Icon, String, usize)], current: &mut T) -> egui::Response {
+/// when the choice changes. The response is marked changed on a new choice. The last number is how many of them have an
+/// update: a blue mark after the count, none for zero. In a narrow window that mark goes first (a blue dot by the icon
+/// stands for it), then the counts, then the names (what goes is said on hover), so the row is never wider than the page.
+pub fn segmented<T: PartialEq + Copy>(ui: &mut egui::Ui, id: &str, items: &[(T, Icon, String, usize, usize)], current: &mut T) -> egui::Response {
     let (font, small) = (FontId::proportional(15.5), FontId::proportional(12.5));
     let width = |text: String, f: &FontId| ui.painter().layout_no_wrap(text, f.clone(), Color32::WHITE).size().x;
-    let cells: Vec<(f32, f32)> = items.iter().map(|(_, _, l, n)| (width(l.clone(), &font), width(n.to_string(), &small))).collect();
-    // padding, icon, then (gap, label) and (gap, count) while they fit, padding
-    let cell = |(t, c): (f32, f32), parts: u8| 14.0 + 18.0 + if parts > 0 { 8.0 + t } else { 0.0 } + if parts > 1 { 8.0 + c + 12.0 } else { 0.0 } + 14.0;
+    let mark = |ups: usize| if ups > 0 { 20.0 + width(ups.to_string(), &small) + 8.0 } else { 0.0 };
+    let cells: Vec<(f32, f32, f32)> = items.iter().map(|(_, _, l, n, ups)| (width(l.clone(), &font), width(n.to_string(), &small), mark(*ups))).collect();
+    // padding, icon, then (gap, label), (gap, count) and (gap, updates) while they fit, padding
+    let cell = |(t, c, u): (f32, f32, f32), parts: u8| {
+        let part = |n: u8, wide: f32| if parts >= n { wide } else { 0.0 };
+        14.0 + 18.0 + part(1, 8.0 + t) + part(2, 8.0 + c + 12.0) + part(3, if u > 0.0 { 6.0 + u } else { 0.0 }) + 14.0
+    };
     let total = |parts: u8| cells.iter().map(|&c| cell(c, parts)).sum::<f32>() + 8.0;
-    let parts = (0..=2).rev().find(|&p| total(p) <= ui.available_width()).unwrap_or(0);
+    let parts = (0..=3).rev().find(|&p| total(p) <= ui.available_width()).unwrap_or(0);
     let (rect, mut resp) = ui.allocate_exact_size(vec2(total(parts), 46.0), Sense::hover());
     let v = ui.visuals().clone();
     ui.painter().rect_filled(rect, 12.0, v.extreme_bg_color);
     let slot = ui.painter().add(egui::Shape::Noop);
     let mut x = rect.left() + 4.0;
     let mut light = None;
-    for (k, ((value, icon, label, n), c)) in items.iter().zip(&cells).enumerate() {
+    for (k, ((value, icon, label, n, ups), c)) in items.iter().zip(&cells).enumerate() {
         let r = Rect::from_min_size(egui::pos2(x, rect.top() + 4.0), vec2(cell(*c, parts), 38.0));
         x += r.width();
         let hit = ui.interact(r, egui::Id::unique((id, k)), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -871,8 +876,9 @@ pub fn segmented<T: PartialEq + Copy>(ui: &mut egui::Ui, id: &str, items: &[(T, 
             resp.mark_changed();
         }
         let chosen = *current == *value;
-        tab_info(&hit, || t!("ui-tab-count", label = label.as_str(), n = *n), chosen);
-        let hit = if parts == 0 { hit.tip(label) } else { hit };
+        let said = || if *ups > 0 { t!("ui-tab-ups", label = label.as_str(), n = *n, ups = *ups) } else { t!("ui-tab-count", label = label.as_str(), n = *n) };
+        tab_info(&hit, said, chosen);
+        let hit = if *ups > 0 { hit.tip(said()) } else if parts == 0 { hit.tip(label) } else { hit };
         if chosen {
             light = Some(r);
         } else if hit.hovered() {
@@ -881,6 +887,11 @@ pub fn segmented<T: PartialEq + Copy>(ui: &mut egui::Ui, id: &str, items: &[(T, 
         let color = if chosen { v.strong_text_color() } else { v.text_color() };
         let mark = Rect::from_center_size(r.left_center() + vec2(14.0 + 9.0, 0.0), vec2(18.0, 18.0));
         crate::ui::icons::paint(ui.painter(), mark, *icon, if chosen { *GREEN } else { v.text_color().gamma_multiply(0.8) });
+        if *ups > 0 && parts < 3 {
+            let at = mark.right_top() + vec2(1.0, 0.0);
+            ui.painter().circle_filled(at, 6.0, if chosen { v.widgets.inactive.weak_bg_fill } else { v.extreme_bg_color });
+            ui.painter().circle_filled(at, 4.0, *BLUE);
+        }
         if parts == 0 {
             continue;
         }
@@ -893,6 +904,12 @@ pub fn segmented<T: PartialEq + Copy>(ui: &mut egui::Ui, id: &str, items: &[(T, 
         let pill = Rect::from_min_size(egui::pos2(text_left + c.0 + 8.0, r.center().y - 10.0), vec2(c.1 + 12.0, 20.0));
         ui.painter().rect_filled(pill, 10.0, fill);
         ui.painter().text(pill.center(), Align2::CENTER_CENTER, n.to_string(), small.clone(), fg);
+        if *ups > 0 && parts > 2 {
+            let up = Rect::from_min_size(egui::pos2(pill.right() + 6.0, pill.top()), vec2(c.2, 20.0));
+            ui.painter().rect_filled(up, 10.0, BLUE.gamma_multiply(0.18));
+            crate::ui::icons::paint(ui.painter(), Rect::from_center_size(up.left_center() + vec2(12.0, 0.0), vec2(12.0, 12.0)), Icon::Up, *BLUE);
+            ui.painter().text(up.left_center() + vec2(20.0, 0.0), Align2::LEFT_CENTER, ups.to_string(), small.clone(), *BLUE);
+        }
     }
     if let Some(r) = light {
         let ctx = ui.ctx();

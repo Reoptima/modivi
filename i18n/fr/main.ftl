@@ -114,10 +114,28 @@ main-memory = Donner { $gb } Go de mémoire au jeu ?
 
 main-close-launcher = Ferme avant le launcher Minecraft, sinon il risque d'écraser ses réglages. Tu peux tout annuler dans « { history-title } ».
 
-main-update-files = Mettre à jour { $n } { $n ->
-        [one] fichier
-       *[other] fichiers
-    } ?
+main-update-files = { $kind ->
+        [mods] Mettre à jour { $n } { $n ->
+            [one] mod
+           *[other] mods
+        } ?
+        [packs] Mettre à jour { $n } { $n ->
+            [one] pack de ressources
+           *[other] packs de ressources
+        } ?
+        [shaders] Mettre à jour { $n } { $n ->
+            [one] shader
+           *[other] shaders
+        } ?
+        [datapacks] Mettre à jour { $n } { $n ->
+            [one] pack de données
+           *[other] packs de données
+        } ?
+       *[files] Mettre à jour { $n } { $n ->
+            [one] fichier
+           *[other] fichiers
+        } ?
+    }
     .ok = Mettre à jour
 # Going back to an older version picked in the versions window. $n: how many files.
 main-rollback-check = Avant le remplacement, Modivi vérifiera le fichier téléchargé et les mods actifs. En cas de nouveau conflit ou de vérification incomplète, ton mod restera tel quel.

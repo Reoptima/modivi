@@ -108,10 +108,28 @@ main-memory = Dem Spiel { $gb } GB Speicher geben?
 
 main-close-launcher = Schließe vorher den Minecraft-Launcher, sonst überschreibt er vielleicht seine Einstellungen. Rückgängig machen kannst du alles unter „{ history-title }“.
 
-main-update-files = { $n } { $n ->
-        [one] Datei
-       *[other] Dateien
-    } aktualisieren?
+main-update-files = { $kind ->
+        [mods] { $n } { $n ->
+            [one] Mod
+           *[other] Mods
+        } aktualisieren?
+        [packs] { $n } { $n ->
+            [one] Ressourcenpaket
+           *[other] Ressourcenpakete
+        } aktualisieren?
+        [shaders] { $n } { $n ->
+            [one] Shader
+           *[other] Shader
+        } aktualisieren?
+        [datapacks] { $n } { $n ->
+            [one] Datenpaket
+           *[other] Datenpakete
+        } aktualisieren?
+       *[files] { $n } { $n ->
+            [one] Datei
+           *[other] Dateien
+        } aktualisieren?
+    }
     .ok = Aktualisieren
 # Going back to an older version picked in the versions window. $n: how many files.
 main-rollback-check = Modivi prüft die heruntergeladene Datei und die aktiven Mods vor dem Ersetzen. Bei einem neuen Konflikt oder einer unvollständigen Prüfung bleibt dein Mod unverändert.

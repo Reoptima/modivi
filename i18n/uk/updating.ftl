@@ -32,6 +32,12 @@ updating-unread = Не перевірено: файл не вдалося про
 updating-parts = Перевірено не до кінця: частину файлу не вдалося прочитати заздалегідь
 # $name: the mod it goes in with, which was not read, or not to the end.
 updating-parts-with = Перевірено не до кінця: йому потрібен «{ $name }», а той прочитано не повністю
+# Under the name of a file that is no mod, while there are others in the question.
+updating-kind = { $kind ->
+        [pack] пакет ресурсів
+        [shader] шейдер
+       *[datapack] пакет даних
+    }
 # Under a mod that is not in the game and comes with the updates. $names: the mods that need it.
 updating-new = новий мод, потрібен для: { $names }
 # The same mod as a screen reader says its tick.
@@ -119,10 +125,10 @@ updating-goes-off = буде вимкнено
 updating-keep = Не вимикати
 # The other card: the loader is old, or a mod is lacking; a sentence and a button for each follow.
 updating-lacking = Зараз не можна оновити: { $n }
-# On the right until a mod is picked.
+# On the right until one is picked.
 updating-pick = { $what ->
         [new] Натисни на мод ліворуч — тут буде, що це за мод або що в ньому нового.
-       *[old] Натисни на мод ліворуч — тут буде, що в ньому нового.
+       *[old] Натисни на назву ліворуч — тут буде, що нового.
     }
 # At the bottom, beside the buttons.
 updating-back = Усе можна повернути у вікні «{ history-title }»

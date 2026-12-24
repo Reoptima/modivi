@@ -134,12 +134,34 @@ main-memory = Поставить игре { $gb } ГБ памяти?
     .note = Поменяю в твоей установке в лаунчере Minecraft только память (в «[Аргументах JVM](term-jvm-args)» — число после -Xmx). Остальное останется как было.
 # A second line in the two questions above.
 main-close-launcher = Закрой лаунчер Minecraft перед этим, иначе он может перезаписать свои настройки. Вернуть всё можно в окне «{ history-title }».
-# $n: how many files.
-main-update-files = Обновить { $n } { $n ->
-        [one] файл
-        [few] файла
-       *[many] файлов
-    }?
+# $n: how many files; $kind: what they all are, or files when the kinds differ.
+main-update-files = { $kind ->
+        [mods] Обновить { $n } { $n ->
+            [one] мод
+            [few] мода
+           *[many] модов
+        }?
+        [packs] Обновить { $n } { $n ->
+            [one] ресурспак
+            [few] ресурспака
+           *[many] ресурспаков
+        }?
+        [shaders] Обновить { $n } { $n ->
+            [one] шейдер
+            [few] шейдера
+           *[many] шейдеров
+        }?
+        [datapacks] Обновить { $n } { $n ->
+            [one] датапак
+            [few] датапака
+           *[many] датапаков
+        }?
+       *[files] Обновить { $n } { $n ->
+            [one] файл
+            [few] файла
+           *[many] файлов
+        }?
+    }
     .ok = Обновить
 # Going back to an older version picked in the versions window. $n: how many files.
 main-rollback-check = Перед заменой Modivi проверит скачанный файл и включённые моды. Если появится конфликт или проверку не удастся закончить, мод останется как есть.

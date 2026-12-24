@@ -27,7 +27,12 @@ the same way.
   in it, or all of them when none is selected:
   - the changelog of every version newer than yours is shown before updating;
   - "Update all" skips disabled files and never moves a release to a beta;
-  - when the new version is less than a day old, the line under the mod says when it came out.
+  - when the new version is less than a day old, the line under the mod says when it came out;
+  - the card on the home page names what can be updated: "1 resource pack", "3 mods", or "4 files" when the kinds differ.
+    Its **View** button and **Updates** in the search (Ctrl+K) open one window with all the new versions: of mods, resource
+    packs, shaders and data packs. What already waits in the queue is left out;
+  - next to the number of files, each tab has a blue mark: how many of them can be updated. In a narrow window it is a
+    dot by the tab's icon instead.
 - **Versions and variants.** **Install** follows the update channel from Settings (a beta only where there is no
   release); **Other versions** picks a version for this game before installing (pinned unless unticked). A version in
   several files (Sildur's Vibrant Shaders 2.02: Lite … Extreme) asks which; an update keeps the variant installed.

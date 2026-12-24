@@ -324,6 +324,11 @@ fn in_tab(tab: Tab, it: &Item) -> bool {
     }
 }
 
+/// The same as the page of a tab shows them: the libraries are under the mods.
+fn on_page(tab: Tab, it: &Item) -> bool {
+    in_tab(tab, it) || (tab == Tab::Mods && in_tab(Tab::Libraries, it))
+}
+
 fn is_list(tab: Tab) -> bool {
     matches!(tab, Tab::Mods | Tab::Libraries | Tab::Packs | Tab::Shaders | Tab::Datapacks)
 }
@@ -1184,7 +1189,7 @@ impl App {
         } else if back {
             (t!("main-back-files", n = choices.len()), t!("main-back-files.ok"), Vec::new(), choices, fixes)
         } else if !choices.is_empty() {
-            (t!("main-update-files", n = choices.len()), t!("main-update-files.ok"), Vec::new(), choices, fixes)
+            (t!("main-update-files", n = choices.len(), kind = game::ahead::called(choices.iter().filter_map(updating::kind))), t!("main-update-files.ok"), Vec::new(), choices, fixes)
         } else if backups > 0 {
             let title = if folders.is_empty() { t!("main-remove-files", n = backups) } else { t!("main-remove-some", n = backups) };
             (title, t!("main-remove-files.ok"), Vec::new(), choices, fixes)

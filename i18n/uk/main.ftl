@@ -116,11 +116,33 @@ main-memory = Дати грі { $gb } ГБ пам’яті?
 
 main-close-launcher = Закрий лаунчер Minecraft перед цим, інакше він може перезаписати свої налаштування. Повернути все можна у вікні «{ history-title }».
 
-main-update-files = Оновити { $n } { $n ->
-        [one] файл
-        [few] файли
-       *[many] файлів
-    }?
+main-update-files = { $kind ->
+        [mods] Оновити { $n } { $n ->
+            [one] мод
+            [few] моди
+           *[many] модів
+        }?
+        [packs] Оновити { $n } { $n ->
+            [one] пакет ресурсів
+            [few] пакети ресурсів
+           *[many] пакетів ресурсів
+        }?
+        [shaders] Оновити { $n } { $n ->
+            [one] шейдер
+            [few] шейдери
+           *[many] шейдерів
+        }?
+        [datapacks] Оновити { $n } { $n ->
+            [one] пакет даних
+            [few] пакети даних
+           *[many] пакетів даних
+        }?
+       *[files] Оновити { $n } { $n ->
+            [one] файл
+            [few] файли
+           *[many] файлів
+        }?
+    }
     .ok = Оновити
 # Going back to an older version picked in the versions window. $n: how many files.
 main-rollback-check = Перед заміною Modivi перевірить завантажений файл і ввімкнені моди. Якщо виникне конфлікт або перевірку не вдасться завершити, мод залишиться без змін.

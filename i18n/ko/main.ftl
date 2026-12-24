@@ -105,7 +105,13 @@ main-memory = 게임 메모리를 { $gb } GB로 할까요?
 
 main-close-launcher = 그 전에 Minecraft 런처를 닫아 주세요. 안 그러면 런처가 설정을 덮어쓸 수 있어요. 모든 건 ‘{ history-title }’에서 되돌릴 수 있어요.
 
-main-update-files = 파일 { $n }개를 업데이트할까요?
+main-update-files = { $kind ->
+        [mods] 모드 { $n }개를 업데이트할까요?
+        [packs] 리소스 팩 { $n }개를 업데이트할까요?
+        [shaders] 셰이더 { $n }개를 업데이트할까요?
+        [datapacks] 데이터 팩 { $n }개를 업데이트할까요?
+       *[files] 파일 { $n }개를 업데이트할까요?
+    }
     .ok = 업데이트
 # Going back to an older version picked in the versions window. $n: how many files.
 main-rollback-check = 교체하기 전에 다운로드한 파일과 활성 모드를 검사해요. 새 충돌이 생기거나 검사를 마치지 못하면 모드를 그대로 둬요.

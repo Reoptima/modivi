@@ -114,10 +114,28 @@ main-memory = Give the game { $gb } GB of memory?
 
 main-close-launcher = Close the Minecraft Launcher before this, or it may overwrite its own settings. You can undo everything in “{ history-title }”.
 
-main-update-files = Update { $n } { $n ->
-        [one] file
-       *[other] files
-    }?
+main-update-files = { $kind ->
+        [mods] Update { $n } { $n ->
+            [one] mod
+           *[other] mods
+        }?
+        [packs] Update { $n } { $n ->
+            [one] resource pack
+           *[other] resource packs
+        }?
+        [shaders] Update { $n } { $n ->
+            [one] shader
+           *[other] shaders
+        }?
+        [datapacks] Update { $n } { $n ->
+            [one] data pack
+           *[other] data packs
+        }?
+       *[files] Update { $n } { $n ->
+            [one] file
+           *[other] files
+        }?
+    }
     .ok = Update
 # Going back to an older version picked in the versions window. $n: how many files.
 main-rollback-check = Before replacing the file, Modivi will check the download and your enabled mods. If there is a new conflict or the check cannot finish, your mod will stay as it is.

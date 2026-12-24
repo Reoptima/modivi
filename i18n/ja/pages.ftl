@@ -102,6 +102,9 @@ pages-ups-new = 新しいバージョンが出ました：{ $n }個
     .button = 調べてアップデート
 pages-ups-can = { $kind ->
         [mods] アップデートできるMod：{ $n }個
+        [packs] アップデートできるリソースパック：{ $n }個
+        [shaders] アップデートできるシェーダー：{ $n }個
+        [datapacks] アップデートできるデータパック：{ $n }個
        *[files] アップデートできるファイル：{ $n }個
     }
     .text = { $held ->

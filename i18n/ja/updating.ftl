@@ -29,6 +29,12 @@ updating-unread = 未チェック：ファイルを読めませんでした
 updating-parts = チェックは途中まで：ファイルの一部を先に読めませんでした
 # $name: the mod it goes in with, which was not read, or not to the end.
 updating-parts-with = チェックは途中まで：必要な「{ $name }」を最後まで読めていません
+# Under the name of a file that is no mod, while there are others in the question.
+updating-kind = { $kind ->
+        [pack] リソースパック
+        [shader] シェーダー
+       *[datapack] データパック
+    }
 # Under a mod that is not in the game and comes with the updates. $names: the mods that need it.
 updating-new = 新しいMod。これに必要：{ $names }
 # The same mod as a screen reader says its tick.
@@ -95,10 +101,10 @@ updating-goes-off = オフになります
 updating-keep = オフにしない
 # The other card: the loader is old, or a mod is lacking; a sentence and a button for each follow.
 updating-lacking = 今はアップデートできません：{ $n }個
-# On the right until a mod is picked.
+# On the right until one is picked.
 updating-pick = { $what ->
         [new] 左のModをクリックすると、どんなModか、何が新しいかがここに出ます。
-       *[old] 左のModを押すと、新しいところがここに出ます。
+       *[old] 左の名前を押すと、新しいところがここに出ます。
     }
 # At the bottom, beside the buttons.
 updating-back = 「{ history-title }」でぜんぶ元にもどせます

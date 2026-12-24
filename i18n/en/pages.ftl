@@ -111,6 +111,18 @@ pages-ups-can = { $kind ->
             [one] { $n } mod can be updated
            *[other] { $n } mods can be updated
         }
+        [packs] { $n ->
+            [one] { $n } resource pack can be updated
+           *[other] { $n } resource packs can be updated
+        }
+        [shaders] { $n ->
+            [one] { $n } shader can be updated
+           *[other] { $n } shaders can be updated
+        }
+        [datapacks] { $n ->
+            [one] { $n } data pack can be updated
+           *[other] { $n } data packs can be updated
+        }
        *[files] { $n ->
             [one] { $n } file can be updated
            *[other] { $n } files can be updated

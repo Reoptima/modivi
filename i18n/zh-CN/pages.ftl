@@ -102,6 +102,9 @@ pages-ups-new = 出了 { $n } 个新版本
     .button = 检查并更新
 pages-ups-can = { $kind ->
         [mods] 可以更新 { $n } 个模组
+        [packs] 可以更新 { $n } 个资源包
+        [shaders] 可以更新 { $n } 个光影
+        [datapacks] 可以更新 { $n } 个数据包
        *[files] 可以更新 { $n } 个文件
     }
     .text = { $held ->

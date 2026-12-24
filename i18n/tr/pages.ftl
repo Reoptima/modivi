@@ -105,6 +105,9 @@ pages-ups-new = Yeni sürümler çıktı: { $n }
     .button = Kontrol et ve güncelle
 pages-ups-can = { $kind ->
         [mods] { $n } mod güncellenebilir
+        [packs] { $n } kaynak paketi güncellenebilir
+        [shaders] { $n } shader güncellenebilir
+        [datapacks] { $n } veri paketi güncellenebilir
        *[files] { $n } dosya güncellenebilir
     }
     .text = { $held ->

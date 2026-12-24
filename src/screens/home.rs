@@ -5,12 +5,12 @@ use super::lists::{self, Show, Sort, View, Way, bulk_bar, intro, list, visible_i
 use crate::apply::Fix;
 use crate::game::causes::{self, Card};
 use crate::game::crash;
-use crate::game::ahead::Ups;
-use crate::game::model::{Issue, Item, Kind, Level, Report, Site};
+use crate::game::ahead::{Ups, called};
+use crate::game::model::{Issue, Item, Level, Report, Site};
 use crate::screens::incoming::For;
 use crate::ui::find_box;
 use crate::ui::*;
-use crate::{App, Tab, game::changes, in_tab, os::open, safe_update};
+use crate::{App, Tab, game::changes, in_tab, on_page, os::open, safe_update};
 use eframe::egui::{self, Align, Align2, Button, Color32, Layout, RichText, vec2};
 use std::collections::HashMap;
 
@@ -74,8 +74,6 @@ impl App {
         let errors = problems.iter().filter(|c| c.level() == Level::Error).count();
         let ups = r.ups(|_| true);
         let ups = (ups.all() > 0).then(|| UpCard::of(r, ups, |_| true, self.ask.precheck));
-        let updates_tab = [Tab::Mods, Tab::Packs, Tab::Shaders, Tab::Datapacks].into_iter()
-            .find(|&tab| r.items.iter().any(|it| it.kind == lists::kind_of(tab) && it.enabled && it.update.is_some())).unwrap_or(Tab::Mods);
         let recent = r.crashes.iter().find(|g| g.on_home()).map(crash::Group::newest);
         let startup = recent.filter(|c| c.source == crash::Source::Startup);
         let failed_start = startup.is_some();
@@ -296,8 +294,7 @@ impl App {
             if let Some(card) = &ups {
                 let b = action_card(ui, Icon::Up, card.color, &card.title, &card.text, &t!("pages-ups-look"), false, true);
                 if b.clicked() {
-                    (self.tab, self.lists.tab, self.lists.show) = (updates_tab, updates_tab, Show::Updates);
-                    self.lists.filter.clear();
+                    self.ask_updates();
                 }
             }
             if waited == Some(true) {
@@ -444,7 +441,7 @@ impl App {
         );
         ui.add_space(10.0);
         let count = |t: Tab| r.items.iter().filter(|i| in_tab(t, i)).count();
-        let kinds = [Tab::Mods, Tab::Packs, Tab::Shaders, Tab::Datapacks].map(|t| (t, lists::tab_icon(t), intro(t).0.to_string(), count(t)));
+        let kinds = lists::TABS.map(|t| (t, lists::tab_icon(t), intro(t).0.to_string(), count(t), r.ups(|it| on_page(t, it)).worth()));
         let tabs = segmented(ui, "kinds", &kinds, &mut tab);
         self.spots.insert("list-tabs", tabs.rect);
         if tabs.changed() {
@@ -463,7 +460,7 @@ impl App {
 
         // The search box, the filters and the order, in a row that wraps when the window is narrow: the box sits by
         // what narrows the list together with it.
-        let in_kind = |it: &Item| in_tab(tab, it) || (tab == Tab::Mods && in_tab(Tab::Libraries, it));
+        let in_kind = |it: &Item| on_page(tab, it);
         let ups: Vec<Fix> = r.items.iter().filter(|it| in_kind(it)).filter_map(safe_update).collect();
         let count = r.ups(in_kind);
         let problems = r.items.iter().enumerate().filter(|(i,it)| in_kind(it) && r.problems(*i).next().is_some()).count();
@@ -885,9 +882,10 @@ impl UpCard {
                 return UpCard { title: t!("pages-ups-held", n = held), text: t!("pages-ups-held.text"), button: t!("pages-ups-held.button"), color: *GRAY, goes: false };
             }
             Ups::Known { can, held } => {
-                let mods = r.items.iter().filter(|it| it.enabled && it.update.is_some() && which(it)).all(|it| it.kind == Kind::Mod);
+                // Of what kind those are that go in: one that does not may be of another.
+                let kind = called(r.items.iter().filter(|it| it.enabled && it.update.is_some() && which(it) && !r.held(it)).map(|it| it.kind));
                 let button = if can == 1 { t!("pages-update", tag = "") } else { t!("pages-ups-can.button", n = can) };
-                (t!("pages-ups-can", n = can, kind = if mods { "mods" } else { "files" }), t!("pages-ups-can.text", held = held), button)
+                (t!("pages-ups-can", n = can, kind = kind), t!("pages-ups-can.text", held = held), button)
             }
             Ups::New(n) if checks => (t!("pages-ups-new", n = n), t!("pages-ups-new.text"), t!("pages-ups-new.button")),
             Ups::New(n) => (t!("pages-ups-new", n = n), t!("pages-update-picked.text"), if n == 1 { t!("pages-update", tag = "") } else { t!("pages-update-all", n = n) }),

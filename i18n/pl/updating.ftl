@@ -32,6 +32,12 @@ updating-unread = Niesprawdzone: nie udało się odczytać pliku
 updating-parts = Sprawdzone nie do końca: części pliku nie udało się odczytać z wyprzedzeniem
 # $name: the mod it goes in with, which was not read, or not to the end.
 updating-parts-with = Sprawdzone nie do końca: potrzebny jest „{ $name }”, a nie odczytano go w całości
+# Under the name of a file that is no mod, while there are others in the question.
+updating-kind = { $kind ->
+        [pack] paczka zasobów
+        [shader] shader
+       *[datapack] paczka danych
+    }
 # Under a mod that is not in the game and comes with the updates. $names: the mods that need it.
 updating-new = nowy mod, potrzebny dla: { $names }
 # The same mod as a screen reader says its tick.
@@ -116,10 +122,10 @@ updating-goes-off = zostanie wyłączony
 updating-keep = Nie wyłączaj
 # The other card: the loader is old, or a mod is lacking; a sentence and a button for each follow.
 updating-lacking = Teraz nie można zaktualizować: { $n }
-# On the right until a mod is picked.
+# On the right until one is picked.
 updating-pick = { $what ->
         [new] Kliknij mod po lewej — tutaj pokażę, co to za mod albo co w nim nowego.
-       *[old] Kliknij mod po lewej — tutaj pokażę, co w nim nowego.
+       *[old] Kliknij nazwę po lewej — tutaj pokażę, co nowego.
     }
 # At the bottom, beside the buttons.
 updating-back = Wszystko można przywrócić w oknie „{ history-title }”

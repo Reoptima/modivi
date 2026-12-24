@@ -29,6 +29,12 @@ updating-unread = 没有检查：文件没能读取
 updating-parts = 没有完全检查：文件的一部分没能提前读取
 # $name: the mod it goes in with, which was not read, or not to the end.
 updating-parts-with = 没有完全检查：它需要“{ $name }”，而那个模组没有读完整
+# Under the name of a file that is no mod, while there are others in the question.
+updating-kind = { $kind ->
+        [pack] 资源包
+        [shader] 光影
+       *[datapack] 数据包
+    }
 # Under a mod that is not in the game and comes with the updates. $names: the mods that need it.
 updating-new = 新模组，这些需要它：{ $names }
 # The same mod as a screen reader says its tick.
@@ -98,10 +104,10 @@ updating-goes-off = 将会关闭
 updating-keep = 不关闭
 # The other card: the loader is old, or a mod is lacking; a sentence and a button for each follow.
 updating-lacking = 现在不能更新：{ $n } 个
-# On the right until a mod is picked.
+# On the right until one is picked.
 updating-pick = { $what ->
         [new] 点左边的模组，这里会显示它是什么，或者有什么新内容。
-       *[old] 点左边的模组，这里会显示它的新内容。
+       *[old] 点左边的名称，这里会显示它的新内容。
     }
 # At the bottom, beside the buttons.
 updating-back = 可以在“{ history-title }”里全部撤销
