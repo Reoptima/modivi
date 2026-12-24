@@ -92,6 +92,12 @@ impl Record {
     }
 }
 
+/// Whether the file at `path` is the record of a file that is in folder `dir`.
+pub fn speaks(path: &Path, dir: &Path) -> bool {
+    let record = fs::read(path).ok().and_then(|bytes| Record::new(path.to_path_buf(), bytes));
+    record.as_ref().and_then(Record::file).is_some_and(|f| here(dir, f))
+}
+
 /// The records of a folder, by name. What is not one (broken, not text) is passed over, as Prism does.
 fn read(index: &Path) -> Vec<Record> {
     let mut paths: Vec<PathBuf> = fs::read_dir(index).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| changes::name(p).ends_with(END)).collect();
@@ -1090,8 +1096,107 @@ project-id = 238222";
             back(&root, "a", "b").unwrap();
             assert_eq!(all(&root), before);
         }
+        // Packs the game can read, and an older Prism's folder for shader packs too.
+        testkit::zip(&root.join("resourcepacks/a.zip"), &[("pack.mcmeta", "{}")]);
+        testkit::zip(&root.join("saves/World/datapacks/a.zip"), &[("pack.mcmeta", "{}")]);
+        testkit::zip(&root.join("shaderpacks/a.zip"), &[("shaders/final.fsh", "")]);
+        fs::create_dir_all(root.join("shaderpacks/.index")).unwrap();
+        fs::write(root.join("shaderpacks/.index/old.pw.toml"), SODIUM).unwrap();
         let r = crate::game::scan::scan_local(&root, &Profile::default());
+        assert_eq!(r.items.iter().map(|it| (it.kind, it.file.as_str())).collect::<Vec<_>>(), [(Kind::Pack, "a.zip"), (Kind::Shader, "a.zip"), (Kind::Datapack, "a.zip")]);
         assert_eq!(r.stray, []);
+        let issues = crate::game::checks::check(&r, &HashMap::new()).0;
+        assert!(issues.is_empty(), "{issues:#?}");
+    }
+
+    /// Up to 0.1.1 Modivi offered to take `.index` out of the packs' folders. «Вернуть» brings the records back into the
+    /// folder Prism has made since, where they are missing, and what Prism wrote there stays; undone too, all is as it was.
+    #[test]
+    fn records_taken_out_come_back_among_new_ones() {
+        for dir in ["resourcepacks", "shaderpacks", "saves/World/datapacks"] {
+            for (k, now) in [None, Some(&[][..]), Some(&["other", "sodium"][..])].into_iter().enumerate() {
+                let root = game(&format!("dots-{k}"), &[], &[]);
+                let index = root.join(dir).join(".index");
+                fs::create_dir_all(index.join("deep")).unwrap();
+                fs::write(root.join(dir).join("new.zip"), "new").unwrap();
+                for f in ["sodium.pw.toml", "lithium.pw.toml", "deep/x"] {
+                    fs::write(index.join(f), format!("old {f}")).unwrap();
+                }
+                let first = all(&root);
+                let step = changes::backup(&root, &index, "a").unwrap();
+                changes::write_journal(&root, "a", &[step]);
+                for f in now.into_iter().flatten() {
+                    fs::create_dir_all(&index).unwrap();
+                    fs::write(index.join(format!("{f}.pw.toml")), format!("new {f}")).unwrap();
+                }
+                if now.is_some() {
+                    fs::create_dir_all(&index).unwrap();
+                }
+                let before = all(&root);
+                back(&root, "a", "b").unwrap();
+                let mut want = first.clone();
+                if now.is_some_and(|n| !n.is_empty()) {
+                    want.retain(|f| !f.0.ends_with("/sodium.pw.toml"));
+                    want.extend(before.iter().filter(|f| f.0.contains(".index/")).cloned());
+                    want.sort();
+                }
+                assert_eq!(all(&root), want, "{dir} {now:?}");
+                assert!(!changes::backup_dir(&root).join("a").exists(), "used up");
+                // The old record that gave way is kept in the history.
+                assert_eq!(changes::backup_dir(&root).join("b").join(dir).join(".index/sodium.pw.toml").exists(), now.is_some_and(|n| !n.is_empty()));
+                back(&root, "b", "c").unwrap();
+                assert_eq!(all(&root), before, "{dir} {now:?}");
+                back(&root, "c", "d").unwrap();
+                assert_eq!(all(&root), want, "{dir} {now:?}");
+            }
+        }
+    }
+
+    /// Of two records of one name, the one whose file is there is the pack's; the other is kept in the history.
+    #[test]
+    fn a_record_taken_out_comes_back_for_its_file() {
+        let root = game("dots-file", &[], &[]);
+        let index = root.join("resourcepacks/.index");
+        fs::create_dir_all(&index).unwrap();
+        fs::write(root.join("resourcepacks/here.zip"), "").unwrap();
+        let says = |file: &str| SODIUM.replace("sodium-0.9.0.jar", file);
+        fs::write(index.join("p.pw.toml"), says("here.zip")).unwrap();
+        let step = changes::backup(&root, &index, "a").unwrap();
+        changes::write_journal(&root, "a", &[step]);
+        fs::create_dir_all(&index).unwrap();
+        fs::write(index.join("p.pw.toml"), says("gone.zip")).unwrap();
+        let before = all(&root);
+        back(&root, "a", "b").unwrap();
+        assert_eq!(fs::read_to_string(index.join("p.pw.toml")).unwrap(), says("here.zip"));
+        back(&root, "b", "c").unwrap();
+        assert_eq!(all(&root), before);
+        // An empty folder was taken out: the records there now are not its business.
+        let step = Undo { dir: "resourcepacks".into(), old: Some(".index".into()), ..Default::default() };
+        fs::create_dir_all(changes::backup_dir(&root).join("e/resourcepacks/.index")).unwrap();
+        changes::write_journal(&root, "e", &[step]);
+        back(&root, "e", "f").unwrap();
+        assert_eq!(all(&root), before);
+    }
+
+    /// Cut short halfway, it goes on where it stopped: the folder that is there does not stand in the way.
+    #[cfg(windows)]
+    #[test]
+    fn records_held_come_back_the_next_time() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let root = game("dots-held", &[], &[]);
+        let index = root.join("resourcepacks/.index");
+        fs::create_dir_all(&index).unwrap();
+        ["a", "b", "c"].iter().for_each(|f| fs::write(index.join(format!("{f}.pw.toml")), f).unwrap());
+        let first = all(&root);
+        let step = changes::backup(&root, &index, "a").unwrap();
+        changes::write_journal(&root, "a", &[step]);
+        fs::create_dir_all(&index).unwrap();
+        let held = fs::OpenOptions::new().read(true).share_mode(1).open(changes::backup_dir(&root).join("a/resourcepacks/.index/b.pw.toml")).unwrap();
+        assert!(back(&root, "a", "b").is_err());
+        assert_eq!(testkit::names(&index), ["a.pw.toml"]);
+        drop(held);
+        back(&root, "a", "c").unwrap();
+        assert_eq!(all(&root), first);
     }
 
     /// What Modivi writes reads back the same, whatever is in it, and in the style of Prism's library.

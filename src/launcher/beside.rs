@@ -8,7 +8,7 @@
 use crate::apply::{Done, Fix, Watch};
 use crate::fault;
 use crate::game::changes::{self, Undo};
-use crate::game::model::Profile;
+use crate::game::model::{Kind, Profile};
 use crate::game::wait::Wait;
 use crate::game::{prefs, scan};
 use crate::launcher::{official, others, prism, starter};
@@ -82,14 +82,16 @@ pub fn look(root: &Path) -> Look {
     for e in fs::read_dir(root).into_iter().flatten().flatten() {
         let name = e.file_name().to_string_lossy().into_owned();
         if let Some(k) = part_of(&name).and_then(|p| PARTS.iter().position(|x| *x == p)) {
+            // Of a folder of packs with a launcher's records alone (Prism's «.index») there is nothing to take.
+            let kind = Kind::from_dir(&name.to_lowercase());
+            let inside: Vec<PathBuf> = fs::read_dir(e.path()).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| kind.is_none_or(|k| !scan::theirs(k, p))).collect();
             let mut files = Files::new();
             let _ = walk(&e.path(), name.clone(), &mut Vec::new(), &mut files); // what it is, the copy says
-            if files.is_empty() {
+            if files.is_empty() || kind.is_some() && inside.is_empty() {
                 continue; // an empty folder: the game makes its own
             }
             takes[k].size += files.iter().map(|f| f.2).sum::<u64>();
-            let pack = |e: &fs::DirEntry| e.path().is_dir() || e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case("zip"));
-            takes[k].n += fs::read_dir(e.path()).into_iter().flatten().flatten().filter(pack).count();
+            takes[k].n += inside.iter().filter(|p| p.is_dir() || p.extension().is_some_and(|x| x.eq_ignore_ascii_case("zip"))).count();
             takes[k].names.push(name);
         }
     }
@@ -424,6 +426,8 @@ mod tests {
             ("config/iris.properties", "a=1"),
             ("config/deep/er/x.toml", "b = 2"),
             ("resourcepacks/p.zip", "pack"),
+            ("resourcepacks/.index/p.pw.toml", "record"),
+            ("shaderpacks/.index/s.pw.toml", "a record of no pack"),
             ("XaeroWaypoints_BACKUP/w.txt", "home"),
             ("screenshots/s.png", "png"),
             ("logs/latest.log", "log"),

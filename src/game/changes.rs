@@ -1133,6 +1133,7 @@ fn part_of(s: &Undo) -> (Part, Option<&str>) {
     let part = match dirs.as_slice() {
         ["mods"] => Part::Mods,
         ["plugins"] => Part::Plugins,
+        ["resourcepacks" | "shaderpacks"] | ["saves", _, "datapacks"] if scan::dotted(file) => Part::Other, // Prism's records
         ["resourcepacks"] => Part::Packs,
         ["shaderpacks"] if file.ends_with(".txt") => Part::Settings, // a shader pack's settings lie beside it
         ["shaderpacks"] => Part::Shaders,
@@ -1311,7 +1312,7 @@ pub(crate) fn restore_into(root: &Path, batch: &Path, stamp: &str, done: &mut Ve
     // version. Validate the exact steps about to run, not just the old file.
     if regions_only && !only_regions(root, batch, &steps) { return Err(t!("common-backup-missing")); }
     if journal.as_ref().is_some_and(|j| j["vacated"] == true)
-        && let Some(s) = steps.last() && let Some(old) = &s.old
+        && let Some(s) = steps.last() && let Some(old) = &s.old && !joins(s)
         && s.base.as_deref().unwrap_or(root).join(&s.dir).join(old).try_exists().map_err(|e| busy(old, &e))?
     {
         return Err(busy(old, &std::io::ErrorKind::AlreadyExists.into()));
@@ -1368,6 +1369,50 @@ pub(crate) fn restore_into(root: &Path, batch: &Path, stamp: &str, done: &mut Ve
     Ok(())
 }
 
+/// Whether step `s` took away a folder a tool keeps among the packs (Prism's «.index», which Modivi up to 0.1.1 offered to
+/// take out as no pack), or something in one.
+fn joins(s: &Undo) -> bool {
+    let (Some(old), None, None) = (&s.old, &s.new, &s.base) else { return false };
+    let at = format!("{}/{old}", s.dir);
+    match at.split('/').collect::<Vec<_>>()[..] {
+        ["resourcepacks" | "shaderpacks", own, ..] | ["saves", _, "datapacks", own, ..] => scan::dotted(own),
+        _ => false,
+    }
+}
+
+/// Undoes step `s` (`joins`) where the tool has made its folder anew: what is not in it comes back file by file, and what
+/// the tool has written there since stays. The old one of such two files goes on to the history. False: it is the old one
+/// that is to be there, and comes back as any file does.
+fn join(root: &Path, batch: &Path, s: &Undo, stamp: &str, done: &mut Vec<Undo>) -> Result<bool, String> {
+    let old = s.old.as_deref().unwrap_or_default();
+    let (from, to) = (batch.join(&s.dir).join(old), root.join(&s.dir).join(old));
+    if from.is_dir() != to.is_dir() {
+        return Ok(false);
+    }
+    if from.is_dir() {
+        let mut inside = fs::read_dir(&from).and_then(|d| d.map(|e| e.map(|e| name(&e.path()))).collect::<Result<Vec<_>, _>>()).map_err(|e| busy(old, &e))?;
+        inside.sort();
+        for file in &inside {
+            undo_step(root, batch, &Undo { dir: format!("{}/{old}", s.dir), old: Some(file.clone()), ..Default::default() }, stamp, done)?;
+        }
+        if !inside.is_empty() {
+            return Ok(true);
+        }
+    } else if let Some(packs) = to.parent().and_then(Path::parent)
+        && !prism::speaks(&to, packs)
+        && prism::speaks(&from, packs)
+    {
+        return Ok(false);
+    }
+    let aside = backup_dir(root).join(stamp).join(&s.dir);
+    if aside.join(old).exists() {
+        return Err(busy(old, &std::io::ErrorKind::AlreadyExists.into())); // a second restore in this job, as in `undo_step`
+    }
+    fs::create_dir_all(&aside).and_then(|()| move_whole(&from, &aside.join(old))).map_err(|e| busy(old, &e))?;
+    done.push(Undo { dir: s.dir.clone(), old: s.old.clone(), ..Default::default() });
+    Ok(true)
+}
+
 /// Undoes one step of `batch`; `done` gets what was moved, even when the step fails halfway.
 fn undo_step(root: &Path, batch: &Path, s: &Undo, stamp: &str, done: &mut Vec<Undo>) -> Result<(), String> {
     // Not a file: a pin of Modivi's own, taken away or put back as it was.
@@ -1402,6 +1447,9 @@ fn undo_step(root: &Path, batch: &Path, s: &Undo, stamp: &str, done: &mut Vec<Un
         }
     }
     check_copy(batch, s)?;
+    if joins(s) && dir.join(s.old.as_deref().unwrap_or_default()).exists() && join(root, batch, s, stamp, done)? {
+        return Ok(());
+    }
     if let Some(w) = region_world(s)
         && crate::share::world_pack::world_open(&root.join("saves").join(w))
     {
@@ -2004,6 +2052,10 @@ mod tests {
         assert_eq!(gist(&[step("resourcepacks", None, Some("p.zip"))]), Gist::Files { kind: Kind::Pack, act: Act::Added, n: 1, one: Some("p.zip".into()) });
         assert_eq!(gist(&[step("shaderpacks", None, Some("s.zip"))]), Gist::Files { kind: Kind::Shader, act: Act::Added, n: 1, one: Some("s.zip".into()) });
         assert!(matches!(gist(&[step("saves/Дом/datapacks", Some("d.zip"), None)]), Gist::Files { kind: Kind::Datapack, act: Act::Removed, .. }));
+
+        // Prism's records in a folder of packs are no pack.
+        assert_eq!(gist(&[step("resourcepacks", Some(".index"), None)]), Gist::Mixed { n: 1, parts: vec![Part::Other] });
+        assert!(matches!(gist(&[step("saves/Дом/datapacks", Some(".old.zip"), None)]), Gist::Files { kind: Kind::Datapack, .. }));
 
         // A shader pack's settings lie beside it, a mod's in config: both are settings.
         assert_eq!(gist(&[step("shaderpacks", Some("s.zip.txt"), Some("s.zip.txt")), step("config/xaero", None, Some("map.toml"))]), Gist::Settings(2));

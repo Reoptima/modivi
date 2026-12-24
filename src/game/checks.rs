@@ -2,7 +2,7 @@
 //! update would break; and which mods are ready for another game version.
 
 use super::model::{Unfit, Cause, Dep, Issue, Item, Kind, Level, Local, Note, Profile, Remote, Report, Site, client_only, is_library, loader_name, loader_title, mark_key, mod_page};
-use super::scan::relations;
+use super::scan::{names_archive, relations};
 use crate::apply::Fix;
 use crate::game::version::{allows, also, at_least, binds_optional, cmp_ver};
 use std::collections::{HashMap, HashSet};
@@ -284,12 +284,12 @@ fn newer_loader(c: &Ctx, out: &mut Out) {
 }
 
 /// A stray file nobody takes for a mod or a pack: what the system leaves in folders, and texts. Not one that hides
-/// something («sodium.jar.txt»), nor a link to a page or an archive: there the player may think it is in.
+/// something («sodium.jar.txt»), nor a link to a page or an archive: there the player may think it is in. Those with a
+/// dot first are not even told of (`scan::theirs`).
 fn harmless(name: &str) -> bool {
     let low = name.to_lowercase();
     let low = low.strip_suffix(".disabled").unwrap_or(&low);
-    ["desktop.ini", "thumbs.db", ".ds_store"].contains(&low)
-        || [".txt", ".md"].iter().find_map(|end| low.strip_suffix(end)).is_some_and(|stem| ![".jar", ".zip", ".rar", ".7z"].iter().any(|e| stem.contains(e)))
+    ["desktop.ini", "thumbs.db"].contains(&low) || [".txt", ".md"].iter().find_map(|end| low.strip_suffix(end)).is_some_and(|stem| !names_archive(stem))
 }
 
 /// Files that are not what their folder is for.
@@ -1471,7 +1471,7 @@ mod tests {
         assert!(issues[1].text.contains("Gone.zip") && issues[1].fix.is_none());
 
         // Files that are not mods: the system's own and texts, and what the player may take for a mod put in.
-        let quiet = ["desktop.ini", "Thumbs.db", ".DS_Store", "readme.txt", "Do not use Eclipse JRE.txt.disabled", "Changes.md"];
+        let quiet = ["desktop.ini", "Thumbs.db", "readme.txt", "Do not use Eclipse JRE.txt.disabled", "Changes.md"];
         let loud = ["sodium.rar", "sodium.7z", "sodium.jar.part", "sodium.crdownload", "sodium.jar.txt", "Sodium.ZIP.txt.disabled", "Sodium.url", "sodium", "sodium.jar.disabled.old"];
         for (names, level) in [(&quiet[..], Level::Info), (&loud[..], Level::Warn)] {
             let r = Report { stray: names.iter().map(|n| (Kind::Mod, Path::new("mods").join(n))).collect(), ..fabric() };

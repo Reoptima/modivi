@@ -397,13 +397,15 @@ fn files(root: &Path) -> (Vec<Item>, Vec<(Kind, PathBuf)>, Vec<(PathBuf, usize)>
         for e in fs::read_dir(root.join(kind.dir())).into_iter().flatten().flatten() {
             let (path, file) = (e.path(), e.file_name().to_string_lossy().into_owned());
             let (is_dir, low) = (path.is_dir(), file.to_lowercase());
+            if theirs(kind, &path) {
+                continue;
+            }
             let ok = match kind {
                 Kind::Mod => !is_dir && (low.ends_with(".jar") || low.ends_with(".jar.disabled")),
                 _ => is_dir || low.ends_with(".zip"),
             };
             if kind == Kind::Mod && is_dir {
-                // A folder with a dot first is a tool's own (Prism's «.index», a mod's cache): not the player's mods.
-                let n = if file.starts_with('.') { 0 } else { jars_in(&path, 3) };
+                let n = jars_in(&path, 3);
                 if n > 0 {
                     nested.push((path, n));
                 }
@@ -426,12 +428,43 @@ fn files(root: &Path) -> (Vec<Item>, Vec<(Kind, PathBuf)>, Vec<(PathBuf, usize)>
         let world = w.file_name().to_string_lossy().into_owned();
         for e in fs::read_dir(w.path().join("datapacks")).into_iter().flatten().flatten() {
             let (path, file) = (e.path(), e.file_name().to_string_lossy().into_owned());
-            if path.is_dir() || file.to_lowercase().ends_with(".zip") {
+            if (path.is_dir() || file.to_lowercase().ends_with(".zip")) && !theirs(Kind::Datapack, &path) {
                 items.push(Item { kind: Kind::Datapack, path, file, enabled: true, world: world.clone(), ..Default::default() });
             }
         }
     }
     (items, stray, nested)
+}
+
+/// Whether `path`, in the game's folder for `kind`, is a tool's own and not the player's: Prism's «.index», a mod's cache,
+/// «.DS_Store». Not a folder the game reads as a pack all the same: it and Iris do not look at the dot (`PackDetector`,
+/// `Iris.isValidShaderpack`).
+pub(crate) fn theirs(kind: Kind, path: &Path) -> bool {
+    let file = path.file_name().unwrap_or_default().to_string_lossy();
+    if !file.starts_with('.') {
+        return false; // nearly every file: the disk is not asked
+    }
+    if !path.is_dir() {
+        return dotted(&file);
+    }
+    let there = |file: &str| !matches!(path.join(file).try_exists(), Ok(false));
+    !match kind {
+        Kind::Pack | Kind::Datapack => there("pack.mcmeta"),
+        Kind::Shader => there("shaders"),
+        Kind::Mod | Kind::Plugin => false,
+    }
+}
+
+/// Whether a name with a dot first is one of a tool's own. An archive's or a jar's is not («.sodium.jar.part» too): the
+/// player may look for what is in it.
+pub(crate) fn dotted(file: &str) -> bool {
+    file.starts_with('.') && !names_archive(file)
+}
+
+/// Whether a file's name says there is, or was, an archive or a jar.
+pub(crate) fn names_archive(file: &str) -> bool {
+    let low = file.to_lowercase();
+    [".jar", ".zip", ".rar", ".7z"].iter().any(|e| low.contains(e))
 }
 
 /// How many jars a folder holds, `depth` folders down at most.
@@ -760,6 +793,34 @@ mod tests {
         fs::remove_file(root.join("mods/c.jar")).unwrap();
         scan_local(&root, &p);
         assert_ne!(at(), was, "a file less");
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    /// What starts with a dot is a tool's own, in every folder of packs, unless the game reads it as a pack. An archive or
+    /// a jar is told of all the same: the player may have put it there.
+    #[test]
+    fn what_starts_with_a_dot_is_not_the_players() {
+        let root = crate::testkit::temp("scan-dots");
+        for dir in ["resourcepacks", "shaderpacks", "saves/World/datapacks", "mods"] {
+            let dir = root.join(dir);
+            fs::create_dir_all(dir.join(".index/shaders.d")).unwrap();
+            fs::create_dir_all(dir.join(".git/deep/shaders")).unwrap();
+            fs::create_dir_all(dir.join(".mine/shaders")).unwrap();
+            fs::write(dir.join(".mine/pack.mcmeta"), "{}").unwrap();
+            [".DS_Store", ".listing.json", ".sodium.jar", ".old.zip", ".x.rar"].iter().for_each(|f| fs::write(dir.join(f), "").unwrap());
+        }
+        fs::create_dir_all(root.join("resourcepacks/plain")).unwrap();
+        let (items, mut stray, nested) = files(&root);
+        let mut all: Vec<_> = items.iter().map(|it| (it.kind, it.file.as_str())).collect();
+        all.sort_by_key(|(kind, file)| (kind.dir(), *file));
+        assert_eq!(all, [
+            (Kind::Datapack, ".mine"), (Kind::Datapack, ".old.zip"), (Kind::Mod, ".sodium.jar"),
+            (Kind::Pack, ".mine"), (Kind::Pack, ".old.zip"), (Kind::Pack, "plain"), (Kind::Shader, ".mine"), (Kind::Shader, ".old.zip"),
+        ]);
+        stray.sort_by_key(|(kind, path)| (kind.dir(), path.clone()));
+        let stray: Vec<_> = stray.iter().map(|(kind, path)| (*kind, path.file_name().unwrap().to_str().unwrap())).collect();
+        assert_eq!(stray, [(Kind::Mod, ".old.zip"), (Kind::Mod, ".x.rar"), (Kind::Pack, ".sodium.jar"), (Kind::Pack, ".x.rar"), (Kind::Shader, ".sodium.jar"), (Kind::Shader, ".x.rar")]);
+        assert!(nested.is_empty());
         let _ = fs::remove_dir_all(&root);
     }
 
