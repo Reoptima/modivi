@@ -2,7 +2,7 @@
 //! enchantments, its wear, what is in it (a shulker box, a bundle, a mod's backpack) — in the forms the game has saved them
 //! since 1.13. Mods keep things under names of their own: there, whatever looks like a list of things is one (`found`).
 
-use super::nbt::{self, Tag};
+use super::nbt::Tag;
 use super::solid;
 use std::path::Path;
 
@@ -21,6 +21,7 @@ pub struct Stack {
     pub durability: Option<i64>, // how much wear it bears, if known
     pub potion: Option<String>,
     pub dye: Option<u32>,
+    pub trim: Option<[String; 2]>, // an armour's: its material and pattern
     pub inside: Vec<Store>,
 }
 
@@ -155,6 +156,7 @@ pub fn stack(t: &Tag, at: usize, deep: usize) -> Option<Stack> {
         s.durability = of("max_damage").and_then(Tag::int);
         s.potion = of("potion_contents").and_then(|p| p.get("potion").and_then(Tag::text).or_else(|| p.text())).map(|p| p.into_owned());
         s.dye = of("dyed_color").and_then(|d| d.get("rgb").unwrap_or(d).int()).map(|v| v as u32 & 0xFF_FFFF);
+        s.trim = of("trim").and_then(trim);
         if deep < DEEP {
             for k in ["container", "bundle_contents"] {
                 let items = within(of(k), deep + 1);
@@ -182,6 +184,7 @@ pub fn stack(t: &Tag, at: usize, deep: usize) -> Option<Stack> {
         s.damage = int(c, &["Damage"]).unwrap_or(0);
         s.potion = c.get("Potion").and_then(Tag::text).map(|p| p.into_owned());
         s.dye = display.and_then(|d| d.get("color")).and_then(Tag::int).map(|v| v as u32 & 0xFF_FFFF);
+        s.trim = c.get("Trim").and_then(trim);
         if deep < DEEP {
             found(c, "", deep + 1, 0, &mut s.inside);
         }
@@ -189,6 +192,12 @@ pub fn stack(t: &Tag, at: usize, deep: usize) -> Option<Stack> {
     s.durability = s.durability.or_else(|| durability(&id));
     s.id = id;
     Some(s)
+}
+
+/// An armour's trim: the ids of its material and pattern (one written out in place of its id is not known by name).
+fn trim(t: &Tag) -> Option<[String; 2]> {
+    let id = |k: &str| t.get(k).and_then(Tag::text).filter(|i| i.len() <= ID).map(|i| i.into_owned());
+    Some([id("material")?, id("pattern")?])
 }
 
 /// Enchantments with their levels: a compound of them, or one inside it.
@@ -424,14 +433,13 @@ fn extra(t: &Tag) -> Vec<Extra> {
         .collect()
 }
 
-/// No bigger a player's file is read.
-const LIMIT: u64 = 64 << 20;
-
 pub fn kit(world: &Path, uuid: &str) -> Option<Kit> {
-    let file = ["players/data", "playerdata"].iter().map(|f| world.join(f).join(format!("{uuid}.dat"))).find(|p| p.is_file())?;
-    let bytes = nbt::gunzip_file(&file, LIMIT)?;
-    let t = nbt::read(&bytes)?;
-    let mut k = Kit { ender: list(t.get("EnderItems")), extra: extra(&t), ..Default::default() };
+    super::marks::saved(world, uuid, |t| Kit { ender: list(t.get("EnderItems")), extra: extra(t), ..carried(t) })
+}
+
+/// What they wear and have in their slots, of a player's own data.
+pub fn carried(t: &Tag) -> Kit {
+    let mut k = Kit::default();
     for s in list(t.get("Inventory")) {
         match s.slot {
             n @ 100..=103 => k.worn[103 - n as usize] = Some(s), // before 1.21.5 with the rest
@@ -446,7 +454,7 @@ pub fn kit(world: &Path, uuid: &str) -> Option<Kit> {
         }
         k.hand = e.get("offhand").and_then(|t| stack(t, 0, 0)).or(k.hand.take());
     }
-    Some(k)
+    k
 }
 
 /// How many things of a kind lie in one slot, as Minecraft 26.3 has it (its `Items`, `stacksTo` and what has wear); by
@@ -475,6 +483,7 @@ pub fn most(id: &str) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::world::nbt;
     use crate::world::nbt::write::{V, file, gzip};
 
     fn read(v: V) -> Vec<u8> {

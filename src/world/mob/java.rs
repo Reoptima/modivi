@@ -683,7 +683,11 @@ impl<'a> Java<'a> {
                 };
                 return self.list(items);
             }
-            ("com/google/common/collect/Maps", n) if n.starts_with("new") => return self.made("java/util/HashMap", Data::Map(Vec::new())),
+            // `newEnumMap(map)`: a copy of it.
+            ("com/google/common/collect/Maps", n) if n.starts_with("new") => {
+                let pairs = arg(0).map();
+                return if self.room(pairs.len() * VALUE * 2) { self.made("java/util/HashMap", Data::Map(pairs)) } else { V::Unknown };
+            }
             ("com/google/common/collect/Lists" | "com/google/common/collect/Sets", n) if n.starts_with("new") => return self.list(Vec::new()),
             ("com/google/common/collect/ImmutableMap" | "com/google/common/collect/ImmutableBiMap", "builder") => {
                 let b = self.made("com/google/common/collect/ImmutableMap$Builder", Data::Map(Vec::new()));
@@ -1569,5 +1573,15 @@ mod tests {
         assert!(matches!(run("()I", &[0xfe], &[]), V::Unknown), "no such thing");
         assert!(Class::parse(b"not a class").is_none() && Class::parse(&class("()I", &count, &[])[..40]).is_none());
         assert_eq!(takes("(IJ[FLjava/lang/String;Z)F"), (vec![b'I', b'J', b'L', b'L', b'Z'], b'F'));
+    }
+
+    /// A map made of another holds what that one does (which parts each piece of armour has); made of a class, nothing.
+    #[test]
+    fn a_map_of_a_map() {
+        let mut java = Java::new(|_| None);
+        let of = java.made("java/util/HashMap", Data::Map(vec![(V::Int(1), V::Int(2))]));
+        let mut copy = |arg: V| java.native("com/google/common/collect/Maps", "newEnumMap", "(Ljava/util/Map;)Ljava/util/EnumMap;", vec![arg], 0).map();
+        assert!(matches!(copy(of)[..], [(V::Int(1), V::Int(2))]));
+        assert!(copy(V::Class("T".into())).is_empty());
     }
 }

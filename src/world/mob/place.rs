@@ -1,17 +1,15 @@
 //! What lives and lies in a square, as faces for the graphics card: each mob's shape in its place, in its skin, turned as it
 //! stands; a frame with its thing, a painting, a thing on the ground, a cart. All their pictures go on one sheet.
 
-use super::being::{Being, read};
+use super::being::Being;
 use super::gecko;
 use super::java::Java;
 use super::shapes::{self, Cube, Part, Shape, Shapes};
 use super::skins::{self, DYES, Skins};
-use crate::world::solid::Square;
 use crate::world::stack::Stack;
 use crate::world::textures::{Pictures, Shape as Look};
 use crate::world::{entity, item_icon};
 use std::collections::HashMap;
-use std::path::Path;
 use std::sync::Arc;
 
 /// What a face does: shines by itself, turns round and floats (a thing on the ground), always faces the eye.
@@ -126,9 +124,8 @@ struct Maker<'a> {
     hi: P,
 }
 
-/// Reads and makes them. `light`: at a block of the world (the sky's, blocks'); `around`: the corner the faces are from.
-pub fn make(dim: &Path, sq: Square, p: &mut Pictures, shapes: &Shapes, light: &dyn Fn([i32; 3]) -> u8, around: P) -> Things {
-    let beings = read(dim, sq);
+/// Makes them. `light`: at a block of the world (the sky's, blocks'); `around`: the corner the faces are from.
+pub fn make(beings: Vec<Being>, p: &mut Pictures, shapes: &Shapes, light: &dyn Fn([i32; 3]) -> u8, around: P) -> Things {
     let mut m = Maker { p, shapes, skins: Skins::default(), own: HashMap::new(), gecko: HashMap::new(), faces: Vec::new(), sheet: Vec::new(), put: HashMap::new(), shelf: [0; 3], light: 0xF0, lo: [0.0; 3], hi: [0.0; 3] };
     let mut list = Vec::new();
     for b in beings {
@@ -355,7 +352,8 @@ impl Maker<'_> {
                     }
                     return;
                 }
-                "marker" | "interaction" | "area_effect_cloud" | "text_display" | "item_display" | "lightning_bolt" | "fishing_bobber" | "leash_knot" | "player" => return,
+                "marker" | "interaction" | "area_effect_cloud" | "text_display" | "item_display" | "lightning_bolt" | "fishing_bobber" | "leash_knot" => return,
+                "player" => return self.player(b, &m),
                 _ => {}
             }
         }
@@ -383,6 +381,16 @@ impl Maker<'_> {
         let egg = Stack { id: format!("{}_spawn_egg", b.id), n: 1, ..Default::default() };
         if let Some(s) = self.icon(&egg) {
             self.card(&m.moved([0.0, 0.6, 0.0]), &s, 0.8, 0.8, white, FACES);
+        }
+    }
+
+    /// A player, in the skin the game gives those whose own it does not know.
+    fn player(&mut self, b: &Being, m: &M) {
+        let skins = skins::of_player(b.player.as_deref().unwrap_or_default());
+        let Some((skin, slim)) = skins.into_iter().find_map(|(id, slim)| Some((self.texture(&id)?, slim))) else { return };
+        let shape = self.shapes.get(if slim { "player_slim#main" } else { "player#main" }).cloned();
+        if let Some(shape) = shape {
+            self.mob(b, "player", m, &Arc::new(shape), &skin);
         }
     }
 
@@ -451,6 +459,7 @@ impl Maker<'_> {
             "end_crystal" => at.scaled([2.0 / 16.0; 3]).moved([0.0, -8.0, 0.0]),
             "arrow" | "spectral_arrow" | "trident" => at.turned(1, (b.yaw - 90.0).to_radians()).turned(2, b.pitch.to_radians()).scaled([1.0 / 16.0; 3]),
             "slime" | "magma_cube" => stands((b.size + 1).clamp(1, 16) as f32),
+            "player" => stands(0.9375),
             "phantom" => stands(1.0 + 0.15 * b.size.clamp(0, 64) as f32),
             _ => stands(1.0),
         };
@@ -466,6 +475,7 @@ impl Maker<'_> {
             "armadillo" => &["cube"],
             "frog" => &["croaking_body"],
             "end_crystal" => &["base"],
+            "player" => &["cloak", "ear"], // in the shapes before 1.21.2
             _ => &[],
         };
         let mut s = Stance { hidden, turned: Vec::new() };
@@ -479,6 +489,18 @@ impl Maker<'_> {
             _ => {
                 if b.pitch.abs() > 1.0 {
                     s.turned.push(("head".to_string(), [b.pitch.to_radians(), 0.0, 0.0]));
+                }
+            }
+        }
+        if path == "player" {
+            for (arm, slot, side) in [("right_arm", "mainhand", 1.0), ("left_arm", "offhand", -1.0)] {
+                let holds = b.worn.iter().any(|w| w.0 == slot);
+                s.turned.push((arm.to_string(), [if holds { -std::f32::consts::PI / 10.0 } else { 0.0 }, 0.0, 0.05 * side]));
+            }
+            // The skin's outer layer, where it does not hang on what it covers.
+            for (over, on) in [("hat", "head"), ("right_sleeve", "right_arm"), ("left_sleeve", "left_arm")] {
+                if let Some(t) = s.turned.iter().find(|t| t.0 == on).map(|t| t.1).filter(|_| shape.root.parts.iter().any(|p| p.name == over)) {
+                    s.turned.push((over.to_string(), t));
                 }
             }
         }
@@ -567,7 +589,7 @@ impl Maker<'_> {
 
     /// Armour on what is shaped as a person, and what it holds.
     fn worn(&mut self, b: &Being, path: &str, m: &M, s: &Stance) {
-        let person = matches!(path, "armor_stand" | "zombie" | "husk" | "drowned" | "skeleton" | "stray" | "wither_skeleton" | "bogged" | "parched" | "piglin" | "piglin_brute" | "zombified_piglin" | "zombie_villager" | "giant");
+        let person = matches!(path, "player" | "armor_stand" | "zombie" | "husk" | "drowned" | "skeleton" | "stray" | "wither_skeleton" | "bogged" | "parched" | "piglin" | "piglin_brute" | "zombified_piglin" | "zombie_villager" | "giant");
         if !person {
             return;
         }
@@ -585,9 +607,13 @@ impl Maker<'_> {
             };
             let Some((ns, item)) = what.id.split_once(':') else { continue };
             let Some(of) = item.strip_suffix(&format!("_{name}")) else {
+                if slot == "chest" && item.ends_with("elytra") {
+                    self.wings(b, ns, item, m);
+                }
                 // A head, a pumpkin: on the head as a block.
                 if slot == "head" {
-                    let head = m.moved([0.0, 0.0, 0.0]).scaled([16.0 * 0.625, -16.0 * 0.625, 16.0 * 0.625]).moved([-0.5, 0.0, -0.5]);
+                    let turn = s.turned.iter().find(|t| t.0 == "head").map_or([0.0; 3], |t| t.1);
+                    let head = m.turned(2, turn[2]).turned(1, turn[1]).turned(0, turn[0]).scaled([16.0 * 0.625, -16.0 * 0.625, 16.0 * 0.625]).moved([-0.5, 0.0, -0.5]);
                     self.block(&head, &what.id, if item.ends_with("head") || item.ends_with("skull") { "rotation=8" } else { "facing=north" }, 0, m.t);
                 }
                 continue;
@@ -623,6 +649,9 @@ impl Maker<'_> {
             {
                 self.part(m, &shape.root, &over, shape.skin, &stance, [255; 4], 0);
             }
+            if let Some(over) = what.trim.as_ref().and_then(|t| self.trim(t, of, kind)) {
+                self.part(m, &shape.root, &over, shape.skin, &stance, [255; 4], 0);
+            }
         }
         // What is in its hands: its picture, held along the arm.
         for (slot, what) in b.worn.iter().filter(|w| w.0.ends_with("hand")) {
@@ -634,6 +663,41 @@ impl Maker<'_> {
             let hand = arm.moved([side, 9.5, -3.0]).turned(1, std::f32::consts::FRAC_PI_2).scaled([16.0, -16.0, 16.0]);
             self.card(&hand, &skin, 0.75, 0.75, [255; 4], 0);
         }
+    }
+
+    /// Elytra on the back, folded.
+    fn wings(&mut self, b: &Being, ns: &str, item: &str, m: &M) {
+        let Some(skin) = self.texture(&format!("{ns}:entity/equipment/wings/{item}")).or_else(|| self.texture(&format!("{ns}:entity/{item}"))) else { return };
+        let small = b.baby || b.is.small;
+        let names = if small { &["elytra_baby#main", "elytra#main"][..] } else { &["elytra#main"] };
+        if let Some(shape) = names.iter().find_map(|n| self.shapes.get(*n)).cloned() {
+            self.part(&m.moved([0.0, 0.0, 2.0]), &shape.root, &skin, shape.skin, &Stance::default(), [255; 4], 0);
+        }
+    }
+
+    /// An armour's trim: its pattern in the colours of its material, darker on armour of the same one. `of`: the armour's.
+    fn trim(&mut self, [material, pattern]: &[String; 2], of: &str, kind: &str) -> Option<Skin> {
+        let (ns, name) = material.split_once(':').unwrap_or(("minecraft", material));
+        let (pns, pname) = pattern.split_once(':').unwrap_or(("minecraft", pattern));
+        let same = name == of;
+        self.on_sheet(&format!("trim {material} {pattern} {kind} {same}"), |p| {
+            let mut first = |ids: &[String]| ids.iter().find_map(|id| p.any_image(id));
+            // Since 26.3 (`palettes`) and before; the patterns since 1.21.2 and before.
+            let old = if kind == "humanoid" { "" } else { "_leggings" };
+            let mut img = first(&[format!("{pns}:trims/entity/{kind}/{pname}"), format!("{pns}:trims/models/armor/{pname}{old}")])?;
+            let from = first(&["minecraft:palettes/trim_base".into(), "minecraft:trims/color_palettes/trim_palette".into()])?;
+            let of = |name: &str| [format!("{ns}:palettes/trim/{name}"), format!("{ns}:trims/color_palettes/{name}")];
+            let to = same.then(|| first(&of(&format!("{name}_darker")))).flatten().or_else(|| first(&of(name)))?;
+            let pairs: Vec<_> = from.pixels().zip(to.pixels()).collect();
+            for px in img.pixels_mut().filter(|px| px.0[3] > 0) {
+                if let Some((_, c)) = pairs.iter().find(|(k, _)| k.0[..3] == px.0[..3]) {
+                    let a = (u32::from(px.0[3]) * u32::from(c.0[3]) / 255) as u8;
+                    px.0 = [c.0[0], c.0[1], c.0[2], a];
+                }
+            }
+            let (w, h) = img.dimensions();
+            Some((img.into_raw(), w, h))
+        })
     }
 
     /// A thing lying there: a block small, else its picture, turning as in the game.
@@ -746,5 +810,105 @@ mod tests {
         assert!(near(m.point([0.0, 1.0, 0.0]), [0.0, 0.0, 1.0]));
         let m = M::at([0.0; 3]).turned(2, std::f32::consts::FRAC_PI_2).moved([2.0, 0.0, 0.0]);
         assert!(near(m.point([0.0; 3]), [0.0, 2.0, 0.0]));
+    }
+
+    fn cube(at: P, size: P) -> Cube {
+        Cube { at, size, grow: [0.0; 3], uv: [0.0; 2], scale: [1.0; 2], mirror: false, sides: [true; 6] }
+    }
+
+    fn shape(parts: &[(&str, P, P, P)]) -> Shape {
+        let parts = parts.iter().map(|&(name, [x, y, z], at, size)| Part { name: name.into(), pose: [x, y, z, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0], cubes: vec![cube(at, size)], parts: Vec::new() }).collect();
+        Shape { root: Part { pose: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0], parts, ..Default::default() }, skin: [16.0; 2] }
+    }
+
+    /// Players in the skin the game has for them, in a made-up jar of the newest game and of an older one: turned as they stood,
+    /// with their armour, its trim, elytra and what they hold; what the jar does not have is left out.
+    #[test]
+    fn players() {
+        use crate::world::textures::tests::png;
+        use std::io::Write;
+        let person = shape(&[("head", [0.0; 3], [-4.0, -8.0, -4.0], [8.0; 3]), ("body", [0.0; 3], [-4.0, 0.0, -2.0], [8.0, 12.0, 4.0])]);
+        let legs = shape(&[("right_leg", [-1.9, 12.0, 0.0], [-2.0, 0.0, -2.0], [4.0, 12.0, 4.0])]);
+        let wings = shape(&[("left_wing", [5.0, 0.0, 0.0], [-10.0, 0.0, 0.0], [10.0, 20.0, 6.0])]);
+        let shapes: Shapes = [("player#main", &person), ("player_slim#main", &person), ("player#leggings", &legs), ("zombie#main", &person), ("elytra#main", &wings)].map(|(k, s)| (k.to_string(), s.clone())).into();
+        let one = |c: [u8; 4]| png(16, 16, move |_, _| c);
+        // The palette's first colour is grey, the material's own yellow, its darker one brown.
+        let (grey, yellow, brown, skin) = ([100, 100, 100, 255], [250, 200, 20, 255], [90, 60, 10, 255], [7, 77, 177, 255]);
+        let armour = [30, 200, 200, 255];
+        let new = [
+            ("entity/player/slim/ari", skin), ("entity/zombie/zombie", skin), ("entity/equipment/humanoid_leggings/diamond", armour), ("entity/equipment/humanoid_leggings/gold", armour),
+            ("entity/equipment/wings/elytra", [1, 2, 3, 255]), ("trims/entity/humanoid_leggings/coast", grey), ("palettes/trim_base", grey), ("palettes/trim/gold", yellow), ("palettes/trim/gold_darker", brown),
+        ];
+        let old = [
+            ("entity/alex", skin), ("entity/zombie/zombie", skin), ("models/armor/diamond_layer_2", armour), ("models/armor/gold_layer_2", armour),
+            ("entity/elytra", [1, 2, 3, 255]), ("trims/models/armor/coast_leggings", grey), ("trims/color_palettes/trim_palette", grey), ("trims/color_palettes/gold", yellow), ("trims/color_palettes/gold_darker", brown),
+        ];
+        let dir = crate::testkit::temp("mob-place-players");
+        for (name, files) in [("new", &new[..]), ("old", &old[..]), ("bare", &new[..1])] {
+            let jar = dir.join(format!("{name}.jar"));
+            let mut z = zip::ZipWriter::new(std::fs::File::create(&jar).unwrap());
+            for (path, c) in files {
+                z.start_file(format!("assets/minecraft/textures/{path}.png"), zip::write::SimpleFileOptions::default()).unwrap();
+                z.write_all(&one(*c)).unwrap();
+            }
+            z.finish().unwrap();
+            let mut p = Pictures::new(Some(&jar), &HashMap::new());
+            let mut one = |b: Being| make(vec![b], &mut p, &shapes, &|_| 0xF0, [0.0; 3]);
+            let has = |t: &Things, c: [u8; 4]| t.sheet.as_chunks::<4>().0.contains(&c);
+            let trimmed = |id: &str| Stack { id: id.into(), trim: Some(["minecraft:gold".into(), "minecraft:coast".into()]), ..Default::default() };
+            let elytra = || Stack { id: "minecraft:elytra".into(), ..Default::default() };
+            let who = |id: &str, yaw: f32, worn: Vec<(&str, Stack)>| Being {
+                id: id.into(), at: [8.0, 64.0, 8.0], yaw, player: Some("00000000-0000-0000-0000-000000000001".into()), worn: worn.into_iter().map(|(k, s)| (k.to_string(), s)).collect(), ..Default::default()
+            };
+            const FACE: usize = 68; // as `face` writes them
+            let plain = one(who("minecraft:player", 0.0, vec![]));
+            assert_eq!((plain.faces.len() / FACE, plain.list.len(), has(&plain, skin)), (12, 1, true), "{name}");
+            // As tall as in the game: 32 sixteenths made a little smaller, the head up.
+            assert!((plain.list[0].hi[1] - 64.0 - 2.0 * 0.9375).abs() < 0.02, "{name}: {:?}", plain.list[0].hi);
+            for id in ["minecraft:player", "minecraft:zombie"] {
+                if name == "bare" && id == "minecraft:zombie" {
+                    continue;
+                }
+                let bare = one(who(id, 0.0, vec![])).faces.len() / FACE;
+                // Elytra on the back: north of who looks south, east of who looks west.
+                let (south, west) = (one(who(id, 0.0, vec![("chest", elytra())])), one(who(id, 90.0, vec![("chest", elytra())])));
+                // Legs in diamond with golden trim, and in gold with the same: darker.
+                let (diamond, gold) = (one(who(id, 0.0, vec![("legs", trimmed("minecraft:diamond_leggings"))])), one(who(id, 0.0, vec![("legs", trimmed("minecraft:golden_leggings"))])));
+                let counts = [&south, &diamond, &gold].map(|t| t.faces.len() / FACE - bare);
+                if name == "bare" {
+                    assert_eq!(counts, [0; 3], "nothing of it in the jar");
+                    continue;
+                }
+                assert_eq!(counts, [6, 12, 12], "{name} {id}: wings; leggings and their trim");
+                assert!(8.0 - south.list[0].lo[2] > south.list[0].hi[2] - 8.0 && west.list[0].hi[0] - 8.0 > 8.0 - west.list[0].lo[0], "{name} {id}");
+                assert!(has(&diamond, armour) && has(&diamond, yellow) && !has(&diamond, brown) && !has(&diamond, grey), "{name} {id}");
+                assert!(has(&gold, brown) && !has(&gold, yellow), "{name} {id}");
+            }
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The head turned with the look: up and down, the body as it stood.
+    #[test]
+    fn a_players_look() {
+        let dir = crate::testkit::temp("mob-look");
+        let jar = dir.join("g.jar");
+        let mut z = zip::ZipWriter::new(std::fs::File::create(&jar).unwrap());
+        z.start_file("assets/minecraft/textures/entity/player/slim/alex.png", zip::write::SimpleFileOptions::default()).unwrap();
+        std::io::Write::write_all(&mut z, &crate::world::textures::tests::png(16, 16, |_, _| [9, 9, 9, 255])).unwrap();
+        z.finish().unwrap();
+        // A nose ahead of the head: down with the look, to the south.
+        let shapes: Shapes = [("player_slim#main".to_string(), shape(&[("head", [0.0; 3], [-0.5, -4.0, -12.0], [1.0, 1.0, 12.0])]))].into();
+        let mut p = Pictures::new(Some(&jar), &HashMap::new());
+        let mut look = |yaw, pitch| {
+            let b = Being { id: "minecraft:player".into(), yaw, pitch, player: Some("00000000-0000-0000-0000-000000000000".into()), ..Default::default() };
+            let t = make(vec![b], &mut p, &shapes, &|_| 0xF0, [0.0; 3]);
+            (t.list[0].lo, t.list[0].hi)
+        };
+        let (level, down, up, west) = (look(0.0, 0.0), look(0.0, 60.0), look(0.0, -60.0), look(90.0, 0.0));
+        assert!(level.1[2] > 0.6 && level.0[2] > -0.1, "south: {level:?}");
+        assert!(west.0[0] < -0.6 && west.1[0] < 0.1, "west: {west:?}");
+        assert!(down.0[1] < level.0[1] - 0.4 && up.1[1] > level.1[1] + 0.4, "{down:?} {up:?}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

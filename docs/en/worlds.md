@@ -169,6 +169,11 @@ world's copies and its disk space.
     reader of Java classes of its own, which reaches no files, network or threads and has limits on steps, time, depth
     and memory. Mods' mobs come from their model classes or GeckoLib files; where no shape is found, the spawn egg's
     icon. Checked with Minecraft 26.3; not checked with older versions.
+  - **Players** stand whole at their last places: turned as they looked, in the armour they wear, with elytra and with
+    what is in both hands. Their looks are a default skin from the game's jar, the one the game gives that UUID offline:
+    Modivi does not know players' own skins and does not go to the network for them. Players are not shown when their
+    marks are off on the map, spectators never. Armour trims, elytra and dyed leather are drawn on armour stands, zombies
+    and other mobs in armour too.
   - **Time of day** (always light, as in the world, or any hour) and, by choice, **beautiful graphics**: the sun's
     shadows, light smoothed over each face, water with waves, reflections and a depth one sees into, clouds, rain and
     snow where it is open above (they come and go over a couple of seconds), a look under water. F2 saves the view as a

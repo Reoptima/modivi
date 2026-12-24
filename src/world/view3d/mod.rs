@@ -35,7 +35,7 @@ pub(super) use panel::{WIDE as PANEL, close as close_panel, is_open as panel_ope
 
 use super::draw::Colors;
 use super::far;
-use super::marks::{END, NETHER};
+use super::marks::{END, NETHER, Player};
 use sky::Hour;
 use super::room::{Body, Room};
 use super::solid::{self, Cam, Extent, Gate, Mesh, Square};
@@ -314,6 +314,7 @@ pub(super) struct Ask {
     what: Extent,
     world: PathBuf, // its folder: the rules of where monsters can appear
     dim_id: String, // "minecraft:overworld"
+    players: Vec<Player>, // who stands there, where their signs are shown
     mobs: u64,      // the mobs' shapes as they were when it was asked (`mob::era`): let go since, it does not keep them
 }
 
@@ -327,7 +328,9 @@ impl Ask {
         let facts = self.what.spawn.then(|| spawn::Facts::read(&self.world));
         let rules = facts.as_ref().map(|f| spawn::Rules::of(f, &self.dim_id));
         let mut mesh = solid::build(&self.dim, self.square, self.what, colors, &mut pictures, rules.as_ref());
-        if self.what.things && mesh.chunks > 0 {
+        if (self.what.things || !self.players.is_empty()) && mesh.chunks > 0 {
+            let mut beings = if self.what.things { super::mob::being::read(&self.dim, self.square) } else { Vec::new() };
+            beings.extend(self.players.iter().filter_map(|p| super::mob::being::player(&self.world, p)));
             let origin = [self.square.x0 * 16, mesh.low, self.square.z0 * 16];
             let [w, h, _] = mesh.size.map(|v| v as i32);
             let lights = std::mem::take(&mut mesh.lights);
@@ -336,7 +339,7 @@ impl Ask {
                 let inside = (0..w).contains(&x) && (0..h).contains(&y) && (0..w).contains(&z);
                 if inside { lights.get(((z * w + x) * h + y) as usize).copied().unwrap_or(0xF0) } else { 0xF0 }
             };
-            mesh.things = super::mob::place::make(&self.dim, self.square, &mut pictures, &super::mob::shapes_of(game, self.mobs), &light, origin.map(|v| v as f32));
+            mesh.things = super::mob::place::make(beings, &mut pictures, &super::mob::shapes_of(game, self.mobs), &light, origin.map(|v| v as f32));
         }
         mesh.lights = Vec::new();
         Made { id: self.id, square: self.square, mesh, facts, took: t.elapsed() }
@@ -358,6 +361,7 @@ pub(super) struct Open {
     at: (i32, i32), // its middle chunk
     n: i32,         // and its side
     pub(super) what: Extent, // and what is made of it
+    players: Vec<Player>,            // and who stands there
     pub(super) shape: Option<Shape>, // the mesh's box and counts, once it is made
     next: Option<Next>,              // the square around where the camera went, being made
     cam: Cam,
@@ -401,6 +405,7 @@ struct Next {
     at: (i32, i32),
     n: i32,       // its side: the size chosen may have changed
     what: Extent, // and what is made of it
+    players: Vec<Player>,
     made: Option<(Mesh, Shape)>,
     far_asked: bool,
 }
@@ -499,6 +504,7 @@ pub(super) fn open(w: &mut Win, at: Option<(i32, i32)>) {
     let fly = w.solid.open.take().and_then(|o| o.fly);
     let Some(id) = ask(w, at, fly.is_some()) else { return };
     let what = wanted(w, fly.is_some());
+    let players = standing(w, Square::around(at, w.solid.looks.side)).cloned().collect();
     let landing = w.solid.landing.take();
     // The mouse stays caught only through a portal, as in the game; a view opened anew otherwise starts without it.
     if !landing.is_some_and(|l| l.caught()) {
@@ -506,7 +512,7 @@ pub(super) fn open(w: &mut Win, at: Option<(i32, i32)>) {
     }
     let cam = Cam { yaw: 0.6, pitch: 0.75, dist: 0.0, at: [0.0; 3] }; // `arrived` sees it whole
     let n = w.solid.looks.side;
-    w.solid.open = Some(Open { id, dim, at, n, what, shape: None, next: None, cam, from: cam, goal: cam, since: 0.0, secs: GLIDE, lift: 0.0, intro: true, before: slice, closing: false, fly: None, pressed: Default::default(), map_view: view, point: None, thing: None, time: 1.0, seen: Default::default(), zoom: Zoom::NONE, travel: None, waiting: None, stale: false, made_at: 0.0, landing, eye_was: [0.0; 3], in_gate: false, gpu: Arc::default(), cut: None, far_seen: u64::MAX, far_at: 0.0, far_busy: false, far_ask: None, far_id: 0, far: None, ground: None });
+    w.solid.open = Some(Open { id, dim, at, n, what, players, shape: None, next: None, cam, from: cam, goal: cam, since: 0.0, secs: GLIDE, lift: 0.0, intro: true, before: slice, closing: false, fly: None, pressed: Default::default(), map_view: view, point: None, thing: None, time: 1.0, seen: Default::default(), zoom: Zoom::NONE, travel: None, waiting: None, stale: false, made_at: 0.0, landing, eye_was: [0.0; 3], in_gate: false, gpu: Arc::default(), cut: None, far_seen: u64::MAX, far_at: 0.0, far_busy: false, far_ask: None, far_id: 0, far: None, ground: None });
     w.keys_to_map = true; // the arrows move the view at once
 }
 
@@ -536,9 +542,17 @@ fn ask(w: &mut Win, at: (i32, i32), fly: bool) -> Option<u64> {
     let what = wanted(w, fly);
     let map = w.map.as_ref()?;
     let square = Square::around(at, w.solid.looks.side);
+    let players = standing(w, square).cloned().collect();
     let id = fresh();
-    w.solid.ask = Some(Ask { id, dim: map.dim.dir.clone(), square, what, world: w.dir.clone(), dim_id: map.dim.id.clone(), mobs: super::mob::era() });
+    w.solid.ask = Some(Ask { id, dim: map.dim.dir.clone(), square, what, world: w.dir.clone(), dim_id: map.dim.id.clone(), players, mobs: super::mob::era() });
     Some(id)
+}
+
+/// The players who stand in a square of the map's dimension, where the map shows their signs.
+fn standing(w: &Win, sq: Square) -> impl Iterator<Item = &Player> {
+    let dim = w.map.as_ref().filter(|_| w.layers.marks).map(|m| m.dim.id.as_str());
+    let inside = move |v: f64, from: i32| v >= f64::from(from * 16) && v < f64::from((from + sq.n) * 16);
+    w.layer.players.iter().filter(move |p| p.pos[1].is_finite() && inside(p.pos[0], sq.x0) && inside(p.pos[2], sq.z0) && Some(p.dim.as_str()) == dim)
 }
 
 /// What to make of a square now: flying, cut (the cut opens caves however deep), with «Изучить» open (its frame goes
@@ -611,12 +625,12 @@ pub(super) fn far_arrived(w: &mut Win, made: FarMade, now: f64) {
             g.pending_far = Some((made.far.faces, parts));
         }
     } else if o.next.as_ref().is_some_and(|n| n.id == made.id) {
-        let Some(Next { id, at, n, what, made: Some((mesh, shape)), .. }) = o.next.take() else { return };
+        let Some(Next { id, at, n, what, players, made: Some((mesh, shape)), .. }) = o.next.take() else { return };
         let parts = far_parts(&made.far, made.span, &shape);
         // Another size: as far for it as the camera was for the old one.
         let dist = o.goal.dist * n as f32 / o.n as f32;
         let same = at == o.at && n == o.n; // made anew: the camera stays as it is
-        (o.id, o.at, o.n, o.what) = (id, at, n, what);
+        (o.id, o.at, o.n, o.what, o.players) = (id, at, n, what, players);
         o.far = Some((made.far.bytes(), took));
         o.ground = made.far.ground;
         // The camera stays where it is in the world; it looks at the new land's height, gliding there.
@@ -930,18 +944,26 @@ fn follow(ctx: &egui::Context, w: &mut Win, now: f64) {
     let what = wanted(w, fly);
     // «Изучить» closed: what it made deep goes at once, not when the square moves.
     let lighter = study_view::lighter(&mut w.solid.study, has.deep && !what.deep);
-    let more = more(has, what) || n != looks.side || lighter;
+    // Their signs switched on or off: at once. They moved, or changed what they wear: as what the game writes.
+    let players = w.solid.open.as_ref().map(|o| {
+        let now = || standing(w, Square::around(o.at, o.n));
+        (now().next().is_none() != o.players.is_empty(), !now().eq(&o.players))
+    });
+    let (shown, changed) = players.unwrap_or_default();
+    let more = more(has, what) || n != looks.side || lighter || shown;
     let Some(o) = w.solid.open.as_mut() else { return };
+    o.stale |= changed;
     // Written by the game since: the same square anew, not too often.
     let again = o.stale && o.travel.is_none() && now - o.made_at > AGAIN;
     let chunk = if again && !moved { o.at } else { chunk };
     if free
         && (moved || more || again)
+        && let players = standing(w, Square::around(chunk, looks.side)).cloned().collect()
         && let Some(id) = ask(w, chunk, fly)
         && let Some(o) = w.solid.open.as_mut()
     {
         (o.stale, o.made_at) = (false, now);
-        o.next = Some(Next { id, at: chunk, n: looks.side, what, made: None, far_asked: false });
+        o.next = Some(Next { id, at: chunk, n: looks.side, what, players, made: None, far_asked: false });
     }
 }
 
@@ -1235,6 +1257,50 @@ mod tests {
         }
     }
 
+    /// Players stand in the view where their signs are: only those of its square and dimension, and not with the signs off;
+    /// who moved is stood anew.
+    #[test]
+    fn players_where_their_signs_are() {
+        use crate::world::nbt::write::{V, file, gzip};
+        let root = crate::testkit::game_folder("view3d-players");
+        let world = super::super::solid::tests::dim("view3d-players", &[(0, 0, vec![(8, 4, 8, "minecraft:stone")])]);
+        std::fs::create_dir_all(world.join("players/data")).unwrap();
+        let save = |n: u32, dim: &str, x: f64| {
+            let t = file(V::C(vec![("Pos", V::List(6, vec![V::D(x), V::D(5.0), V::D(8.5)])), ("Dimension", V::S(dim))]));
+            std::fs::write(world.join(format!("players/data/00000000-0000-0000-0000-00000000000{n}.dat")), gzip(&t)).unwrap();
+        };
+        save(1, "minecraft:overworld", 8.5);
+        save(2, "minecraft:overworld", 9000.0);
+        save(3, "minecraft:the_nether", 8.5);
+        crate::game::prefs::save_setting(&root, crate::game::prefs::WORLD_FAIR, serde_json::json!({world.to_string_lossy(): false}));
+        let ctx = egui::Context::default();
+        let mut app = crate::App::before_check(&ctx, root);
+        app.open_world(&world);
+        let mut win = crate::testkit::Window::new(&ctx, 1280., 820.);
+        let mut wait = |app: &mut crate::App, what: &str, done: &dyn Fn(&Win) -> bool| {
+            for _ in 0..1000 {
+                win.draw(app);
+                if done(app.world.win.as_ref().unwrap()) {
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            panic!("{what}");
+        };
+        wait(&mut app, "the map and the players", &|w| w.map.as_ref().is_some_and(|m| m.ready) && w.layer.players.len() == 3);
+        let shown = |w: &Win| w.solid.open.as_ref().filter(|o| o.shape.is_some() && o.next.is_none()).map(|o| o.players.iter().map(|p| (p.uuid.ends_with('1'), p.pos[0])).collect::<Vec<_>>());
+        app.world.win.as_mut().unwrap().layers.marks = true;
+        open(app.world.win.as_mut().unwrap(), Some((0, 0)));
+        wait(&mut app, "one stands there", &|w| shown(w) == Some(vec![(true, 8.5)]));
+        app.world.win.as_mut().unwrap().layers.marks = false;
+        wait(&mut app, "none with the signs off", &|w| shown(w) == Some(vec![]));
+        app.world.win.as_mut().unwrap().layers.marks = true;
+        wait(&mut app, "back with them", &|w| shown(w) == Some(vec![(true, 8.5)]));
+        let w = app.world.win.as_mut().unwrap();
+        w.layer.players.iter_mut().find(|p| p.uuid.ends_with('1')).unwrap().pos[0] = 7.5;
+        w.solid.open.as_mut().unwrap().made_at = f64::MIN; // long ago
+        wait(&mut app, "who moved", &|w| shown(w) == Some(vec![(true, 7.5)]));
+    }
 
     /// The looks chosen are kept and read back; what is not one of them is as usual.
     #[test]

@@ -1,6 +1,7 @@
 //! What lives and lies in a square of the world, as the game saved it: mobs, armor stands, frames, paintings, carts, things on
 //! the ground. Since 1.17 they have files of their own (`entities`); before, they are in their chunks.
 
+use crate::world::marks;
 use crate::world::nbt::{self, Tag};
 use crate::world::solid::{self, Square};
 use crate::world::stack::{self, Stack};
@@ -14,6 +15,7 @@ pub struct Being {
     pub pitch: f32,
     pub baby: bool,
     pub name: Option<String>, // given by a player
+    pub player: Option<String>, // a player's UUID
     pub health: Option<f32>,
     /// Which of its kind: words ("cold", "red") of what it keeps.
     pub looks: Vec<String>,
@@ -174,6 +176,32 @@ pub fn being(e: &Tag, out: &mut Vec<Being>, deep: usize) {
     }
 }
 
+/// A player where the game saved them, turned as they looked, in what they wear, with what is in their hands; none who only
+/// watches (spectators are not seen).
+pub fn player(world: &Path, p: &marks::Player) -> Option<Being> {
+    marks::saved(world, &p.uuid, |t| {
+        if t.get("playerGameType").and_then(Tag::int) == Some(3) {
+            return None;
+        }
+        let turn: Vec<f32> = t.get("Rotation").map_or(&[][..], Tag::items).iter().filter_map(Tag::num).map(|v| v as f32).collect();
+        let picked = t.get("SelectedItemSlot").and_then(Tag::int).unwrap_or(0);
+        let kit = stack::carried(t);
+        let main = kit.items.into_iter().find(|s| i64::from(s.slot) == picked);
+        let slots = ["head", "chest", "legs", "feet", "mainhand", "offhand"];
+        let worn = slots.into_iter().zip(kit.worn.into_iter().chain([main, kit.hand])).filter_map(|(n, s)| Some((n.to_string(), s?))).collect();
+        Some(Being {
+            id: "minecraft:player".into(),
+            at: p.pos,
+            yaw: turn.first().copied().unwrap_or(0.0),
+            pitch: turn.get(1).copied().unwrap_or(0.0),
+            name: Some(p.name.clone()).filter(|n| !n.is_empty()),
+            player: Some(p.uuid.clone()),
+            worn,
+            ..Default::default()
+        })
+    })?
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -231,5 +259,52 @@ mod tests {
         }
         let states: Vec<Option<(&str, &str)>> = out.iter().map(|b| b.state.as_ref().map(|(n, s)| (n.as_str(), s.as_str()))).collect();
         assert_eq!(states, [Some(("minecraft:anvil", "facing=north")), Some(("minecraft:gravel", "")), Some(("minecraft:grass_block", "snowy=false"))]);
+    }
+
+    /// Players of the newest and of older games: how they are turned, what is on them and in their hands; who only watches is
+    /// not there. The host of an older world is in level.dat.
+    #[test]
+    fn players() {
+        use crate::world::nbt::write::gzip;
+        let dir = crate::testkit::temp("mob-players");
+        std::fs::create_dir_all(dir.join("players/data")).unwrap();
+        let [new, watches, host] = ["00000000-0000-0000-0000-000000000001", "00000000-0000-0000-0000-000000000002", "00000000-0000-0000-0000-000000000003"];
+        let turned = || V::List(6, vec![V::D(90.0), V::D(-20.0)]);
+        let trim = || V::C(vec![("material", V::S("minecraft:gold")), ("pattern", V::S("minecraft:coast"))]);
+        let write = |uuid: &str, t: V| std::fs::write(dir.join(format!("players/data/{uuid}.dat")), gzip(&file(t))).unwrap();
+        write(new, V::C(vec![
+            ("Rotation", turned()),
+            ("playerGameType", V::I(1)),
+            ("SelectedItemSlot", V::I(4)),
+            ("Inventory", V::List(10, vec![
+                V::C(vec![("Slot", V::B(0)), ("id", V::S("minecraft:dirt")), ("count", V::I(1))]),
+                V::C(vec![("Slot", V::B(4)), ("id", V::S("minecraft:diamond_sword")), ("count", V::I(1))]),
+            ])),
+            ("equipment", V::C(vec![
+                ("chest", V::C(vec![("id", V::S("minecraft:elytra"))])),
+                ("legs", V::C(vec![("id", V::S("minecraft:diamond_leggings")), ("components", V::C(vec![("minecraft:trim", trim())]))])),
+                ("offhand", V::C(vec![("id", V::S("minecraft:shield"))])),
+            ])),
+        ]));
+        write(watches, V::C(vec![("playerGameType", V::I(3))]));
+        let old = |slot: i8, id: &'static str| V::C(vec![("Slot", V::B(slot)), ("id", V::S(id)), ("Count", V::B(1)), ("tag", V::C(vec![("Trim", trim())]))]);
+        let level = V::C(vec![("Data", V::C(vec![("Player", V::C(vec![
+            ("UUID", V::Ints(vec![0, 0, 0, 3])),
+            ("Inventory", V::List(10, vec![old(0, "minecraft:bow"), old(103, "minecraft:iron_helmet"), old(100, "minecraft:iron_boots"), old(-106, "minecraft:torch")])),
+        ]))]))]);
+        std::fs::write(dir.join("level.dat"), gzip(&file(level))).unwrap();
+        let of = |uuid: &str| player(&dir, &marks::Player { uuid: uuid.into(), name: "Ann".into(), pos: [1.5, 64.0, -2.5], ..Default::default() });
+        let worn = |b: &Being| b.worn.iter().map(|(slot, s)| format!("{slot} {}", s.id.trim_start_matches("minecraft:"))).collect::<Vec<_>>();
+        let gold = Some(["minecraft:gold".to_string(), "minecraft:coast".to_string()]);
+
+        let b = of(new).unwrap();
+        assert_eq!((b.at, b.yaw, b.pitch, b.name.as_deref(), b.player.as_deref()), ([1.5, 64.0, -2.5], 90.0, -20.0, Some("Ann"), Some(new)));
+        assert_eq!(worn(&b), ["chest elytra", "legs diamond_leggings", "mainhand diamond_sword", "offhand shield"]);
+        assert_eq!((&b.worn[0].1.trim, &b.worn[1].1.trim), (&None, &gold));
+        let b = of(host).unwrap();
+        assert_eq!(worn(&b), ["head iron_helmet", "feet iron_boots", "mainhand bow", "offhand torch"]);
+        assert_eq!((b.yaw, &b.worn[0].1.trim), (0.0, &gold));
+        assert!(of(watches).is_none() && of("00000000-0000-0000-0000-000000000009").is_none());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

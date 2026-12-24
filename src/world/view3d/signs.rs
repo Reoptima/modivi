@@ -120,6 +120,12 @@ pub(super) fn over_view(ui: &mut egui::Ui, w: &mut Win, rect: Rect, resp: &egui:
         look_into(ui.ctx(), w, At::Cart(b), enter);
         return;
     }
+    // A player: what they carry, as their sign opens it.
+    let who = w.solid.open.as_ref().and_then(|o| o.shape.as_ref()?.things.get(o.thing?)).and_then(|t| t.being.player.clone());
+    if let Some(id) = who.filter(|_| go.is_none() && use_it) {
+        look_into(ui.ctx(), w, At::Player(id), enter);
+        return;
+    }
     match go {
         Some(Go::Spot(k)) if use_it || left => {
             free(ui.ctx(), w);
@@ -142,7 +148,7 @@ pub(super) fn over_view(ui: &mut egui::Ui, w: &mut Win, rect: Rect, resp: &egui:
 }
 
 /// What a player's sign says opens what they carry: in flight the left button catches the mouse, the right one opens.
-fn player_hint(flying: bool) -> String {
+pub(super) fn player_hint(flying: bool) -> String {
     if flying { t!("world_map-3d-chest-player-right") } else { t!("world_map-3d-chest-player-click") }
 }
 
@@ -342,7 +348,11 @@ fn signs(painter: &egui::Painter, w: &Win, rect: Rect, matrix: &[f32; 16], hover
         if !l.marks || (m.kind != Kind::Player && !l.more_marks) {
             continue;
         }
-        let at = [m.x as f32 + 0.5, m.y as f32 + if m.kind == Kind::Player { 2.4 } else { 1.3 }, m.z as f32 + 0.5];
+        // A player's right over their head.
+        let at = match m.player.and_then(|k| w.layer.players.get(k)) {
+            Some(p) => [p.pos[0] as f32, p.pos[1] as f32 + 2.4, p.pos[2] as f32],
+            None => [m.x as f32 + 0.5, m.y as f32 + 1.3, m.z as f32 + 0.5],
+        };
         if let Some((screen, far)) = place(at).filter(|p| p.1 < FAR || matches!(m.kind, Kind::Player | Kind::Spawn)) {
             things.push(Thing { at, screen, far, what: What::Mark(m) });
         }
@@ -446,7 +456,7 @@ fn signs(painter: &egui::Painter, w: &Win, rect: Rect, matrix: &[f32; 16], hover
         }
     }
     let go = over.map(|i| match &things[i].what {
-        What::Mark(m) if m.kind == Kind::Player => w.layer.players.iter().find(|p| p.name == m.who && (p.pos[0].floor() as i32, p.pos[2].floor() as i32) == (m.x, m.z)).map_or(Go::Place(things[i].at), |p| Go::Player(p.uuid.clone())),
+        What::Mark(m) if m.kind == Kind::Player => m.player.and_then(|k| w.layer.players.get(k)).map_or(Go::Place(things[i].at), |p| Go::Player(p.uuid.clone())),
         What::Found(k, ..) => Go::Spot(*k),
         _ => Go::Place(things[i].at),
     });

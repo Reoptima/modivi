@@ -79,6 +79,23 @@ impl Skins {
 
 pub const DYES: [&str; 16] = ["white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"];
 
+/// The players' skins the game has of its own, in its order (`DefaultPlayerSkin`): with slim arms first, then the same with
+/// wide ones.
+const OWN: [&str; 9] = ["alex", "ari", "efe", "kai", "makena", "noor", "steve", "sunny", "zuri"];
+
+/// The skin the game gives a player whose own it does not know, by their UUID, and whether its arms are slim. The first is of
+/// 1.19.3 and later, the second of those before.
+pub fn of_player(uuid: &str) -> [(String, bool); 2] {
+    // Java's `UUID.hashCode`.
+    let hash = crate::world::trade::uuid(uuid).map_or(0, |u| u.into_iter().fold(0, |a, v| a ^ v));
+    let (n, odd) = (hash.rem_euclid(18) as usize, hash & 1 == 1);
+    let slim = n < 9;
+    [
+        (format!("minecraft:entity/player/{}/{}", if slim { "slim" } else { "wide" }, OWN[n % 9]), slim),
+        (format!("minecraft:entity/{}", if odd { "alex" } else { "steve" }), odd),
+    ]
+}
+
 /// The names a mob's main picture may have, the best first, its plain name last.
 fn names(b: &Being, path: &str) -> Vec<String> {
     let look = b.looks.first().map(String::as_str);
@@ -187,5 +204,27 @@ mod tests {
         assert_eq!(names(&wolf, "wolf")[0], "wolf_ashen_tame");
         assert_eq!(shapes(&being("oak_chest_boat"), "oak_chest_boat"), ["chest_boat/oak#main"]);
         assert_eq!(words("cow_cold"), words("cold_cow"));
+    }
+
+    /// As the game's own code answers (`DefaultPlayerSkin.get` of 26.3, run for these UUIDs).
+    #[test]
+    fn a_player_without_a_skin() {
+        for (uuid, skin) in [
+            ("00000000-0000-0000-0000-000000000000", "slim/alex"),
+            ("00000000-0000-0000-0000-000000000006", "slim/steve"),
+            ("00000000-0000-0000-0000-000000000008", "slim/zuri"),
+            ("00000000-0000-0000-0000-000000000009", "wide/alex"),
+            ("00000000-0000-0000-0000-00000000000f", "wide/steve"),
+            ("00000000-0000-0000-0000-000000000012", "slim/alex"),
+            ("80000000-0000-0000-0000-000000000000", "wide/sunny"),
+            ("7fffffff-0000-0000-0000-000000000000", "slim/ari"),
+            ("ffffffff-ffff-ffff-0000-000000000000", "slim/alex"),
+            ("f84c6a79-0a4e-45e0-879b-cd49ebd4c4e2", "slim/makena"),
+            ("a01e3843-e521-3998-958a-f459800e4d11", "wide/makena"),
+            ("380df991-f603-344c-a090-369bad2a924a", "slim/efe"),
+        ] {
+            assert_eq!(of_player(uuid)[0], (format!("minecraft:entity/player/{skin}"), skin.starts_with("slim")), "{uuid}");
+        }
+        assert_eq!(of_player("no uuid").map(|s| s.0), ["minecraft:entity/player/slim/alex", "minecraft:entity/steve"]);
     }
 }

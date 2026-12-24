@@ -134,7 +134,7 @@ Every module and what it does.
 | `src/world/blocks.rs`, `blocks_view.rs` | Finding blocks across a whole dimension: their names, reading chunks in the background nearest first, dots on the map and frames in 3D |
 | `src/world/hint.rs`, `hint_view.rs` | The question before a hint the game doesn't give: when it is asked, its window |
 | `src/world/far.rs`, `lod.rs` | The far land: rings of heights, tiles of blocks |
-| `src/world/mob/` | Mobs and things in 3D: read from the world, their shapes by the game's own code (`java.rs` runs Java classes), their skins, their faces |
+| `src/world/mob/` | Mobs, players and things in 3D: read from the world, their shapes by the game's own code (`java.rs` runs Java classes), their skins, their faces |
 | `src/world/live.rs` | A world being played, as the game saves it |
 | `src/world/census.rs`, `things.rs`, `things_view.rs`, `thing_icons.rs`, `naming.rs`, `stack.rs`, `item_icon.rs`, `extra.rs` | Items, mobs and traders of a world (things as they lie in slots, their pictures, mods' extra slots): reading them, finding them, showing them on the map and in 3D, their pictures, their names |
 | `src/world/owners.rs`, `owners_view.rs` | Whom a find in a world comes from (`@mod`): mods by namespace, how much each would add; the funnel, its ticks and the chips |

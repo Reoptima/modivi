@@ -38,6 +38,7 @@ pub struct Mark {
     pub when: Option<u64>, // seconds since 1970, if known
     pub color: u8,         // a waypoint's colour, numbered as Xaero numbers them (0..=15)
     pub death: bool,       // a waypoint Xaero put where the player died
+    pub player: Option<usize>, // whose place it is (in `Layer::players`): a player's own mark
 }
 
 /// A player of the world.
@@ -110,6 +111,11 @@ pub fn read(world: &Path, game: &Path) -> Layer {
         add(&mut layer, &tag, uuid.clone(), &names, crate::time::modified(path).unwrap_or(0));
     }
     layer.players.sort_by(|a, b| b.seen.cmp(&a.seen).then_with(|| a.name.cmp(&b.name)));
+    let sign = |(k, p): (usize, &Player)| {
+        let [x, y, z] = p.pos.map(|v| v.floor() as i32);
+        Mark { kind: Kind::Player, dim: p.dim.clone(), x, y, z, who: p.name.clone(), when: Some(p.seen), player: Some(k), ..Default::default() }
+    };
+    layer.marks.extend(layer.players.iter().enumerate().map(sign));
     (layer.time, layer.rains) = sky(world, data);
     if let Some(d) = data {
         let spawn = d.get("spawn").and_then(|s| place(s, "pos", "dimension")).or_else(|| {
@@ -142,15 +148,25 @@ pub struct Details {
     pub diamonds: u64,
 }
 
+/// What the game saved of a player, as `read` takes it: of the host of an older world, level.dat's own.
+pub fn saved<T>(world: &Path, uuid: &str, get: impl FnOnce(&Tag) -> T) -> Option<T> {
+    let level = nbt::gunzip_file(&world.join("level.dat"), LIMIT);
+    let level = level.as_deref().and_then(nbt::read);
+    if let Some(host) = level.as_ref().and_then(|l| l.get("Data")?.get("Player")).filter(|h| uuid_of(h).unwrap_or_default() == uuid) {
+        return Some(get(host));
+    }
+    let file = ["players/data", "playerdata"].iter().map(|f| world.join(f).join(format!("{uuid}.dat"))).find(|p| p.is_file())?;
+    let bytes = nbt::gunzip_file(&file, LIMIT)?;
+    nbt::read(&bytes).map(|t| get(&t))
+}
+
 pub fn details(world: &Path, uuid: &str) -> Details {
     let mut d = Details::default();
-    let file = ["players/data", "playerdata"].iter().map(|f| world.join(f).join(format!("{uuid}.dat"))).find(|p| p.is_file());
-    let bytes = file.and_then(|p| nbt::gunzip_file(&p, LIMIT));
-    if let Some(t) = bytes.as_deref().and_then(nbt::read) {
+    saved(world, uuid, |t| {
         d.mode = t.get("playerGameType").and_then(Tag::int);
         d.level = t.get("XpLevel").and_then(Tag::int).unwrap_or(0);
         (d.items, d.ender) = (stacks(t.get("Inventory")), stacks(t.get("EnderItems")));
-    }
+    });
     let stats = ["players/stats", "stats"].iter().map(|f| world.join(f).join(format!("{uuid}.json"))).find(|p| p.is_file());
     if let Some(j) = stats.and_then(|p| crate::game::scan::read_json::<serde_json::Value>(&p)) {
         let n = |v: &serde_json::Value| v.as_u64().unwrap_or(0);
@@ -186,7 +202,6 @@ fn add(layer: &mut Layer, p: &Tag, uuid: String, names: &[(String, String)], see
     let dim = p.get("Dimension").map_or_else(|| OVERWORLD.to_string(), dimension);
     let mark = |kind, dim: String, [x, y, z]: [i32; 3]| Mark { kind, dim, x, y, z, who: name.clone(), when: Some(seen), ..Default::default() };
     if let [x, y, z] = pos[..] {
-        layer.marks.push(mark(Kind::Player, dim.clone(), [x.floor() as i32, y.floor() as i32, z.floor() as i32]));
         layer.players.push(Player { uuid, name: name.clone(), seen, dim, pos: [x, y, z] });
     }
     let respawn = p.get("respawn").and_then(|r| place(r, "pos", "dimension")).or_else(|| {
@@ -264,7 +279,7 @@ fn waypoints(game: &Path, world: &str) -> Vec<Mark> {
                     let name = p[0].replace("§§", ":");
                     let death = name.starts_with("gui.xaero_deathpoint") || p.get(7).is_some_and(|t| *t == "1" || *t == "2");
                     let color = p.get(5).and_then(|v| v.parse().ok()).unwrap_or(0u8) & 15;
-                    out.push(Mark { kind: Kind::Waypoint, dim: dim.clone(), x, y, z, who: name, color, death, when: None });
+                    out.push(Mark { kind: Kind::Waypoint, dim: dim.clone(), x, y, z, who: name, color, death, ..Default::default() });
                 }
             }
         }

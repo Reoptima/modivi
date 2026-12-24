@@ -199,6 +199,8 @@ pub(super) fn over_view(ui: &mut egui::Ui, w: &mut Win, area: Rect, now: f64) {
             if crate::world::trader_view::is_one(&t.being) {
                 let hint = if flying { t!("world_map-3d-trader-right") } else { t!("world_trader_view-click") };
                 ui.label(RichText::new(hint).weak());
+            } else if t.being.player.is_some() {
+                ui.label(RichText::new(super::signs::player_hint(flying)).weak());
             } else if chest::is_cart(&t.being) {
                 let hint = if flying { t!("world_map-3d-chest-right") } else { t!("world_map-3d-chest-click") };
                 ui.label(RichText::new(hint).weak());
