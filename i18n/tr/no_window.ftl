@@ -7,7 +7,7 @@ no_window-text =
 
     Hata metni: { $error }
 
-no_window-why = Modivi penceresini OpenGL çizer, onu da ekran kartının sürücüsü sağlar. Burada OpenGL başlamadı.
+no_window-why = Modivi penceresini OpenGL çizer, o çalışmazsa Direct3D çizer. İkisini de ekran kartının sürücüsü sağlar. Burada ikisi de başlamadı.
 no_window-do-update = Ekran kartı sürücüsünü güncelle ve bilgisayarı yeniden başlat. Yeni sürücü { $maker } sitesinde, dizüstü bilgisayar için ayrıca üreticisinin sitesinde bulunur.
 no_window-do-update-any = Ekran kartı sürücüsünü güncelle ve bilgisayarı yeniden başlat. Yeni sürücü, ekran kartının veya bilgisayarın üreticisinin sitesinde bulunur.
 no_window-do-install = { $maker } ekran kartının kendi sürücüsü kurulu değil: Windows yedek sürücüyle çiziyor, onun OpenGL sürümü ise çok eski. Sürücüyü { $maker } sitesinden kur ve bilgisayarı yeniden başlat.

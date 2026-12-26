@@ -179,7 +179,13 @@ impl App {
             if !self.place.came() && (side(&exe, "old").exists() || side(&exe, "del").exists()) {
                 self.log.push(t!("update-done", version = CURRENT));
             }
-            std::thread::spawn(move || tidy(&exe));
+            #[cfg(windows)]
+            let root = self.root.clone();
+            std::thread::spawn(move || {
+                #[cfg(windows)]
+                crate::os::direct3d::tidy(&root);
+                tidy(&exe);
+            });
             self.place_settle();
         }
     }

@@ -21,6 +21,20 @@
   - a mod's or shader pack's settings screen takes about the same as the main page.
 
   An empty egui window already takes about 56 MB there, because of the graphics driver.
+- **Memory through Direct3D**, only on a computer whose [OpenGL does not start](install.md#windows-10-and-11-64-bit). Private
+  memory on the same computer, OpenGL switched off for the test; a 1280 × 800 window, a made-up game folder, `fast` build,
+  two runs, 26 December 2026:
+
+  | | OpenGL | Direct3D, Intel graphics | Direct3D without a card (Windows' own, WARP) |
+  |---|---|---|---|
+  | main page, 21 s after start | 69 MB | 110–112 MB | 70–71 MB |
+  | map of a world of 95 MB | 83–85 MB | 127–132 MB | 85–87 MB |
+  | the same world in 3D | 137–142 MB | 318–320 MB | 206–210 MB |
+  | with beautiful graphics | 214–216 MB | 400–402 MB | 274–276 MB |
+
+  Without a card the processor draws everything: a frame of the 3D view took 0.08–0.17 s on 24 threads. The first frame
+  came 0.33 s after the start (0.17 s with OpenGL; median of ten starts), and 0.9 s the first time, when the two libraries
+  are unpacked. Where OpenGL works they are not unpacked, loaded or read.
 - **CPU:** close to zero when idle (the main page: 0.03–0.05 s of CPU time in 3 s). The window is redrawn only when
   something changes. In 3D, with moving water, fire and leaves switched on, it is redrawn 10 times a second, with
   beautiful graphics up to 60 (both from the code, not measured); all of it stands still while Modivi's window is not

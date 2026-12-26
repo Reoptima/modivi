@@ -7,7 +7,7 @@ no_window-text =
 
     Texto del error: { $error }
 
-no_window-why = La ventana de Modivi se dibuja con OpenGL, que viene con el controlador de la tarjeta gráfica. Aquí OpenGL no ha arrancado.
+no_window-why = La ventana de Modivi se dibuja con OpenGL o, si no funciona, con Direct3D. Los dos vienen con el controlador de la tarjeta gráfica. Aquí no ha arrancado ninguno de los dos.
 no_window-do-update = Actualiza el controlador de la tarjeta gráfica y reinicia el ordenador. El nuevo está en la web de { $maker } y, si es un portátil, también en la de su fabricante.
 no_window-do-update-any = Actualiza el controlador de la tarjeta gráfica y reinicia el ordenador. El nuevo está en la web del fabricante de la tarjeta o del ordenador.
 no_window-do-install = La tarjeta gráfica de { $maker } no tiene instalado su propio controlador: Windows dibuja con uno básico, y su OpenGL es demasiado antiguo. Instala el controlador desde la web de { $maker } y reinicia el ordenador.

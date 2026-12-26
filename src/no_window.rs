@@ -1,5 +1,6 @@
-//! What the player is told when Modivi's window does not open. On Windows: which graphics card and driver there are, what
-//! Windows said to OpenGL, and the one thing to do about it. All of it is asked only then, so a usual start is no slower.
+//! What the player is told when Modivi's window does not open. On Windows, where Direct3D was tried too: which graphics card
+//! and driver there are, what Windows said to OpenGL, and the one thing to do about it. All of it is asked only then, so a
+//! usual start is no slower.
 
 /// `error`: what `eframe` says of it.
 #[cfg(not(windows))]
@@ -44,6 +45,7 @@ mod windows {
         remote: bool,
         gl: OpenGl,
         error: String,
+        direct3d: String, // why the window did not open through Direct3D either
     }
 
     /// The version `egui` needs.
@@ -115,6 +117,7 @@ mod windows {
             OpenGl::Is(version, card) => format!("OpenGL: {version} ({card})"),
         });
         lines.push(format!("eframe: {}", seen.error));
+        lines.push(format!("Direct3D: {}", seen.direct3d));
         crate::own_crash::without_folders(&lines.join("\n"))
     }
 
@@ -145,9 +148,9 @@ mod windows {
         (site.into_iter().chain(rest).collect(), default)
     }
 
-    /// `error`: what `eframe` says of it.
-    pub fn tell(error: &str) {
-        let seen = Seen { cards: graphics::adapters(), remote: graphics::remote(), gl: graphics::opengl(), error: error.trim().into() };
+    /// `error`: what `eframe` says of the window with OpenGL. `direct3d`: why it did not open through Direct3D.
+    pub fn tell(error: &str, direct3d: &str) {
+        let seen = Seen { cards: graphics::adapters(), remote: graphics::remote(), gl: graphics::opengl(), error: error.trim().into(), direct3d: direct3d.into() };
         let words = words(&seen);
         let (buttons, default) = buttons(&seen, &words);
         if !os::ask("Modivi", &t!("no_window-title"), &words, buttons, default) {
@@ -166,7 +169,7 @@ mod windows {
         }
 
         fn seen(cards: Vec<Adapter>, gl: OpenGl) -> Seen {
-            Seen { cards, remote: false, gl, error: "Found no glutin configs. Error: not found".into() }
+            Seen { cards, remote: false, gl, error: "Found no glutin configs. Error: not found".into(), direct3d: "libEGL.dll not loaded, Windows error 5".into() }
         }
 
         /// Each reason has its own advice, and the likelier one is told where two are there.
@@ -195,12 +198,12 @@ mod windows {
             for part in ["Intel(R) HD Graphics 3000", "9.17.10.4459", "2016", "Spare", "wglCreateContext", "2000"] {
                 assert!(shown.contains(part), "{part} in\n{shown}");
             }
-            assert!(!shown.contains("glutin"), "not the error of the last try: {shown}");
+            assert!(!shown.contains("glutin") && !shown.contains("libEGL"), "not the errors for whoever mends it: {shown}");
             assert_eq!(
                 report(&s),
                 "The window did not open.\nGraphics card: Intel(R) HD Graphics 3000 (8086:0116), driver 9.17.10.4459 of 2016-05-19\n\
                  Graphics card: Spare, driver unknown, problem code 31\nOpenGL: wglCreateContext failed, Windows error 2000\n\
-                 eframe: Found no glutin configs. Error: not found"
+                 eframe: Found no glutin configs. Error: not found\nDirect3D: libEGL.dll not loaded, Windows error 5"
             );
             let (buttons, default) = buttons(&s, &shown);
             assert_eq!((buttons.len(), default), (4, 0));
@@ -216,7 +219,7 @@ mod windows {
         /// This computer, whatever it is: Windows answers, and the message is made without a fault.
         #[test]
         fn of_this_computer() {
-            let s = Seen { cards: graphics::adapters(), remote: graphics::remote(), gl: graphics::opengl(), error: String::new() };
+            let s = Seen { cards: graphics::adapters(), remote: graphics::remote(), gl: graphics::opengl(), error: String::new(), direct3d: String::new() };
             println!("{}\n\n{}", words(&s), report(&s));
             if let OpenGl::Is(version, card) = &s.gl {
                 assert!(!version.is_empty() && !card.is_empty());

@@ -431,7 +431,7 @@ impl App {
                 });
             }
             ui.add_space(4.0);
-            ui.add(egui::Label::new(t!("setup-card-now", name = self.setup.card.as_str())).wrap());
+            ui.add(egui::Label::new(t!("setup-card-now", name = crate::os::card_name(&self.setup.card))).wrap());
             if now != at_start {
                 ui.add_space(4.0);
                 egui::Sides::new().shrink_left().show(

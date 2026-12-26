@@ -7,7 +7,7 @@ no_window-text =
 
     错误内容：{ $error }
 
-no_window-why = Modivi 的窗口由 OpenGL 绘制，而 OpenGL 由显卡驱动提供。在这台电脑上，OpenGL 没有启动。
+no_window-why = Modivi 的窗口由 OpenGL 绘制，如果 OpenGL 无法使用，则由 Direct3D 绘制。两者都由显卡驱动提供。在这台电脑上，两者都没有启动。
 no_window-do-update = 请更新显卡驱动，然后重启电脑。新驱动在 { $maker } 的网站上；如果是笔记本电脑，它的厂商网站上也有。
 no_window-do-update-any = 请更新显卡驱动，然后重启电脑。新驱动在显卡厂商或电脑厂商的网站上。
 no_window-do-install = { $maker } 显卡还没有装自己的驱动：Windows 正在用基本驱动绘制，它的 OpenGL 太旧了。请从 { $maker } 的网站安装驱动，然后重启电脑。

@@ -7,7 +7,7 @@ no_window-text =
 
     오류 내용: { $error }
 
-no_window-why = Modivi 창은 OpenGL로 그리는데, 이것은 그래픽 드라이버에 들어 있어요. 여기서는 OpenGL이 시작되지 않았어요.
+no_window-why = Modivi 창은 OpenGL로 그리고, OpenGL이 작동하지 않으면 Direct3D로 그려요. 둘 다 그래픽 드라이버에 들어 있어요. 여기서는 둘 다 시작되지 않았어요.
 no_window-do-update = 그래픽 드라이버를 업데이트하고 컴퓨터를 다시 시작하세요. 새 드라이버는 { $maker } 사이트에 있고, 노트북이라면 노트북 회사 사이트에도 있어요.
 no_window-do-update-any = 그래픽 드라이버를 업데이트하고 컴퓨터를 다시 시작하세요. 새 드라이버는 그래픽 카드나 컴퓨터를 만든 회사 사이트에 있어요.
 no_window-do-install = { $maker } 그래픽 카드의 드라이버가 설치되어 있지 않아요. Windows가 기본 드라이버로 그리고 있는데, 그 OpenGL은 너무 오래됐어요. { $maker } 사이트에서 드라이버를 설치하고 컴퓨터를 다시 시작하세요.

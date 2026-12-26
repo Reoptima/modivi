@@ -7,7 +7,7 @@ no_window-text =
 
     Texte de l'erreur : { $error }
 
-no_window-why = La fenêtre de Modivi est dessinée avec OpenGL, fourni par le pilote de la carte graphique. Ici, OpenGL n'a pas démarré.
+no_window-why = La fenêtre de Modivi est dessinée avec OpenGL ou, s'il ne marche pas, avec Direct3D. Tous deux sont fournis par le pilote de la carte graphique. Ici, aucun des deux n'a démarré.
 no_window-do-update = Mets à jour le pilote de la carte graphique et redémarre l'ordinateur. Le nouveau pilote est sur le site de { $maker } et, pour un portable, aussi sur celui de son fabricant.
 no_window-do-update-any = Mets à jour le pilote de la carte graphique et redémarre l'ordinateur. Le nouveau pilote est sur le site du fabricant de la carte ou de l'ordinateur.
 no_window-do-install = La carte graphique { $maker } n'a pas son propre pilote : Windows dessine avec un pilote de base, dont l'OpenGL est trop ancien. Installe le pilote depuis le site de { $maker } et redémarre l'ordinateur.

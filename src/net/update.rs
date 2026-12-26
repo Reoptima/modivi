@@ -17,6 +17,7 @@
 
 use crate::game::version::{cmp_ver, pre_release};
 use crate::net;
+use crate::sha256::{Sha256, hex32, sum_for};
 use serde_json::Value;
 use std::cmp::Ordering;
 use std::fs;
@@ -140,28 +141,6 @@ fn release(j: &Value, repo: &str, asset: Option<&str>) -> Result<Release, String
     let page = j["html_url"].as_str().filter(|u| u.starts_with(&format!("https://github.com/{repo}/"))).map_or_else(|| format!("https://github.com/{repo}/releases"), String::from);
     let beta = j["prerelease"] == true || pre_release(&version);
     Ok(Release { version, beta, notes: j["body"].as_str().unwrap_or_default().trim().into(), page, file })
-}
-
-/// 64 hex digits -> 32 bytes.
-fn hex32(s: &str) -> Option<[u8; 32]> {
-    let s = s.trim().as_bytes();
-    if s.len() != 64 {
-        return None;
-    }
-    let mut out = [0; 32];
-    for (o, pair) in out.iter_mut().zip(s.chunks(2)) {
-        *o = u8::from_str_radix(std::str::from_utf8(pair).ok()?, 16).ok()?;
-    }
-    Some(out)
-}
-
-/// The SHA-256 of `name` in a sums file: "<64 hex digits>  <name>" a line ("*<name>" when made in binary mode).
-fn sum_for(text: &str, name: &str) -> Option<[u8; 32]> {
-    text.lines().find_map(|l| {
-        let (hash, file) = l.trim().split_once(char::is_whitespace)?;
-        let file = file.trim_start();
-        (file.strip_prefix('*').unwrap_or(file) == name).then(|| hex32(hash))?
-    })
 }
 
 // ---------- getting the new version ----------
@@ -437,82 +416,6 @@ pub(super) fn tidy(exe: &Path) {
     }
 }
 
-// ---------- SHA-256 ----------
-
-/// SHA-256 (FIPS 180-4). About fifty lines, so kept here rather than a library for it; checked below against the
-/// standard's examples.
-struct Sha256 {
-    h: [u32; 8],
-    block: [u8; 64],
-    filled: usize,
-    total: u64,
-}
-
-const K: [u32; 64] = [
-    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74,
-    0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d,
-    0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e,
-    0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5,
-    0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
-];
-
-impl Sha256 {
-    fn new() -> Self {
-        let h = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
-        Sha256 { h, block: [0; 64], filled: 0, total: 0 }
-    }
-
-    fn update(&mut self, mut data: &[u8]) {
-        self.total += data.len() as u64;
-        while !data.is_empty() {
-            let take = (64 - self.filled).min(data.len());
-            self.block[self.filled..self.filled + take].copy_from_slice(&data[..take]);
-            (self.filled, data) = (self.filled + take, &data[take..]);
-            if self.filled == 64 {
-                compress(&mut self.h, &self.block);
-                self.filled = 0;
-            }
-        }
-    }
-
-    fn finish(mut self) -> [u8; 32] {
-        let bits = self.total.wrapping_mul(8);
-        self.update(&[0x80]);
-        while self.filled != 56 {
-            self.update(&[0]);
-        }
-        self.update(&bits.to_be_bytes());
-        let mut out = [0; 32];
-        for (o, h) in out.chunks_mut(4).zip(self.h) {
-            o.copy_from_slice(&h.to_be_bytes());
-        }
-        out
-    }
-}
-
-fn compress(h: &mut [u32; 8], block: &[u8; 64]) {
-    let mut w = [0u32; 64];
-    for (i, word) in block.chunks(4).enumerate() {
-        w[i] = u32::from_be_bytes([word[0], word[1], word[2], word[3]]);
-    }
-    for i in 16..64 {
-        let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
-        let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
-        w[i] = w[i - 16].wrapping_add(s0).wrapping_add(w[i - 7]).wrapping_add(s1);
-    }
-    let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut hh] = *h;
-    for i in 0..64 {
-        let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
-        let t1 = hh.wrapping_add(s1).wrapping_add((e & f) ^ (!e & g)).wrapping_add(K[i]).wrapping_add(w[i]);
-        let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
-        let t2 = s0.wrapping_add((a & b) ^ (a & c) ^ (b & c));
-        (hh, g, f, e, d, c, b, a) = (g, f, e, d.wrapping_add(t1), c, b, a, t1.wrapping_add(t2));
-    }
-    for (x, y) in h.iter_mut().zip([a, b, c, d, e, f, g, hh]) {
-        *x = x.wrapping_add(y);
-    }
-}
-
 // ---------- what is new: an article ----------
 
 /// The article about this version, built into the program from the newest `news/<version>/` folder that is not
@@ -534,39 +437,6 @@ pub(super) fn news_text(lang: &str) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn hex(b: [u8; 32]) -> String {
-        b.iter().map(|x| format!("{x:02x}")).collect()
-    }
-
-    fn sha(data: &[u8]) -> String {
-        let mut s = Sha256::new();
-        s.update(data);
-        hex(s.finish())
-    }
-
-    /// The examples of FIPS 180-4 (and sizes around the padding's edge), the same as Python's hashlib gives.
-    #[test]
-    fn sha256_examples() {
-        assert_eq!(sha(b""), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
-        assert_eq!(sha(b"abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
-        assert_eq!(sha(b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"), "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1");
-        assert_eq!(sha(&[b'a'; 55]), "9f4390f8d30c2dd92ec9f095b65e2b9ae9b0a925a5258e241c9f1e910f734318");
-        assert_eq!(sha(&[b'a'; 56]), "b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a");
-        assert_eq!(sha(&[b'a'; 64]), "ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb");
-        // A million "a", given in uneven pieces, as a download comes.
-        let mut s = Sha256::new();
-        let mut left = 1_000_000;
-        for n in [1, 63, 64, 65, 4096, 7].iter().cycle() {
-            let n = (*n).min(left);
-            s.update(&vec![b'a'; n]);
-            left -= n;
-            if left == 0 {
-                break;
-            }
-        }
-        assert_eq!(hex(s.finish()), "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0");
-    }
 
     /// GitHub's answer for the latest release, cut down from a real one (cli/cli, Nov 2026) to what is read here,
     /// with Modivi's file names from `.github/workflows/build.yml`.
@@ -599,7 +469,7 @@ mod tests {
         let a = r.file.expect("a file for Windows");
         assert_eq!((a.size, a.url.as_str()), (12582912, "https://github.com/Reoptima/modivi/releases/download/v0.2.0/Modivi.exe"));
         assert_eq!(a.sums, "https://github.com/Reoptima/modivi/releases/download/v0.2.0/SHA256SUMS.txt");
-        assert_eq!(a.digest.map(hex).as_deref(), Some("b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a"));
+        assert_eq!(a.digest, hex32("b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a"));
         // Linux has no digest (an older file): the sums file is enough. macOS's file is not where releases are.
         let linux = release(&j, "Reoptima/modivi", Some("modivi-linux-x86_64.tar.gz")).unwrap().file.unwrap();
         assert!(linux.digest.is_none());
@@ -716,19 +586,6 @@ mod tests {
         let mut bare = j.clone();
         bare["assets"].as_array_mut().unwrap().pop();
         assert!(look(&bare, "Reoptima/modivi", "Modivi.exe").file.is_none(), "no sums to check it by");
-    }
-
-    #[test]
-    fn sums_file() {
-        let text = "9f4390f8d30c2dd92ec9f095b65e2b9ae9b0a925a5258e241c9f1e910f734318  Modivi-Setup.exe\n\
-                    b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a  Modivi.exe\n\
-                    9f4390f8d30c2dd92ec9f095b65e2b9ae9b0a925a5258e241c9f1e910f734318 *Modivi-macos.zip\r\n\
-                    nothing  modivi-linux-x86_64.tar.gz\n";
-        assert_eq!(sum_for(text, "Modivi.exe").map(hex).as_deref(), Some("b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a"));
-        assert_eq!(sum_for(text, "Modivi-macos.zip").map(hex).as_deref(), Some("9f4390f8d30c2dd92ec9f095b65e2b9ae9b0a925a5258e241c9f1e910f734318"));
-        assert!(sum_for(text, "modivi-linux-x86_64.tar.gz").is_none(), "not a hash");
-        assert!(sum_for(text, "Modivi").is_none());
-        assert!(hex32("zz".repeat(32).as_str()).is_none());
     }
 
     #[test]
@@ -988,7 +845,7 @@ mod tests {
         let dir = crate::testkit::temp("update-online");
         let (done, stop) = (AtomicU64::new(0), AtomicBool::new(false));
         let got = download(url, fs::File::create(dir.join("sums")).unwrap(), &done, &stop).unwrap();
-        assert_eq!(hex(got), "180df77fb931591d5d65e33f02a76c9ade314d1c335569af73cc6c8fcb365d2c");
+        assert_eq!(Some(got), hex32("180df77fb931591d5d65e33f02a76c9ade314d1c335569af73cc6c8fcb365d2c"));
         assert_eq!(done.load(Relaxed), 1971);
         let _ = fs::remove_dir_all(&dir);
         // And Modivi's own: no release is seen yet (private: GitHub answers 404), which is not a failure. GitHub

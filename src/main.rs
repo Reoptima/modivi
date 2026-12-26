@@ -23,6 +23,7 @@ mod own_server;
 mod place;
 mod queue;
 mod screens;
+mod sha256;
 mod share;
 mod stage;
 mod start;
@@ -212,7 +213,17 @@ fn main() -> eframe::Result {
         return Ok(());
     }
     os::mark_open();
-    let card = prefs::card_to_ask(&root);
+    #[cfg(windows)]
+    let _barred = os::direct3d::bar_strangers();
+    #[cfg(windows)]
+    if given.direct3d
+        && let Err(why) = os::direct3d::ready(&os::direct3d::folder(&root))
+    {
+        os::direct3d::answer(&why);
+        return Ok(());
+    }
+    // Not in a Modivi opened again because its window had not: without the card chosen, or without OpenGL at all.
+    let card = if given.again || given.direct3d { None } else { prefs::card_to_ask(&root) };
     if let Some(fast) = card {
         os::ask_card(fast); // before the window, whose OpenGL it is for
     }
@@ -551,6 +562,8 @@ fn change_line(r: &Report, root: &Path, f: &Fix) -> String {
 impl App {
     fn new(cc: &eframe::CreationContext, root: PathBuf, files: Vec<PathBuf>, moved: Option<(PathBuf, bool)>) -> Self {
         os::card_asked();
+        #[cfg(windows)]
+        os::direct3d::opened();
         os::catch_quit();
         let ctx = cc.egui_ctx.clone();
         start::listen(&root, move || {

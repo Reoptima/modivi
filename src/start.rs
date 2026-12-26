@@ -17,7 +17,14 @@ pub struct Given {
     pub check: bool,           // `--check`: the checks as text, no window
     pub desktop: bool,         // it was asked for a shortcut on the desktop too
     pub moved: Option<PathBuf>, // this program was copied from that file and opened here (`place::move_to`)
+    pub again: bool,           // the window did not open with the graphics card chosen: opened once more, without it
+    pub direct3d: bool,        // nor did it with OpenGL: opened once more, through Direct3D (`through_direct3d`)
 }
+
+/// Marks of a Modivi opened by another one whose window did not open. They are for that one start alone: whatever opens
+/// Modivi after it begins with OpenGL.
+const AGAIN: &str = "--again";
+const DIRECT3D: &str = "--direct3d";
 
 impl Given {
     pub fn read(args: impl Iterator<Item = OsString>) -> Given {
@@ -28,6 +35,8 @@ impl Given {
                 Some("--check") => given.check = true,
                 Some(flag) if flag.starts_with(MOVED) => given.moved = Some(flag[MOVED.len()..].into()),
                 Some(DESKTOP) => given.desktop = true,
+                Some(AGAIN) => given.again = true,
+                Some(DIRECT3D) => given.direct3d = true,
                 // "-psn_0_…": what macOS may add to a program opened from the Finder.
                 Some(flag) if flag.starts_with("--") || flag.starts_with("-psn_") => {}
                 _ if path.is_file() => given.files.push(std::path::absolute(&path).unwrap_or(path)),
@@ -41,7 +50,7 @@ impl Given {
 /// The command line for Modivi opened anew (after an update, from the settings): the same game folder, without the files,
 /// which this one has taken in already, and without the move, which is done.
 pub fn same_again() -> impl Iterator<Item = OsString> {
-    std::env::args_os().skip(1).filter(|a| !Path::new(a).is_file() && a != DESKTOP && !a.to_string_lossy().starts_with(MOVED))
+    std::env::args_os().skip(1).filter(|a| !Path::new(a).is_file() && a != DESKTOP && a != AGAIN && a != DIRECT3D && !a.to_string_lossy().starts_with(MOVED))
 }
 
 // ---------- one window to a game folder ----------
@@ -133,26 +142,88 @@ pub fn listen(_root: &Path, _come: impl Fn() + Send + 'static) {}
 // ---------- the window did not open ----------
 
 /// `eframe` could not open the window (no OpenGL it can use, no screen). A graphics card chosen in Modivi may be why: the
-/// choice goes, and Modivi opens once more without it. Else the system's own message says what to do (`no_window`).
+/// choice goes, and Modivi opens once more without it. Then, on Windows, once more through Direct3D. If that is not to be
+/// either, the system's own message says what to do (`no_window`).
 pub fn no_window(root: &Path, error: &eframe::Error, card_asked: bool) {
-    if own_crash::drew() || crate::net::update::waited_for() {
-        return; // it was open; or the Modivi before an update is waiting, and will say so itself (`update::restart`)
-    }
-    if card_asked {
-        prefs::card_failed(root);
-        os::card_asked(); // or the new one would ask for it all the same
-        let_go();
-        if std::env::current_exe().and_then(|exe| std::process::Command::new(exe).args(same_again()).spawn()).is_ok() {
-            return;
-        }
-    }
     // Without the page of settings glutin tried: its words and its reason are around that.
     let all = error.to_string();
     let words = match (all.split_once(" { "), all.rsplit_once('}')) {
         (Some((what, _)), Some((_, why))) => format!("{what}{why}"),
         _ => all,
     };
+    if own_crash::drew() {
+        return; // it was open
+    }
+    #[cfg(windows)]
+    if os::through_direct3d() {
+        return os::direct3d::answer(&format!("the window did not open, {}", words.replace('\n', " ")));
+    }
+    if card_asked {
+        prefs::card_failed(root);
+        os::card_asked(); // or the new one would ask for it all the same
+    }
+    // The one before an update waits for this very process, which has to stay (`through_direct3d` does).
+    if card_asked && !crate::net::update::waited_for() {
+        let_go();
+        if once_more(AGAIN).and_then(|mut new| new.spawn()).is_ok() {
+            return;
+        }
+    }
+    #[cfg(windows)]
+    let direct3d = match through_direct3d() {
+        Ok(()) => return,
+        Err(why) => why,
+    };
+    if crate::net::update::waited_for() {
+        return; // the Modivi before an update is waiting, and will say so itself (`update::restart`)
+    }
+    #[cfg(windows)]
+    {
+        hold_again(root); // while the message is there, one more start only brings it forward
+        crate::no_window::tell(&words, &direct3d);
+    }
+    #[cfg(not(windows))]
     crate::no_window::tell(&words);
+}
+
+/// Modivi once more, with all that this one was given: without a window nothing of it was taken in.
+fn once_more(mark: &str) -> std::io::Result<std::process::Command> {
+    let mut new = std::process::Command::new(std::env::current_exe()?);
+    new.args(std::env::args_os().skip(1)).arg(mark);
+    Ok(new)
+}
+
+/// Opens Modivi once more, through Direct3D (`os::direct3d`), and waits till its window is drawn. Err: why it did not open.
+/// The new one says that through its output, so one that falls without a word is noticed too.
+#[cfg(windows)]
+fn through_direct3d() -> Result<(), String> {
+    use std::io::BufRead;
+    let_go();
+    let not_started = |e: std::io::Error| format!("Modivi did not start again, {}", os::direct3d::number(&e));
+    let mut new = once_more(DIRECT3D).and_then(|mut new| new.stdout(std::process::Stdio::piped()).spawn()).map_err(not_started)?;
+    os::let_forward(new.id());
+    let mut said = String::new();
+    if let Some(out) = new.stdout.take() {
+        let _ = std::io::BufReader::new(out).read_line(&mut said);
+    }
+    match said.trim_end() {
+        os::direct3d::FINE => {
+            // An update's old program waits for the window too, but knows only this one: it would take this one's end for a
+            // failure, until the new one has let that program go.
+            while crate::net::update::waited_for() && matches!(new.try_wait(), Ok(None)) {
+                std::thread::sleep(Duration::from_millis(100));
+            }
+            Ok(())
+        }
+        "" => match new.wait() {
+            Ok(code) if !code.success() => Err(format!("it closed by itself, {code}")),
+            _ => Ok(()), // another window for this folder was there already
+        },
+        why => {
+            let _ = new.wait();
+            Err(why.into())
+        }
+    }
 }
 
 #[cfg(test)]
@@ -172,6 +243,8 @@ mod tests {
         assert_eq!(read(&["--check".as_ref(), dir.as_ref()]), Given { root: Some(dir.clone()), files: vec![], check: true, ..Default::default() });
         assert_eq!(read(&["-psn_0_12345".as_ref(), "--new-flag".as_ref()]), Given::default());
         let moved = format!("{MOVED}{}", pack.display());
+        assert_eq!(read(&[AGAIN.as_ref(), dir.as_ref()]), Given { root: Some(dir.clone()), again: true, ..Default::default() });
+        assert_eq!(read(&[pack.as_ref(), DIRECT3D.as_ref()]), Given { files: vec![pack.clone()], direct3d: true, ..Default::default() });
         assert_eq!(read(&[moved.as_ref(), DESKTOP.as_ref()]), Given { moved: Some(pack.clone()), desktop: true, ..Default::default() }, "not a file to take in");
         // A folder not there yet is a game folder, as before.
         assert_eq!(read(&[dir.join("later").as_ref()]).root, Some(dir.join("later")));

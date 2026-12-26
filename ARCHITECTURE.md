@@ -36,6 +36,12 @@ published by hand. A release marked as a pre-release is offered only to players 
 mark must stay on a beta when it is published. An article in `news/<version>/` goes into that version and the ones after
 it: a beta (0.2.0-beta.1) does not have the article for 0.2.0 yet.
 
+**Direct3D when OpenGL does not start (Windows):** the exe carries two libraries of ANGLE, packed (`vendor/angle/`, with
+where they come from and their SHA-256). A start whose window OpenGL refused starts the exe again with `--direct3d` and
+waits for one word from it through its output: the window is drawn, or why it is not. Only that second process unpacks the
+libraries into `modivi/direct3d/`, holds and checks them, asks for OpenGL ES 3.0 and tells `glutin` to take them. The mark
+is for that one start: whatever Modivi opens later begins with OpenGL.
+
 **Platform differences:**
 - **Detecting the running game:**
   - Windows: the game's jar or a mod file is locked by another process;
@@ -72,7 +78,7 @@ Every module and what it does.
 | Path | What it does |
 |---|---|
 | `src/main.rs` | App state, the window's frame (side menu, page, what is drawn over it), putting changes in the queue and starting its tasks (`Msg`, `App::spawn` / `App::run`) |
-| `src/start.rs` | What the command line gives, one window to a game folder (`modivi/open.lock`) |
+| `src/start.rs` | What the command line gives, one window to a game folder (`modivi/open.lock`), and the next start when the window does not open: without the graphics card chosen, then (Windows) through Direct3D |
 | `src/no_window.rs` | The message when the window does not open. On Windows: the cards and drivers, the system's error and the one thing to do, asked only then |
 | `src/own_crash/` | An error of Modivi itself: the report the panic hook writes (`mod.rs`) and the line about it on the first page (`view.rs`) |
 | `src/place/` | Modivi in the Start menu and where its own file lies (Windows): what is there now, the shortcut (`os::shortcut`), the file moved to the folder the installer uses, the old one deleted once the new one has drawn its first frame (`mod.rs`); the offer, the question and the settings' part (`view.rs`) |
@@ -174,8 +180,9 @@ Every module and what it does.
 | `src/access/` | Accessibility: what the system has on (read in `os/mod.rs`) and what is picked (`mod.rs`), the section and the one-time welcome (`view.rs`) |
 | `src/matching.rs` | How typed words find things (Ctrl+K, the lists, the settings, a world): every word in any order, whole, as a word's start, inside a word or with a slip, across keyboard layouts |
 | `src/i18n.rs`, `i18n/` | Fluent translations, language choice, system fonts for CJK |
+| `src/sha256.rs` | SHA-256 without a library: a new Modivi (`net/update.rs`), the packed Direct3D libraries |
 | `src/time.rs` | Dates and times in UTC without a date library: now, file times, calendar arithmetic |
 | `src/fault.rs` | A failure of the disk or of a file on this computer in words (no space, held by another program, no access, missing, a broken pack), from the system's error kind or code |
-| `src/os/` | Everything asked of the operating system (`mod.rs`, `mac.rs`) and of the graphics card in 3D (`scene.rs`, `fancy.rs`); the only place with `unsafe`, each block with a `// SAFETY:` comment. `os::scan` and `os::antivirus`: a file checked by the system's antivirus (Attachment Manager), and whether one is active. Windows only: `graphics.rs` — the graphics cards, their drivers and what OpenGL answers; `dialog.rs` — a system message with buttons of its own |
+| `src/os/` | Everything asked of the operating system (`mod.rs`, `mac.rs`) and of the graphics card in 3D (`scene.rs`, `fancy.rs`); the only place with `unsafe`, each block with a `// SAFETY:` comment. `os::scan` and `os::antivirus`: a file checked by the system's antivirus (Attachment Manager), and whether one is active. Windows only: `graphics.rs` — the graphics cards, their drivers and what OpenGL answers; `dialog.rs` — a system message with buttons of its own; `direct3d.rs` — the window through Direct3D when OpenGL does not start: ANGLE from `vendor/angle/` unpacked, checked and loaded |
 | `src/testkit.rs` | What the tests of several modules share: temporary folders, zips, mods as the scan makes them (tests only) |
 | `tools/shot.ps1` | Window screenshot and memory measurement, for UI checks |

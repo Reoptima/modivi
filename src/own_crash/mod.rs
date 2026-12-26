@@ -67,6 +67,8 @@ pub fn card(name: &str) {
 /// The first frame was drawn: from now on the next start can tell what happened.
 pub fn drawn() {
     DREW.store(true, SeqCst);
+    #[cfg(windows)]
+    os::direct3d::answer(os::direct3d::FINE);
 }
 
 pub fn drew() -> bool {
@@ -100,6 +102,8 @@ fn fell(info: &PanicHookInfo) {
             }
             os::message("Modivi", &(message + &hidden(what, &ready.hide)));
         }
+        #[cfg(windows)]
+        os::direct3d::answer(os::direct3d::FINE); // told, or on its way to be: nothing is left to the one that waits
     }
     TOLD.store(true, SeqCst);
 }
@@ -113,7 +117,7 @@ fn report(ready: &Ready, place: &str, thread: &str, what: &str, card: Option<&st
         format!("Time: {y:04}-{mo:02}-{d:02} {h:02}:{mi:02}:{s:02} UTC"),
         format!("System: {}, {}", ready.system, std::env::consts::ARCH),
         format!("Graphics card: {}", card.filter(|c| !c.is_empty()).unwrap_or("not known yet")),
-        format!("Window: {}", if drew() { "open" } else { "not open yet" }),
+        format!("Window: {}{}", if drew() { "open" } else { "not open yet" }, if os::through_direct3d() { ", through Direct3D (OpenGL did not start)" } else { "" }),
         format!("Place: {place} (thread: {thread})"),
         format!("Error: {what}"),
         String::new(),

@@ -137,7 +137,8 @@ impl App {
 
     /// «Сообщить об ошибке»: the form opens in the browser; Modivi itself sends nothing.
     pub(crate) fn tell_bug(&self) {
-        crate::os::open(bug_url(&crate::os::version(), self.profile()));
+        let through = if crate::os::through_direct3d() { ", Direct3D" } else { "" };
+        crate::os::open(bug_url(&(crate::os::version() + through), self.profile()));
     }
 
     /// Keep the actions together. Move them below the heading if the

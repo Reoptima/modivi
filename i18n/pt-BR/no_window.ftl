@@ -7,7 +7,7 @@ no_window-text =
 
     Texto do erro: { $error }
 
-no_window-why = A janela do Modivi é desenhada com OpenGL, que vem com o driver da placa de vídeo. Aqui o OpenGL não iniciou.
+no_window-why = A janela do Modivi é desenhada com OpenGL ou, se ele não funciona, com Direct3D. Os dois vêm com o driver da placa de vídeo. Aqui nenhum dos dois iniciou.
 no_window-do-update = Atualize o driver da placa de vídeo e reinicie o computador. O driver novo está no site da { $maker } e, para um notebook, também no site do fabricante dele.
 no_window-do-update-any = Atualize o driver da placa de vídeo e reinicie o computador. O driver novo está no site do fabricante da placa ou do computador.
 no_window-do-install = A placa de vídeo { $maker } está sem o driver dela: o Windows desenha com um driver básico, e o OpenGL dele é antigo demais. Instale o driver do site da { $maker } e reinicie o computador.

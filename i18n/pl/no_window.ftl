@@ -7,7 +7,7 @@ no_window-text =
 
     Treść błędu: { $error }
 
-no_window-why = Okno Modivi rysuje OpenGL, a daje go sterownik karty graficznej. Tutaj OpenGL się nie uruchomił.
+no_window-why = Okno Modivi rysuje OpenGL, a jeśli nie działa, to Direct3D. Oba daje sterownik karty graficznej. Tutaj nie uruchomił się żaden z nich.
 no_window-do-update = Zaktualizuj sterownik karty graficznej i uruchom komputer ponownie. Nowy sterownik jest na stronie { $maker }, a do laptopa także na stronie jego producenta.
 no_window-do-update-any = Zaktualizuj sterownik karty graficznej i uruchom komputer ponownie. Nowy sterownik jest na stronie producenta karty lub komputera.
 no_window-do-install = Karta graficzna { $maker } nie ma zainstalowanego własnego sterownika: Windows rysuje zapasowym, a jego OpenGL jest za stary. Zainstaluj sterownik ze strony { $maker } i uruchom komputer ponownie.

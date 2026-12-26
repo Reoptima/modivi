@@ -356,6 +356,18 @@ pub fn mark_open() {}
 #[cfg(windows)]
 const OPEN_MARK: &str = "ModiviIsOpen";
 
+/// Lets the program with this number, just started by this one, open its window in front of the others: the player opened
+/// this one, so Windows lets it, and nobody it starts.
+#[cfg(windows)]
+pub fn let_forward(pid: u32) {
+    #[link(name = "user32", kind = "raw-dylib")]
+    unsafe extern "system" {
+        fn AllowSetForegroundWindow(pid: u32) -> i32;
+    }
+    // SAFETY: a plain number; a program already gone only answers with nothing.
+    unsafe { AllowSetForegroundWindow(pid) };
+}
+
 /// Brings the window of the program with this number in front of the others; false: it has none to be seen (yet).
 #[cfg(windows)]
 pub fn bring_forward(pid: u32) -> bool {
@@ -1174,6 +1186,19 @@ fn mac_version(text: &str) -> (u32, u32) {
 
 #[cfg(test)]
 #[test]
+fn cards_name() {
+    for (card, name) in [
+        ("ANGLE (Intel, Intel(R) Graphics (0x00007D67) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.101.8860)", "Intel(R) Graphics"),
+        ("ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)", "Microsoft Basic Render Driver"),
+        ("NVIDIA GeForce RTX 5070", "NVIDIA GeForce RTX 5070"),
+        ("", ""),
+    ] {
+        assert_eq!(card_name(card), name);
+    }
+}
+
+#[cfg(test)]
+#[test]
 fn macs_version() {
     for (text, version) in [("15.4.1\n", (15, 4)), ("26.0", (26, 0)), ("27", (27, 0)), ("", (0, 0)), ("x.1", (0, 0)), ("15.x", (0, 0))] {
         assert_eq!(mac_version(text), version, "{text:?}");
@@ -1183,6 +1208,8 @@ fn macs_version() {
 mod areas;
 #[cfg(windows)]
 mod dialog;
+#[cfg(windows)]
+pub mod direct3d;
 mod fancy;
 mod ghost;
 #[cfg(windows)]
@@ -1205,6 +1232,8 @@ pub fn ask_before_quit(_work: bool) {}
 
 #[cfg(windows)]
 pub use dialog::{Press, ask};
+#[cfg(windows)]
+pub use direct3d::on as through_direct3d;
 pub use fancy::Beauty;
 pub use ghost::Ghost;
 pub use scene::{Day, FarPart, Lods, PICTURES, Scene3d, Sky, View3d, depth_reversed, find_clip_control};
@@ -1284,6 +1313,12 @@ pub fn ask_card(fast: bool) {
     unsafe { std::env::set_var(CARD_ASKED, if fast { "0x800000001" } else { "0x800000000" }) };
 }
 
+/// Whether Direct3D draws the window because OpenGL did not (`direct3d.rs`): only Windows has it.
+#[cfg(not(windows))]
+pub fn through_direct3d() -> bool {
+    false
+}
+
 /// Takes that back once the window's OpenGL is there: the programs Modivi starts (the launcher and its game) choose their own.
 #[cfg(windows)]
 pub fn card_asked() {
@@ -1297,12 +1332,19 @@ pub fn ask_card(_fast: bool) {}
 #[cfg(not(windows))]
 pub fn card_asked() {}
 
-/// The card that draws the window, by its OpenGL.
+/// The card that draws the window, by its OpenGL. Through Direct3D: "ANGLE (Intel, Intel(R) Graphics (0x00007D67) Direct3D11
+/// vs_5_0 ps_5_0, D3D11-32.0.101.8860)", which says more of the driver than its name.
 pub fn card(gl: &eframe::glow::Context) -> String {
     use eframe::glow::{self, HasContext as _};
     // SAFETY: the window's context is current (it was just made); a string of the driver's own.
     let name = unsafe { gl.get_parameter_string(glow::RENDERER) };
     name.split('/').next().unwrap_or_default().trim().to_string() // "NVIDIA GeForce RTX …/PCIe/SSE2"
+}
+
+/// Only the card's name in that, for the player.
+pub fn card_name(card: &str) -> &str {
+    let named = |c| str::split_once(str::strip_prefix(c, "ANGLE (")?, ", ")?.1.split(" (0x").next();
+    named(card).unwrap_or(card)
 }
 
 /// How far the computer's clock was ahead of UTC at the moment `unix` (seconds since 1970), in seconds: with

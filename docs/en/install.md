@@ -28,11 +28,16 @@ also why **Installed apps** shows Modivi without a version.
 - **The first start.** The files have no digital signature yet, so Windows may stop them with the message "Windows protected
   your PC". If you downloaded the file from this repository's releases, click **More info**, then **Run anyway**
   ([Microsoft](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)).
-- **If the window does not open**, a system message names the graphics card, its driver with the version and date, the
-  error Windows gave, and what to do. Modivi draws its window with OpenGL 2.0 or later, which comes with the graphics
-  driver, so most often the driver has to be updated: the message has a button to the site of the card's maker (Intel, AMD
-  or NVIDIA). Over a remote connection or in a virtual machine OpenGL may be missing, and the message says so. **Copy** puts
-  the whole text on the clipboard, **Report a bug** opens the form on GitHub with it. There are no names or file paths in it.
+- **If OpenGL does not start.** Modivi draws its window with OpenGL 2.0 or later, which comes with the graphics driver. On a
+  computer without it, Modivi starts itself once more and draws the same window through Direct3D 11 (a card of Direct3D
+  10.1 or later, or Windows' own software one). There is nothing to choose: every start tries OpenGL first, so once the
+  driver is updated, Modivi uses OpenGL again. For Direct3D it unpacks two libraries (ANGLE) into
+  `.minecraft\modivi\direct3d`; they are removed at the next start with OpenGL. The window takes
+  [more memory](performance.md) this way.
+- **If the window does not open** either way, a system message names the graphics card, its driver with the version and
+  date, the error Windows gave, and what to do. Most often the driver has to be updated: the message has a button to the
+  site of the card's maker (Intel, AMD or NVIDIA). **Copy** puts the whole text on the clipboard, **Report a bug** opens the
+  form on GitHub with it. There are no names or file paths in it.
 - **Smart App Control in Windows 11**, when it is on, may block a program without a signature, and it has no exception
   for a single program
   ([Microsoft](https://support.microsoft.com/en-us/windows/smart-app-control-frequently-asked-questions-285ea03d-fa88-4d56-882e-6698afdb7003)).

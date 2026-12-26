@@ -39,6 +39,47 @@ after it is closed (four times over: no growth). On an NVIDIA card the driver it
 </ul>
 <p>An empty egui window already takes about 56 MB there, because of the graphics driver.</p>
 </li>
+<li><p><strong>Memory through Direct3D</strong>, only on a computer whose <a href="en-install.html#windows-10-and-11-64-bit">OpenGL does not start</a>. Private
+memory on the same computer, OpenGL switched off for the test; a 1280 × 800 window, a made-up game folder, <code>fast</code> build,
+two runs, 26 December 2026:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>OpenGL</th>
+<th>Direct3D, Intel graphics</th>
+<th>Direct3D without a card (Windows&#39; own, WARP)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>main page, 21 s after start</td>
+<td>69 MB</td>
+<td>110–112 MB</td>
+<td>70–71 MB</td>
+</tr>
+<tr>
+<td>map of a world of 95 MB</td>
+<td>83–85 MB</td>
+<td>127–132 MB</td>
+<td>85–87 MB</td>
+</tr>
+<tr>
+<td>the same world in 3D</td>
+<td>137–142 MB</td>
+<td>318–320 MB</td>
+<td>206–210 MB</td>
+</tr>
+<tr>
+<td>with beautiful graphics</td>
+<td>214–216 MB</td>
+<td>400–402 MB</td>
+<td>274–276 MB</td>
+</tr>
+</tbody></table>
+<p>Without a card the processor draws everything: a frame of the 3D view took 0.08–0.17 s on 24 threads. The first frame
+came 0.33 s after the start (0.17 s with OpenGL; median of ten starts), and 0.9 s the first time, when the two libraries
+are unpacked. Where OpenGL works they are not unpacked, loaded or read.</p>
+</li>
 <li><p><strong>CPU:</strong> close to zero when idle (the main page: 0.03–0.05 s of CPU time in 3 s). The window is redrawn only when
 something changes. In 3D, with moving water, fire and leaves switched on, it is redrawn 10 times a second, with
 beautiful graphics up to 60 (both from the code, not measured); all of it stands still while Modivi&#39;s window is not

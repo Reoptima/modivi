@@ -7,7 +7,7 @@ no_window-text =
 
     Fehlertext: { $error }
 
-no_window-why = Das Fenster von Modivi wird mit OpenGL gezeichnet, und das kommt mit dem Grafiktreiber. Hier ist OpenGL nicht gestartet.
+no_window-why = Das Fenster von Modivi wird mit OpenGL gezeichnet oder, wenn das nicht funktioniert, mit Direct3D. Beides kommt mit dem Grafiktreiber. Hier ist keins von beiden gestartet.
 no_window-do-update = Aktualisiere den Grafiktreiber und starte den Computer neu. Den neuen Treiber gibt es auf der Webseite von { $maker }, für einen Laptop auch auf der seines Herstellers.
 no_window-do-update-any = Aktualisiere den Grafiktreiber und starte den Computer neu. Den neuen Treiber gibt es auf der Webseite des Herstellers der Grafikkarte oder des Computers.
 no_window-do-install = Für die Grafikkarte von { $maker } ist kein eigener Treiber installiert: Windows zeichnet mit einem einfachen, und dessen OpenGL ist zu alt. Installiere den Treiber von der Webseite von { $maker } und starte den Computer neu.

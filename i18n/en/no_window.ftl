@@ -7,7 +7,7 @@ no_window-text =
 
     The error: { $error }
 
-no_window-why = OpenGL draws Modivi's window, and the graphics driver provides it. Here OpenGL did not start.
+no_window-why = OpenGL draws Modivi's window, or Direct3D if OpenGL does not work. The graphics driver provides both. Here neither of them started.
 no_window-do-update = Update the graphics driver and restart the computer. The new driver is on { $maker }'s website, and for a laptop also on the website of its maker.
 no_window-do-update-any = Update the graphics driver and restart the computer. The new driver is on the website of whoever made the graphics card or the computer.
 no_window-do-install = The { $maker } graphics card has no driver of its own installed: Windows draws with a basic one, and its OpenGL is too old. Install the driver from { $maker }'s website and restart the computer.

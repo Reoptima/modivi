@@ -10,7 +10,7 @@ no_window-text =
     Текст ошибки: { $error }
 
 # Windows: the message has three parts: this one, one of the next seven (what to do), and the lines about the card and the error.
-no_window-why = Окно Modivi рисует OpenGL, а его даёт драйвер видеокарты. Здесь OpenGL не запустился.
+no_window-why = Окно Modivi рисует OpenGL, а если он не работает, то Direct3D. Оба даёт драйвер видеокарты. Здесь не запустился ни тот, ни другой.
 # $maker: Intel, NVIDIA or AMD.
 no_window-do-update = Обнови драйвер видеокарты и перезагрузи компьютер. Новый драйвер есть на сайте { $maker }, а для ноутбука ещё и на сайте того, кто его сделал.
 no_window-do-update-any = Обнови драйвер видеокарты и перезагрузи компьютер. Новый драйвер есть на сайте того, кто сделал видеокарту или компьютер.
