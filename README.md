@@ -1,5 +1,5 @@
 <h1 align="center">
-<a href="https://modivi.me/docs/readme/trailer.mp4">
+<a href="https://www.youtube.com/watch?v=m1NgAE_-I2c">
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/cover-en.webp">
   <img src="docs/readme/cover-en.gif" width="1080" alt="Modivi, a mod and world manager for Minecraft: Java Edition. A village in 3D, the map, installed mods, a zoom setting and a modpack picture.">
@@ -8,7 +8,7 @@
 </h1>
 
 <p align="center">
-  <a href="https://github.com/Reoptima/modivi/releases/latest">Download</a> &nbsp; · &nbsp; <a href="https://modivi.me">Website</a> &nbsp; · &nbsp; <a href="https://modivi.me/docs/readme/trailer.mp4">▶ Trailer (2:02)</a> &nbsp; · &nbsp; <a href="#installation">Installation</a> &nbsp; · &nbsp; <a href="#reference">Reference</a> &nbsp; · &nbsp; <a href="#support-modivi">Support</a> &nbsp; · &nbsp; <a href="README.ru.md">Русский</a>
+  <a href="https://github.com/Reoptima/modivi/releases/latest">Download</a> &nbsp; · &nbsp; <a href="https://modivi.me">Website</a> &nbsp; · &nbsp; <a href="https://www.youtube.com/watch?v=m1NgAE_-I2c">▶ Trailer (2:02)</a> &nbsp; · &nbsp; <a href="#installation">Installation</a> &nbsp; · &nbsp; <a href="#reference">Reference</a> &nbsp; · &nbsp; <a href="#support-modivi">Support</a> &nbsp; · &nbsp; <a href="README.ru.md">Русский</a>
 </p>
 
 <p align="center">

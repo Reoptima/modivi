@@ -1,5 +1,5 @@
 <h1 align="center">
-<a href="https://modivi.me/docs/readme/trailer.mp4">
+<a href="https://www.youtube.com/watch?v=m1NgAE_-I2c">
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/cover-en.webp">
   <img src="docs/readme/cover-en.gif" width="1080" alt="Modivi — менеджер модов и миров для Minecraft: Java Edition. Деревня в 3D, карта, список модов, настройка зума и картинка сборки.">
@@ -8,7 +8,7 @@
 </h1>
 
 <p align="center">
-  <a href="https://github.com/Reoptima/modivi/releases/latest">Скачать</a> &nbsp; · &nbsp; <a href="https://modivi.me/ru.html">Сайт</a> &nbsp; · &nbsp; <a href="https://modivi.me/docs/readme/trailer.mp4">▶ Трейлер (2:02)</a> &nbsp; · &nbsp; <a href="#установка">Установка</a> &nbsp; · &nbsp; <a href="#справочник">Справочник</a> &nbsp; · &nbsp; <a href="#поддержать-modivi">Поддержать</a> &nbsp; · &nbsp; <a href="README.md">English</a>
+  <a href="https://github.com/Reoptima/modivi/releases/latest">Скачать</a> &nbsp; · &nbsp; <a href="https://modivi.me/ru.html">Сайт</a> &nbsp; · &nbsp; <a href="https://www.youtube.com/watch?v=m1NgAE_-I2c">▶ Трейлер (2:02)</a> &nbsp; · &nbsp; <a href="#установка">Установка</a> &nbsp; · &nbsp; <a href="#справочник">Справочник</a> &nbsp; · &nbsp; <a href="#поддержать-modivi">Поддержать</a> &nbsp; · &nbsp; <a href="README.md">English</a>
 </p>
 
 <p align="center">
