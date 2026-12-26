@@ -1367,15 +1367,31 @@ pub fn local_offset(unix: u64) -> i64 {
     crate::time::secs_of(&format!("{y:04}-{mo:02}-{d:02} {h:02}:{mi:02}:{s:02}")).map_or(0, |t| t - unix as i64)
 }
 
-/// Linux and macOS: what `date` says for that moment ("+0400").
+/// Linux and macOS: the system's C library, asked while drawing, so without starting a program.
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 pub fn local_offset(unix: u64) -> i64 {
-    let at = if cfg!(target_os = "macos") { ["-r".to_string(), unix.to_string()] } else { ["-d".to_string(), format!("@{unix}")] };
-    let out = std::process::Command::new("date").args(at).arg("+%z").output();
-    let text = out.map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default();
-    let (sign, digits) = if let Some(d) = text.strip_prefix('-') { (-1, d) } else { (1, text.trim_start_matches('+')) };
-    let (Some(h), Some(m)) = (digits.get(..2).and_then(|h| h.parse::<i64>().ok()), digits.get(2..4).and_then(|m| m.parse::<i64>().ok())) else { return 0 };
-    sign * (h * 3600 + m * 60)
+    use std::ffi::{c_char, c_int, c_long};
+    // `struct tm`, the same in glibc, musl and macOS on 64 bits: second, minute and so on to the summer time's flag.
+    #[repr(C)]
+    struct Tm {
+        parts: [c_int; 9],
+        ahead: c_long, // `tm_gmtoff`
+        zone: *const c_char,
+    }
+    unsafe extern "C" {
+        fn tzset();
+        fn localtime_r(at: *const i64, out: *mut Tm) -> *mut Tm;
+    }
+    let at = unix as i64;
+    let mut tm = Tm { parts: [0; 9], ahead: 0, zone: std::ptr::null() };
+    // SAFETY: `at` (a 64-bit `time_t`) and `tm` live through the call, which writes no more than a `struct tm`; the zone's
+    // name is not read. `localtime_r` need not look at the system's time zone by itself: `tzset` does, and Modivi changes
+    // no variables of its own environment while it runs.
+    let told = unsafe {
+        tzset();
+        !localtime_r(&at, &mut tm).is_null()
+    };
+    if told { tm.ahead as i64 } else { 0 }
 }
 
 #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
@@ -2344,6 +2360,23 @@ mod tests {
         assert!(is_java(Path::new(r"C:\runtime\java-runtime-epsilon\bin\JAVA.EXE")));
         assert!(!is_java(Path::new(r"C:\ProgramData\Microsoft\Windows Defender\Platform\4.18\MsMpEng.exe")));
         assert!(!is_java(Path::new(r"D:\Modivi.exe")));
+    }
+
+    /// The clock's offset is that of a time zone there is, and on Linux and macOS what `date` says, in winter and in summer.
+    #[test]
+    fn offset_of_the_clock() {
+        for at in [1_768_478_400, 1_784_116_800] {
+            // The middle of January and of July 2026.
+            let ahead = local_offset(at);
+            assert!(ahead % 900 == 0 && ahead.abs() <= 14 * 3600, "{ahead}");
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            {
+                let when = if cfg!(target_os = "macos") { ["-r".to_string(), at.to_string()] } else { ["-d".to_string(), format!("@{at}")] };
+                let said = output("date", &[&when[0], &when[1], "+%z"]).unwrap();
+                let sign = if ahead < 0 { '-' } else { '+' };
+                assert_eq!(said, format!("{sign}{:02}{:02}", ahead.abs() / 3600, ahead.abs() / 60 % 60));
+            }
+        }
     }
 
     /// A plain file is no threat to whatever antivirus there is (or none), and stays where it is.
