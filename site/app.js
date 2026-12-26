@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 const $=s=>document.querySelector(s),root=$('#root'),dialog=$('dialog')
 const url=new URL(location.href)
-const git='https://github.com/Reoptima/modivi',docs='../docs/',md=docs+'readme/'
+const git='https://github.com/Reoptima/modivi',docs='../docs/',md=docs+'readme/',tube='https://www.youtube.com/watch?v=m1NgAE_-I2c'
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 let ru=(url.searchParams.get('lang')||document.documentElement.lang)==='ru',calm=url.searchParams.get('still')==='1',bold=url.searchParams.get('contrast')==='1'
 let system=0
@@ -127,7 +127,7 @@ function show(key){
  <p>${T('Use still previews and start recordings manually.','Вместо анимации появятся снимки. Записи можно воспроизвести вручную.')}</p>
  ${act('done',T('Done','Готово'),'btn primary')}`]
  }
- const [title,body]=isFilm?[key==='world'?T('Worlds in 3D','Миры в 3D'):T('Modivi trailer','Трейлер Modivi'),`<video playsinline controls preload="none" aria-label="Modivi"></video><details><summary>${T('Transcript & licenses','Текст и лицензии')}</summary><p lang="en">${transcripts[key].map(c=>c[2]).join(' ')}</p>${credits()}</details>`]:contents[key]
+ const [title,body]=isFilm?[key==='world'?T('Worlds in 3D','Миры в 3D'):T('Modivi trailer','Трейлер Modivi'),`<video playsinline controls preload="none" aria-label="Modivi"></video>${key==='trailer'?'<p>'+ext(tube,T('Watch on YouTube','Смотреть на YouTube')+icon('out',15))+'</p>':''}<details><summary>${T('Transcript & licenses','Текст и лицензии')}</summary><p lang="en">${transcripts[key].map(c=>c[2]).join(' ')}</p>${credits()}</details>`]:contents[key]
  dialog.className=key
  dialog.innerHTML=`<div class="dialoghead"><h2 id="modal-title">${title}</h2>${ico('done','cross',T('Close','Закрыть'))}</div>${body}<div class="toast" role="status"></div>`
  if(!dialog.open)dialog.showModal()
