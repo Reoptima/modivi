@@ -261,15 +261,8 @@ fn picture(ui: &egui::Ui, w: &mut Win, rect: Rect, back: Color32, now: f64) {
     let trimming = w.tab == Tab::Trim;
     let painter = ui.painter_at(rect);
     let Some(map) = w.map.as_mut() else { return };
-    // Fair play: the fog and "came near" follow the regions read (in the background).
     if w.fair.on {
-        let ctx = ui.ctx().clone();
-        if map.fair.keep_up(&map.areas, w.fair.sight, now, move || ctx.request_repaint()) {
-            map.dirty = true;
-        }
-        if let Some(wait) = map.fair.due(&map.areas, w.fair.sight, now) {
-            ui.ctx().request_repaint_after(std::time::Duration::from_secs_f64(wait));
-        }
+        fog(ui.ctx(), map, w.fair.sight, now);
     }
     // The tiles are chosen by the screen's own pixels (not points); the picture is made no finer than they are (a
     // texel is as many blocks as a tile's pixel, or a screen pixel's), and at most as big as the video card takes.
@@ -384,6 +377,29 @@ pub(super) fn read_far(map: &mut super::Map, rings: &[(Vec<(i32, i32)>, usize)],
     let rest: Vec<(i32, i32)> = map.present.iter().copied().filter(|k| map.ready && !map.areas.contains_key(k) && !jobs.iter().any(|j| j.key == *k)).collect();
     jobs.extend(rest.into_iter().map(|key| Job { key, slice: map.slice, depth: map.depth, level: 0, area: true, seen: false }));
     map.readers.want(jobs);
+}
+
+/// Fair play: the fog and "came near" follow the regions read (in the background).
+fn fog(ctx: &egui::Context, map: &mut super::Map, sight: u32, now: f64) {
+    let wake = ctx.clone();
+    if map.fair.keep_up(&map.areas, sight, now, move || wake.request_repaint()) {
+        map.dirty = true;
+    }
+    if let Some(wait) = map.fair.due(&map.areas, sight, now) {
+        ctx.request_repaint_after(std::time::Duration::from_secs_f64(wait));
+    }
+}
+
+/// The world is read on while a tab without the map tells of its land («Достижения»): the nearest first.
+pub(super) fn read_on(ctx: &egui::Context, w: &mut Win, now: f64) {
+    let Some(map) = w.map.as_mut() else { return };
+    if w.fair.on {
+        fog(ctx, map, w.fair.sight, now);
+    }
+    if map.requeue {
+        map.requeue = false;
+        read_next(map, &[], 0);
+    }
 }
 
 fn read_next(map: &mut super::Map, visible: &[(i32, i32)], level: usize) {
@@ -1121,6 +1137,7 @@ pub(super) fn top_left(ui: &mut egui::Ui, w: &mut Win, area: Rect) {
 /// once. One click, no question: it guards against seeing by chance, not against wanting to see.
 fn set_fair(w: &mut Win, on: bool) {
     w.fair.on = on;
+    super::advancements::land_anew(w);
     fair::remember(&w.game, &w.dir, on);
     if let Some(map) = w.map.as_mut() {
         let start = w.starts.get(&map.dim.id).copied().flatten();

@@ -18,10 +18,10 @@ stays blank paper, and structures appear only where players went.
 
 ![Fair play on the map of the example world Journey: blank paper over the land nobody came near, the land the players could see shown with its structures](../screenshots/en-fair-play.webp)
 
-## A world's window: map, trimming and copies
+## A world's window: map, advancements, trimming and copies
 
-A world's window opens from the world's card on the main page. It has four tabs: the map, the trim, the
-world's copies and its disk space.
+A world's window opens from the world's card on the main page. It has five tabs: the map, the
+advancements, the trim, the world's copies and its disk space.
 
 - **Map**, drawn from the world's region files as seen from above, in every dimension (mods' ones too):
   - the colour of each block comes from its top texture in the game's jar and the mods' jars; relief is shaded;
@@ -236,6 +236,26 @@ world's copies and its disk space.
     anew, read back and compared chunk by chunk with the old one; before a file is replaced, the old one goes to the
     backup and the journal is updated. What Modivi changed undoes the trim, one entry per dimension; the space is
     freed once that backup is deleted.
+- **Advancements** of the game and of mods, for every player of the world: what is made, when, and what is missing.
+  - The list is put together as the game does it: the game's jar, the mods (and the mods packed in them), the world's
+    data packs that are turned on; a file above replaces the one below, and the load conditions of Fabric, Forge and
+    NeoForge are checked. Advancements that have a title are shown; recipes and technical ones are not counted. Hidden
+    ones are not given away until they are made, only their number is told.
+  - At the top are tiles: all together, the game and each mod, with its own background and how many are made. "All
+    together" has "Almost done": advancements that are begun, the nearest to the end first. The game or a mod shows all
+    of its advancements with their frames and icons. The pictures come from the files of the game and the mods.
+  - An advancement of several parts shows each of them: a biome, a mob, a thing or a structure, named by the
+    advancement's own condition in the window's language. "What is missing" lists the rest. When a biome is on the
+    explored land, the distance and the direction from the player are given, and "Show" opens the place on the map. In
+    fair play only places where players have been are searched. Cave biomes cannot be seen on the map from above, and
+    the tab says so.
+  - **History**: the days when advancements were made, by the computer's clock.
+  - With several players, a menu at the right goes between them: for each, the number of advancements, the time played
+    and when they last played; an open advancement shows how many of its parts the others have.
+  - Advancements that are neither in the game nor in the mods (a mod was removed) are counted in a line of their own.
+    Everything is read in the background when the tab is opened, only what changed is read again while the game is
+    played, and nothing is written to the world. Worlds of versions before 1.12 have nothing to show: such advancements
+    did not exist yet.
 - **Copies**: a copy of the whole world, and the world put back from one.
   - **Make a copy** writes the zip the game itself makes with its **Make Backup** button: the same name and layout, in
     the game folder's `backups/`. Region files are stored as they are (their chunks are compressed already), so a copy

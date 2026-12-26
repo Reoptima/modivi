@@ -1558,7 +1558,13 @@ fn show(w: &mut Win, dim: &str, x: f64, z: f64) {
 /// nearest the player (or the map's middle, when nobody was in this dimension). The spawners' layer comes on for them.
 fn light(w: &mut Win, lit: Lit) {
     let Some(map) = w.map.as_ref() else { return };
-    w.find.from = things::from(w, map);
+    let from = things::from(w, map);
+    light_from(w, lit, from);
+}
+
+/// The same, the nearest to block `from`.
+fn light_from(w: &mut Win, lit: Lit, from: (f64, f64)) {
+    w.find.from = from;
     if lit == Lit::Spawners {
         w.find.layer.get_or_insert((w.layers.structures, w.layers.spawners));
         (w.layers.structures, w.layers.spawners) = (true, true);
@@ -1586,6 +1592,11 @@ fn has_vaults(w: &Win, ids: &[u16]) -> bool {
 /// (`blocks_view`).
 pub(super) fn light_blocks(w: &mut Win, serial: u32) {
     light(w, Lit::Blocks(serial));
+}
+
+/// Lights a biome, its places counted from block `from`: the map goes to the nearest («Показать» of «Достижения»).
+pub(super) fn light_biome(w: &mut Win, b: u8, from: (f64, f64)) {
+    light_from(w, Lit::Biome(b), from);
 }
 
 /// The blocks lit, found all over the world (the number of their search): on any tab, as their search goes on there.

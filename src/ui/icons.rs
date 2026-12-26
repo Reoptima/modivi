@@ -75,6 +75,7 @@ pub enum Icon {
     Rise, // flying in 3D: up, an arrow up from the ground (a line under it)
     Sink, // down to the ground
     Gem,  // traders: an emerald
+    Cup,  // advancements: a cup with two handles
     Paw,  // mobs: a paw's print
     Ruler, // «Изучить»: a ruler lying aslant, with its marks
     XRay,  // «Рентген» in 3D: a block as its edges only, near and far, and what lies in it seen through
@@ -397,6 +398,13 @@ pub fn turned(p: &egui::Painter, rect: Rect, icon: Icon, color: impl Into<Color3
         Icon::Gem => {
             closed(&[(0.34, 0.06), (0.66, 0.06), (0.86, 0.3), (0.86, 0.7), (0.66, 0.94), (0.34, 0.94), (0.14, 0.7), (0.14, 0.3)]);
             closed(&[(0.42, 0.26), (0.58, 0.26), (0.66, 0.4), (0.66, 0.6), (0.58, 0.74), (0.42, 0.74), (0.34, 0.6), (0.34, 0.4)]);
+        }
+        Icon::Cup => {
+            line(&[(0.24, 0.1), (0.76, 0.1), (0.74, 0.36), (0.64, 0.54), (0.5, 0.6), (0.36, 0.54), (0.26, 0.36), (0.24, 0.1)]);
+            line(&[(0.24, 0.18), (0.08, 0.18), (0.1, 0.34), (0.28, 0.42)]);
+            line(&[(0.76, 0.18), (0.92, 0.18), (0.9, 0.34), (0.72, 0.42)]);
+            line(&[(0.5, 0.6), (0.5, 0.82)]);
+            line(&[(0.28, 0.9), (0.72, 0.9)]);
         }
         Icon::Paw => {
             for (x, y) in [(0.2, 0.42), (0.4, 0.2), (0.62, 0.2), (0.82, 0.42)] {

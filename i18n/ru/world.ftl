@@ -8,6 +8,9 @@ world-reading-n = Читаю мир: { $done } из { $all }
 world-head-land = Земля мира занимает { $size }
 world-open-folder = Открыть папку мира
 world-tab-map = Карта
+# As the game itself calls them.
+world-tab-advancements = Достижения
+world-advancements-about = Что уже достигнуто в этом мире и что осталось: в самой игре и в модах, у каждого игрока.
 world-tab-trim = Обрезка
 world-tab-copies = Копии
 world-copies-about = Из копии мир можно вернуть таким, каким он был. Здесь видны и копии, сделанные в самой игре или модами для бэкапов.

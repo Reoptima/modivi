@@ -167,17 +167,33 @@ pub fn details(world: &Path, uuid: &str) -> Details {
         d.level = t.get("XpLevel").and_then(Tag::int).unwrap_or(0);
         (d.items, d.ender) = (stacks(t.get("Inventory")), stacks(t.get("EnderItems")));
     });
-    let stats = ["players/stats", "stats"].iter().map(|f| world.join(f).join(format!("{uuid}.json"))).find(|p| p.is_file());
-    if let Some(j) = stats.and_then(|p| crate::game::scan::read_json::<serde_json::Value>(&p)) {
+    if let Some(j) = stats(world, uuid) {
         let n = |v: &serde_json::Value| v.as_u64().unwrap_or(0);
         let (custom, mined) = (&j["stats"]["minecraft:custom"], &j["stats"]["minecraft:mined"]);
-        d.played = n(&custom["minecraft:play_time"]).max(n(&custom["minecraft:play_one_minute"]));
+        d.played = ticks(&j);
         d.went = custom.as_object().map_or(0, |o| o.iter().filter(|(k, _)| k.ends_with("_one_cm") && !k.contains("fall")).map(|(_, v)| n(v)).sum());
         (d.deaths, d.kills) = (n(&custom["minecraft:deaths"]), n(&custom["minecraft:mob_kills"]));
         d.mined = mined.as_object().map_or(0, |o| o.values().map(n).sum());
         d.diamonds = n(&mined["minecraft:diamond_ore"]) + n(&mined["minecraft:deepslate_diamond_ore"]);
     }
     d
+}
+
+/// What the game counted of a player in this world.
+fn stats(world: &Path, uuid: &str) -> Option<serde_json::Value> {
+    let file = ["players/stats", "stats"].iter().map(|f| world.join(f).join(format!("{uuid}.json"))).find(|p| p.is_file())?;
+    crate::game::scan::read_json(&file)
+}
+
+/// How long they played, in ticks: named otherwise before 1.17.
+fn ticks(stats: &serde_json::Value) -> u64 {
+    let n = |k: &str| stats["stats"]["minecraft:custom"][k].as_u64().unwrap_or(0);
+    n("minecraft:play_time").max(n("minecraft:play_one_minute"))
+}
+
+/// How long a player played in this world, in ticks.
+pub fn played(world: &Path, uuid: &str) -> u64 {
+    stats(world, uuid).map_or(0, |s| ticks(&s))
 }
 
 /// The things of a list of item stacks, summed by kind, the most first.

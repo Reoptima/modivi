@@ -54,7 +54,7 @@ impl Dir {
         ["n", "ne", "e", "se", "s", "sw", "w", "nw"][self as usize]
     }
 
-    fn of(dx: f64, dz: f64) -> Dir {
+    pub fn of(dx: f64, dz: f64) -> Dir {
         let bearing = dx.atan2(-dz).to_degrees().rem_euclid(360.0);
         [Dir::N, Dir::Ne, Dir::E, Dir::Se, Dir::S, Dir::Sw, Dir::W, Dir::Nw][((bearing + 22.5) / 45.0) as usize % 8]
     }

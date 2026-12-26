@@ -8,7 +8,7 @@ mod java;
 pub mod place;
 pub mod ride;
 mod shapes;
-mod skins;
+pub(super) mod skins;
 
 use shapes::Shapes;
 pub(in crate::world) use skins::DYES;

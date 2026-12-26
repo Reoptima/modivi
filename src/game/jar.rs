@@ -630,8 +630,12 @@ pub(crate) fn pack_meta(b: &[u8], l: &mut Local) {
         l.problem = t!("jar-file-bad-mcmeta");
         return;
     };
-    let p = &j["pack"];
-    // A format is a number or [major, minor]. An upper bound without minor means "any minor".
+    l.formats = formats(&j["pack"]);
+}
+
+/// The formats a pack, or a part of one (`overlays`), says it is for. A format is a number or [major, minor]; an upper bound
+/// without minor means "any minor".
+pub(crate) fn formats(p: &Value) -> Formats {
     let one = |v: &Value, hi: bool| -> Option<Format> {
         let any_minor = if hi { u32::MAX } else { 0 };
         match v {
@@ -648,7 +652,8 @@ pub(crate) fn pack_meta(b: &[u8], l: &mut Local) {
             _ => None,
         }
     };
-    l.formats = Formats { one: range(&p["pack_format"]), many: range(&p["supported_formats"]), least: one(&p["min_format"], false), most: one(&p["max_format"], true) };
+    let many = range(&p["supported_formats"]).or_else(|| range(&p["formats"]));
+    Formats { one: range(&p["pack_format"]), many, least: one(&p["min_format"], false), most: one(&p["max_format"], true) }
 }
 
 /// A format of packs: its number, and the smaller one after the dot.

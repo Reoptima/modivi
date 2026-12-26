@@ -19,11 +19,13 @@
 //!   moves to another version and offered back when that is undone;
 //! - `world/copies_all.rs` — the copies of all worlds, and which of them may be deleted; `world/copies_all_view.rs` — their
 //!   list on «Место на диске» and the question before they go;
+//! - `world/advancements/` — «Достижения»: what the game and the mods set to achieve, how far each player is;
 //! - `world/mob/` — what lives and lies in a square, in 3D: read from the world, in the shapes the player's own game and mods
 //!   give it.
 //! - `world/portal.rs` — the Nether portals and where each leads, as the game works it out; `world/portal_view.rs` draws
 //!   them, the pairs and «Где строить портал», the planner of a portal that leads both ways.
 
+mod advancements;
 mod badges;
 mod blocks;
 mod blocks_view;
@@ -124,6 +126,7 @@ pub enum Msg {
     Loot(PathBuf, Box<things::LootMade>),                         // what the game will put in containers nobody opened yet
     Cut(PathBuf, things_view::Cut),                               // where the map is cut to show a place found
     Copies(PathBuf, Box<copies_view::Read>),                      // the world's copies on the disk
+    Advancements(PathBuf, advancements::Told),                    // what there is to achieve, what the players have
 }
 
 /// What a dimension's map knows at once: the regions kept from the last time (`worldcache`), and which chunks every
@@ -222,6 +225,7 @@ impl WorldWin {
 #[derive(Clone, Copy, PartialEq)]
 enum Tab {
     Map,
+    Advancements,
     Trim,
     Copies,
     Space,
@@ -280,6 +284,8 @@ struct Win {
     loot: Arc<loot::Engine>,           // the world's packs: what chests and traders draw from
     hints: hint::Hints,                // the hints the game does not give, asked about first
     hunt: blocks_view::Hunt,           // a block found all over the world
+    advancements: advancements::State, // what the game and the mods set to achieve
+    tabs_wide: f32,                    // how wide the tabs are in one row
 }
 
 /// One dimension on the map: its readers, what was read, where the map looks.
@@ -399,6 +405,7 @@ impl App {
             let on = r.items.iter().filter(|it| it.kind == crate::game::model::Kind::Mod && it.enabled && !it.local.id.is_empty());
             on.map(|it| loot::packs::Mod { id: it.local.id.clone(), path: it.path.clone() }).collect()
         });
+        let achieve = advancements::From::of(&self.root, self.profile(), self.report.as_ref(), &packs);
         // The far-render mods there (Voxy, Distant Horizons): how far the player sees, for fair play.
         let ids: std::collections::HashSet<String> = mods.iter().flat_map(|m| m.1.iter().cloned()).collect();
         // The mods' names and icons by their namespaces: what a structure of a mod is called after, and its badge; whom a
@@ -469,6 +476,8 @@ impl App {
             }),
             hints: Default::default(),
             hunt: Default::default(),
+            advancements: advancements::State::new(achieve),
+            tabs_wide: 0.0,
         }));
         if let Some(w) = self.world.win.as_mut() {
             portal_view::from_layers(w); // the portals' switch as it was left
@@ -555,6 +564,12 @@ impl App {
             Msg::Copies(dir, read) => {
                 if let Some(w) = self.world.win.as_mut().filter(|w| w.dir == dir) {
                     w.copies.arrived(*read);
+                }
+            }
+            Msg::Advancements(dir, told) => {
+                let ctx = self.ctx.clone();
+                if let Some(w) = self.world.win.as_mut().filter(|w| w.dir == dir) {
+                    w.advancements.arrived(&ctx, told);
                 }
             }
             Msg::Solid(made) => {
@@ -832,29 +847,47 @@ impl App {
             ui.set_height(size.y - 36.0);
             close = head(ui, &w);
             ui.add_space(6.0);
-            ui.horizontal(|ui| {
-                for (tab, icon, text) in [(Tab::Map, Icon::Map, t!("world-tab-map")), (Tab::Trim, Icon::Trash, t!("world-tab-trim")), (Tab::Copies, Icon::Copy, t!("world-tab-copies")), (Tab::Space, Icon::Folder, t!("world-tab-space"))] {
+            // One row, in a narrow window as many as it takes.
+            let wide = ui.available_width();
+            let row = egui::Layout::left_to_right(egui::Align::Center).with_main_wrap(w.tabs_wide > wide);
+            let mut taken = 0.0;
+            ui.allocate_ui_with_layout(vec2(wide, ui.spacing().interact_size.y), row, |ui| {
+                for (tab, icon, text) in [(Tab::Map, Icon::Map, t!("world-tab-map")), (Tab::Advancements, Icon::Cup, t!("world-tab-advancements")), (Tab::Trim, Icon::Trash, t!("world-tab-trim")), (Tab::Copies, Icon::Copy, t!("world-tab-copies")), (Tab::Space, Icon::Folder, t!("world-tab-space"))] {
                     let info = match tab {
                         Tab::Map => t!("tour-worlds.text"),
+                        Tab::Advancements => t!("world-advancements-about"),
                         Tab::Trim => format!("{}\n\n{}", t!("tour-maphelp"), t!("world_trim-ask-backup")),
                         Tab::Copies => t!("world-copies-about"),
                         Tab::Space => t!("space-about"),
                     };
                     let button = chip_icon(ui, w.tab == tab, Some(icon), text).tip(info.clone());
+                    taken += button.rect.width() + if taken > 0.0 { ui.spacing().item_spacing.x } else { 0.0 };
                     ui.ctx().accesskit_node_builder(button.id, |node| node.set_description(info));
                     if button.clicked() && w.tab != tab {
                         w.trim.cancel_frame();
                         w.tab = tab;
                         w.copies.look_again();
+                        w.advancements.look_again();
                         view3d::leave(&mut w); // 3D is the map tab's
                         if let Some(m) = w.map.as_mut() {
                             (m.dirty, m.requeue) = (true, true); // the trim's colours come and go with its tab
                         }
                     }
                 }
+                if w.tab == Tab::Advancements {
+                    advancements::controls(ui, &mut w, true);
+                }
             });
+            if (taken > wide) != (w.tabs_wide > wide) {
+                ctx.request_discard("the tabs measured");
+            }
+            w.tabs_wide = taken;
+            if w.tab == Tab::Advancements {
+                advancements::controls(ui, &mut w, false);
+            }
             ui.add_space(8.0);
             match w.tab {
+                Tab::Advancements => advancements::tab(ui, &mut w),
                 Tab::Copies => {
                     let shown = egui::ScrollArea::vertical().id_salt("world-copies").auto_shrink(false).roomy(ui, |ui| copies_view::tab(ui, &mut w, job, running));
                     act = shown.inner;
@@ -1009,6 +1042,14 @@ impl App {
         }
         things::start(&mut w, census_to);
         let dir = w.dir.clone();
+        advancements::shown(&mut w);
+        for ask in advancements::asks(&mut w, ctx, now) {
+            let dir = dir.clone();
+            self.spawn(move || {
+                way();
+                crate::Msg::World(Msg::Advancements(dir, ask.make()))
+            });
+        }
         if let Some(ask) = things::ask_names(&mut w) {
             let (colors, dir) = (w.colors.clone(), dir.clone());
             self.spawn(move || {
