@@ -99,15 +99,16 @@ fn same(a: &Path, b: &Path) -> bool {
 
 fn var(v: &str) -> Option<PathBuf> {
     #[cfg(test)]
-    if let Some(dir) = APPS.with_borrow(Clone::clone).filter(|_| v == "APPDATA") {
-        return Some(dir);
+    if let Some(dir) = APPS.with_borrow(Clone::clone) {
+        return Some(dir); // whichever it is: a test is not to see this computer's own folders
     }
     std::env::var_os(v).map(PathBuf::from).filter(|p| !p.as_os_str().is_empty())
 }
 
 #[cfg(test)]
 thread_local! {
-    /// The other launchers' data folders of a test that makes a game in one, in place of this computer's.
+    /// The folder a test that makes a game in another launcher has in place of this computer's: the user's own, and the
+    /// one for programs' data (`var`). Prism is in "PrismLauncher" there on every system.
     pub(crate) static APPS: std::cell::RefCell<Option<PathBuf>> = const { std::cell::RefCell::new(None) };
 }
 
@@ -120,6 +121,10 @@ fn games_in(dir: &Path) -> impl Iterator<Item = PathBuf> {
 
 /// Where Prism keeps its settings and instances (an installed Prism; a portable one keeps them next to itself).
 fn prism_home() -> Option<PathBuf> {
+    #[cfg(test)]
+    if let Some(dir) = APPS.with_borrow(Clone::clone) {
+        return Some(dir.join("PrismLauncher"));
+    }
     if cfg!(windows) {
         var("APPDATA").map(|a| a.join("PrismLauncher"))
     } else if cfg!(target_os = "macos") {
