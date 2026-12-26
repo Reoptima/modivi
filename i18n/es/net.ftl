@@ -67,13 +67,10 @@ net-say-swapped = algo entre Modivi y { $site } sustituye la conexión: casi sie
 net-say-gone = { $site } no tiene esto: quizá lo quitaron.
 net-say-odd = { $site } respondió algo que no se entiende. Inténtalo de nuevo un poco más tarde.
 
-net-install-made = El launcher de Minecraft tiene una nueva instalación: «{ $name }»
 net-install-there = La instalación «{ $name }» ya está en el launcher de Minecraft
 net-install-removed = Instalación «{ $name }» quitada: su carpeta está en las copias de Modivi
 net-install-gone = No hay ninguna instalación «{ $name }» en el launcher de Minecraft
 net-install-open = Primero cierra el juego de la instalación «{ $name }»
-net-install-made-in = { $launcher } tiene una nueva instalación: «{ $name }»
-net-install-folder = La carpeta «{ $path }» ya está ocupada: ponle otro nombre a la instalación
 net-install-unsafe = Modivi no quitará la carpeta «{ $path }» entera: no es la carpeta de un solo juego. Quita la instalación en el propio launcher de Minecraft y ordena tú la carpeta
 
 net-settings-stale = La configuración de «{ $file }» cambió. La dejé como está. Vuelve a abrir la configuración.

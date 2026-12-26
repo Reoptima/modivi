@@ -98,13 +98,10 @@ net-say-swapped = щось між Modivi та { $site } підміняє з'єд
 net-say-gone = на { $site } цього немає: можливо, його прибрали.
 net-say-odd = { $site } відповів щось незрозуміле. Спробуй ще раз трохи згодом.
 
-net-install-made = У лаунчері Minecraft з’явилася інсталяція «{ $name }»
 net-install-there = Інсталяція «{ $name }» уже є в лаунчері Minecraft
 net-install-removed = Інсталяцію «{ $name }» прибрано: її тека в копіях Modivi
 net-install-gone = У лаунчері Minecraft немає інсталяції «{ $name }»
 net-install-open = Спершу закрий гру в інсталяції «{ $name }»
-net-install-made-in = У { $launcher } з’явилася інсталяція «{ $name }»
-net-install-folder = Тека «{ $path }» уже зайнята: дай інсталяції іншу назву
 net-install-unsafe = Теку «{ $path }» Modivi повністю не прибере: це не тека однієї гри. Прибери інсталяцію в самому лаунчері Minecraft, а теку розбери сам
 
 net-settings-stale = Налаштування у файлі «{ $file }» змінилися. Я залишив їх як є. Відкрий налаштування знову.

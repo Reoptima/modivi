@@ -218,6 +218,7 @@ pub struct Queue {
     pub open: bool,       // «Ход работы» is unfolded
     pub play_after: bool, // «Играть после установки» pressed: the launcher opens when the shown game's tasks are done
     pub left: Option<Left>, // the shown game's work left from before: the card on the first page
+    pub unmade: Option<crate::launcher::fresh::Unmade>, // an installation asked for before 0.1.2 and never made: a card of its own
     pub close: Close,
     pub close_unseen: bool, // closing was asked for while the window was not seen: asked again once it is (`App::close_unseen`)
     pub paused: bool, // «Пауза»: no task starts until «Продолжить»; the running one stops before its next change
@@ -306,10 +307,10 @@ impl Queue {
     }
 
     /// Closing now would cut work short. A task whose fixes are done, its game only being read again, loses nothing by
-    /// it (`undone` is kept without a question), unless the launcher is to open after it. A game put beside whose copy is
-    /// not made is lost by it, paused too.
+    /// it (`undone` is kept without a question), unless the launcher is to open after it. A new game not made yet is lost
+    /// by it, paused too.
     pub fn cut_short(&self) -> bool {
-        self.waiting().any(|t| t.state != State::Checking && carries(&t.left())) || self.busy() && (self.play_after || self.tasks.iter().any(|t| matches!(t.state, State::Runs | State::Waits)))
+        self.waiting().any(|t| t.state != State::Checking && lost(&t.game, &t.left())) || self.busy() && (self.play_after || self.tasks.iter().any(|t| matches!(t.state, State::Runs | State::Waits)))
     }
 
     /// The task the pause holds: the one stopped by it, else the next one to go.
@@ -713,10 +714,10 @@ pub fn forget(l: &Left, profile: &str) {
 
 /// Keeps the tasks not done (`tasks`: a game, a title and the fixes not tried yet), each game's in its own folder, to
 /// be offered when Modivi opens next time. Servers' tasks are not kept: their folder is shown by its own page. Nor is a
-/// deletion for good: that is asked about every time. Nor a game put beside whose copy is not made: it has no folder yet.
+/// deletion for good: that is asked about every time. Nor one that is to make a game no launcher knows yet: its folder would be seen by nobody.
 pub fn keep(tasks: &[(Game, String, Vec<Fix>)]) {
     let mut by: HashMap<&Path, Vec<Saved>> = HashMap::new();
-    for (g, title, fixes) in tasks.iter().filter(|(g, _, fixes)| g.at.is_none() && !carries(fixes)) {
+    for (g, title, fixes) in tasks.iter().filter(|(g, _, fixes)| g.at.is_none() && !lost(g, fixes)) {
         let fixes: Vec<Fix> = fixes.iter().filter(|f| !matches!(f, Fix::Clean(_))).cloned().collect();
         if !fixes.is_empty() {
             by.entry(&g.root).or_default().push(Saved { title: title.clone(), profile: g.p.id.clone(), fixes });
@@ -785,6 +786,11 @@ pub fn gone(g: &Game, fixes: &[Fix], profiles: &[Profile]) -> bool {
 /// Whether a game is still to be put beside another one: all it takes from there is one copy.
 pub fn carries(fixes: &[Fix]) -> bool {
     fixes.iter().any(|f| matches!(f, Fix::Carry(_)))
+}
+
+/// Whether closing Modivi loses the work left of a task: a new game to be made that its launcher does not know yet.
+pub fn lost(g: &Game, fixes: &[Fix]) -> bool {
+    fixes.iter().any(Fix::makes_game) && !crate::launcher::fresh::begun(&g.root)
 }
 
 /// Whether all a task does is copy worlds or put them back.
@@ -1074,6 +1080,8 @@ mod tests {
         assert!(!q.cut_short(), "kept for next time");
         q.get(id).unwrap().fixes = vec![Fix::Carry(Default::default())];
         assert!(q.cut_short(), "its copy would be lost");
+        q.get(id).unwrap().fixes = vec![Fix::NewInstall { key: "k".into(), name: "Пак".into(), version: "26.3".into(), from: None }];
+        assert!(q.cut_short(), "a pack's installation is not made yet");
     }
 
     /// One task at a time, in the order asked; a waiting one can be taken out, a running one cannot.

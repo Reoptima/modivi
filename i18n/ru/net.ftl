@@ -107,13 +107,10 @@ net-say-gone = на { $site } этого нет: может, его убрали
 net-say-odd = { $site } ответил что-то непонятное. Попробуй ещё раз чуть позже.
 
 # An installation of the Minecraft launcher with a game folder of its own, made or taken away. $name: its name.
-net-install-made = В лаунчере Minecraft появилась установка «{ $name }»
 net-install-there = Установка «{ $name }» уже есть в лаунчере Minecraft
 net-install-removed = Установка «{ $name }» убрана: её папка в копиях Modivi
 net-install-gone = В лаунчере Minecraft нет установки «{ $name }»
 net-install-open = Сначала закрой игру в установке «{ $name }»
-net-install-made-in = В { $launcher } появилась установка «{ $name }»
-net-install-folder = Папка «{ $path }» уже занята: дай установке другое название
 net-install-unsafe = Папку «{ $path }» Modivi целиком не уберёт: это не папка одной игры. Убери установку в самом лаунчере Minecraft, а папку разбери сам
 
 net-settings-stale = Настройки в файле «{ $file }» изменились. Я оставил их как есть. Открой настройки заново.

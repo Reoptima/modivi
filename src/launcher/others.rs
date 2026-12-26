@@ -98,7 +98,17 @@ fn same(a: &Path, b: &Path) -> bool {
 }
 
 fn var(v: &str) -> Option<PathBuf> {
+    #[cfg(test)]
+    if let Some(dir) = APPS.with_borrow(Clone::clone).filter(|_| v == "APPDATA") {
+        return Some(dir);
+    }
     std::env::var_os(v).map(PathBuf::from).filter(|p| !p.as_os_str().is_empty())
+}
+
+#[cfg(test)]
+thread_local! {
+    /// The other launchers' data folders of a test that makes a game in one, in place of this computer's.
+    pub(crate) static APPS: std::cell::RefCell<Option<PathBuf>> = const { std::cell::RefCell::new(None) };
 }
 
 /// The sub-folders of `dir` (the launcher's games), but not its own ("_LAUNCHER_TEMP", ".hidden").
@@ -172,11 +182,15 @@ pub fn new_places() -> Vec<(&'static str, PathBuf)> {
 
 /// Writes what makes game folder `root` (`<instance>/minecraft`, made here) a new Prism instance for game `p`, named
 /// `name`, as Prism writes a new one: `instance.cfg` and `mmc-pack.json` beside it. Prism fetches the game, its
-/// libraries and the loader itself at the first start. The steps go with the undo (they are new files).
-pub fn prism_entry(root: &Path, p: &Profile, name: &str, stamp: &str) -> Result<Vec<crate::game::changes::Undo>, String> {
+/// libraries and the loader itself at the first start. The steps go with the undo (they are new files). `again`: written
+/// before, and Prism may have added to them since. When they do not go, neither stays.
+pub fn prism_entry(root: &Path, p: &Profile, name: &str, again: bool, stamp: &str) -> Result<Vec<crate::game::changes::Undo>, String> {
     let inst = root.parent().ok_or_else(|| t!("net-install-gone", name = name))?;
+    // Prism takes a folder with "instance.cfg" for an instance: it is written last.
+    let files = ["mmc-pack.json", "instance.cfg"];
     if inst.join("instance.cfg").exists() {
-        return Err(t!("net-install-there", name = name));
+        let own = |f: &str| crate::game::changes::Undo { new: Some(f.into()), base: Some(inst.to_path_buf()), ..Default::default() };
+        return if again { Ok(files.map(own).into()) } else { Err(t!("net-install-there", name = name)) };
     }
     let quoted = format!("\"{}\"", name.replace('\\', "\\\\").replace('"', "\\\""));
     let cfg = format!("[General]\nConfigVersion=1.2\nInstanceType=OneSix\niconKey=default\nname={quoted}\n");
@@ -193,8 +207,10 @@ pub fn prism_entry(root: &Path, p: &Profile, name: &str, stamp: &str) -> Result<
     }
     let pack = serde_json::to_string_pretty(&json!({ "components": parts, "formatVersion": 1 })).map_err(|e| e.to_string())?;
     fs::create_dir_all(root).map_err(|e| e.to_string())?;
-    let write = |file: &str, text: &str| crate::game::changes::write_in(root, inst, &inst.join(file), text, stamp);
-    Ok(vec![write("instance.cfg", &cfg)?, write("mmc-pack.json", &pack)?])
+    let write = |(file, text): (&str, &str)| crate::game::changes::write_in(root, inst, &inst.join(file), text, stamp);
+    files.into_iter().zip([pack.as_str(), cfg.as_str()]).map(write).collect::<Result<_, _>>().inspect_err(|_| {
+        files.iter().for_each(|f| { let _ = fs::remove_file(inst.join(f)); });
+    })
 }
 
 /// What Prism puts a game together from besides the game itself and a loader: its library for windows, sound and input,
@@ -311,7 +327,11 @@ fn modrinth_db() -> Result<PathBuf, String> {
     if !modrinth_known(&db) {
         return Err(t!("others-install-unknown", launcher = title(MODRINTH)));
     }
-    if crate::os::program_running(&["modrinth app.exe"]) != Some(false) {
+    #[cfg(test)]
+    let open = made::MODRINTH_OPEN.get();
+    #[cfg(not(test))]
+    let open = crate::os::program_running(&["modrinth app.exe"]) != Some(false);
+    if open {
         return Err(t!("others-install-busy", launcher = title(MODRINTH)));
     }
     Ok(db)
@@ -320,9 +340,12 @@ fn modrinth_db() -> Result<PathBuf, String> {
 /// Adds game folder `root` (in Modrinth App's "profiles", made here) to Modrinth App's list as a new instance `id`
 /// for game `p`, named `name`: the five rows its own `create_instance` writes, in one transaction. "Installed": made
 /// only for a game Modrinth App has already (`modrinth_ready`), so it is ready to play at once. The step's undo takes
-/// the instance out of the list.
+/// the instance out of the list. `again`: it is in the list already.
 #[cfg(windows)]
-pub fn modrinth_entry(root: &Path, p: &Profile, id: &str, name: &str) -> Result<Vec<crate::game::changes::Undo>, String> {
+pub fn modrinth_entry(root: &Path, p: &Profile, id: &str, name: &str, again: bool) -> Result<Vec<crate::game::changes::Undo>, String> {
+    if again {
+        return Ok(vec![modrinth_step(id)]);
+    }
     let db = modrinth_db()?;
     // Asked again now: the game it was ready for may have gone since the question.
     if !modrinth_ready(p) {
@@ -352,11 +375,16 @@ fn modrinth_add(db: &Path, root: &Path, p: &Profile, id: &str, name: &str) -> Re
         ("INSERT INTO instance_links (instance_id, link_kind) VALUES (?, 'unmanaged')", vec![t(id)]),
         ("INSERT INTO instance_launch_overrides (instance_id, overrides) VALUES (?, jsonb(?))", vec![t(id), t(overrides)]),
     ])?;
-    Ok(vec![crate::game::changes::Undo { dir: MODRINTH_STEP.into(), new: Some(id.to_string()), ..Default::default() }])
+    Ok(vec![modrinth_step(id)])
+}
+
+#[cfg(windows)]
+fn modrinth_step(id: &str) -> crate::game::changes::Undo {
+    crate::game::changes::Undo { dir: MODRINTH_STEP.into(), new: Some(id.to_string()), ..Default::default() }
 }
 
 #[cfg(not(windows))]
-pub fn modrinth_entry(_: &Path, _: &Profile, _: &str, name: &str) -> Result<Vec<crate::game::changes::Undo>, String> {
+pub fn modrinth_entry(_: &Path, _: &Profile, _: &str, name: &str, _: bool) -> Result<Vec<crate::game::changes::Undo>, String> {
     Err(t!("net-install-gone", name = name))
 }
 
@@ -381,17 +409,27 @@ pub fn modrinth_forget(_: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Modrinth App's instances, from its database. Its game folders are in "profiles" in its data folder (which can be
-/// moved: the database says where), and the game itself in "meta/versions".
-#[cfg(windows)]
+/// Whether Modrinth App's list has an instance that plays in `root`; None: the list could not be read.
+pub(crate) fn modrinth_has_folder(root: &Path) -> Option<bool> {
+    modrinth_list().map(|l| l.iter().any(|i| i.dir == root))
+}
+
 fn modrinth() -> Vec<Instance> {
-    let Some(app) = var("APPDATA").map(|a| a.join("ModrinthApp")) else { return Vec::new() };
+    modrinth_list().unwrap_or_default()
+}
+
+/// Modrinth App's instances, from its database. Its game folders are in "profiles" in its data folder (which can be
+/// moved: the database says where), and the game itself in "meta/versions". None: there is a database, but it could not
+/// be read.
+#[cfg(windows)]
+fn modrinth_list() -> Option<Vec<Instance>> {
+    let Some(app) = var("APPDATA").map(|a| a.join("ModrinthApp")) else { return Some(Vec::new()) };
     let db = app.join("app.db");
     if !db.is_file() {
-        return Vec::new();
+        return Some(Vec::new());
     }
-    let rows = crate::os::sqlite::rows(&db, MODRINTH_LIST).unwrap_or_default();
-    rows.into_iter()
+    let rows = crate::os::sqlite::rows(&db, MODRINTH_LIST)?;
+    let all = rows.into_iter()
         .filter_map(|r| {
             let [custom, id, path, name, mc, loader, loader_ver, played] = <[String; 8]>::try_from(r).ok()?;
             let data = if custom.is_empty() { app.clone() } else { PathBuf::from(custom) };
@@ -407,12 +445,13 @@ fn modrinth() -> Vec<Instance> {
             Some(Instance { name, dir: data.join("profiles").join(path), profile, played: played.parse().unwrap_or(0) })
         })
         .filter(|i| !i.profile.mc.is_empty())
-        .collect()
+        .collect();
+    Some(all)
 }
 
 #[cfg(not(windows))]
-fn modrinth() -> Vec<Instance> {
-    Vec::new() // SQLite is not part of every Linux; the Modrinth App's games are not looked for there yet
+fn modrinth_list() -> Option<Vec<Instance>> {
+    Some(Vec::new()) // SQLite is not part of every Linux; the Modrinth App's games are not looked for there yet
 }
 
 // ---------- CurseForge App ----------
@@ -554,9 +593,15 @@ pub fn program(launcher: &str) -> Option<(PathBuf, Vec<String>)> {
 }
 
 #[cfg(test)]
-mod made {
+pub(crate) mod made {
     use super::*;
     use crate::game::changes;
+
+    #[cfg(windows)]
+    thread_local! {
+        /// Whether Modrinth App is open, for a test.
+        pub(crate) static MODRINTH_OPEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    }
 
     /// A new Prism instance: its two files beside the game folder, read back by Modivi as Prism has it (a name with
     /// quotes too); «Вернуть» takes them away.
@@ -566,14 +611,53 @@ mod made {
         let inst = home.join("instances").join("Пак 26.3");
         let root = inst.join("minecraft");
         let p = Profile { mc: "26.3".into(), loader: "fabric".into(), loader_ver: "0.20.1".into(), ..Default::default() };
-        let steps = prism_entry(&root, &p, "Пак \"один\" 26.3", "s1").unwrap();
+        let steps = prism_entry(&root, &p, "Пак \"один\" 26.3", false, "s1").unwrap();
         changes::write_journal(&root, "s1", &steps);
         let got = prism_instance(&inst, &home).unwrap();
         assert_eq!((got.name.as_str(), got.dir.as_path(), got.profile.mc.as_str(), got.profile.loader.as_str(), got.profile.loader_ver.as_str()), ("Пак \"один\" 26.3", root.as_path(), "26.3", "fabric", "0.20.1"));
-        assert!(prism_entry(&root, &p, "x", "s2").is_err(), "made once only");
+        assert!(prism_entry(&root, &p, "x", false, "s2").is_err(), "made once only");
         changes::restore(&root, &changes::batches(&root)[0].path, "s3").unwrap();
         assert!(!inst.join("instance.cfg").exists() && !inst.join("mmc-pack.json").exists());
         let _ = fs::remove_dir_all(&home);
+    }
+
+    /// Modrinth App's database, laid out as 0.23.3 lays it out, with nothing in it.
+    #[cfg(windows)]
+    fn modrinth_lists(db: &Path) {
+        use crate::os::sqlite_write::write;
+        fs::write(db, b"").unwrap();
+        let schema = [
+            "CREATE TABLE settings (id INTEGER, custom_dir TEXT NULL)",
+            "INSERT INTO settings VALUES (0, NULL)",
+            "CREATE TABLE instances (id TEXT NOT NULL, path TEXT NOT NULL, applied_content_set_id TEXT NULL, install_stage TEXT NOT NULL, launcher_feature_version TEXT NOT NULL, update_channel TEXT NOT NULL DEFAULT 'release', name TEXT NOT NULL, icon_path TEXT NULL, created INTEGER NOT NULL, modified INTEGER NOT NULL, last_played INTEGER NULL, submitted_time_played INTEGER NOT NULL DEFAULT 0, recent_time_played INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (id), UNIQUE (path))",
+            "CREATE TABLE instance_content_sets (id TEXT NOT NULL, instance_id TEXT NOT NULL, name TEXT NOT NULL, source_kind TEXT NOT NULL, status TEXT NOT NULL, game_version TEXT NOT NULL, protocol_version INTEGER NULL, loader TEXT NOT NULL, loader_version TEXT NULL, created INTEGER NOT NULL, modified INTEGER NOT NULL, PRIMARY KEY (id), FOREIGN KEY (instance_id) REFERENCES instances(id) ON DELETE CASCADE)",
+            "CREATE TABLE sync_feature_settings (feature TEXT PRIMARY KEY, new_instance_default INTEGER NOT NULL)",
+            "INSERT INTO sync_feature_settings VALUES ('screenshots', 1), ('game_options', 0)",
+            "CREATE TABLE instance_sync_preferences (instance_id TEXT NOT NULL REFERENCES instances(id) ON DELETE CASCADE, feature TEXT NOT NULL, enabled INTEGER NOT NULL)",
+            "CREATE TABLE instance_links (instance_id TEXT PRIMARY KEY REFERENCES instances(id) ON DELETE CASCADE, link_kind TEXT NOT NULL, modrinth_project_id TEXT NULL)",
+            "CREATE TABLE instance_launch_overrides (instance_id TEXT PRIMARY KEY REFERENCES instances(id) ON DELETE CASCADE, overrides BLOB NOT NULL)",
+        ];
+        write(db, &schema.iter().map(|s| (*s, Vec::new())).collect::<Vec<_>>()).unwrap();
+    }
+
+    /// A folder for the other launchers' data (`APPS`) with Modrinth App in it that has game `p` ready to play.
+    #[cfg(windows)]
+    pub(crate) fn modrinth_app(apps: &Path, p: &Profile) {
+        let app = apps.join("ModrinthApp");
+        let jar = app.join("meta/versions").join(format!("{}-{}", p.mc, p.loader_ver)).join(format!("{}-{}.jar", p.mc, p.loader_ver));
+        let json = app.join("meta/versions").join(&p.mc).join(format!("{}.json", p.mc));
+        for (at, text) in [(jar, "jar"), (json, r#"{"javaVersion":{"majorVersion":25}}"#)] {
+            fs::create_dir_all(at.parent().unwrap()).unwrap();
+            fs::write(at, text).unwrap();
+        }
+        let db = app.join("app.db");
+        modrinth_lists(&db);
+        crate::os::sqlite_write::write(&db, &[
+            ("CREATE TABLE _sqlx_migrations (version BIGINT)", Vec::new()),
+            ("INSERT INTO _sqlx_migrations VALUES (20261102120000)", Vec::new()),
+            ("CREATE TABLE java_versions (major_version INTEGER)", Vec::new()),
+            ("INSERT INTO java_versions VALUES (25)", Vec::new()),
+        ]).unwrap();
     }
 
     /// A new Modrinth App instance, in a database laid out as Modrinth App 0.23.3 lays it out: its rows read back as
@@ -593,22 +677,9 @@ mod made {
         assert!(!modrinth_has(&versions, &p, |m| m == 21), "not the Java it asks for");
         let _ = fs::remove_dir_all(&versions);
 
-        use crate::os::sqlite_write::write;
         let dir = crate::testkit::temp("others-modrinth-make");
         let db = dir.join("app.db");
-        fs::write(&db, b"").unwrap();
-        let schema = [
-            "CREATE TABLE settings (id INTEGER, custom_dir TEXT NULL)",
-            "INSERT INTO settings VALUES (0, NULL)",
-            "CREATE TABLE instances (id TEXT NOT NULL, path TEXT NOT NULL, applied_content_set_id TEXT NULL, install_stage TEXT NOT NULL, launcher_feature_version TEXT NOT NULL, update_channel TEXT NOT NULL DEFAULT 'release', name TEXT NOT NULL, icon_path TEXT NULL, created INTEGER NOT NULL, modified INTEGER NOT NULL, last_played INTEGER NULL, submitted_time_played INTEGER NOT NULL DEFAULT 0, recent_time_played INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (id), UNIQUE (path))",
-            "CREATE TABLE instance_content_sets (id TEXT NOT NULL, instance_id TEXT NOT NULL, name TEXT NOT NULL, source_kind TEXT NOT NULL, status TEXT NOT NULL, game_version TEXT NOT NULL, protocol_version INTEGER NULL, loader TEXT NOT NULL, loader_version TEXT NULL, created INTEGER NOT NULL, modified INTEGER NOT NULL, PRIMARY KEY (id), FOREIGN KEY (instance_id) REFERENCES instances(id) ON DELETE CASCADE)",
-            "CREATE TABLE sync_feature_settings (feature TEXT PRIMARY KEY, new_instance_default INTEGER NOT NULL)",
-            "INSERT INTO sync_feature_settings VALUES ('screenshots', 1), ('game_options', 0)",
-            "CREATE TABLE instance_sync_preferences (instance_id TEXT NOT NULL REFERENCES instances(id) ON DELETE CASCADE, feature TEXT NOT NULL, enabled INTEGER NOT NULL)",
-            "CREATE TABLE instance_links (instance_id TEXT PRIMARY KEY REFERENCES instances(id) ON DELETE CASCADE, link_kind TEXT NOT NULL, modrinth_project_id TEXT NULL)",
-            "CREATE TABLE instance_launch_overrides (instance_id TEXT PRIMARY KEY REFERENCES instances(id) ON DELETE CASCADE, overrides BLOB NOT NULL)",
-        ];
-        write(&db, &schema.iter().map(|s| (*s, Vec::new())).collect::<Vec<_>>()).unwrap();
+        modrinth_lists(&db);
         let root = dir.join("profiles").join("Пак 26.3");
         let p = Profile { mc: "26.3".into(), loader: "fabric".into(), loader_ver: "0.20.1".into(), ..Default::default() };
         let id = format!("local:{}", crate::launcher::starter::new_uuid("Пак"));

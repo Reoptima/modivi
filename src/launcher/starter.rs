@@ -132,8 +132,8 @@ pub(crate) fn played_last(j: &Value, home: &Path, available: &[Profile]) -> Opti
 
 /// The installations with a game folder of their own («Папка игры»), each a game of its own: its mods, settings and
 /// worlds are in that folder, its versions and libraries in the launcher's (`home`). One whose folder or version is
-/// not there yet (the launcher makes both at its first start) is left out, and of two in one folder the one played
-/// last is kept.
+/// not there yet (the launcher makes both at its first start) is left out, unless Modivi made it there: it may have
+/// more to put in. Of two in one folder the one played last is kept.
 pub(crate) fn own_folders(home: &Path) -> Vec<crate::launcher::others::Instance> {
     let Ok(j) = crate::launcher::official::launcher_read(home) else { return Vec::new() };
     let mut list = installs(&j);
@@ -143,7 +143,8 @@ pub(crate) fn own_folders(home: &Path) -> Vec<crate::launcher::others::Instance>
     for i in &list {
         let Some(dir) = i.own(home).filter(|d| d.is_dir()) else { continue };
         let id = runs(home, i);
-        if !crate::game::scan::version_here(home, &id) || !seen.insert(std::fs::canonicalize(&dir).unwrap_or_else(|_| dir.clone())) {
+        let here = crate::game::scan::version_here(home, &id) || crate::launcher::fresh::ours(&dir, &i.key);
+        if !here || !seen.insert(std::fs::canonicalize(&dir).unwrap_or_else(|_| dir.clone())) {
             continue;
         }
         let mut profile = crate::game::scan::version_profile(home, &id);
@@ -564,6 +565,11 @@ pub(crate) mod tests {
         let _ = (fs::remove_dir_all(&root), fs::remove_dir_all(&own));
     }
 
+    fn new_install(root: &Path, p: &Profile, key: &str, name: &str, version: &str, from: Option<&Path>, stamp: &str) -> Result<Done, String> {
+        let f = Fix::NewInstall { key: key.into(), name: name.into(), version: version.into(), from: from.map(Into::into) };
+        crate::launcher::fresh::put(root, p, &f, std::slice::from_ref(&f), stamp, &()).inspect(|_| crate::launcher::fresh::settled(root))
+    }
+
     /// A new installation with a game folder of its own: in the launcher's list with its folder, the options of the game
     /// it came from copied in, made once only. Taken away, its whole folder goes into the backup of the launcher's
     /// folder and its entry leaves the list; «Вернуть» brings both back.
@@ -576,14 +582,14 @@ pub(crate) mod tests {
         let key = new_key("Сборка 26.3");
         assert_ne!(key, new_key("Сборка 26.3"), "two made one after another differ");
         let p = Profile { install: key.clone(), launcher_dir: Some(home.clone()), ..crate::game::scan::version_profile(&home, FABRIC) };
-        let done = crate::launcher::official::new_install(&own, &p, &key, "Сборка 26.3", FABRIC, Some(&home), "m1").unwrap();
+        let done = new_install(&own, &p, &key, "Сборка 26.3", FABRIC, Some(home.as_path()), "m1").unwrap();
         changes::write_journal(&own, "m1", &done.steps);
         assert_eq!(fs::read_to_string(own.join("options.txt")).unwrap(), "lang:ru_ru\n");
         let games = own_folders(&home);
         assert_eq!(games.iter().map(|g| (g.name.as_str(), g.profile.install.as_str(), g.dir.as_path())).collect::<Vec<_>>(), vec![("Сборка 26.3", key.as_str(), own.as_path())]);
         let j = crate::launcher::official::launcher_read(&home).unwrap();
         assert_eq!(chosen(&installs(&j)).map(|i| i.key.as_str()), Some(key.as_str()), "the launcher opens with it");
-        assert!(crate::launcher::official::new_install(&own, &p, &key, "Сборка 26.3", FABRIC, None, "m2").is_err(), "made once only");
+        assert!(new_install(&own, &p, &key, "Сборка 26.3", FABRIC, None, "m2").is_err(), "made once only");
 
         fs::create_dir_all(own.join("mods")).unwrap();
         fs::write(own.join("mods").join("a.jar"), "jar").unwrap();
@@ -611,7 +617,7 @@ pub(crate) mod tests {
             let dir = home.join("games").join(name);
             let key = new_key(name);
             let p = Profile { install: key.clone(), launcher_dir: Some(home.clone()), ..crate::game::scan::version_profile(&home, FABRIC) };
-            let done = crate::launcher::official::new_install(&dir, &p, &key, name, FABRIC, None, stamp).unwrap();
+            let done = new_install(&dir, &p, &key, name, FABRIC, None, stamp).unwrap();
             changes::write_journal(&dir, stamp, &done.steps);
             (dir, key)
         };
@@ -646,10 +652,10 @@ pub(crate) mod tests {
         let used = home.join("games").join("Занято");
         fs::create_dir_all(used.join("saves")).unwrap();
         let p = Profile { install: "x".into(), launcher_dir: Some(home.clone()), ..crate::game::scan::version_profile(&home, FABRIC) };
-        assert!(crate::launcher::official::new_install(&used, &p, "x", "Занято", FABRIC, None, "t1").is_err());
+        assert!(new_install(&used, &p, "x", "Занято", FABRIC, None, "t1").is_err());
         let fresh = home.join("games").join("Новая");
         fs::create_dir_all(fresh.join("modivi")).unwrap();
-        assert!(crate::launcher::official::new_install(&fresh, &p, "x", "Новая", FABRIC, None, "t2").is_ok());
+        assert!(new_install(&fresh, &p, "x", "Новая", FABRIC, None, "t2").is_ok());
         let _ = fs::remove_dir_all(&home);
     }
 

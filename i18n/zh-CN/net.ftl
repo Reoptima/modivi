@@ -94,13 +94,10 @@ net-say-swapped = Modivi 和 { $site } 之间有东西在替换连接：多半�
 net-say-gone = { $site } 上没有这个：可能已经被删了。
 net-say-odd = { $site } 返回了看不懂的内容。稍后再试试。
 
-net-install-made = Minecraft 启动器里有了新配置“{ $name }”
 net-install-there = 配置“{ $name }”已经在 Minecraft 启动器里了
 net-install-removed = 已移走配置“{ $name }”：它的文件夹在 Modivi 的备份里
 net-install-gone = Minecraft 启动器里没有配置“{ $name }”
 net-install-open = 请先关掉配置“{ $name }”里的游戏
-net-install-made-in = { $launcher } 里有了新配置“{ $name }”
-net-install-folder = 文件夹“{ $path }”已被占用：请给配置换个名字
 net-install-unsafe = Modivi 不会整个移走文件夹“{ $path }”：它不是单个游戏的文件夹。请在 Minecraft 启动器里移走配置，文件夹请自己整理
 
 net-settings-stale = “{ $file }”中的设置已更改。我保留了当前设置。请重新打开设置。

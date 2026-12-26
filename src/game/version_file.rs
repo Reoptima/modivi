@@ -57,7 +57,10 @@ fn by_name(id: &str) -> Option<Named> {
     let low = id.to_lowercase();
     let known = [("fabric-loader-", "fabric"), ("quilt-loader-", "quilt"), ("neoforge-", "neoforge")];
     let (loader, ver) = known.iter().find_map(|(pre, l)| Some((*l, low.strip_prefix(pre)?))).or_else(|| Some(("forge", low.split_once("-forge-")?.1)))?;
-    Some(Named { loader, ver: ver.into(), mc: None })
+    // "0.16.5-1.21.1", "0.20.0-beta.9-1.21.1": a part of the loader's version may start with a letter, the game's does not.
+    let after = |v: &str| v.match_indices('-').map(|(k, _)| v[k + 1..].to_string()).find(|g| g.starts_with(|c: char| c.is_ascii_digit()));
+    let mc = matches!(loader, "fabric" | "quilt").then(|| after(ver)).flatten();
+    Some(Named { loader, ver: ver.into(), mc })
 }
 
 /// The loader by the libraries. Quilt has Fabric's too, and NeoForge some of Forge's, so they are looked for first.
@@ -152,6 +155,21 @@ mod tests {
 
     const LAUNCH: &str = "net.minecraft.launchwrapper.Launch";
     const KNOT: &str = "net.fabricmc.loader.impl.launch.knot.KnotClient";
+
+    /// Fabric's and Quilt's versions say their game in the name: known before the file is there.
+    #[test]
+    fn a_version_not_there_yet() {
+        let root = crate::testkit::temp("version-to-come");
+        for (id, mc, loader, ver) in [
+            ("fabric-loader-0.20.1-26.3", "26.3", "fabric", "0.20.1"),
+            ("quilt-loader-0.20.0-beta.9-1.21.1", "1.21.1", "quilt", "0.20.0-beta.9"),
+            ("fabric-loader-0.20.1-26.4-snapshot-8", "26.4-snapshot-8", "fabric", "0.20.1"),
+            ("26.3", "26.3", "", ""),
+        ] {
+            let p = version_profile(&root, id);
+            assert_eq!((p.mc.as_str(), p.loader.as_str(), p.loader_ver.as_str()), (mc, loader, ver), "{id}");
+        }
+    }
 
     /// The loaders under the names their installers give: old Forge in all its ways, and the ones known by name when
     /// nothing is in their files. Names, libraries and arguments are those of the installers' own files.

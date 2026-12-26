@@ -94,13 +94,10 @@ net-say-swapped = Modivi ile { $site } arasındaki bir şey bağlantıyı deği�
 net-say-gone = { $site } üzerinde bu yok: belki kaldırılmış.
 net-say-odd = { $site } anlaşılmayan bir yanıt verdi. Biraz sonra yeniden dene.
 
-net-install-made = Minecraft başlatıcısında yeni bir yükleme var: "{ $name }"
 net-install-there = "{ $name }" yüklemesi Minecraft başlatıcısında zaten var
 net-install-removed = "{ $name }" yüklemesi kaldırıldı: klasörü Modivi yedeklerinde
 net-install-gone = Minecraft başlatıcısında "{ $name }" diye bir yükleme yok
 net-install-open = Önce "{ $name }" yüklemesindeki oyunu kapat
-net-install-made-in = { $launcher } içinde yeni bir yükleme var: "{ $name }"
-net-install-folder = "{ $path }" klasörü zaten dolu: yüklemeye başka bir ad ver
 net-install-unsafe = Modivi "{ $path }" klasörünü bütünüyle kaldırmaz: bu tek bir oyunun klasörü değil. Yüklemeyi Minecraft başlatıcısının kendisinden kaldır, klasörü de kendin düzenle
 
 net-settings-stale = “{ $file }” dosyasındaki ayarlar değişti. Olduğu gibi bıraktım. Ayarları yeniden aç.

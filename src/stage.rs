@@ -82,7 +82,7 @@ pub(crate) const AS_IT_IS: &str = "as it is";
 /// Whether a batch goes this way: it brings mods into a game that is there. One that moves the game to another version
 /// `mc` was asked about as a whole, so it does only when a mod's file in it takes the place of another.
 pub(crate) fn wanted(fixes: &[Fix], mc: &str) -> bool {
-    if fixes.iter().any(|f| matches!(f, Fix::NewInstall { .. } | Fix::Carry(_))) {
+    if fixes.iter().any(Fix::makes_game) {
         return false;
     }
     let moves = fixes.iter().any(|f| matches!(f, Fix::Loader { mc: to, .. } if to != mc));

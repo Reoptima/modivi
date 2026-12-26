@@ -5,6 +5,7 @@ use crate::apply::Done;
 use crate::game::changes::{self, Undo};
 use crate::game::intact;
 use crate::game::model::Profile;
+use crate::launcher::fresh::New;
 use crate::net::{enc, get_url};
 use crate::net::loaders::{meta, renews};
 use serde_json::Value;
@@ -55,47 +56,10 @@ pub(crate) fn launcher_write(root: &Path, home: &Path, j: &Value, before: &[u8],
     Ok(step)
 }
 
-/// A new installation of the launcher whose own game folder is `root` (key `key` in the launcher's list, in its folder
-/// `p.launcher_home`), named `name`, starting version `version`. The folder is made, the options and the servers' list
-/// of game folder `from` are copied in (a pack's own come over them later, the copy kept in the backup), and the
-/// installation is "played now", so the launcher opens with it. All of it goes with the undo.
-pub(crate) fn new_install(root: &Path, p: &Profile, key: &str, name: &str, version: &str, from: Option<&Path>, stamp: &str) -> Result<Done, String> {
-    use crate::launcher::others::{self, MODRINTH, PRISM};
-    // Its folder is new: one there already (another pack's, a task cut short) is never written into.
-    let folder = if p.launcher == PRISM { root.parent().unwrap_or(root) } else { root };
-    if taken(folder) {
-        return Err(t!("net-install-folder", path = folder.display().to_string()));
-    }
-    changes::begin_journal(root, stamp)?;
-    // Another launcher's new instance: its own entry, written as that launcher writes one (`others`).
-    let mut steps = match p.launcher.as_str() {
-        PRISM => others::prism_entry(root, p, name, stamp)?,
-        MODRINTH => others::modrinth_entry(root, p, key, name)?,
-        _ => Vec::new(),
-    };
-    if !p.official() {
-        copy_mine(root, from, stamp, &mut steps)?;
-        let launcher = others::title(&p.launcher);
-        return Ok(Done { log: t!("net-install-made-in", name = name, launcher = launcher), steps, freed: 0 });
-    }
-    crate::launcher::starter::closed()?;
-    let home = p.launcher_home(root);
-    let (mut j, before) = snapshot(&home)?;
-    if j["profiles"][key].is_object() {
-        return Err(t!("net-install-there", name = name)); // made already: a task cut short, or the queue's leftover
-    }
-    fs::create_dir_all(root).map_err(|e| e.to_string())?;
-    copy_mine(root, from, stamp, &mut steps)?;
-    crate::launcher::starter::add_own(&mut j, key, name, version, root);
-    // Only its entry is the step: its undo takes just it out, whatever else the list has by then.
-    put_list(&home, &j, &before)?;
-    steps.push(Undo { dir: changes::INSTALL_STEP.into(), new: Some(key.into()), base: Some(home), ..Default::default() });
-    Ok(Done { log: t!("net-install-made", name = name), steps, freed: 0 })
-}
-
-/// The loader's file for version `p.id`, asked of its makers; None when the launcher (`home`) has the version already.
+/// The loader's file for version `p.id`, asked of its makers. None when there is nothing to ask for: the launcher (`home`)
+/// has the version already, or it is the plain game, which the launcher fetches itself at its first start.
 pub(crate) fn loader_file(home: &Path, p: &Profile) -> Result<Option<Value>, String> {
-    if crate::game::scan::version_here(home, &p.id) {
+    if p.loader.is_empty() || crate::game::scan::version_here(home, &p.id) {
         return Ok(None);
     }
     let loader = crate::game::model::loader_title(&p.loader);
@@ -104,36 +68,50 @@ pub(crate) fn loader_file(home: &Path, p: &Profile) -> Result<Option<Value>, Str
     if file["id"] == p.id.as_str() { Ok(Some(file)) } else { Err(t!("net-loader-no-profile", loader = &loader)) }
 }
 
-/// Tells the launcher of game `p` in folder `root`, named `name` (`beside::carry`): Prism's files of an instance, or the
-/// official launcher's entry with the loader's version (`file`) it starts. `again`: broken off here before, so what is
+/// Tells its launcher of the new game `g` (`launcher::fresh`): Prism's files of an instance, Modrinth App's rows, or the
+/// official launcher's entry and the loader's version (`file`) it starts. `again`: broken off here before, so what is
 /// there is its own. When it does not go, nothing of it stays.
-pub(crate) fn enter(root: &Path, p: &Profile, name: &str, file: Option<&Value>, again: bool, stamp: &str) -> Result<Vec<Undo>, String> {
-    if p.launcher == crate::launcher::others::PRISM {
-        let clear = || ["instance.cfg", "mmc-pack.json"].iter().for_each(|own| { let _ = fs::remove_file(root.with_file_name(own)); });
-        if again {
-            clear(); // perhaps only one of the two was written
-        }
-        return crate::launcher::others::prism_entry(root, p, name, stamp).inspect_err(|_| clear());
+pub(crate) fn enter(g: &New, file: Option<&Value>, again: bool) -> Result<Vec<Undo>, String> {
+    use crate::launcher::others::{self, MODRINTH, PRISM};
+    let (root, p) = (g.root, g.p);
+    match p.launcher.as_str() {
+        PRISM => return others::prism_entry(root, p, g.name, again, g.stamp),
+        MODRINTH => return others::modrinth_entry(root, p, g.key, g.name, again),
+        _ => crate::launcher::starter::closed()?,
     }
-    crate::launcher::starter::closed()?;
     let home = p.launcher_home(root);
     let (mut j, before) = snapshot(&home)?;
-    let there = j["profiles"][&p.install].is_object();
+    let there = j["profiles"][g.key].is_object();
     if there && !again {
-        return Err(t!("net-install-there", name = name));
+        return Err(t!("net-install-there", name = g.name));
     }
-    let mut steps = file.map_or(Ok(Vec::new()), |f| put_version(root, &home, &p.id, f, stamp))?;
     if !there {
-        crate::launcher::starter::add_own(&mut j, &p.install, name, &p.id, root);
-        put_list(&home, &j, &before).inspect_err(|_| leave(&steps))?;
+        crate::launcher::starter::add_own(&mut j, g.key, g.name, &p.id, root);
+        put_list(&home, &j, &before)?;
     }
-    steps.push(Undo { dir: changes::INSTALL_STEP.into(), new: Some(p.install.clone()), base: Some(home), ..Default::default() });
-    Ok(steps)
+    // Only its entry is the step: its undo takes just it out, whatever else the list has by then.
+    let entry = Undo { dir: changes::INSTALL_STEP.into(), new: Some(g.key.into()), base: Some(home.clone()), ..Default::default() };
+    #[cfg(test)]
+    crate::launcher::fresh::tests::power_off(crate::launcher::fresh::tests::Off::List);
+    // The version after it: an entry without one is still seen and finished, a version nothing starts is litter.
+    let version = file.map_or(Ok(Vec::new()), |f| put_version(root, &home, &p.id, f, g.stamp)).inspect_err(|_| {
+        let dir = home.join("versions").join(&p.id);
+        let _ = fs::remove_file(dir.join(format!("{}.json", p.id))); // it was not there: `loader_file`
+        let _ = fs::remove_dir(dir); // only an empty one goes
+        if !again {
+            leave(std::slice::from_ref(&entry));
+        }
+    })?;
+    Ok(version.into_iter().chain([entry]).collect())
 }
 
 /// Takes back what `enter` just did: the files it made, and its entry in the launcher's list.
 pub(crate) fn leave(steps: &[Undo]) {
     for s in steps.iter().rev().filter(|s| s.old.is_none()) {
+        if s.dir == crate::launcher::others::MODRINTH_STEP {
+            let _ = s.new.as_deref().map(crate::launcher::others::modrinth_forget);
+            continue;
+        }
         let (Some(new), Some(home)) = (&s.new, &s.base) else { continue };
         if s.dir != changes::INSTALL_STEP {
             let _ = fs::remove_file(home.join(&s.dir).join(new));
@@ -145,11 +123,6 @@ pub(crate) fn leave(steps: &[Undo]) {
             let _ = put_list(home, &j, &before);
         }
     }
-}
-
-/// A new installation's folder is taken: there, with anything but Modivi's own folder in it.
-fn taken(folder: &Path) -> bool {
-    fs::read_dir(folder).is_ok_and(|d| d.flatten().any(|e| e.file_name() != "modivi"))
 }
 
 /// Writes the launcher's list whole, with no copy: the step is an entry of it (`changes::INSTALL_STEP`).
@@ -244,19 +217,6 @@ pub(crate) fn install_undo(root: &Path, batch: &Path, s: &Undo, stamp: &str, don
         j["profiles"][key] = serde_json::from_slice(&text).map_err(|e| e.to_string())?;
         put_list(home, &j, &before)?;
         done.push(Undo { dir: changes::INSTALL_STEP.into(), new: Some(key.into()), base: Some(home.to_path_buf()), ..Default::default() });
-    }
-    Ok(())
-}
-
-/// The options and the servers' list of game folder `from` copied into a new game folder `root` (a pack's own come
-/// over them later, the copy kept in the backup).
-fn copy_mine(root: &Path, from: Option<&Path>, stamp: &str, steps: &mut Vec<Undo>) -> Result<(), String> {
-    for file in ["options.txt", "servers.dat"] {
-        let src = from.map(|f| f.join(file)).filter(|s| s.is_file());
-        if let Some(src) = src.filter(|_| !root.join(file).exists()) {
-            let bytes = fs::read(&src).map_err(|e| e.to_string())?;
-            steps.push(changes::write(root, &root.join(file), &bytes, stamp)?);
-        }
     }
     Ok(())
 }

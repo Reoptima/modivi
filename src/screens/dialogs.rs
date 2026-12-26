@@ -1029,7 +1029,7 @@ impl App {
             _ => {}
         }
         if !c.each.is_empty() {
-            return self.run_each(c.at, c.each.into_iter().zip(c.fixes).collect());
+            return self.run_each(c.at, c.game.filter(|g| g.root != self.root), c.each.into_iter().zip(c.fixes).collect());
         }
         let title = c.updates.as_ref().and_then(|u| Some(u.add.as_ref()?.title(u, &c)));
         let mut fixes = c.fixes;
@@ -1069,9 +1069,6 @@ impl App {
         let (root, key, p) = w.target();
         let from = w.mine.then(|| self.root.clone());
         let mut fixes = vec![Fix::NewInstall { key, name: name.clone(), version: p.id.clone(), from }];
-        if p.official() && matches!(p.loader.as_str(), "fabric" | "quilt") && !crate::game::scan::version_here(&w.home, &p.id) {
-            fixes.push(Fix::Loader { version: p.loader_ver.clone(), mc: p.mc.clone() });
-        }
         fixes.extend(files);
         let game = crate::queue::Game { name: t!("main-game-instance", name = &name, launcher = crate::screens::games::whose(&p)), root, p, at: None };
         self.enqueue(game, fixes);

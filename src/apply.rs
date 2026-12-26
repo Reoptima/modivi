@@ -52,8 +52,9 @@ pub enum Fix {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         said: Vec<crate::game::changes::Said>,
     },
-    /// A new installation of the official launcher with this game folder as its own («Папка игры»), key `key` in its
-    /// list, named `name`, starting version `version`; the options and servers' list of game folder `from` are copied in.
+    /// A new installation of the game's launcher with this game folder as its own («Папка игры»), key `key` in its list,
+    /// named `name`, starting version `version` (the loader's file comes with it); the options and servers' list of game
+    /// folder `from` are copied in.
     NewInstall { key: String, name: String, version: String, from: Option<PathBuf> },
     Carry(Box<crate::launcher::beside::Carry>), // a new installation too, with the worlds, settings and mods of another game copied in
     Settings { pack: PathBuf, entries: Vec<String> }, // a pack's settings files (`config/…`) for a game folder of its own
@@ -71,6 +72,11 @@ pub enum WriteMode {
 }
 
 impl Fix {
+    /// Whether it makes a new game in a folder of its own (`launcher::fresh`).
+    pub fn makes_game(&self) -> bool {
+        matches!(self, Fix::NewInstall { .. } | Fix::Carry(_))
+    }
+
     pub fn edit(path: &Path, original: &str, text: String) -> Self {
         use sha1::{Digest, Sha1};
         Self::Write { path: path.to_owned(), text, mode: WriteMode::Replace, before: Some(Sha1::digest(original.as_bytes()).into()), said: Vec::new() }
@@ -323,8 +329,7 @@ pub fn apply(fix: &Fix, root: &Path, p: &Profile, stamp: &str, shared: &Shared) 
         Fix::Pick { version } => crate::launcher::starter::closed().and_then(|()| crate::launcher::starter::pick(root, p, version, stamp)),
         Fix::Disable(path) => done(t!("net-disabled", name = shared.get(path)), vec![changes::switch_off(root, path)?]),
         Fix::Memory { gb, .. } => crate::launcher::starter::closed().and_then(|()| set_memory(root, p, *gb, stamp)),
-        Fix::NewInstall { key, name, version, from } => crate::launcher::official::new_install(root, p, key, name, version, from.as_deref(), stamp),
-        Fix::Carry(c) => crate::launcher::beside::carry(root, p, c, std::slice::from_ref(fix), stamp, shared.watch()),
+        Fix::NewInstall { .. } | Fix::Carry(_) => crate::launcher::fresh::put(root, p, fix, std::slice::from_ref(fix), stamp, shared.watch()),
         Fix::Settings { pack, entries } => crate::share::pack::put_settings(root, pack, entries, stamp),
         Fix::Unmake { key, dir } => crate::launcher::starter::closed().and_then(|()| crate::launcher::official::unmake(root, key, dir, stamp)),
         Fix::Clean(Clean::WorldCopy { path, size, time, whole }) => {
@@ -801,7 +806,7 @@ struct Plan {
 fn plan(mut fixes: Vec<Fix>, mc: &str, here: bool) -> Plan {
     let mut seen = HashSet::new();
     fixes.retain(|f| !matches!(f, Fix::Install { project, .. } if !seen.insert(project.clone())));
-    let made = fixes.iter().any(|f| matches!(f, Fix::NewInstall { .. } | Fix::Carry(_))); // a new installation: nothing goes in without it
+    let made = fixes.iter().any(Fix::makes_game); // a new installation: nothing goes in without it
     let worlds = fixes.iter().any(|f| matches!(f, Fix::WorldBack { .. })) && fixes.iter().any(|f| matches!(f, Fix::Restore(_)));
     // The mods may be made for that loader.
     let mods = crate::stage::wanted(&fixes, mc) && fixes.iter().any(|f| matches!(f, Fix::Loader { .. }));
@@ -853,7 +858,7 @@ pub fn run(job: &Job, shared: &Shared, told: &(dyn Fn(&Fix, Result<String, Strin
     let journals = plan.fixes.iter().any(|f| !matches!(f, Fix::Clean(_) | Fix::Toggle { .. } | Fix::CopyWorld { .. }));
     // New installations must check that their folder is free before making
     // even a backup directory there (Prism checks the parent of the game).
-    let installing = plan.first.first().is_some_and(|&i| matches!(plan.fixes[i], Fix::NewInstall { .. } | Fix::Carry(_)));
+    let installing = plan.first.first().is_some_and(|&i| plan.fixes[i].makes_game());
     let staged = crate::stage::wanted(&plan.fixes, &job.p.mc);
     // A long time may go by before the first change: what is left is written down before it.
     let initial = (staged || plan.fixes.iter().all(|f| matches!(f, Fix::Write { .. })))
@@ -878,8 +883,8 @@ pub fn run(job: &Job, shared: &Shared, told: &(dyn Fn(&Fix, Result<String, Strin
     let record = |i: usize, result: Result<Done, String>| {
         let f = &plan.fixes[i];
         let Ok(mut t) = tried.lock() else { return };
-        // A copy not made is still to be made: the rest does not start without it.
-        t.1[i] = result.is_ok() || !matches!(f, Fix::CopyWorld { .. } | Fix::Carry(_));
+        // A copy or a game not made is still to be made: the rest does not start without it.
+        t.1[i] = result.is_ok() || !matches!(f, Fix::CopyWorld { .. }) && !f.makes_game();
         let line = match result {
             Ok(done) => {
                 freed.fetch_add(done.freed, Relaxed);
@@ -895,6 +900,9 @@ pub fn run(job: &Job, shared: &Shared, told: &(dyn Fn(&Fix, Result<String, Strin
             }
         };
         write_down(&t.0, &t.1);
+        if f.makes_game() && t.1[i] {
+            crate::launcher::fresh::settled(&job.root);
+        }
         // A journal error is not grounds to run a successful operation twice.
         told(f, line);
     };
@@ -915,8 +923,8 @@ pub fn run(job: &Job, shared: &Shared, told: &(dyn Fn(&Fix, Result<String, Strin
             let before = t.0.len();
             changes::restore_into(&job.root, path, &job.stamp, &mut t.0, shared.regions_only)
                 .map(|()| Done { log: t!("net-restored", n = t.0.len() - before), steps: vec![], freed: 0 })
-        } else if let Fix::Carry(c) = f {
-            crate::launcher::beside::carry(&job.root, &job.p, c, &plan.fixes, &job.stamp, watch)
+        } else if f.makes_game() {
+            crate::launcher::fresh::put(&job.root, &job.p, f, &plan.fixes, &job.stamp, watch)
         } else {
             apply(f, &job.root, &job.p, &job.stamp, shared)
         };
@@ -1020,7 +1028,8 @@ pub fn run(job: &Job, shared: &Shared, told: &(dyn Fn(&Fix, Result<String, Strin
     changes::agree(&job.root, &job.p, &packs);
     // The running journal already contains the full set of steps. If finalizing
     // fails, leave it reachable rather than throwing away its recovery data.
-    if journals && steps.is_empty() { changes::finish_empty(&job.root, &job.stamp); }
+    // One of a game still half made keeps what is left of it for next time.
+    if journals && steps.is_empty() && !(installing && crate::launcher::fresh::begun(&job.root)) { changes::finish_empty(&job.root, &job.stamp); }
     let journal_failed = changes::write_journal_as(&job.root, &job.stamp, job.what, &steps).is_err()
         || journal_error.load(Relaxed) || (journals && changes::pending(&job.root, &job.stamp));
     if !steps.is_empty() {

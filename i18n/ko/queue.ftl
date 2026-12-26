@@ -65,12 +65,15 @@ queue-close-state = { $done } / { $total } 완료{ $more ->
 }
 queue-close-note = 지금 닫아도 끝난 것은 남아요. 나머지는 다음에 Modivi를 열 때 다시 제안할게요.
 queue-close-beside = 새 게임이 아직 다 복사되지 않았어요. 지금 닫으면 새 게임이 생기지 않아요. 나중에 나란히 설치하기를 다시 해야 해요. 예전 게임은 바뀌지 않아요.
+queue-close-new = 새 설치 설정이 아직 런처에 없어요. 지금 닫으면 생기지 않아요. 나중에 모드팩을 다시 설치해야 해요.
 queue-close-wait = 기다리기
 queue-close-now = 지금 닫기
 queue-left = 지난번에 다 설치하지 못했어요
 queue-left-note = 남은 변경 { $n }개. 지금 마저 설치할 수 있어요.
 queue-left-go = 나머지 설치
 queue-left-no = 안 할래요
+queue-left-unmade = 설치 설정 "{ $name }"은(는) 아직 없어요. 지난번에 만들기 전에 Modivi가 닫혔어요.
+queue-left-make = 설치
 queue-task-in = { $task } (‘{ $game }’용)
 queue-line-in = { $what } (‘{ $game }’용)
 queue-line-stopped = 멈춤: { $task }

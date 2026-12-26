@@ -73,6 +73,7 @@ queue-close-state = Done { $done } of { $total }{ $more ->
 queue-close-note = If you close now, what's done stays. Modivi will offer to install the rest when you open it again.
 # In place of queue-close-note, or under it, while a game put beside another one is not copied yet.
 queue-close-beside = The new game isn’t copied yet. If you close now, it won’t appear: you’ll have to install it alongside again later. The old game won’t change.
+queue-close-new = The new installation isn’t in the launcher yet. If you close now, it won’t appear: you’ll have to install the modpack again.
 queue-close-wait = Wait
 queue-close-now = Close now
 queue-left = Last time not everything got installed
@@ -82,6 +83,8 @@ queue-left-note = { $n } { $n ->
 } left. You can install the rest now.
 queue-left-go = Install the rest
 queue-left-no = No thanks
+queue-left-unmade = There’s no installation “{ $name }” yet: last time Modivi was closed before making it.
+queue-left-make = Install
 queue-task-in = { $task } (for “{ $game }”)
 queue-line-in = { $what } (for “{ $game }”)
 queue-line-stopped = Stopped: { $task }

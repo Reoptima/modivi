@@ -224,7 +224,7 @@ impl App {
                     let game = self.game_at(Some(*s), &fixes);
                     self.enqueue(game, fixes);
                 } else {
-                    self.enqueue_each(Some(*s), titles.into_iter().zip(fixes).collect());
+                    self.enqueue_each(Some(*s), None, titles.into_iter().zip(fixes).collect());
                 }
             }
         }

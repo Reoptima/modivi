@@ -65,12 +65,15 @@ queue-close-state = 已完成 { $done } / { $total }{ $more ->
 }
 queue-close-note = 现在关闭的话，做好的部分会保留。下次打开 Modivi 时会提议装完剩下的。
 queue-close-beside = 新游戏还没有复制完。现在关闭的话，它不会出现：以后需要再次把它装在旁边。原来的游戏不会变。
+queue-close-new = 启动器里还没有新配置。现在关闭的话，它不会出现：需要重新安装整合包。
 queue-close-wait = 等一下
 queue-close-now = 现在关闭
 queue-left = 上次没有全部装上
 queue-left-note = 还剩 { $n } 项更改。现在可以接着装完。
 queue-left-go = 装完剩下的
 queue-left-no = 不用了
+queue-left-unmade = 配置“{ $name }”还没有做好：上次 Modivi 在做好之前就被关闭了。
+queue-left-make = 安装
 queue-task-in = { $task }（用于“{ $game }”）
 queue-line-in = { $what }（用于“{ $game }”）
 queue-line-stopped = 已停止：{ $task }

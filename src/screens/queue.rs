@@ -492,12 +492,15 @@ impl App {
                     ui.add_space(4.0);
                     ui.label(t!("queue-close-state", done = done, total = total, more = more));
                     ui.add_space(4.0);
-                    let (copies, rest): (Vec<_>, Vec<_>) = self.queue.undone().into_iter().partition(|(.., fixes)| queue::carries(fixes));
+                    let (lost, rest): (Vec<_>, Vec<_>) = self.queue.undone().into_iter().partition(|(g, _, fixes)| queue::lost(g, fixes));
                     if !rest.is_empty() {
                         ui.label(t!("queue-close-note"));
                     }
-                    if !copies.is_empty() {
+                    if lost.iter().any(|(.., fixes)| queue::carries(fixes)) {
                         ui.label(t!("queue-close-beside"));
+                    }
+                    if lost.iter().any(|(.., fixes)| !queue::carries(fixes)) {
+                        ui.label(t!("queue-close-new"));
                     }
                     ui.add_space(14.0);
                     in_order(ui, |ui| {
@@ -535,28 +538,7 @@ impl App {
         if l.root != self.root || n == 0 {
             return;
         }
-        let mut go = None;
-        card(ui, |ui| {
-            ui.horizontal(|ui| {
-                icons::show(ui, Icon::Clock, 22.0, *ORANGE);
-                ui.vertical(|ui| {
-                    ui.label(RichText::new(t!("queue-left")).strong());
-                    ui.label(RichText::new(t!("queue-left-note", n = n)).weak());
-                    ui.add_space(4.0);
-                    in_order(ui, |ui| {
-                        ui.horizontal(|ui| {
-                            if primary(ui, true, &t!("queue-left-go"), ACCENT).clicked() {
-                                go = Some(true);
-                            }
-                            if ui.button(t!("queue-left-no")).clicked() {
-                                go = Some(false);
-                            }
-                        });
-                    });
-                });
-            });
-        });
-        let Some(go) = go else { return };
+        let Some(go) = left_card(ui, &t!("queue-left-note", n = n), &t!("queue-left-go")) else { return };
         let Some(l) = self.queue.left.take() else { return };
         // What other versions of the game had left stays for them.
         self.queue.left = l.without(&profile);
@@ -564,6 +546,19 @@ impl App {
             return; // asked about first: forgotten only on «yes» (`confirm_go`), and «Отмена» brings the card back
         }
         std::thread::spawn(move || queue::forget(&l, &profile)); // Modivi's own files: not in the window's thread
+    }
+
+    /// The same card for an installation asked for in an earlier Modivi and never made: make it now, or not.
+    pub(crate) fn queue_unmade_card(&mut self, ui: &mut egui::Ui) {
+        let Some(u) = &self.queue.unmade else { return };
+        let Some(go) = left_card(ui, &t!("queue-left-unmade", name = &u.name), &t!("queue-left-make")) else { return };
+        let Some(u) = self.queue.unmade.take() else { return };
+        u.forget(); // a small file or two, and before the task starts in the same folder
+        self.queue.unmade = crate::launcher::fresh::unmade(&crate::game::prefs::main_root());
+        if go {
+            let name = t!("main-game-instance", name = &u.name, launcher = super::games::whose(&u.p));
+            self.enqueue(queue::Game { name, root: u.root, p: u.p, at: None }, u.fixes);
+        }
     }
 
     /// «Доставить остальные»: the shown version's work left from last time, asked about as it was at its press
@@ -593,6 +588,32 @@ impl App {
         }
         false
     }
+}
+
+/// The card «Прошлый раз не всё поставлено»: what was pressed, to do it (`ok`) or not.
+fn left_card(ui: &mut egui::Ui, note: &str, ok: &str) -> Option<bool> {
+    let mut go = None;
+    card(ui, |ui| {
+        ui.horizontal(|ui| {
+            icons::show(ui, Icon::Clock, 22.0, *ORANGE);
+            ui.vertical(|ui| {
+                ui.label(RichText::new(t!("queue-left")).strong());
+                ui.label(RichText::new(note).weak());
+                ui.add_space(4.0);
+                in_order(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        if primary(ui, true, ok, ACCENT).clicked() {
+                            go = Some(true);
+                        }
+                        if ui.button(t!("queue-left-no")).clicked() {
+                            go = Some(false);
+                        }
+                    });
+                });
+            });
+        });
+    });
+    go
 }
 
 /// A list row's state while its fix is in the queue, in place of its buttons: «В очереди», «Скачиваю, 44 %», done, did
@@ -857,6 +878,43 @@ fn files(app: &App, ui: &mut egui::Ui, t: &Task, paused: bool) -> Option<Act> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A pack's installation not made yet: closing says it is lost. One an earlier Modivi left in a folder of its own is
+    /// offered by a card: made now, or its folder goes.
+    #[test]
+    fn an_installation_not_made() {
+        crate::i18n::set("ru");
+        let home = crate::testkit::game_folder("unmade-card");
+        std::fs::write(home.join("launcher_profiles.json"), r#"{"profiles":{}}"#).unwrap();
+        let root = home.join("games/Пак");
+        let make = Fix::NewInstall { key: "k".into(), name: "Пак".into(), version: "fabric-loader-0.20.1-26.3".into(), from: None };
+        let wait = || {
+            std::fs::create_dir_all(root.join("modivi")).unwrap();
+            let saved = serde_json::json!([{ "title": "Пак", "profile": "fabric-loader-0.20.1-26.3", "fixes": [&make] }]);
+            std::fs::write(root.join("modivi/queue.json"), saved.to_string()).unwrap();
+        };
+        wait();
+        let ctx = egui::Context::default();
+        let mut app = App::before_check(&ctx, home.clone());
+        app.queue.pause(); // what goes in waits there: nothing runs
+        app.profiles = vec![crate::testkit::fabric_game()];
+        app.report = Some(crate::game::model::Report { profile: crate::testkit::fabric_game(), online: Some(String::new()), ..Default::default() });
+        let mut win = crate::testkit::Window::new(&ctx, 1280.0, 820.0);
+        let said = |app: &mut App, win: &mut crate::testkit::Window, text: &str| win.settle(app).nodes.iter().any(|(_, n)| n.label().or(n.value()) == Some(text));
+        assert!(said(&mut app, &mut win, &t!("queue-left-unmade", name = "Пак")));
+        win.press(&mut app, &t!("queue-left-no"));
+        assert!(!root.exists() && app.queue.tasks.is_empty() && !said(&mut app, &mut win, &t!("queue-left")));
+
+        wait();
+        app.queue.unmade = crate::launcher::fresh::unmade(&home);
+        win.press(&mut app, &t!("queue-left-make"));
+        let t = &app.queue.tasks[0];
+        assert_eq!((&t.game.root, t.game.p.mc.as_str(), t.game.p.install.as_str(), t.fixes.as_slice()), (&root, "26.3", "k", &[make][..]));
+        assert!(app.queue.unmade.is_none() && !root.exists());
+        app.queue.close = queue::Close::Asking;
+        assert!(said(&mut app, &mut win, &t!("queue-close-new")) && !said(&mut app, &mut win, &t!("queue-close-note")));
+        let _ = std::fs::remove_dir_all(home);
+    }
 
     #[test]
     fn risk_live_bytes_are_queryable_but_only_transitions_are_live() {

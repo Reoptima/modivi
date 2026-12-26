@@ -2,6 +2,7 @@
 //! моды».
 
 pub mod beside;
+pub mod fresh;
 pub mod official;
 pub mod others;
 pub mod prism;

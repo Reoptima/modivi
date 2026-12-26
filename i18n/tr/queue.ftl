@@ -65,12 +65,15 @@ queue-close-state = Yapıldı: { $done } / { $total }{ $more ->
 }
 queue-close-note = Şimdi kapatırsan bitenler kalır. Modivi'yi tekrar açınca kalanları kurmayı önerecek.
 queue-close-beside = Yeni oyun henüz kopyalanmadı. Şimdi kapatırsan ortaya çıkmaz: sonra onu yeniden yanına kurman gerekir. Eski oyun değişmez.
+queue-close-new = Yeni yükleme henüz başlatıcıda yok. Şimdi kapatırsan ortaya çıkmaz: mod paketini yeniden kurman gerekir.
 queue-close-wait = Bekle
 queue-close-now = Şimdi kapat
 queue-left = Geçen sefer her şey kurulmadı
 queue-left-note = { $n } değişiklik kaldı. Kalanları şimdi kurabilirsin.
 queue-left-go = Kalanları kur
 queue-left-no = Gerek yok
+queue-left-unmade = "{ $name }" yüklemesi henüz yok: geçen sefer Modivi onu oluşturmadan kapatıldı.
+queue-left-make = Kur
 queue-task-in = { $task } (“{ $game }” için)
 queue-line-in = { $what } (“{ $game }” için)
 queue-line-stopped = Durduruldu: { $task }

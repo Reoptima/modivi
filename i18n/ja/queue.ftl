@@ -65,12 +65,15 @@ queue-close-state = { $done } / { $total } 完了{ $more ->
 }
 queue-close-note = 今閉じても、終わったものは残ります。残りは次に Modivi を開いたときに提案します。
 queue-close-beside = 新しいゲームのコピーはまだ終わっていません。今閉じると、新しいゲームはできません。あとでもう一度並べて入れてください。前のゲームは変わりません。
+queue-close-new = 新しい起動構成はまだランチャーにありません。今閉じると、起動構成はできません。あとでもう一度 Modパックを入れてください。
 queue-close-wait = 待つ
 queue-close-now = 今すぐ閉じる
 queue-left = 前回、ぜんぶは入りませんでした
 queue-left-note = 残りの変更は { $n } 件です。今続けて入れられます。
 queue-left-go = 残りを入れる
 queue-left-no = 入れない
+queue-left-unmade = 起動構成「{ $name }」はまだありません。前回、できあがる前に Modivi が閉じられました。
+queue-left-make = 入れる
 queue-task-in = { $task }（「{ $game }」用）
 queue-line-in = { $what }（「{ $game }」用）
 queue-line-stopped = 止めました: { $task }

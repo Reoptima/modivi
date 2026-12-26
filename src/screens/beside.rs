@@ -499,10 +499,10 @@ impl App {
     }
 
     /// Undoing the change that made game folder `root` takes the whole game away: asked with the worlds played there.
-    /// True: asked.
+    /// What was done in it since goes back first, each change as a task of its own: with the game gone from its launcher,
+    /// nobody would see it. True: asked.
     pub(crate) fn beside_back(&mut self, root: &Path, b: &Batch, fixes: &[Fix]) -> bool {
-        let stamp = b.path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-        if beside::born(root).is_none_or(|born| born.stamp != stamp) {
+        if !crate::launcher::fresh::made_by(root, &b.steps) {
             return false;
         }
         let Some(k) = self.games.iter().position(|g| g.dir == root) else { return false };
@@ -510,12 +510,17 @@ impl App {
             self.ask_remove(k, Asker::Other);
         } else {
             let g = &self.games[k];
+            let mut since: Vec<Batch> = crate::game::changes::batches(root).into_iter().take_while(|x| x.path != b.path).collect();
+            since.push(b.clone());
+            let many = since.len() > 1;
             self.ask.open = Some(Confirm {
+                warn: self.undo_warnings(&since.iter().collect::<Vec<_>>()),
+                each: if many { since.iter().map(|b| t!("history-undo-task", what = super::history::headline(b, &[]))).collect() } else { Vec::new() },
                 title: t!("games-remove-title", name = &g.name),
                 ok: t!("games-remove-ok"),
                 notes: vec![t!("beside-remove-theirs", launcher = others::title(&g.profile.launcher)), t!("games-remove-path", path = g.dir.display().to_string())],
                 played: played(&g.dir),
-                fixes: fixes.to_vec(),
+                fixes: if many { since.iter().map(|b| Fix::Restore(b.path.clone())).collect() } else { fixes.to_vec() },
                 game: Some(queue::Game { name: g.name.clone(), root: g.dir.clone(), p: g.profile.clone(), at: None }),
                 ..Default::default()
             });
@@ -765,7 +770,8 @@ mod tests {
         let mut app = App::before_check(&ctx, home.clone());
         let p = Profile { launcher: PRISM.into(), id: "Новая".into(), ..testkit::fabric_game() };
         app.games = vec![others::Instance { dir: root.clone(), name: "Новая".into(), profile: p, played: 0 }];
-        let batch = |stamp: &str| Batch { path: root.join("modivi/backup").join(stamp), ..Default::default() };
+        let made = |stamp: &str| crate::game::changes::Undo { new: Some(if stamp == "s1" { "instance.cfg" } else { "options.txt" }.into()), base: root.parent().map(Into::into), ..Default::default() };
+        let batch = |stamp: &str| Batch { path: root.join("modivi/backup").join(stamp), steps: vec![made(stamp)], ..Default::default() };
         assert!(!app.beside_back(&root, &batch("s2"), &[]));
         let fix = Fix::Restore(root.join("modivi/backup/s1"));
         assert!(app.beside_back(&root, &batch("s1"), std::slice::from_ref(&fix)));
@@ -774,6 +780,16 @@ mod tests {
         let mut win = Window::new(&ctx, 1000.0, 900.0);
         let t = win.settle(&mut app);
         assert!(node(&t, &t!("beside-played")).is_some() && node(&t, "Остров").is_some() && node(&t, "Проба").is_none());
+        // Finished after a break: what came later goes back first, each change by itself.
+        for (stamp, file) in [("s1", "instance.cfg"), ("s2", "a.jar")] {
+            let base = (stamp == "s1").then(|| root.parent().unwrap().to_path_buf());
+            crate::game::changes::write_journal(&root, stamp, &[crate::game::changes::Undo { new: Some(file.into()), base, ..Default::default() }]);
+        }
+        let all = crate::game::changes::batches(&root);
+        assert!(app.beside_back(&root, all.iter().find(|b| b.path.ends_with("s1")).unwrap(), &[]));
+        let c = app.ask.open.as_ref().unwrap();
+        let back = |s: &str| Fix::Restore(root.join("modivi/backup").join(s));
+        assert_eq!((c.fixes.as_slice(), c.each.len()), (&[back("s2"), back("s1")][..], 2));
         let _ = std::fs::remove_dir_all(home);
     }
 }

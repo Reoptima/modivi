@@ -110,6 +110,8 @@ queue-close-state = Сделано { $done } из { $total }{ $more ->
 queue-close-note = Если закрыть сейчас, готовое останется. Остальное Modivi предложит доставить, когда откроешь его снова.
 # In place of queue-close-note, or under it, while a game put beside another one is not copied yet.
 queue-close-beside = Новая игра ещё не скопирована. Если закрыть сейчас, она не появится: потом её нужно будет поставить рядом ещё раз. Старая игра не изменится.
+# The same for a pack going in as an installation of its own that is not made yet.
+queue-close-new = Новая установка ещё не появилась в лаунчере. Если закрыть сейчас, её не будет: сборку нужно будет поставить ещё раз.
 queue-close-wait = Подождать
 queue-close-now = Закрыть сейчас
 
@@ -122,6 +124,9 @@ queue-left-note = Осталось { $n } { $n ->
 }. Можно доставить сейчас.
 queue-left-go = Доставить остальные
 queue-left-no = Не надо
+# In the same card, in place of queue-left-note and queue-left-go: an installation an earlier Modivi was asked for and never made. $name: its name.
+queue-left-unmade = Установки «{ $name }» ещё нет: в прошлый раз Modivi закрыли раньше, чем он её сделал.
+queue-left-make = Поставить
 # A task in another game than the one shown, in «Ход работы». $task: its name; $game: that game.
 queue-task-in = { $task } (для «{ $game }»)
 # The line, for a task in another game than the one shown. $what: the line's words; $game: that game.

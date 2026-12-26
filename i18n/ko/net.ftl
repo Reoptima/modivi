@@ -94,13 +94,10 @@ net-say-swapped = Modivi와 { $site } 사이에서 무언가가 연결을 바꿔
 net-say-gone = { $site }에 없어요. 지워졌을 수도 있어요.
 net-say-odd = { $site }가 알 수 없는 답을 보냈어요. 조금 뒤에 다시 시도하세요.
 
-net-install-made = Minecraft 런처에 설치 설정 "{ $name }"이(가) 생겼어요
 net-install-there = 설치 설정 "{ $name }"은(는) 이미 Minecraft 런처에 있어요
 net-install-removed = 설치 설정 "{ $name }"을(를) 치웠어요: 폴더는 Modivi 백업에 있어요
 net-install-gone = Minecraft 런처에 설치 설정 "{ $name }"이(가) 없어요
 net-install-open = 먼저 설치 설정 "{ $name }"의 게임을 닫아 주세요
-net-install-made-in = { $launcher }에 설치 설정 "{ $name }"이(가) 생겼어요
-net-install-folder = "{ $path }" 폴더는 이미 쓰고 있어요. 설치 설정에 다른 이름을 붙여 주세요
 net-install-unsafe = "{ $path }" 폴더는 게임 하나의 폴더가 아니라서 Modivi가 통째로 치우지 않아요. 설치 설정은 Minecraft 런처에서 직접 치우고, 폴더는 직접 정리해 주세요
 
 net-settings-stale = “{ $file }”의 설정이 바뀌어서 그대로 두었어요. 설정을 다시 열어 주세요.

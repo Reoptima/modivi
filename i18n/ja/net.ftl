@@ -94,13 +94,10 @@ net-say-swapped = Modiviと { $site } の間で何かが接続を置き換えて
 net-say-gone = { $site } にありません。消されたのかもしれません。
 net-say-odd = { $site } からよくわからない答えが来ました。少したってからもう一度試してください。
 
-net-install-made = Minecraft ランチャーに起動構成「{ $name }」ができました
 net-install-there = 起動構成「{ $name }」はもう Minecraft ランチャーにあります
 net-install-removed = 起動構成「{ $name }」を片付けました：フォルダーは Modivi のバックアップにあります
 net-install-gone = Minecraft ランチャーに起動構成「{ $name }」はありません
 net-install-open = 先に起動構成「{ $name }」のゲームを閉じてください
-net-install-made-in = { $launcher } に起動構成「{ $name }」ができました
-net-install-folder = フォルダー「{ $path }」はもう使われています。起動構成に別の名前を付けてください
 net-install-unsafe = フォルダー「{ $path }」は 1 つのゲームのフォルダーではないため、Modivi はまるごと片付けません。起動構成は Minecraft ランチャー自身で片付け、フォルダーはご自分で整理してください
 
 net-settings-stale = 「{ $file }」の設定が変わったので、そのままにしました。設定を開き直してください。

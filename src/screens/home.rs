@@ -232,6 +232,7 @@ impl App {
         let returned = self.replacement_success(ui);
         // Work Modivi did not finish last time (closed, or the computer off): finish it, or not.
         self.queue_left_card(ui);
+        self.queue_unmade_card(ui);
         // A first start with mods, or a starting set; else, once, «Подобрать моды» offered.
         if errors == 0 { self.starter_cards(ui); }
 

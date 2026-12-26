@@ -1,17 +1,16 @@
 //! «Поставить рядом»: a newer game version as an installation of its own beside the old one, with the old game's worlds,
 //! settings and packs copied in. The old game is only read: not a byte of it changes.
 //!
-//! Everything is copied into Modivi's folder of the new game first (`stage`) and moved into its place at the end, so a
-//! copy broken off leaves no half game. The launcher hears of the installation just before that (`official::enter`):
-//! from then on the player sees the game, whatever breaks off, and Modivi can finish it or take it away.
+//! How the game itself is made, and what a break leaves: `launcher::fresh`.
 
-use crate::apply::{Done, Fix, Watch};
+use crate::apply::{Done, Watch};
 use crate::fault;
-use crate::game::changes::{self, Undo};
+use crate::game::changes;
 use crate::game::model::{Kind, Profile};
 use crate::game::wait::Wait;
 use crate::game::{prefs, scan};
-use crate::launcher::{official, others, prism, starter};
+use crate::launcher::fresh::{self, New, Top};
+use crate::launcher::prism;
 use crate::share::pack::err;
 use crate::share::world_pack::{world_files, world_open};
 use crate::world::{copies, mods};
@@ -35,7 +34,7 @@ pub struct Carry {
 }
 
 /// Prism's records of the mods, inside the game.
-const RECORDS: &str = "mods/.index";
+pub(crate) const RECORDS: &str = "mods/.index";
 
 /// How the window's list of files calls everything but the worlds.
 pub const REST: &str = "@rest";
@@ -128,117 +127,23 @@ fn walk(at: &Path, rel: String, links: &mut Vec<PathBuf>, out: &mut Files) -> st
     Ok(())
 }
 
-/// The folder a new game's own folder is made in: Prism plays in "minecraft" inside its instance's.
-fn outer<'a>(root: &'a Path, p: &Profile) -> &'a Path {
-    if p.launcher == others::PRISM { root.parent().unwrap_or(root) } else { root }
-}
-
-/// Nothing but Modivi's own folder is in the new game's folder, or there is none yet.
-fn free(root: &Path, p: &Profile) -> bool {
-    let only = |dir: &Path, name: &str| fs::read_dir(dir).map_or(true, |d| d.flatten().all(|e| e.file_name() == name));
-    only(root, "modivi") && (outer(root, p) == root || only(outer(root, p), &changes::name(root)))
-}
-
-fn stage(root: &Path) -> (PathBuf, PathBuf) {
-    let home = prefs::home(root);
-    (home.join("new"), home.join("new.lock"))
-}
-
-/// Whether the launcher has a game in folder `root`.
-fn listed(root: &Path, p: &Profile) -> bool {
-    if p.launcher == others::PRISM {
-        return root.with_file_name("instance.cfg").exists();
-    }
-    let home = p.launcher_home(root);
-    official::launcher_read(&home).is_ok_and(|j| starter::own_dirs(&j, &home).iter().any(|(_, dir)| dir == root))
-}
-
-/// Takes the empty folders of a new game away, when nothing came of it.
-fn tidy(root: &Path, p: &Profile) {
-    let home = prefs::home(root);
-    for dir in [&home.join("backup"), &home, root, outer(root, p)] {
-        let _ = fs::remove_dir(dir); // only an empty one goes
-    }
-}
-
-/// What a copy broken off with Modivi itself (switched off, killed) left beside: only Modivi's own unfinished folder in
-/// a folder with nothing else, that no launcher knows. One being filled is locked.
-fn sweep(root: &Path, p: &Profile) {
-    let Some(games) = outer(root, p).parent() else { return };
-    for e in fs::read_dir(games).into_iter().flatten().flatten() {
-        let there = if outer(root, p) == root { e.path() } else { e.path().join(changes::name(root)) };
-        let (new, lock) = stage(&there);
-        if there != root && free(&there, p) && !listed(&there, p) && File::options().write(true).open(&lock).is_ok_and(|f| f.try_lock().is_ok()) {
-            let _ = fs::remove_dir_all(new);
-            let _ = fs::remove_file(lock);
-            tidy(&there, p);
-        }
-    }
-}
-
 /// The old game is closed: its worlds and settings would change under the copy.
 fn closed(c: &Carry) -> Result<(), String> {
     let open = scan::game_running(&c.from, &c.old) || cfg!(windows) && c.worlds.iter().any(|w| world_open(&c.from.join("saves").join(w)));
     if open { Err(t!("copies-game-open")) } else { Ok(()) }
 }
 
-/// Makes the new game in folder `root`: copies all, tells its launcher, and puts what is copied into its place. When it
-/// does not go, nothing is left; its undo takes all of it out. `left`: this and what comes after it, for the game's
-/// journal, should the computer go off in the middle. Then the launcher has the game already, and it is made anew here.
-pub fn carry(root: &Path, p: &Profile, c: &Carry, left: &[Fix], stamp: &str, watch: &dyn Watch) -> Result<Done, String> {
-    let (new, lock) = stage(root);
-    let again = lock.exists() && listed(root, p);
-    if !again && !free(root, p) {
-        return Err(t!("net-install-folder", path = outer(root, p).display().to_string()));
-    }
-    // What would stop it at the end: better known before gigabytes are copied.
-    let mut loader = None;
-    if p.official() {
-        starter::closed()?;
-        loader = official::loader_file(&p.launcher_home(root), p)?;
-    }
+/// Makes the new game `g`: copies all, tells its launcher, and puts what is copied into its place. Its undo takes all of
+/// it out.
+pub(crate) fn carry(g: &New, c: &Carry, watch: &dyn Watch) -> Result<Done, String> {
     closed(c)?;
-    sweep(root, p);
-    fs::create_dir_all(prefs::home(root)).map_err(err)?;
-    let held = File::create(&lock).map_err(err)?;
-    held.try_lock().map_err(|_| t!("net-install-folder", path = root.display().to_string()))?;
-    let held = crate::os::Held(held);
-    let _ = fs::remove_dir_all(&new);
-    let made = fs::create_dir_all(&new).map_err(err).and_then(|()| fill(&new, root, c, watch)).and_then(|tops| {
-        if p.official() {
-            watch.launcher(); // opened meanwhile, it would write its own list over the new entry
-        }
-        if watch.stopped() {
-            return Err(String::new());
-        }
-        changes::start_journal(root, stamp, Some(serde_json::json!({ "profile": &p.id, "fixes": left })))?;
-        // Modivi's own notes: without them the game is whole all the same.
-        let born = Born { from: c.old.mc.clone(), at: crate::time::now(), stamp: stamp.into() };
-        let _ = serde_json::to_vec(&born).map(|b| prefs::write_whole(&prefs::home(root).join(BORN), &b));
-        let _ = c.wait.as_ref().map(|w| crate::game::wait::save(root, Some(w)));
-        let entry = official::enter(root, p, &c.name, loader.as_ref(), again, stamp)?;
-        #[cfg(test)]
-        tests::power_off();
-        let mut steps = place(&new, root, tops, again).inspect_err(|_| official::leave(&entry))?;
-        steps.extend(entry);
-        Ok(steps)
-    });
-    let _ = fs::remove_dir_all(&new);
-    drop(held);
-    if made.is_ok() || !again {
-        let _ = fs::remove_file(&lock); // else it still tells that the game there is a half-made one
-    }
-    let steps = made.inspect_err(|_| {
-        let _ = fs::remove_file(prefs::home(root).join(BORN));
-        let _ = crate::game::wait::save(root, None);
-        changes::finish_empty(root, stamp);
-        tidy(root, p);
-    })?;
+    let steps = fresh::make(g, watch, |new| fill(new, g.root, c, watch))?;
+    // Modivi's own notes: without them the game is whole all the same.
+    let born = Born { from: c.old.mc.clone(), at: crate::time::now(), stamp: g.stamp.into() };
+    let _ = serde_json::to_vec(&born).map(|b| prefs::write_whole(&prefs::home(g.root).join(BORN), &b));
+    let _ = c.wait.as_ref().map(|w| crate::game::wait::save(g.root, Some(w)));
     Ok(Done { log: t!("beside-carried", version = &c.old.mc), steps, freed: 0 })
 }
-
-/// What goes into its place in one move: its folder in the game and its name.
-type Top = (String, String);
 
 /// Copies all into `new`, and says what is there.
 fn fill(new: &Path, root: &Path, c: &Carry, watch: &dyn Watch) -> Result<Vec<Top>, String> {
@@ -340,34 +245,6 @@ fn copy((rel, at, size): &(String, PathBuf, u64), new: &Path, buf: &mut [u8], st
     Ok(())
 }
 
-/// Moves what is copied into the game's folder: renames on one disk. When one does not go, those before it go back.
-/// `again`: the player may have opened the half-made game, and what is there by now stays.
-fn place(new: &Path, root: &Path, tops: Vec<Top>, again: bool) -> Result<Vec<Undo>, String> {
-    let mut moved: Vec<(PathBuf, PathBuf)> = Vec::new();
-    let mut go = |rel: String| -> std::io::Result<()> {
-        let (from, to) = (new.join(&rel), root.join(&rel));
-        fs::create_dir_all(to.parent().unwrap_or(root))?;
-        fs::rename(&from, &to)?;
-        moved.push((from, to));
-        Ok(())
-    };
-    let mut steps = Vec::new();
-    for (dir, name) in tops {
-        if again && root.join(&dir).join(&name).exists() {
-            continue;
-        }
-        if let Err(e) = go(if dir.is_empty() { name.clone() } else { format!("{dir}/{name}") }) {
-            moved.iter().rev().for_each(|(from, to)| { let _ = fs::rename(to, from); });
-            for dir in [RECORDS, "mods", "saves"] {
-                let _ = fs::remove_dir(root.join(dir)); // only an empty one goes
-            }
-            return Err(changes::busy(&name, &e));
-        }
-        steps.push(Undo { dir, new: Some(name), ..Default::default() });
-    }
-    Ok(steps)
-}
-
 const BORN: &str = "beside.json";
 
 /// That a game was made beside another one: kept in Modivi's folder of it.
@@ -393,21 +270,14 @@ mod tests {
     use super::*;
     use crate::apply::{Fix, Job, Shared, run};
     use crate::testkit;
+    use crate::launcher::fresh::stage;
+    use crate::launcher::fresh::tests::{OFF, Off};
     use crate::launcher::starter::tests::OPEN;
-    use std::cell::Cell;
+    use crate::launcher::{others, starter};
     use std::collections::BTreeMap;
     use std::panic::{AssertUnwindSafe, catch_unwind};
     use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
     use std::sync::{Arc, Mutex};
-
-    thread_local! {
-        static OFF: Cell<bool> = const { Cell::new(false) };
-    }
-
-    /// The computer goes off here, when a test asks for it: nothing after it is done, nothing is cleaned up.
-    pub(super) fn power_off() {
-        assert!(!OFF.take(), "off");
-    }
 
     /// Every file under `dir` with its bytes and time.
     fn all(dir: &Path) -> BTreeMap<String, (Vec<u8>, std::time::SystemTime)> {
@@ -650,7 +520,7 @@ mod tests {
         let (root, p) = new_game(&home, "Fabric 26.4");
         let fixes = vec![Fix::Carry(Box::new(carry_of(&home))), get("a.jar")];
         let off = |stamp: &str| {
-            OFF.set(true);
+            OFF.set(Some(Off::Entry));
             assert!(catch_unwind(AssertUnwindSafe(|| go(&root, &p, stamp, fixes.clone()))).is_err());
         };
         off("s1");
@@ -688,7 +558,7 @@ mod tests {
         let root = top.join("Fabric 26.4/minecraft");
         let p = Profile { id: "Fabric 26.4".into(), mc: "26.4".into(), loader: "fabric".into(), loader_ver: "0.21.0".into(), launcher: others::PRISM.into(), ..Default::default() };
         let fixes = vec![Fix::Carry(Box::new(Carry { name: "Fabric 26.4".into(), from, old: testkit::fabric_game(), worlds: vec!["Остров".into()], ..Default::default() }))];
-        OFF.set(true);
+        OFF.set(Some(Off::Entry));
         assert!(catch_unwind(AssertUnwindSafe(|| go(&root, &p, "s1", fixes.clone()))).is_err());
         let seen = others::at(&root).expect("an instance").profile;
         let left = crate::queue::left(&root).unwrap();

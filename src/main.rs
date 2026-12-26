@@ -559,6 +559,8 @@ impl App {
             }
             ctx.request_repaint();
         });
+        let home = root.clone();
+        std::thread::spawn(move || launcher::fresh::sweep_all(&home));
         let mut app = App::before_check(&cc.egui_ctx, root);
         // The launcher selected at startup can have its own options.txt.
         if app.game.is_some() {
@@ -586,6 +588,7 @@ impl App {
         images::WebImages::install(egui_ctx, prefs::shared(&root).join("icons"));
         let (profiles, sel) = scan::profiles(&root);
         let games = launcher::games(&root);
+        let unmade = launcher::fresh::unmade(&root);
         let starter = starter_view::Starter::load(&root);
         // The game shown last time. At first the official launcher's; without it, the other launcher's played last.
         let game = match prefs::setting(&root, prefs::GAME).as_str() {
@@ -624,7 +627,7 @@ impl App {
             home: home::Home { last, ..Default::default() },
             reading: false,
             fresh: 0,
-            queue: queue::Queue::new(left),
+            queue: { let mut q = queue::Queue::new(left); q.unmade = unmade; q },
             picker: Default::default(),
             log: Vec::new(),
             tab: Tab::Home,
@@ -753,22 +756,22 @@ impl App {
     /// Several undos at once, a task each in the order given (the newest first), each with its title. Each has a backup
     /// folder of its own: in one, a file that two of them move aside (a settings file both changed) would be kept once,
     /// the second copy over the first. And each starts only once the one before went whole (`Queue::may_start`). A
-    /// server's are asked about first, as `run_at`'s.
-    fn run_each(&mut self, at: Option<own_server::Server>, each: Vec<(String, Fix)>) {
+    /// server's are asked about first, as `run_at`'s. `game`: not the one shown.
+    fn run_each(&mut self, at: Option<own_server::Server>, game: Option<queue::Game>, each: Vec<(String, Fix)>) {
         match at {
             Some(s) => {
                 let (titles, fixes) = each.into_iter().unzip();
                 self.own_held(s, titles, fixes);
             }
-            None => self.enqueue_each(None, each),
+            None => self.enqueue_each(None, game, each),
         }
     }
 
     /// `run_each`'s tasks, into the queue.
-    fn enqueue_each(&mut self, at: Option<own_server::Server>, each: Vec<(String, Fix)>) {
+    fn enqueue_each(&mut self, at: Option<own_server::Server>, game: Option<queue::Game>, each: Vec<(String, Fix)>) {
         let mut before = None;
         for (title, f) in each {
-            let game = self.game_at(at.clone(), std::slice::from_ref(&f));
+            let game = game.clone().unwrap_or_else(|| self.game_at(at.clone(), std::slice::from_ref(&f)));
             before = Some(self.enqueue_as(game, vec![f], Some(title.into()), before));
         }
     }
@@ -1865,7 +1868,7 @@ impl App {
         }
         self.history_changed(); // an undo, or a backup deleted
         // An installation made or taken away: the list of games is read again (one taken away while shown gives way).
-        if self.queue.tasks.iter().any(|t| t.id == id && t.fixes.iter().any(|f| matches!(f, Fix::NewInstall { .. } | Fix::Carry(_) | Fix::Unmake { .. }))) {
+        if self.queue.tasks.iter().any(|t| t.id == id && t.fixes.iter().any(|f| f.makes_game() || matches!(f, Fix::Unmake { .. }))) {
             self.games_again();
         }
         // Paused with work left: the line above the page says so; a note "done" would not be true.

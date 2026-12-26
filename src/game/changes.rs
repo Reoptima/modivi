@@ -849,11 +849,8 @@ fn commit_journal(dir: &Path, j: &serde_json::Value) -> Result<(), String> {
     publish(&dir.join("recovery.json"), j).or_else(|_| publish(&dir.join("pending.json"), j))
 }
 
-/// Check creation and rename before the first change. An empty journal is invisible to history.
-pub(crate) fn begin_journal(root: &Path, stamp: &str) -> Result<(), String> {
-    start_journal(root, stamp, None)
-}
-
+/// Check creation and rename before the first change. An empty journal is invisible to history. `left`: what is to be
+/// done, for next time.
 pub(crate) fn start_journal(root: &Path, stamp: &str, left: Option<serde_json::Value>) -> Result<(), String> {
     let dir = backup_dir(root).join(stamp);
     fs::create_dir_all(&dir).map_err(|e| busy("journal.json", &e))?;

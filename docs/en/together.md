@@ -23,6 +23,9 @@ The tools under **More → Multiplayer**:
     for); otherwise, and with another database version, the pack is handed to the Modrinth App, which installs the
     game and makes the instance itself. Undo takes the new instance out of the launcher's list again. Prism only in
     tests.
+  - **If the installation is interrupted** (Modivi closed, the computer switched off, no space left), either the new
+    game is already in the launcher and its My game page offers to install the rest, or there is no new game and
+    no folder of it is left. The Minecraft Launcher and the Modrinth App must be closed when the entry is written.
 - **Check a server.** Whether the servers in the game's list, or an address you type, will let you in, and the mods a
   Forge server asks for.
 - **My server** (beta: the section is new and still changing). A server in a folder on this computer: its own problems,
