@@ -27,7 +27,7 @@ const PAGE: &str = env!("CARGO_PKG_REPOSITORY");
 /// game shown with its loader and launcher. The player sees all of it before it is sent. Never a path or a name: what
 /// is not surely a version's number is left for the player to write (a version put together by hand is called anything).
 /// GitHub fills in text fields so, not lists to choose from: hence a text field for the system (`bug.yml`).
-fn bug_url(system: &str, game: Option<&Profile>) -> String {
+pub(crate) fn bug_url(system: &str, game: Option<&Profile>) -> String {
     let number = |v: &str| v.starts_with(|c: char| c.is_ascii_digit()) && v.len() <= 32
         && v.split(['.', '-', '+', ' ']).all(|p| {
             let word = p.trim_end_matches(|c: char| c.is_ascii_digit());

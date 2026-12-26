@@ -72,7 +72,8 @@ Every module and what it does.
 | Path | What it does |
 |---|---|
 | `src/main.rs` | App state, the window's frame (side menu, page, what is drawn over it), putting changes in the queue and starting its tasks (`Msg`, `App::spawn` / `App::run`) |
-| `src/start.rs` | What the command line gives, one window to a game folder (`modivi/open.lock`), the message when the window does not open |
+| `src/start.rs` | What the command line gives, one window to a game folder (`modivi/open.lock`) |
+| `src/no_window.rs` | The message when the window does not open. On Windows: the cards and drivers, the system's error and the one thing to do, asked only then |
 | `src/own_crash/` | An error of Modivi itself: the report the panic hook writes (`mod.rs`) and the line about it on the first page (`view.rs`) |
 | `src/place/` | Modivi in the Start menu and where its own file lies (Windows): what is there now, the shortcut (`os::shortcut`), the file moved to the folder the installer uses, the old one deleted once the new one has drawn its first frame (`mod.rs`); the offer, the question and the settings' part (`view.rs`) |
 | `src/apply.rs` | Changes to the player's files: each `Fix` done, with what it takes to undo it; nothing is deleted. A batch in order (the loader first, mods six at a time), its journal after every fix. `Fix::Foreign`: a mod not from Modrinth, scanned by the antivirus before it reaches `mods` |
@@ -174,6 +175,6 @@ Every module and what it does.
 | `src/i18n.rs`, `i18n/` | Fluent translations, language choice, system fonts for CJK |
 | `src/time.rs` | Dates and times in UTC without a date library: now, file times, calendar arithmetic |
 | `src/fault.rs` | A failure of the disk or of a file on this computer in words (no space, held by another program, no access, missing, a broken pack), from the system's error kind or code |
-| `src/os/` | Everything asked of the operating system (`mod.rs`, `mac.rs`) and of the graphics card in 3D (`scene.rs`, `fancy.rs`); the only place with `unsafe`, each block with a `// SAFETY:` comment. `os::scan` and `os::antivirus`: a file checked by the system's antivirus (Attachment Manager), and whether one is active |
+| `src/os/` | Everything asked of the operating system (`mod.rs`, `mac.rs`) and of the graphics card in 3D (`scene.rs`, `fancy.rs`); the only place with `unsafe`, each block with a `// SAFETY:` comment. `os::scan` and `os::antivirus`: a file checked by the system's antivirus (Attachment Manager), and whether one is active. Windows only: `graphics.rs` — the graphics cards, their drivers and what OpenGL answers; `dialog.rs` — a system message with buttons of its own |
 | `src/testkit.rs` | What the tests of several modules share: temporary folders, zips, mods as the scan makes them (tests only) |
 | `tools/shot.ps1` | Window screenshot and memory measurement, for UI checks |

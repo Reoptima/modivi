@@ -133,7 +133,7 @@ pub fn listen(_root: &Path, _come: impl Fn() + Send + 'static) {}
 // ---------- the window did not open ----------
 
 /// `eframe` could not open the window (no OpenGL it can use, no screen). A graphics card chosen in Modivi may be why: the
-/// choice goes, and Modivi opens once more without it. Else the system's own message says what to do.
+/// choice goes, and Modivi opens once more without it. Else the system's own message says what to do (`no_window`).
 pub fn no_window(root: &Path, error: &eframe::Error, card_asked: bool) {
     if own_crash::drew() || crate::net::update::waited_for() {
         return; // it was open; or the Modivi before an update is waiting, and will say so itself (`update::restart`)
@@ -152,7 +152,7 @@ pub fn no_window(root: &Path, error: &eframe::Error, card_asked: bool) {
         (Some((what, _)), Some((_, why))) => format!("{what}{why}"),
         _ => all,
     };
-    os::message(&t!("start-no-window"), &t!("start-no-window-text", error = words));
+    crate::no_window::tell(&words);
 }
 
 #[cfg(test)]

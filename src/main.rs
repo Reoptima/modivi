@@ -16,6 +16,7 @@ mod game;
 mod launcher;
 mod matching;
 mod net;
+mod no_window;
 mod os;
 mod own_crash;
 mod own_server;

@@ -122,6 +122,12 @@ fn report(ready: &Ready, place: &str, thread: &str, what: &str, card: Option<&st
     hidden(&lines.join("\n"), &ready.hide).lines().map(|l| format!("{}\r\n", l.trim_end_matches('\r'))).collect()
 }
 
+/// A text for a report without the player's own folders, as in the report of a fall.
+#[cfg(windows)]
+pub fn without_folders(text: &str) -> String {
+    hidden(text, READY.get().map_or(&[], |r| &r.hide))
+}
+
 /// The text without the player's own folders: a path tells the name of their account. Found however they are written: in
 /// any case, with either slash, with doubled ones (as Rust prints a path in an error).
 fn hidden(text: &str, hide: &[(Vec<char>, &'static str)]) -> String {

@@ -1181,8 +1181,12 @@ fn macs_version() {
 }
 
 mod areas;
+#[cfg(windows)]
+mod dialog;
 mod fancy;
 mod ghost;
+#[cfg(windows)]
+pub mod graphics;
 #[cfg(target_os = "macos")]
 mod mac;
 mod scene;
@@ -1199,6 +1203,8 @@ pub fn catch_quit() {}
 #[cfg(not(target_os = "macos"))]
 pub fn ask_before_quit(_work: bool) {}
 
+#[cfg(windows)]
+pub use dialog::{Press, ask};
 pub use fancy::Beauty;
 pub use ghost::Ghost;
 pub use scene::{Day, FarPart, Lods, PICTURES, Scene3d, Sky, View3d, depth_reversed, find_clip_control};
@@ -1210,9 +1216,16 @@ pub struct Card {
     pub nvidia: bool, // its driver lets a program choose (`ask_card`)
 }
 
-/// The computer's graphics cards, each once, as the system names them.
+/// A place to plug a screen in, of a graphics card or of a program that makes one.
 #[cfg(windows)]
-pub fn cards() -> Vec<Card> {
+struct Output {
+    name: String,
+    id: String,
+    primary: bool, // the screen there is the main one
+}
+
+#[cfg(windows)]
+fn outputs() -> Vec<Output> {
     // DISPLAY_DEVICEW: an adapter's output, one for each place a screen can be plugged in.
     #[repr(C)]
     struct Device {
@@ -1227,7 +1240,8 @@ pub fn cards() -> Vec<Card> {
     unsafe extern "system" {
         fn EnumDisplayDevicesW(of: *const u16, n: u32, d: *mut Device, flags: u32) -> i32;
     }
-    let mut found: Vec<Card> = Vec::new();
+    const PRIMARY: u32 = 4;
+    let mut found = Vec::new();
     for n in 0..64 {
         let mut d = Device { size: size_of::<Device>() as u32, output: [0; 32], name: [0; 128], flags: 0, id: [0; 128], key: [0; 128] };
         // SAFETY: the n-th output of all (no adapter named), written into a DISPLAY_DEVICEW whose size is set.
@@ -1235,7 +1249,16 @@ pub fn cards() -> Vec<Card> {
             break;
         }
         let text = |t: &[u16]| String::from_utf16_lossy(&t[..t.iter().position(|c| *c == 0).unwrap_or(t.len())]);
-        let (name, id) = (text(&d.name), text(&d.id));
+        found.push(Output { name: text(&d.name), id: text(&d.id), primary: d.flags & PRIMARY != 0 });
+    }
+    found
+}
+
+/// The computer's graphics cards, each once, as the system names them.
+#[cfg(windows)]
+pub fn cards() -> Vec<Card> {
+    let mut found: Vec<Card> = Vec::new();
+    for Output { name, id, .. } in outputs() {
         // A real card has the maker's number; remote screens and the like have none.
         if id.starts_with("PCI\\VEN_") && !found.iter().any(|c| c.name == name) {
             found.push(Card { name, nvidia: id.contains("VEN_10DE") });
