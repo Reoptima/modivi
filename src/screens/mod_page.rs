@@ -576,7 +576,11 @@ impl App {
         let left = |ui: &mut egui::Ui, show_shot: &mut Option<usize>| {
             if let Some((it, u, c)) = update {
                 card(ui, |ui| {
-                    egui::CollapsingHeader::new(RichText::new(t!("page-news", version = &u.version, have = version_of(it))).strong().size(16.0))
+                    // Leave room for the arrow so a long version cannot push the side column out.
+                    let title = RichText::new(t!("page-news", version = &u.version, have = version_of(it))).strong().size(16.0);
+                    let width = ui.available_width() - ui.spacing().indent - 2.0 * ui.spacing().button_padding.x;
+                    let title = egui::WidgetText::from(title).into_galley(ui, Some(egui::TextWrapMode::Wrap), width, egui::TextStyle::Button);
+                    egui::CollapsingHeader::new(title)
                         .id_salt("news")
                         .default_open(true)
                         .show(ui, |ui| news_again.set(news_ui(ui, news, &c.date, &u.date, &u.changelog)));
@@ -969,6 +973,28 @@ mod tests {
         let (head, side) = (at(&t!("pages-remove")), at(&t!("page-reveal")));
         assert!(side.x1 <= head.x1 + 1.0, "the side column ends with the header: {side:?} {head:?}");
         let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn long_versions_keep_the_side_column_in_the_window() {
+        crate::i18n::set("ru");
+        let ctx = egui::Context::default();
+        let mut app = App::before_check(&ctx, crate::testkit::game_folder("page-long-version"));
+        let version = "fabric-1.21.11+snapshot.1234567890".repeat(3);
+        let mut it = crate::testkit::item("mods/a.jar", crate::testkit::fabric("a", &version));
+        it.current = Some(model::Remote { project: "pa".into(), version: version.clone(), ..Default::default() });
+        it.update = Some(model::Remote { project: "pa".into(), version, ..Default::default() });
+        app.report = Some(Report { profile: crate::testkit::fabric_game(), items: vec![it], copy_of: vec![None], online: Some(String::new()), ..Default::default() });
+        app.page.infos.insert("pa".into(), Err("http status: 404".into()));
+        app.page.news.insert("pa".into(), Ok(Vec::new()));
+        app.page.shown = Some(page_for(app.report.as_ref().unwrap(), 0, Tab::Mods));
+        app.tab = Tab::Mods;
+        for (width, height) in [(900.0, 560.0), (1280.0, 820.0)] {
+            let mut win = crate::testkit::Window::new(&ctx, width, height);
+            let tree = win.settle(&mut app);
+            let side = crate::testkit::node(&tree, &t!("page-reveal")).unwrap().bounds().unwrap();
+            assert!(side.x1 <= f64::from(width), "{side:?} at {width}");
+        }
     }
 
     #[test]

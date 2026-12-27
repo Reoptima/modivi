@@ -820,7 +820,10 @@ impl App {
         let mut again = false;
         ui.horizontal(|ui| {
             if counting {
-                crate::ui::spinner(ui);
+                // The first count already has a spinner in the middle of the page.
+                if self.space.of(&self.root).is_some() {
+                    crate::ui::spinner(ui);
+                }
                 ui.label(RichText::new(t!("space-counting")).weak());
             } else if let Some(c) = self.space.of(&self.root) {
                 ui.label(RichText::new(t!("space-counted", when = ago(now.saturating_sub(c.at)))).weak());
@@ -1349,6 +1352,22 @@ impl App {
 /// A part's name with its world, for the question.
 fn where_title(p: &Part) -> String {
     if p.world.is_empty() || p.what.group() != Group::Caches { title(p) } else { t!("space-in-world-full", what = title(p), name = &p.world) }
+}
+
+#[test]
+fn one_spinner_during_the_first_count_and_a_recount() {
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let root = crate::testkit::game_folder("space-spinner");
+    let mut app = App::before_check(&ctx, root.clone());
+    app.report = Some(model::Report::default());
+    app.space.counting = true;
+    for counted in [None, Some(Box::new(Counted { root, ..Default::default() }))] {
+        app.space.counted = counted;
+        let out = ctx.run_ui(Default::default(), |ui| app.space_page(ui));
+        let tree = out.platform_output.accesskit_update.unwrap();
+        assert_eq!(tree.nodes.iter().filter(|(_, n)| n.role() == egui::accesskit::Role::ProgressIndicator).count(), 1);
+    }
 }
 
 #[test]

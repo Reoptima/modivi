@@ -141,7 +141,7 @@ impl crate::App {
         ui.add_space(4.0);
         ui.horizontal_wrapped(|ui| {
             icons::show(ui, Icon::Copy, 16.0, ui.visuals().weak_text_color());
-            ui.label(RichText::new(t!("copies_all_view-also", size = solid(size))).weak());
+            ui.label(RichText::new(t!("copies_all_view-also", size = size_text(size))).weak());
             if link_button(ui, t!("copies_all_view-show")).clicked() {
                 (self.space.copies.open, self.space.copies.show) = (true, true);
             }
@@ -217,11 +217,6 @@ pub(crate) fn fold_words(open: bool) -> String {
     if open { t!("copies_all_view-hide") } else { t!("copies_all_view-show") }
 }
 
-/// A size that does not break between its number and its unit.
-fn solid(bytes: u64) -> String {
-    size_text(bytes).replace(' ', "\u{a0}")
-}
-
 /// `left` and `right` on one line of at least `need` points; in a narrower window, or in larger letters, `right` goes
 /// under `left`, `indent` points in.
 fn sides(ui: &mut egui::Ui, need: f32, indent: f32, left: impl FnOnce(&mut egui::Ui), right: impl FnOnce(&mut egui::Ui)) {
@@ -255,7 +250,7 @@ fn list(ui: &mut egui::Ui, r: &Read, busy: &HashSet<String>, picked: &mut HashSe
         ui.add_space(2.0);
         let (count, delete) = (t!("common-bulk-picked", n = picked.len()), t!("copies_all_view-delete"));
         let size = r.all.groups.iter().flat_map(|g| &g.copies).filter(|c| picked.contains(&c.goes)).map(|c| c.size).sum();
-        let size = if picked.is_empty() { String::new() } else { solid(size) };
+        let size = if picked.is_empty() { String::new() } else { size_text(size) };
         let body = egui::TextStyle::Body.resolve(ui.style());
         let need = [&count, &size, &delete].map(|t| text_width(ui, t, body.clone())).iter().sum::<f32>() + 90.0;
         sides(
@@ -306,7 +301,7 @@ fn list(ui: &mut egui::Ui, r: &Read, busy: &HashSet<String>, picked: &mut HashSe
     }
     if r.all.rest > 0 {
         ui.add_space(10.0);
-        hint(ui, &t!("copies_all_view-rest", size = solid(r.all.rest)));
+        hint(ui, &t!("copies_all_view-rest", size = size_text(r.all.rest)));
     }
 }
 
@@ -324,7 +319,7 @@ fn group(ui: &mut egui::Ui, g: &Group, now: i64, picked: &mut HashSet<PathBuf>, 
             if t.changed() {
                 if all { g.pick(picked, None) } else { g.copies.iter().for_each(|c| _ = picked.remove(&c.goes)) }
             }
-            ui.label(RichText::new(t!("copies_all_view-head", n = g.copies.len(), size = solid(g.size()))).weak());
+            ui.label(RichText::new(t!("copies_all_view-head", n = g.copies.len(), size = size_text(g.size()))).weak());
         });
         for c in &g.copies {
             row(ui, g, c, now, picked, &mut more);
@@ -447,7 +442,7 @@ struct Question {
 fn question(groups: &[Group], picked: &HashSet<PathBuf>, now: i64) -> Question {
     let going: Vec<(&Group, Vec<&Kept>)> = groups.iter().map(|g| (g, g.going(picked))).filter(|(_, c)| !c.is_empty()).collect();
     let all = || going.iter().flat_map(|(_, c)| c);
-    let (n, size) = (all().count(), solid(all().map(|c| c.size).sum()));
+    let (n, size) = (all().count(), size_text(all().map(|c| c.size).sum()));
     let date = |c: &Kept| when(c.found.time, now);
     let left = |g: &Group| g.copies.iter().find(|c| c.found.inside.is_some() && !picked.contains(&c.goes)).map(|c| (date(c), g.newest().is_some_and(|n| n.goes == c.goes)));
     // The last whole copy of a world the game has no more.

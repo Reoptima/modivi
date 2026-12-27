@@ -109,7 +109,11 @@ type Files = Vec<(String, PathBuf, u64)>;
 /// Every file at `at`, as `rel` in the new game. What a link leads to is taken for what it is there; `links` are the
 /// folders come through, so one that leads back up ends.
 fn walk(at: &Path, rel: String, links: &mut Vec<PathBuf>, out: &mut Files) -> std::io::Result<()> {
-    let meta = fs::metadata(at)?;
+    let meta = match fs::metadata(at) {
+        // A dangling link has nothing to copy. A missing ordinary file still stops the copy.
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound && fs::read_link(at).is_ok() => return Ok(()),
+        result => result?,
+    };
     if !meta.is_dir() {
         out.push((rel, at.to_path_buf(), meta.len()));
         return Ok(());
@@ -433,6 +437,25 @@ mod tests {
         assert_eq!(go(&home, &old, "s3", vec![Fix::Restore(changes::backup_dir(&home).join("s2"))]).0.failed, 0);
         assert!(root.join("saves/Остров/region.new").is_file());
         let _ = fs::remove_dir_all(home);
+    }
+
+    #[test]
+    fn a_dangling_config_link_leaves_the_other_files_to_copy() {
+        let home = old_game("beside-link");
+        let link = home.join("config/link");
+        let target = home.join("gone");
+        #[cfg(windows)]
+        if !std::process::Command::new("cmd").args(["/c", "mklink", "/J"]).arg(&link).arg(&target).output().is_ok_and(|o| o.status.success()) {
+            return;
+        }
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&target, &link).unwrap();
+        let (root, p) = new_game(&home, "Fabric 26.4");
+        assert_eq!(go(&root, &p, "s1", vec![Fix::Carry(Box::new(carry_of(&home)))]).0.failed, 0);
+        assert_eq!(fs::read_to_string(root.join("config/iris.properties")).unwrap(), "a=1");
+        assert!(fs::symlink_metadata(root.join("config/link")).is_err());
+        assert!(fs::read_link(link).is_ok());
+        assert!(walk(&target, "gone".into(), &mut Vec::new(), &mut Vec::new()).is_err());
     }
 
     /// Something that cannot be copied stops all: no folder, nothing in the launcher, nothing to undo. What a copy cut

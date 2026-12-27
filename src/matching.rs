@@ -50,7 +50,7 @@ pub fn query(text: &str, finds: impl Fn(&Query) -> bool) -> Query {
         return q;
     }
     match other_layout(text, crate::i18n::current()).map(|o| Query::new(&o)) {
-        Some(o) if finds(&o) => o,
+        Some(o) if !o.is_empty() && finds(&o) => o,
         _ => q,
     }
 }
@@ -384,7 +384,7 @@ pub fn ask(text: &str, known: impl Fn(&str) -> bool, finds: impl Fn(&Ask) -> boo
         return a;
     }
     match other_layout(text, crate::i18n::current()).map(|o| made(&o)) {
-        Some(o) if finds(&o) => o,
+        Some(o) if !o.is_empty() && finds(&o) => o,
         _ => a,
     }
 }
@@ -698,6 +698,14 @@ mod tests {
         assert_eq!(other_layout("ыщв$", "ru"), None);
         assert_eq!(other_layout("\"фкьщкн", "ru").as_deref(), Some("@armory"));
         assert_eq!(other_layout("ыцщкв / ищц", "ru").as_deref(), Some("sword | bow"));
+    }
+
+    #[test]
+    fn punctuation_in_the_other_layout_cannot_match_everything() {
+        crate::i18n::set("ru");
+        assert_eq!(other_layout("ъъъ", "ru").as_deref(), Some("]]]"));
+        assert!(!query("ъъъ", |q| q.fits("alex")).is_empty());
+        assert!(!ask("ъъъ", |_| false, Ask::is_empty).is_empty());
     }
 
     fn part(text: &str) -> Part {
