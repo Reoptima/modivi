@@ -4,8 +4,12 @@
 world-reading = Welt wird gelesen …
 world-reading-n = Welt wird gelesen: { $done } von { $all }
 world-head-land = Das Land der Welt belegt { $size }
+# The same of a server's world, which has the tabs of the map and of the advancements alone.
+world-head-server = Welt eines Servers, nur zum Ansehen. Ihr Land belegt { $size }
 world-open-folder = Weltordner öffnen
 world-tab-map = Karte
+# The tab's tip in a server's world.
+world-map-about = Die Karte der Welt von oben und in 3D: Bauwerke, Spieler, ihre Betten und der Einstiegspunkt.
 world-tab-advancements = Fortschritte
 world-advancements-about = Was in dieser Welt schon erreicht ist und was noch fehlt: im Spiel selbst und in den Mods, für jeden Spieler.
 world-tab-trim = Zuschneiden

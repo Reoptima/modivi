@@ -20,6 +20,7 @@ spawn_view-saved-minutes = { $n ->
 spawn_view-saved-hours = Işık, dünyanın { $n } saat önce kaydedildiği andaki gibi
 spawn_view-saved-days = Işık, dünyanın { $n } gün önce kaydedildiği andaki gibi
 spawn_view-game-open = Oyun açık: dünyayı 5 dakikada bir kaydediyor.
+    .server = Sunucu çalışıyor: dünyayı 5 dakikada bir kaydediyor.
 spawn_view-unlit = { $n } [chunk](term-chunk) içinde ışık hesaplanmadı: orada hiçbir şey işaretli değil. Oyun, biri yaklaşınca hesaplar.
 spawn_view-why = [Burası neden işaretli değil](term-no-spawn)
 

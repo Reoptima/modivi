@@ -44,19 +44,19 @@ const AT_ONCE: usize = 24;
 /// Threads that read another dimension while the game is closed.
 const THREADS: usize = 4;
 
-/// What the advancements are read from: the game shown and its mods.
+/// What the advancements are read from: the game the world is played in and its mods.
 #[derive(Default)]
 pub(super) struct From {
-    pub root: PathBuf,
-    pub profile: Option<Profile>,
+    pub rules: Option<(PathBuf, Profile)>, // the game that has them, its folder first
+    pub words: Option<(PathBuf, Profile)>, // the one whose words they are told in: a server has English alone
     pub mods: Vec<Mod>,
     pub loaded: HashSet<String>,
     pub titles: HashMap<String, String>,
 }
 
 impl From {
-    pub(super) fn of(root: &Path, profile: Option<&Profile>, report: Option<&Report>, mods: &[Mod]) -> From {
-        let mut out = From { root: root.to_path_buf(), profile: profile.cloned(), mods: mods.to_vec(), ..From::default() };
+    pub(super) fn of(rules: Option<(PathBuf, Profile)>, words: Option<(PathBuf, Profile)>, report: Option<&Report>, mods: &[Mod]) -> From {
+        let mut out = From { rules, words, mods: mods.to_vec(), ..From::default() };
         for it in report.iter().flat_map(|r| &r.items).filter(|it| it.kind == Kind::Mod && it.enabled && mods.iter().any(|m| m.path == it.path)) {
             out.loaded.insert(it.local.id.clone());
             out.loaded.extend(it.local.provides.iter().map(|p| p.0.clone()));
@@ -330,11 +330,11 @@ impl Look {
 
 /// What there is to achieve in a world.
 fn read_set(from: &From, world: &Path, colors: &Colors) -> Option<Set> {
-    let p = from.profile.as_ref()?;
+    let (root, p) = from.rules.as_ref()?;
     let lang = crate::i18n::game_code();
-    let words = [lang, "en_us"].map(|c| jar::game_lang(&from.root, p, c).map(|b| jar::lang_map(&b)).unwrap_or_default());
-    let game = p.game_jar(&from.root);
-    defs::read(&defs::Where { game: &game, format: scan::game_info(&from.root, p).1, mods: &from.mods, loaded: &from.loaded, titles: &from.titles, jars: colors.jars().1, world, lang, words: &words })
+    let words = [(&from.words, lang), (&from.rules, "en_us")].map(|(whose, c)| whose.as_ref().and_then(|(root, p)| jar::game_lang(root, p, c)).map(|b| jar::lang_map(&b)).unwrap_or_default());
+    let game = p.game_jar(root);
+    defs::read(&defs::Where { game: &game, format: scan::game_info(root, p).1, mods: &from.mods, loaded: &from.loaded, titles: &from.titles, jars: colors.jars().1, world, lang, words: &words })
 }
 
 /// What is to be read for the tab now.

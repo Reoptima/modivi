@@ -4,8 +4,12 @@
 world-reading = ワールドを読んでいます…
 world-reading-n = ワールドを読んでいます：{ $all } のうち { $done }
 world-head-land = ワールドの地形は { $size } あります
+# The same of a server's world, which has the tabs of the map and of the advancements alone.
+world-head-server = サーバーのワールド（見るだけ）。地形は { $size } あります
 world-open-folder = ワールドのフォルダーを開く
 world-tab-map = マップ
+# The tab's tip in a server's world.
+world-map-about = ワールドの地図を上からも3Dでも見られます。構造物、プレイヤー、そのベッド、スポーン地点がわかります。
 world-tab-advancements = 進捗
 world-advancements-about = このワールドでもう達成したものと残っているもの。ゲーム本体とMODの進捗を、プレイヤーごとに見られます。
 world-tab-trim = 刈り込み

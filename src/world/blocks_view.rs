@@ -267,7 +267,11 @@ pub(super) fn said(w: &Win) -> (String, Option<String>) {
     let how = if f.stopped {
         Some(t!("blocks_view-stopped", n = part))
     } else if !f.done {
-        Some(if w.live.gives_way() { t!("blocks_view-reading.game", n = part) } else { t!("blocks_view-reading", n = part) })
+        Some(match w.live.gives_way() {
+            true if w.live.open && w.server.is_some() => t!("blocks_view-reading.server", n = part),
+            true => t!("blocks_view-reading.game", n = part),
+            false => t!("blocks_view-reading", n = part),
+        })
     } else {
         None
     };

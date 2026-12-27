@@ -433,8 +433,8 @@ fn extra(t: &Tag) -> Vec<Extra> {
         .collect()
 }
 
-pub fn kit(world: &Path, uuid: &str) -> Option<Kit> {
-    super::marks::saved(world, uuid, |t| Kit { ender: list(t.get("EnderItems")), extra: extra(t), ..carried(t) })
+pub fn kit(world: &Path, p: &super::marks::Player) -> Option<Kit> {
+    super::marks::saved(world, p, |t| Kit { ender: list(t.get("EnderItems")), extra: extra(t), ..carried(t) })
 }
 
 /// What they wear and have in their slots, of a player's own data.
@@ -627,13 +627,14 @@ mod tests {
             ("EnderItems", V::List(10, vec![item(2, "minecraft:diamond")])),
         ]));
         std::fs::write(dir.join("players/data/a.dat"), gzip(&now)).unwrap();
-        let k = kit(&dir, "a").unwrap();
+        let kit = |uuid: &str| kit(&dir, &crate::world::marks::Player { uuid: uuid.into(), ..Default::default() });
+        let k = kit("a").unwrap();
         assert_eq!((k.items.len(), k.ender.len(), k.hand.as_ref().unwrap().id.as_str()), (2, 1, "minecraft:shield"));
         assert!(k.worn[0].as_ref().is_some_and(|s| s.id == "minecraft:iron_helmet") && k.worn[1].is_none());
         let old = file(V::C(vec![("Inventory", V::List(10, vec![item(103, "minecraft:leather_helmet"), item(100, "minecraft:leather_boots"), item(-106, "minecraft:map"), item(8, "minecraft:bow")]))]));
         std::fs::write(dir.join("players/data/b.dat"), gzip(&old)).unwrap();
-        let k = kit(&dir, "b").unwrap();
+        let k = kit("b").unwrap();
         assert!(k.worn[0].is_some() && k.worn[3].as_ref().is_some_and(|s| s.id == "minecraft:leather_boots") && k.hand.is_some() && k.items.len() == 1);
-        assert!(kit(&dir, "nobody").is_none());
+        assert!(kit("nobody").is_none());
     }
 }

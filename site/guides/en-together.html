@@ -47,7 +47,7 @@ no folder of it is left. The Minecraft Launcher and the Modrinth App must be clo
 Forge server asks for.</li>
 <li><strong>My server</strong> (beta: the section is new and still changing). A server in a folder on this computer: its own problems,
 its mods against the client pack (the mods of your game) with <strong>Sync to server</strong> and <strong>Get from server</strong>, plugins,
-settings and undo.</li>
+settings and undo, its world on the map and its players&#39; advancements.</li>
 </ul>
 <p><img loading="lazy" src="../../docs/screenshots/en-share.webp" alt="Share a modpack: one choice of files for a pack picture, a pack file or Wi-Fi, what goes in the picture, and the other ways"></p>
 <h2 id="sharing-a-modpack">Sharing a modpack</h2>
@@ -228,6 +228,25 @@ place), so nothing is downloaded.</li>
 <li><strong>Get from server:</strong> the server&#39;s mods your game lacks, and its newer versions, copied into your game.</li>
 <li>A different game version or loader blocks both plans and says where the loader is changed.</li>
 <li><strong>Share client modpack</strong> goes to Share: a file, a picture or Wi-Fi, as for any pack.</li>
+</ul>
+</li>
+<li><p><strong>Open the world</strong> shows the server&#39;s world in <a href="en-worlds.html#a-worlds-window-map-advancements-trimming-and-copies">a world&#39;s window</a>:
+the map and 3D, the players&#39; advancements and World recap. The world is only read: there are no tabs for trimming,
+copies and disk space. The button appears once the server has made its world.</p>
+<ul>
+<li>The world is the <code>level-name</code> folder from <code>server.properties</code>. The Nether and the End are also found where Paper
+before 26.1 and Spigot keep them: in the folders <code>&lt;world&gt;_nether</code> and <code>&lt;world&gt;_the_end</code> beside it. If a dimension is
+in two places, the one with the newer region files is shown. Worlds moved by start options (<code>--universe</code>,
+<code>--world-container</code>) are not looked for.</li>
+<li>Players&#39; names come from the server&#39;s <code>usercache.json</code>, <code>whitelist.json</code> and <code>ops.json</code>, and on Paper and Spigot from
+the player&#39;s own file too. A server&#39;s world has no host: whoever was there last comes first. The advancements of the
+chosen player are read at once, the other players are counted in the background, 24 at a time.</li>
+<li>The list of advancements follows the server&#39;s mods and the world&#39;s data packs. Titles, pictures and block colours
+come from your own game of the same version. Without such a game the list is read from the server&#39;s unpacked jar
+(<code>versions/&lt;game&gt;/</code>), and the titles and pictures from the game shown in Modivi; what it lacks is named in English.</li>
+<li>While the server is running, the world&#39;s files are read in one low-priority thread and are not held open. The map,
+3D and the advancements update when the server saves the world.</li>
+<li>What the map read is kept outside the world, in <code>&lt;server&gt;/modivi/maps/</code>, so that it is not read anew.</li>
 </ul>
 </li>
 <li><p><strong>Plugins</strong> on a Paper, Spigot or Purpur server (one server; no proxies, no Folia):</p>

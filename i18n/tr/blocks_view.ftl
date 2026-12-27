@@ -19,6 +19,7 @@ blocks_view-none-read = { $more ->
 
 blocks_view-reading = %{ $n } okundu
     .game = %{ $n } okundu. Oyun açık: ona engel olmamak için daha yavaş okuyorum
+    .server = %{ $n } okundu. Sunucu çalışıyor: ona engel olmamak için daha yavaş okuyorum
 
 blocks_view-stopped = %{ $n } noktasında durduruldu
 

@@ -170,7 +170,7 @@ fn begin(w: &Win, r: &mut Recap, threads: usize, out: &mut Vec<Job>) {
         dims.push(seen);
     }
     let (player, spawn) = places::Ask::of(&w.layer, &who);
-    out.push(Job::Places(places::Ask { world: w.dir.clone(), who, player, spawn, dims, land: r.land.clone(), threads, stop: r.stop.clone() }));
+    out.push(Job::Places(places::Ask { world: w.dir.clone(), player, spawn, dims, land: r.land.clone(), threads, stop: r.stop.clone() }));
 }
 
 impl Recap {

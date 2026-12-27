@@ -311,10 +311,12 @@ fn mobs_list(ui: &mut egui::Ui, w: &mut Win) {
     });
 }
 
-/// The players, a card each: who, where and when; showing them on the map, what they carry, what their files tell.
+/// The players, a card each: who, where and when; showing them on the map, what they carry, what their files tell. Of a
+/// server's hundreds those seen last; the search finds the others by name.
 fn players_list(ui: &mut egui::Ui, w: &mut Win, players: &[marks::Player]) {
+    const SHOWN: usize = 60;
     let ids: Vec<String> = w.dims.as_ref().map_or_else(Vec::new, |d| d.iter().map(|d| d.id.clone()).collect());
-    for p in players {
+    for p in players.iter().take(SHOWN) {
         let name = if p.name.is_empty() { t!("world-player-unknown") } else { p.name.clone() };
         let v = ui.visuals().clone();
         egui::Frame::new().fill(v.faint_bg_color).stroke(v.widgets.noninteractive.bg_stroke).corner_radius(10.0).inner_margin(egui::Margin::same(8)).show(ui, |ui| {
@@ -343,7 +345,7 @@ fn players_list(ui: &mut egui::Ui, w: &mut Win, players: &[marks::Player]) {
                 }
                 let more = egui::Button::new(if open { t!("world_side-player-less") } else { t!("world_side-more") });
                 if ui.add(more.min_size(vec2(0.0, 28.0))).clicked() {
-                    w.player = if open { None } else { Some((p.uuid.clone(), marks::details(&w.dir, &p.uuid))) };
+                    w.player = if open { None } else { Some((p.uuid.clone(), marks::details(&w.dir, p))) };
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if super::map::square(ui, Some(Icon::Target), "", &t!("world_side-player-go")).clicked() {
@@ -356,6 +358,9 @@ fn players_list(ui: &mut egui::Ui, w: &mut Win, players: &[marks::Player]) {
             }
         });
         ui.add_space(4.0);
+    }
+    if players.len() > SHOWN {
+        hint(ui, &t!("world_map-3d-more", n = players.len() - SHOWN));
     }
 }
 

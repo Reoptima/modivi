@@ -223,6 +223,7 @@ world_map-3d-gate-none = このポータルの先にはまだ誰も行ってい�
 world_map-3d-gate-click = クリックするとポータルを通れます
 world_map-3d-gate-right = 飛び込むか右クリックでポータルを通れます
 world_map-3d-live = ワールドはゲームで開かれています。ゲームが保存するたびに表示が更新されます。
+    .server = サーバーが起動しています。ワールドが保存されるたびに表示が更新されます。
 world_map-3d-at = x { $x }, y { $y }, z { $z }
 world_map-3d-respawn = { $who } のリスポーン地点です
 world_map-3d-respawn-someone = 誰かのリスポーン地点です（プレイヤー名は不明）

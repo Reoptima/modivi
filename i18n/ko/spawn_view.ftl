@@ -20,6 +20,7 @@ spawn_view-saved-minutes = { $n ->
 spawn_view-saved-hours = 밝기는 { $n }시간 전에 월드를 저장했을 때의 것
 spawn_view-saved-days = 밝기는 { $n }일 전에 월드를 저장했을 때의 것
 spawn_view-game-open = 게임이 열려 있습니다: 5분마다 월드를 저장합니다.
+    .server = 서버가 실행 중입니다: 5분마다 월드를 저장합니다.
 spawn_view-unlit = [청크](term-chunk) { $n }개에서 밝기가 계산되지 않았습니다: 그곳에는 아무것도 표시되지 않았습니다. 누군가 가까이 가면 게임이 계산합니다.
 spawn_view-why = [여기가 표시되지 않은 이유](term-no-spawn)
 

@@ -223,6 +223,7 @@ world_map-3d-gate-none = 还没有人去过这个传送门通往的地方：{ $p
 world_map-3d-gate-click = 点击即可穿过传送门
 world_map-3d-gate-right = 飞进去或点击右键即可穿过传送门
 world_map-3d-live = 世界正在游戏中打开：游戏保存时画面会随之更新。
+    .server = 服务器正在运行：它保存世界时画面会随之更新。
 world_map-3d-at = x { $x }, y { $y }, z { $z }
 world_map-3d-respawn = { $who } 在这里重生
 world_map-3d-respawn-someone = 这里是某人的重生点（玩家名字未知）

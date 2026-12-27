@@ -19,6 +19,7 @@ blocks_view-none-read = { $more ->
 
 blocks_view-reading = { $n }% 読みました
     .game = { $n }% 読みました。ゲームが開いているので、邪魔しないようにゆっくり読んでいます
+    .server = { $n }% 読みました。サーバーが起動しているので、邪魔しないようにゆっくり読んでいます
 
 blocks_view-stopped = { $n }% で止めました
 

@@ -4,8 +4,12 @@
 world-reading = Читаю світ…
 world-reading-n = Читаю світ: { $done } з { $all }
 world-head-land = Земля світу займає { $size }
+# The same of a server's world, which has the tabs of the map and of the advancements alone.
+world-head-server = Світ сервера, лише для перегляду. Земля займає { $size }
 world-open-folder = Відкрити теку світу
 world-tab-map = Мапа
+# The tab's tip in a server's world.
+world-map-about = Карта світу згори та в 3D: споруди, гравці, їхні ліжка й точка появи.
 world-tab-advancements = Досягнення
 world-advancements-about = Що вже досягнуто в цьому світі й що залишилося: у самій грі та в модах, у кожного гравця.
 world-tab-trim = Обрізання

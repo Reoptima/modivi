@@ -20,6 +20,7 @@ spawn_view-saved-minutes = { $n ->
 spawn_view-saved-hours = 亮度是世界 { $n } 小时前保存时的样子
 spawn_view-saved-days = 亮度是世界 { $n } 天前保存时的样子
 spawn_view-game-open = 游戏已打开：它每 5 分钟保存一次世界。
+    .server = 服务器正在运行：它每 5 分钟保存一次世界。
 spawn_view-unlit = 有 { $n } 个[区块](term-chunk)的亮度还没算出：那里什么也没标出。有人靠近时游戏会算出来。
 spawn_view-why = [这里为什么没有标出](term-no-spawn)
 

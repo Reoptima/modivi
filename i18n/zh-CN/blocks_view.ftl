@@ -19,6 +19,7 @@ blocks_view-none-read = { $more ->
 
 blocks_view-reading = 已读 { $n }%
     .game = 已读 { $n }%。游戏开着：读得慢一些，免得影响它
+    .server = 已读 { $n }%。服务器正在运行：读得慢一些，免得影响它
 
 blocks_view-stopped = 停在 { $n }%
 

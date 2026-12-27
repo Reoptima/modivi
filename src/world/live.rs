@@ -37,7 +37,8 @@ impl Live {
 /// What to look at, in the background.
 pub(super) struct Ask {
     world: PathBuf,
-    game: PathBuf,
+    game: PathBuf,           // whose players' names are known there: the game folder, or the server's
+    server: bool,
     dim: PathBuf,
     near: Vec<(i32, i32)>, // the regions known, the nearest first
     since: u64,
@@ -46,6 +47,7 @@ pub(super) struct Ask {
 
 /// What changed.
 pub struct Changes {
+    world: PathBuf,
     dim: PathBuf,
     open: bool,
     at: u64,
@@ -53,6 +55,15 @@ pub struct Changes {
     beings: Vec<Pos>,              // chunks whose mobs and things were written since
     fresh: Vec<Pos>,               // regions written that were not among them: new ones too
     layer: Option<Layer>,
+}
+
+/// Whether the world is open: in the game, or in its server (`server`: its folder), which holds the same lock. Where a lock
+/// cannot be seen (`world_open`), the server is found by its folder.
+fn played(world: &Path, server: Option<&PathBuf>) -> bool {
+    match server {
+        Some(root) if !cfg!(windows) => crate::os::game_running(root, Path::new("")),
+        _ => world_open(world),
+    }
 }
 
 fn seconds(t: SystemTime) -> u64 {
@@ -75,14 +86,15 @@ pub(super) fn ask(w: &mut super::Win, now: f64) -> Option<Ask> {
     let mut near: Vec<(i32, i32)> = map.present.iter().copied().collect();
     near.sort_by_key(|k| (k.0 - x).abs().max((k.1 - z).abs()));
     near.truncate(MOST);
-    Some(Ask { world: w.dir.clone(), game: w.game.clone(), dim: map.dim.dir.clone(), near, since: l.since, was: l.open })
+    let (since, was, (game, server)) = (l.since, l.open, w.whose());
+    Some(Ask { world: w.dir.clone(), game: game.to_path_buf(), server, dim: map.dim.dir.clone(), near, since, was })
 }
 
 impl Ask {
     pub(super) fn look(self) -> Changes {
         let at = seconds(SystemTime::now());
-        let open = world_open(&self.world);
-        let mut c = Changes { dim: self.dim.clone(), open, at, regions: Vec::new(), beings: Vec::new(), fresh: Vec::new(), layer: None };
+        let open = played(&self.world, self.server.then_some(&self.game));
+        let mut c = Changes { world: self.world.clone(), dim: self.dim.clone(), open, at, regions: Vec::new(), beings: Vec::new(), fresh: Vec::new(), layer: None };
         if !open && !self.was {
             return c;
         }
@@ -110,7 +122,7 @@ impl Ask {
         c.beings = self.near.iter().take(4).flat_map(|k| written(&self.dim.join("entities"), *k)).collect();
         let players = ["players/data", "playerdata"].iter().flat_map(|d| std::fs::read_dir(self.world.join(d)).into_iter().flatten().flatten());
         if players.map(|e| e.path()).any(|p| newer(&p)) {
-            c.layer = Some(marks::read(&self.world, &self.game));
+            c.layer = Some(marks::read(&self.world, &self.game, self.server));
         }
         c
     }
@@ -119,7 +131,7 @@ impl Ask {
 /// What changed: to the map and the 3D view.
 pub(super) fn changed(w: &mut super::Win, c: Changes) {
     // A look at a world whose window is closed by now: another world's window is open (its players, its look).
-    if !c.dim.starts_with(&w.dir) {
+    if c.world != w.dir {
         return;
     }
     w.live.busy = false;
@@ -164,7 +176,7 @@ mod tests {
         w.live.busy = true;
         let mut layer = Layer::default();
         layer.players.push(Default::default());
-        let from = |world: &str, layer: Layer| Changes { dim: root.join("saves").join(world), open: true, at: 1, regions: Vec::new(), beings: Vec::new(), fresh: Vec::new(), layer: Some(layer) };
+        let from = |world: &str, layer: Layer| Changes { world: root.join("saves").join(world), dim: root.join("saves").join(world), open: true, at: 1, regions: Vec::new(), beings: Vec::new(), fresh: Vec::new(), layer: Some(layer) };
         changed(w, from("A", layer.clone()));
         assert!(w.layer.players.is_empty() && !w.live.open && w.live.busy, "A's look, B's window: nothing of it");
         changed(w, from("B", layer));
@@ -186,11 +198,35 @@ mod tests {
             header[4096 + i * 4..4096 + i * 4 + 4].copy_from_slice(&time.to_be_bytes());
         }
         std::fs::write(dim.join("region/r.-1.0.mca"), &header).unwrap();
-        let ask = |was| Ask { world: dim.clone(), game: dir.clone(), dim: dim.clone(), near: vec![(-1, 0)], since: now - 60, was };
+        let ask = |was| Ask { world: dim.clone(), game: dir.clone(), server: false, dim: dim.clone(), near: vec![(-1, 0)], since: now - 60, was };
         assert!(ask(false).look().regions.is_empty());
         let c = ask(true).look();
         assert_eq!((c.open, c.regions, c.fresh.len()), (false, vec![((-1, 0), vec![(-27, 0)])], 0));
         let c = Ask { near: Vec::new(), ..ask(true) }.look();
         assert_eq!((c.fresh, c.regions.len()), (vec![(-1, 0)], 1));
+    }
+
+    /// A server that runs holds its world as the game does: what it saves is seen, with its own players' names, and once it
+    /// has stopped nothing is looked at any more.
+    #[cfg(windows)]
+    #[test]
+    fn what_a_running_server_wrote() {
+        use crate::world::nbt::write::{V, file, gzip};
+        use std::os::windows::fs::OpenOptionsExt;
+        let root = crate::testkit::temp("live-server");
+        let (world, id) = (root.join("world"), "00000000-0000-0000-0000-000000000001");
+        std::fs::create_dir_all(world.join("playerdata")).unwrap();
+        std::fs::write(world.join("playerdata").join(format!("{id}.dat")), gzip(&file(V::C(vec![("Pos", V::List(6, vec![V::D(1.0), V::D(2.0), V::D(3.0)]))])))).unwrap();
+        std::fs::write(root.join("usercache.json"), format!(r#"[{{"uuid":"{id}","name":"Ada"}}]"#)).unwrap();
+        let ask = || Ask { world: world.clone(), game: root.clone(), server: true, dim: world.clone(), near: Vec::new(), since: seconds(SystemTime::now()) - 60, was: false };
+        let lock = std::fs::OpenOptions::new().create_new(true).write(true).share_mode(0).open(world.join("session.lock")).unwrap();
+        let c = ask().look();
+        assert!(c.open);
+        let layer = c.layer.expect("the players are read again");
+        assert_eq!((layer.players[0].name.as_str(), layer.server), ("Ada", true));
+        drop(lock);
+        let c = ask().look();
+        assert!(!c.open && c.layer.is_none());
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

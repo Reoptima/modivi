@@ -97,6 +97,8 @@ use cut::{Area, Pos};
 use crate::ui::{Roomy, Tip, chip_icon, size_text};
 use draw::{Colors, Dim, Drawn, Kept, Readers};
 use crate::App;
+use crate::game::model::Profile;
+use crate::own_server::Server;
 use eframe::egui::{self, Color32, RichText, vec2};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -269,6 +271,7 @@ struct Win {
     hint_shown: bool,                  // the hint at the bottom of the map and 3D view shown (kept: `world_hints`)
     keys_to_map: bool,                 // the window just opened: the keyboard goes to the map, whose keys move it
     game: PathBuf,                     // the game folder shown: where the window's choices are kept
+    server: Option<PathBuf>,           // the folder of the server whose world it is («Свой сервер»): only looked at
     // The parts' own state, each kept in its file.
     layers: layers::Layers, // what the map shows over its colours
     find: find::Find,       // finding things
@@ -292,6 +295,11 @@ struct Win {
 }
 
 impl Win {
+    /// The folder of the game, or of the server (true), that the world is played in: its mods, its players' names.
+    fn whose(&self) -> (&Path, bool) {
+        self.server.as_ref().map_or((&self.game, false), |s| (s, true))
+    }
+
     /// The cut a dimension's map opens with: the height, and how deep under it. In fair play none under the land; the Nether
     /// where players were.
     fn cut_of(&self, id: &str) -> (Option<i32>, Option<i32>) {
@@ -406,41 +414,81 @@ impl App {
     /// Opens the window of the world in `dir`; other screens (the main page's world cards, «Место на диске») open it
     /// with this. The world is read in the background.
     pub(crate) fn open_world(&mut self, dir: &Path) {
+        self.world_open_in(dir, None);
+    }
+
+    /// The same for the world of a server in a folder of this computer («Свой сервер»), with the server's mods. It is only
+    /// looked at: nothing here writes to it.
+    pub(crate) fn open_server_world(&mut self, s: &Server) {
+        if let Some(dir) = &s.world {
+            self.world_open_in(dir, Some(s));
+        }
+    }
+
+    /// A game of version `mc` the player has, its folder first: the one shown, else the official launcher's, which has the
+    /// game's words in every language, else another launcher's.
+    fn game_of(&self, mc: &str) -> Option<(PathBuf, Profile)> {
+        let main = crate::game::prefs::main_root();
+        let shown = self.profile().map(|p| (&self.root, p));
+        let all = shown.into_iter().chain(self.profiles.iter().map(|p| (&main, p))).chain(self.games.iter().map(|g| (&g.dir, &g.profile)));
+        all.filter(|(_, p)| !mc.is_empty() && p.mc == mc).find(|(root, p)| p.game_jar(root).is_file()).map(|(root, p)| (root.clone(), p.clone()))
+    }
+
+    fn world_open_in(&mut self, dir: &Path, server: Option<&Server>) {
         if self.world.win.as_ref().is_some_and(|w| w.trim.trimming.is_some() || w.trim.marked_anywhere()) {
             return;
         }
-        // The game's jar gives the blocks their colours: the version shown now (any version's textures will do).
-        let game = self.profile().map(|p| p.game_jar(&self.root));
-        let mods = self.report.as_ref().map_or_else(Vec::new, |r| {
+        // The game's jar gives the blocks their colours: the version shown now (any version's textures will do). A server has
+        // neither them nor the words: they are of the player's game of its version, if there is one.
+        let shown = || self.profile().map(|p| (self.root.clone(), p.clone()));
+        let same = server.and_then(|s| self.game_of(&s.profile.mc));
+        let looks = same.clone().or_else(shown);
+        // What there is to achieve and what lies in chests: of the game the world is played in.
+        let rules = match server {
+            Some(s) => same.or_else(|| Some((s.root.clone(), Profile { jar: Some(s.data()?), ..s.profile.clone() }))),
+            None => looks.clone(),
+        };
+        let game = looks.as_ref().map(|(root, p)| p.game_jar(root));
+        let report = match server {
+            Some(s) => self.own.report().filter(|_| self.own.shows(&s.root)),
+            None => self.report.as_ref(),
+        };
+        let mods = report.map_or_else(Vec::new, |r| {
             r.items.iter().filter(|it| it.kind == crate::game::model::Kind::Mod && it.enabled).map(|it| (it.path.clone(), it.local.content.clone())).collect()
         });
         // In a game without a loader the mods do nothing: no slots of theirs, nothing of theirs in chests, no far sight.
         // Their pictures and names are still read: the world may have been played with them.
-        let plain = self.profile().is_some_and(crate::game::model::Profile::plain);
+        let plain = server.map(|s| &s.profile).or(self.profile()).is_some_and(Profile::plain);
         // The mods' data packs, by the ids that name them.
-        let packs: Vec<loot::packs::Mod> = self.report.as_ref().filter(|_| !plain).map_or_else(Vec::new, |r| {
+        let packs: Vec<loot::packs::Mod> = report.filter(|_| !plain).map_or_else(Vec::new, |r| {
             let on = r.items.iter().filter(|it| it.kind == crate::game::model::Kind::Mod && it.enabled && !it.local.id.is_empty());
             on.map(|it| loot::packs::Mod { id: it.local.id.clone(), path: it.path.clone() }).collect()
         });
-        let achieve = advancements::From::of(&self.root, self.profile(), self.report.as_ref(), &packs);
-        // The far-render mods there (Voxy, Distant Horizons): how far the player sees, for fair play.
-        let ids: std::collections::HashSet<String> = mods.iter().flat_map(|m| m.1.iter().cloned()).collect();
+        let achieve = advancements::From::of(rules.clone(), looks.clone(), report, &packs);
+        // The far-render mods of the player's game (Voxy, Distant Horizons): how far they see, for fair play.
+        let on = |r: &crate::game::model::Report| -> HashSet<String> {
+            r.items.iter().filter(|it| it.kind == crate::game::model::Kind::Mod && it.enabled).flat_map(|it| it.local.content.iter().cloned()).collect()
+        };
+        let (ids, alone) = (self.report.as_ref().map(on).unwrap_or_default(), self.profile().is_some_and(Profile::plain));
         // The mods' names and icons by their namespaces: what a structure of a mod is called after, and its badge; whom a
         // thing found comes from (`@mod`).
-        let (named, icons): (HashMap<String, String>, HashMap<String, String>) = self.report.as_ref().map_or_else(Default::default, |r| {
+        let (named, icons): (HashMap<String, String>, HashMap<String, String>) = report.map_or_else(Default::default, |r| {
             let mods = r.items.iter().filter(|it| it.kind == crate::game::model::Kind::Mod);
             let icon = |it: &crate::game::model::Item| it.project.as_ref().map_or_else(String::new, |p| p.icon.clone());
             let claims: Vec<owners::Claim> = mods.map(|it| owners::Claim { id: &it.local.id, name: it.name().to_string(), icon: icon(it), content: &it.local.content, things: &it.local.things }).collect();
             owners::by_namespace(&claims)
         });
         let folder = dir.file_name().unwrap_or_default().to_string_lossy().into_owned();
-        let own = dir.parent().and_then(Path::parent) == Some(self.root.as_path());
-        // Named as the game names it (level.dat's name, known from the scan), else by its folder.
+        let own = server.is_none() && dir.parent().and_then(Path::parent) == Some(self.root.as_path());
+        // Named as the game names it (level.dat's name, known from the scan), else by its folder; a server's, which is
+        // "world" nearly always, as its server.
         let shown = self.report.as_ref().filter(|_| own).and_then(|r| r.worlds.iter().find(|w| w.name == folder)).map(|w| w.shown().to_string());
-        let name = shown.unwrap_or(folder);
-        // The regions' summaries are kept for worlds of the game shown, for these files: their colours and blueprints.
+        let name = server.map(Server::name).or(shown).unwrap_or(folder);
+        // The regions' summaries are kept for worlds of the game shown, and in a server's folder for its own, for these
+        // files: their colours and blueprints.
+        let home = crate::game::prefs::home(server.map_or(&self.root, |s| &s.root));
         let jars: Vec<PathBuf> = game.iter().cloned().chain(mods.iter().map(|m| m.0.clone())).collect();
-        let summary = own.then(|| (crate::game::prefs::home(&self.root), crate::world::cache::key(&jars)));
+        let summary = (own || server.is_some()).then(|| (home.clone(), crate::world::cache::key(&jars)));
         let colors = Colors::new(game.clone(), mods, dir);
         if plain {
             let _ = colors.extras.set(Vec::new());
@@ -473,6 +521,7 @@ impl App {
             needs: false,
             hint_shown: crate::game::prefs::setting(&self.root, crate::game::prefs::WORLD_HINTS).as_bool().unwrap_or(true),
             game: self.root.clone(),
+            server: server.map(|s| s.root.clone()),
             layers: layers::Layers::load(&self.root),
             find: Default::default(),
             space_checked: false,
@@ -487,7 +536,8 @@ impl App {
             trader: None,
             foresee: Default::default(),
             loot: Arc::new({
-                let e = loot::Engine::new(game.clone(), packs, dir.to_path_buf(), Some(crate::game::prefs::home(&self.root)), self.profile().map(|p| p.mc.clone()).unwrap_or_default());
+                let (jar, mc) = rules.map(|(root, p)| (p.game_jar(&root), p.mc)).unzip();
+                let e = loot::Engine::new(jar, packs, dir.to_path_buf(), Some(home), mc.unwrap_or_default());
                 e.game(self.play.running);
                 e
             }),
@@ -499,17 +549,18 @@ impl App {
         }));
         if let Some(w) = self.world.win.as_mut() {
             portal_view::from_layers(w); // the portals' switch as it was left
+            w.live.open = server.is_some() && self.own.running(); // known from its page: out of its way from the first file
         }
-        let (dir, game_dir, profile) = (dir.to_path_buf(), self.root.clone(), self.profile().cloned());
+        let (dir, game_dir, server) = (dir.to_path_buf(), self.root.clone(), server.map(|s| s.root.clone()));
         self.spawn(move || {
-            let dims = draw::dims(&dir);
+            let dims = if server.is_some() { draw::server_dims(&dir) } else { draw::dims(&dir) };
             let old = dims.is_empty() && draw::old_format(&dir);
-            let fair = fair::start(&game_dir, &dir, &|id: &str| !plain && ids.contains(id));
+            let fair = fair::start(&game_dir, &dir, &|id: &str| !alone && ids.contains(id));
             // How far the game and the mods make finished land around a player: the usual trim keeps that much.
             let land = crate::game::space::far(&game_dir, &|id: &str| ids.contains(id)).land();
-            let layer = marks::read(&dir, &game_dir);
+            let layer = marks::read(&dir, server.as_ref().unwrap_or(&game_dir), server.is_some());
             // The game's own names of biomes, items and blocks, in the language shown (English if it has none).
-            let lang = |code: &str| profile.as_ref().and_then(|p| crate::game::jar::game_lang(&game_dir, p, code));
+            let lang = |code: &str| looks.as_ref().and_then(|(root, p)| crate::game::jar::game_lang(root, p, code));
             let words: HashMap<String, String> = lang(crate::i18n::game_code())
                 .or_else(|| lang("en_us"))
                 .map(|b| crate::game::jar::lang_map(&b).into_iter().filter(|(k, _)| ["biome.", "item.", "block.", "entity.", "merchant.level.", "jukebox_song.", "enchantment."].iter().any(|p| k.starts_with(p))).collect())
@@ -702,8 +753,9 @@ impl App {
     /// Shows dimension `k` of the open world: its own readers, tiles and facts. The map looks at `look`, else at the
     /// player last there, else at the world's spawn, else at the middle of the land.
     fn world_show_dim(&mut self, k: usize, look: Option<View>) {
-        let (tx, ctx, game) = (self.tx.clone(), self.ctx.clone(), self.play.running);
+        let (tx, ctx) = (self.tx.clone(), self.ctx.clone());
         let Some(w) = self.world.win.as_mut() else { return };
+        let game = self.play.running || w.live.open;
         let Some(d) = w.dims.as_ref().and_then(|d| d.get(k)).cloned() else { return };
         w.dim = k;
         w.map = None; // the readers of the one before stop
@@ -848,10 +900,11 @@ impl App {
             return;
         }
         let now = ctx.input(|i| i.time);
+        w.live.game = self.play.running; // looked at every few seconds by the main page
         if let Some(m) = &w.map {
-            m.readers.game(self.play.running); // looked at every few seconds by the main page
+            m.readers.game(w.live.gives_way());
         }
-        w.loot.game(self.play.running);
+        w.loot.game(w.live.gives_way());
         w.needs = self.access.needs(self.look.text);
         if let Some(wait) = things::tell(&mut w, now) {
             ctx.request_repaint_after(std::time::Duration::from_secs_f64(wait));
@@ -862,7 +915,6 @@ impl App {
         let frame = egui::Frame::new().fill(v.window_fill).stroke(v.window_stroke).shadow(v.window_shadow).corner_radius(16.0).inner_margin(egui::Margin::same(18));
         let mut close = false;
         let running = self.play.running;
-        w.live.game = running;
         let (job, mut act) = (self.world_job(&w.dir), None);
         let resp = egui::Modal::new(egui::Id::unique("world")).area(crate::ui::modal_area(ctx, "world", &w.name)).frame(frame).show(ctx, |ui| {
             ui.set_width(size.x - 36.0);
@@ -874,8 +926,12 @@ impl App {
             let row = egui::Layout::left_to_right(egui::Align::Center).with_main_wrap(w.tabs_wide > wide);
             let mut taken = 0.0;
             ui.allocate_ui_with_layout(vec2(wide, ui.spacing().interact_size.y), row, |ui| {
-                for (tab, icon, text) in [(Tab::Map, Icon::Map, t!("world-tab-map")), (Tab::Advancements, Icon::Cup, t!("world-tab-advancements")), (Tab::Trim, Icon::Trash, t!("world-tab-trim")), (Tab::Copies, Icon::Copy, t!("world-tab-copies")), (Tab::Space, Icon::Folder, t!("world-tab-space"))] {
+                // A server's world is only looked at: the rest would change it, or a copy of it.
+                let all = [(Tab::Map, Icon::Map, t!("world-tab-map")), (Tab::Advancements, Icon::Cup, t!("world-tab-advancements")), (Tab::Trim, Icon::Trash, t!("world-tab-trim")), (Tab::Copies, Icon::Copy, t!("world-tab-copies")), (Tab::Space, Icon::Folder, t!("world-tab-space"))];
+                let shown = if w.server.is_some() { 2 } else { all.len() };
+                for (tab, icon, text) in all.into_iter().take(shown) {
                     let info = match tab {
+                        Tab::Map if w.server.is_some() => t!("world-map-about"),
                         Tab::Map => t!("tour-worlds.text"),
                         Tab::Advancements => t!("world-advancements-about"),
                         Tab::Trim => format!("{}\n\n{}", t!("tour-maphelp"), t!("world_trim-ask-backup")),
@@ -1217,11 +1273,12 @@ fn head(ui: &mut egui::Ui, w: &Win) -> bool {
                 ui.spacing_mut().item_spacing.y = 1.0;
                 ui.add(egui::Label::new(RichText::new(&w.name).size(22.0).strong()).truncate());
                 let bytes: u64 = w.dims.as_ref().map_or(0, |d| d.iter().map(|d| d.bytes).sum());
-                let sub = match &w.dims {
-                    Some(_) => t!("world-head-land", size = size_text(bytes)),
-                    None => t!("world-reading"),
+                let sub = match (&w.dims, &w.server) {
+                    (Some(_), None) => t!("world-head-land", size = size_text(bytes)),
+                    (Some(_), Some(_)) => t!("world-head-server", size = size_text(bytes)),
+                    (None, _) => t!("world-reading"),
                 };
-                ui.label(RichText::new(sub).weak());
+                ui.add(egui::Label::new(RichText::new(sub).weak()).truncate());
             });
         },
         |ui| {
@@ -1502,6 +1559,98 @@ mod tests {
             assert_eq!(found.len(), slots, "{id}: {found:?}");
         }
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// The world of «Свой сервер» opens from its page to be looked at: the map with the dimensions a server for plugins keeps
+    /// beside it, its players' achievements by the server's own files, none of them the reader's; no trimming, no copies,
+    /// and not a byte changed in it. Without a world there is no button.
+    #[test]
+    fn a_servers_world_is_only_looked_at() {
+        use crate::testkit::{self, node};
+        use crate::world::nbt::write::{V, file, gzip};
+        use crate::world::region::tests::{region, zlib};
+        crate::i18n::set("ru");
+        let game = testkit::game_folder("server-world-game");
+        let root = testkit::temp("server-world");
+        let put = |path: &str, bytes: &[u8]| {
+            let path = root.join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, bytes).unwrap();
+        };
+        put("server.properties", "level-name=Лето\nserver-port=25565\n".as_bytes());
+        testkit::zip(&root.join("server.jar"), &[("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\r\nMain-Class: net.minecraft.bundler.Main\r\n"), ("version.json", r#"{"id":"26.3"}"#)]);
+        let apple = r#"{"display":{"title":{"translate":"t"},"description":"","icon":{"id":"minecraft:apple"}},"criteria":{"a":{"trigger":"minecraft:tick"},"b":{"trigger":"minecraft:tick"}}}"#;
+        testkit::zip(&root.join("versions/26.3/server-26.3.jar"), &[("version.json", r#"{"id":"26.3"}"#), ("data/minecraft/advancement/apple.json", apple), ("assets/minecraft/lang/en_us.json", r#"{"t":"Apple"}"#)]);
+        let ctx = egui::Context::default();
+        let mut app = crate::App::before_check(&ctx, game.clone());
+        app.games.clear(); // a real one of this computer, of the same version, would lend its jar
+        let mut win = testkit::Window::new(&ctx, 1280.0, 820.0);
+        let show = |app: &mut crate::App| {
+            let crate::own_server::Look::Server(s) = crate::own_server::look(&root) else { panic!() };
+            let r = crate::game::scan::scan_local(&root, &s.profile);
+            app.own.show(*s, r);
+            app.tab = crate::Tab::OwnServer;
+        };
+        show(&mut app);
+        assert!(node(&win.settle(&mut app), &t!("own_server-world")).is_none(), "no world yet");
+
+        let (ada, bo) = ("00000000-0000-0000-0000-000000000001", "00000000-0000-0000-0000-000000000002");
+        put("usercache.json", format!(r#"[{{"name":"Ada","uuid":"{ada}"}},{{"name":"Bo","uuid":"{bo}"}}]"#).as_bytes());
+        // Brought from the game: level.dat still tells whose it was there.
+        let host = V::Ints(crate::world::trade::uuid(ada).unwrap().to_vec());
+        put("Лето/level.dat", &gzip(&file(V::C(vec![("Data", V::C(vec![("singleplayer_uuid", host), ("Version", V::C(vec![("Name", V::S("26.3"))]))]))]))));
+        let land = region(&[(0, 2, zlib(&crate::world::chunk::tests::chunk_118(0, "minecraft:full", true, Vec::new())), 1)]);
+        put("Лето/region/r.0.0.mca", &land);
+        put("Лето_nether/DIM-1/region/r.0.0.mca", &land);
+        for who in [ada, bo] {
+            put(&format!("Лето/players/data/{who}.dat"), &gzip(&file(V::C(vec![("Pos", V::List(6, vec![V::D(8.0), V::D(64.0), V::D(8.0)]))]))));
+        }
+        put(&format!("Лето/players/advancements/{ada}.json"), br#"{"minecraft:apple":{"criteria":{"a":"2026-11-01 12:00:00 +0000"},"done":false}}"#);
+        let old = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000);
+        std::fs::File::options().write(true).open(root.join(format!("Лето/players/data/{bo}.dat"))).unwrap().set_modified(old).unwrap();
+        let files = || {
+            fn walk(dir: &std::path::Path, out: &mut std::collections::BTreeMap<std::path::PathBuf, Vec<u8>>) {
+                for e in std::fs::read_dir(dir).unwrap().flatten() {
+                    if e.path().is_dir() { walk(&e.path(), out) } else { out.insert(e.path(), std::fs::read(e.path()).unwrap()); }
+                }
+            }
+            let mut out = Default::default();
+            walk(&root, &mut out);
+            out.retain(|p, _| !p.starts_with(root.join("modivi")));
+            out
+        };
+        let before = files();
+        show(&mut app);
+        win.press(&mut app, &t!("own_server-world"));
+        let t = win.settle(&mut app);
+        assert!(node(&t, &t!("world-tab-map")).is_some() && node(&t, &t!("world-tab-advancements")).is_some());
+        for gone in [t!("world-tab-trim"), t!("world-tab-copies"), t!("world-tab-space")] {
+            assert!(node(&t, &gone).is_none(), "{gone}");
+        }
+        let start = std::time::Instant::now();
+        while app.world.win.as_ref().unwrap().dims.is_none() || app.world.win.as_ref().unwrap().layer.players.is_empty() {
+            assert!(start.elapsed().as_secs() < 20, "read");
+            win.draw(&mut app);
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        let w = app.world.win.as_ref().unwrap();
+        assert_eq!(w.dims.iter().flatten().map(|d| d.id.as_str()).collect::<Vec<_>>(), ["minecraft:overworld", "minecraft:the_nether"]);
+        assert_eq!(w.layer.players.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), ["Ada", "Bo"]);
+        assert!(w.layer.host.is_none() && !w.own && w.server.is_some());
+        let bytes = w.dims.iter().flatten().map(|d| d.bytes).sum();
+        assert!(node(&win.settle(&mut app), &t!("world-head-server", size = crate::ui::size_text(bytes))).is_some(), "said to be a server's");
+        win.press(&mut app, &t!("world-tab-advancements"));
+        let has = |t: &egui::accesskit::TreeUpdate, name: &str| t.nodes.iter().any(|(_, n)| n.label().or(n.value()).is_some_and(|l| l.contains(name)));
+        let t = win.until(&mut app, 20.0, |t| has(t, "Чьи достижения: Ada") && has(t, "Apple, Minecraft. 1 из 2"));
+        assert!(has(&t, "Чьи достижения: Ada"), "who was there last is first");
+        assert!(has(&t, "Apple, Minecraft. 1 из 2"), "the server's own jar tells what there is, in English");
+        win.press(&mut app, &t!("common-close"));
+        assert!(!app.world.is_open());
+        assert!(files() == before, "nothing of the server's is changed");
+        drop(app);
+        for d in [game, root] {
+            let _ = std::fs::remove_dir_all(d);
+        }
     }
 
     /// A world with no land the map can read says so instead of "reading" for ever: none saved at all, or land only

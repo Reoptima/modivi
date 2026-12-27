@@ -29,6 +29,7 @@ spawn_view-saved-days = { $n ->
        *[other] Światło jak przy zapisie świata { $n } dni temu
     }
 spawn_view-game-open = Gra jest otwarta: zapisuje świat co 5 minut.
+    .server = Serwer jest uruchomiony: zapisuje świat co 5 minut.
 spawn_view-unlit = { $n ->
         [one] Światło nie jest policzone w { $n } [chunku](term-chunk): nic tam nie zaznaczono. Gra je policzy, gdy ktoś się zbliży.
        *[other] Światło nie jest policzone w { $n } [chunkach](term-chunk): nic tam nie zaznaczono. Gra je policzy, gdy ktoś się zbliży.

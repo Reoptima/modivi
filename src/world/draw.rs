@@ -73,9 +73,35 @@ pub fn dims(world: &Path) -> Vec<Dim> {
         };
         add(id, e.path());
     }
-    let rank = |id: &str| [crate::world::marks::OVERWORLD, crate::world::marks::NETHER, crate::world::marks::END].iter().position(|d| *d == id).unwrap_or(3);
-    out.sort_by(|a, b| rank(&a.id).cmp(&rank(&b.id)).then_with(|| a.id.cmp(&b.id)));
+    sort(&mut out);
     out
+}
+
+/// The dimensions of a server's world. Bukkit's servers (Spigot, Paper before 26.1) keep the Nether and the End in folders
+/// of their own beside it, each with its part inside as a world would have it; one that changed hands may have both, and
+/// then the one written last is played.
+pub fn server_dims(world: &Path) -> Vec<Dim> {
+    use crate::world::marks::{END, NETHER};
+    let mut out = dims(world);
+    let written = |d: &Dim| crate::world::region::files(&d.dir.join("region")).iter().filter_map(|f| crate::time::modified(&f.2)).max();
+    for (id, end) in [(NETHER, "_nether"), (END, "_the_end")] {
+        let mut name = world.file_name().unwrap_or_default().to_os_string();
+        name.push(end);
+        let Some(beside) = dims(&world.with_file_name(name)).into_iter().find(|d| d.id == id) else { continue };
+        match out.iter_mut().find(|d| d.id == id) {
+            Some(d) if written(d) >= written(&beside) => {}
+            Some(d) => *d = beside,
+            None => out.push(beside),
+        }
+    }
+    sort(&mut out);
+    out
+}
+
+/// The Overworld, the Nether and the End, then the mods' own by their ids.
+fn sort(dims: &mut [Dim]) {
+    let rank = |id: &str| [crate::world::marks::OVERWORLD, crate::world::marks::NETHER, crate::world::marks::END].iter().position(|d| *d == id).unwrap_or(3);
+    dims.sort_by(|a, b| rank(&a.id).cmp(&rank(&b.id)).then_with(|| a.id.cmp(&b.id)));
 }
 
 /// Whether a world's land is kept only as the games before 1.2 kept it (McRegion: `region/r.<x>.<z>.mcr`), which the
@@ -1223,6 +1249,35 @@ mod tests {
         assert_eq!(size_color(sectors_of(&a, 1)), size_color(u8::MAX));
         assert_eq!(super::super::size_words(&a, 0), super::super::size_words(&a, 0).replace("1 МБ", "-"), "a small one by its sectors");
         assert_ne!(super::super::size_words(&a, 0), super::super::size_words(&a, 1));
+    }
+
+    /// A server for plugins keeps the Nether and the End in folders beside its world; a world with both is played in the one
+    /// written last. A world of the game has nothing beside it, whatever lies there.
+    #[test]
+    fn dimensions_beside_a_servers_world() {
+        let root = crate::testkit::temp("server-dims");
+        let start = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000);
+        let put = |dir: &str, day: u64| {
+            let path = root.join(dir).join("region/r.0.0.mca");
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, vec![0u8; 8192]).unwrap();
+            std::fs::File::options().write(true).open(&path).unwrap().set_modified(start + std::time::Duration::from_secs(day * 86_400)).unwrap();
+        };
+        let world = root.join("Our world");
+        let told = |all: Vec<Dim>| all.into_iter().map(|d| (d.id, d.dir.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/"))).collect::<Vec<_>>();
+        let (over, nether, end) = ("minecraft:overworld", "minecraft:the_nether", "minecraft:the_end");
+        put("Our world", 1);
+        put("Our world_nether/DIM-1", 1);
+        put("Our world_the_end/dimensions/minecraft/the_end", 1);
+        let of = |all: &[(&str, &str)]| all.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect::<Vec<_>>();
+        assert_eq!(told(server_dims(&world)), of(&[(over, "Our world"), (nether, "Our world_nether/DIM-1"), (end, "Our world_the_end/dimensions/minecraft/the_end")]));
+        assert_eq!(told(dims(&world)), of(&[(over, "Our world")]));
+        // Taken to Fabric later, which keeps all in the one folder; and the other way.
+        put("Our world/DIM-1", 2);
+        assert_eq!(told(server_dims(&world))[1].1, "Our world/DIM-1");
+        put("Our world_nether/DIM-1", 3);
+        assert_eq!(told(server_dims(&world))[1].1, "Our world_nether/DIM-1");
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     /// A mod's own names of its blocks and things, in the game's language, else in English; the game's own ids are

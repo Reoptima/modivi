@@ -26,6 +26,7 @@ blocks_view-none-read = { $more ->
 
 blocks_view-reading = Przeczytano { $n }%
     .game = Przeczytano { $n }%. Gra jest otwarta: czytam wolniej, żeby jej nie przeszkadzać
+    .server = Przeczytano { $n }%. Serwer jest uruchomiony: czytam wolniej, żeby mu nie przeszkadzać
 
 blocks_view-stopped = Zatrzymano na { $n }%
 

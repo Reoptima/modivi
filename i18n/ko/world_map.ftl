@@ -223,6 +223,7 @@ world_map-3d-gate-none = 이 포털이 이어지는 곳에는 아직 아무도 �
 world_map-3d-gate-click = 클릭하면 포털을 지나가요
 world_map-3d-gate-right = 날아 들어가거나 오른쪽 클릭하면 포털을 지나가요
 world_map-3d-live = 월드가 게임에서 열려 있어요. 게임이 저장할 때마다 화면이 바뀌어요.
+    .server = 서버가 실행 중이에요. 서버가 월드를 저장할 때마다 화면이 바뀌어요.
 world_map-3d-at = x { $x }, y { $y }, z { $z }
 world_map-3d-respawn = { $who }님의 리스폰 지점이에요
 world_map-3d-respawn-someone = 누군가의 리스폰 지점이에요 (플레이어 이름은 알 수 없어요)

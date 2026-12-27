@@ -9,9 +9,11 @@
 //! - the respawn point: `respawn: {pos, dimension}` in new games, `SpawnX`/`SpawnY`/`SpawnZ` (+ `SpawnDimension`)
 //!   before; `LastDeathLocation: {pos, dimension}` since 1.19 (22w14a);
 //! - the world's spawn: level.dat's `Data.spawn: {pos, dimension}`, or `SpawnX`/`SpawnY`/`SpawnZ` before;
-//! - names: the game folder's `usercache.json` (the files only know the player's UUID);
+//! - names: the game folder's `usercache.json` (the files only know the player's UUID); a server's own, its lists of those
+//!   let in and of operators, and what Bukkit's servers write in the player's file (`bukkit.lastKnownName`);
 //! - who plays the world alone (the host, also of one opened to the network): level.dat's `Data.Player` before 26.1,
-//!   `Data.singleplayer_uuid` since.
+//!   `Data.singleplayer_uuid` since. A server has no host: a world played alone before it came there keeps both, as they were
+//!   then, and the server reads the players' files alone.
 
 use crate::world::nbt::{self, Tag};
 use std::fs;
@@ -49,6 +51,7 @@ pub struct Player {
     pub seen: u64,    // when their file was last saved
     pub dim: String,
     pub pos: [f64; 3],
+    pub in_level: bool, // what is theirs is in level.dat, not in a file of their own: the host of a world before 26.1
 }
 
 #[derive(Clone, Debug, Default)]
@@ -59,6 +62,7 @@ pub struct Layer {
     pub rains: bool,
     pub host: Option<String>,         // the UUID of the player the world is played by alone (`level.dat`)
     pub names: Vec<(String, String)>, // (uuid, name) of every player the game folder has seen (`usercache.json`)
+    pub server: bool,                 // a server's world: no player of it is the one who looks
 }
 
 pub const OVERWORLD: &str = "minecraft:overworld";
@@ -78,10 +82,11 @@ fn sky(world: &Path, level: Option<&Tag>) -> (Option<u16>, bool) {
     (time.map(|t| t.rem_euclid(24000) as u16), rains == Some(1))
 }
 
-/// The marks of the world in `world`; `game` is the game folder (names, Xaero's waypoints).
-pub fn read(world: &Path, game: &Path) -> Layer {
+/// The marks of the world in `world`; `game` is the game folder (names, Xaero's waypoints), or the folder of the server
+/// whose world it is (`server`).
+pub fn read(world: &Path, game: &Path, server: bool) -> Layer {
     let names = names(game);
-    let mut layer = Layer::default();
+    let mut layer = Layer { server, ..Layer::default() };
     let level = nbt::gunzip_file(&world.join("level.dat"), LIMIT);
     let level = level.as_deref().and_then(nbt::read);
     let data = level.as_ref().and_then(|l| l.get("Data"));
@@ -96,14 +101,15 @@ pub fn read(world: &Path, game: &Path) -> Layer {
         .collect();
     files.sort();
     files.dedup_by(|a, b| a.0 == b.0); // the new folder's file comes first
-    let host = data.and_then(|d| d.get("Player"));
+    let host = data.filter(|_| !server).and_then(|d| d.get("Player"));
     let host_uuid = host.and_then(uuid_of);
     // Since 26.1 the host's own data is a file in players/data like the others': level.dat names them by UUID alone.
-    let single = || data?.get("singleplayer_uuid")?.ints()?.try_into().ok().map(super::vault::text);
+    let single = || data.filter(|_| !server)?.get("singleplayer_uuid")?.ints()?.try_into().ok().map(super::vault::text);
     layer.host = host_uuid.clone().or_else(single);
     if let Some(h) = host {
         let seen = crate::time::modified(&world.join("level.dat")).unwrap_or(0);
         add(&mut layer, h, host_uuid.clone().unwrap_or_default(), &names, seen);
+        layer.players.iter_mut().for_each(|p| p.in_level = true); // only they are here yet
     }
     for (uuid, path) in files.iter().filter(|(u, _)| Some(u) != host_uuid.as_ref()) {
         let Some(bytes) = nbt::gunzip_file(path, LIMIT) else { continue };
@@ -148,26 +154,25 @@ pub struct Details {
     pub diamonds: u64,
 }
 
-/// What the game saved of a player, as `read` takes it: of the host of an older world, level.dat's own.
-pub fn saved<T>(world: &Path, uuid: &str, get: impl FnOnce(&Tag) -> T) -> Option<T> {
-    let level = nbt::gunzip_file(&world.join("level.dat"), LIMIT);
-    let level = level.as_deref().and_then(nbt::read);
-    if let Some(host) = level.as_ref().and_then(|l| l.get("Data")?.get("Player")).filter(|h| uuid_of(h).unwrap_or_default() == uuid) {
-        return Some(get(host));
+/// What the game saved of a player, from where `read` took it.
+pub fn saved<T>(world: &Path, p: &Player, get: impl FnOnce(&Tag) -> T) -> Option<T> {
+    if p.in_level {
+        let level = nbt::gunzip_file(&world.join("level.dat"), LIMIT)?;
+        return nbt::read(&level)?.get("Data")?.get("Player").map(get);
     }
-    let file = ["players/data", "playerdata"].iter().map(|f| world.join(f).join(format!("{uuid}.dat"))).find(|p| p.is_file())?;
+    let file = ["players/data", "playerdata"].iter().map(|f| world.join(f).join(format!("{}.dat", p.uuid))).find(|p| p.is_file())?;
     let bytes = nbt::gunzip_file(&file, LIMIT)?;
     nbt::read(&bytes).map(|t| get(&t))
 }
 
-pub fn details(world: &Path, uuid: &str) -> Details {
+pub fn details(world: &Path, p: &Player) -> Details {
     let mut d = Details::default();
-    saved(world, uuid, |t| {
+    saved(world, p, |t| {
         d.mode = t.get("playerGameType").and_then(Tag::int);
         d.level = t.get("XpLevel").and_then(Tag::int).unwrap_or(0);
         (d.items, d.ender) = (stacks(t.get("Inventory")), stacks(t.get("EnderItems")));
     });
-    if let Some(j) = stats(world, uuid) {
+    if let Some(j) = stats(world, &p.uuid) {
         let n = |v: &serde_json::Value| v.as_u64().unwrap_or(0);
         let (custom, mined) = (&j["stats"]["minecraft:custom"], &j["stats"]["minecraft:mined"]);
         d.played = ticks(&j);
@@ -230,12 +235,13 @@ fn stacks(list: Option<&Tag>) -> Vec<(String, i64)> {
 
 /// A player's marks from their NBT.
 fn add(layer: &mut Layer, p: &Tag, uuid: String, names: &[(String, String)], seen: u64) {
-    let name = names.iter().find(|(u, _)| u.eq_ignore_ascii_case(&uuid)).map(|(_, n)| n.clone()).unwrap_or_default();
+    let known = names.iter().find(|(u, _)| u.eq_ignore_ascii_case(&uuid)).map(|(_, n)| n.clone());
+    let name = known.or_else(|| Some(p.get("bukkit")?.get("lastKnownName")?.text()?.into_owned())).unwrap_or_default();
     let pos: Vec<f64> = p.get("Pos").map_or(&[][..], Tag::items).iter().filter_map(Tag::num).collect();
     let dim = p.get("Dimension").map_or_else(|| OVERWORLD.to_string(), dimension);
     let mark = |kind, dim: String, [x, y, z]: [i32; 3]| Mark { kind, dim, x, y, z, who: name.clone(), when: Some(seen), ..Default::default() };
     if let [x, y, z] = pos[..] {
-        layer.players.push(Player { uuid, name: name.clone(), seen, dim, pos: [x, y, z] });
+        layer.players.push(Player { uuid, name: name.clone(), seen, dim, pos: [x, y, z], in_level: false });
     }
     if let Some((dim, at)) = respawn(p) {
         layer.marks.push(mark(Kind::Respawn, dim, at));
@@ -285,10 +291,11 @@ fn uuid_of(p: &Tag) -> Option<String> {
     Some(format!("{}-{}-{}-{}-{}", &h[..8], &h[8..12], &h[12..16], &h[16..20], &h[20..]))
 }
 
-/// (uuid, name) of every player this game folder has seen.
+/// (uuid, name) of every player this game folder, or server, has seen; a server's lists know those it has not for long.
 fn names(game: &Path) -> Vec<(String, String)> {
-    let list: Vec<serde_json::Value> = crate::game::scan::read_json(&game.join("usercache.json")).unwrap_or_default();
-    list.iter().filter_map(|e| Some((e["uuid"].as_str()?.to_string(), e["name"].as_str()?.to_string()))).collect()
+    let list = |file: &str| crate::game::scan::read_json::<Vec<serde_json::Value>>(&game.join(file)).unwrap_or_default();
+    let of = |e: &serde_json::Value| Some((e["uuid"].as_str()?.to_string(), e["name"].as_str()?.to_string()));
+    ["usercache.json", "whitelist.json", "ops.json"].iter().flat_map(|f| list(f)).filter_map(|e| of(&e)).collect()
 }
 
 /// The waypoints Xaero's Minimap keeps for a single-player world: `xaero/minimap/<world folder>/dim%<id>/*.txt`
@@ -378,7 +385,7 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("waypoints.txt"), "#\nwaypoint:Дом§§1:Д:100:~:-200:11:false:0:gui.xaero_default:false:0:0:false\nwaypoint:gui.xaero_deathpoint_old:D:5:6:7:0:false:2:gui.xaero_default:false:0:1:true\nbroken:line\n").unwrap();
 
-        let l = read(&world, &game);
+        let l = read(&world, &game, false);
         assert_eq!(l.players.len(), 2);
         assert_eq!((l.host.as_deref(), l.names.len()), (Some(s), 1), "the host by its UUID in level.dat; every name the game folder knows");
         let steve = l.players.iter().find(|p| p.name == "Steve").unwrap();
@@ -414,12 +421,45 @@ mod tests {
         fs::write(world.join("level.dat"), gzip(&level)).unwrap();
         let stale = file(V::C(vec![("Pos", V::List(6, vec![V::D(900.0), V::D(2.0), V::D(3.0)]))]));
         fs::write(world.join("playerdata/01234567-89ab-cdef-0fed-cba987654321.dat"), gzip(&stale)).unwrap();
-        let l = read(&world, &game);
+        let l = read(&world, &game, false);
         assert_eq!(l.players.len(), 1);
         assert_eq!((l.players[0].uuid.as_str(), l.players[0].pos[0]), ("01234567-89ab-cdef-0fed-cba987654321", 1.0));
         assert_eq!(l.host.as_deref(), Some("01234567-89ab-cdef-0fed-cba987654321"));
         assert!(l.marks.iter().any(|m| m.kind == Kind::Spawn && (m.x, m.y, m.z) == (5, 70, -5)));
+        let x = |p: &Player| saved(&world, p, |t| t.get("Pos").map_or(&[][..], Tag::items).first().and_then(Tag::num)).flatten();
+        assert_eq!(x(&l.players[0]), Some(1.0));
+        // The same world put on a server: it has no host, and the player's own file is what the server reads.
+        let l = read(&world, &game, true);
+        assert_eq!((l.players.len(), l.players[0].pos[0], x(&l.players[0])), (1, 900.0, Some(900.0)));
+        assert_eq!((l.host, l.server), (None, true));
         let _ = fs::remove_dir_all(&game);
+    }
+
+    /// A server's players are named by its own files: those it saw, those let in, what Bukkit's servers write with them;
+    /// the last seen come first.
+    #[test]
+    fn the_players_of_a_server() {
+        let root = crate::testkit::temp("marks-server");
+        let world = root.join("world");
+        fs::create_dir_all(world.join("playerdata")).unwrap();
+        let id = |k: u8| format!("00000000-0000-0000-0000-00000000000{k}");
+        let start = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000);
+        for k in 1..=4u8 {
+            let mut all = vec![("Pos", V::List(6, vec![V::D(k.into()), V::D(64.0), V::D(0.0)]))];
+            if k == 3 {
+                all.push(("bukkit", V::C(vec![("lastKnownName", V::S("Cleo"))])));
+            }
+            let path = world.join("playerdata").join(format!("{}.dat", id(k)));
+            fs::write(&path, gzip(&file(V::C(all)))).unwrap();
+            fs::File::options().write(true).open(&path).unwrap().set_modified(start + std::time::Duration::from_secs(k.into())).unwrap();
+        }
+        fs::write(root.join("usercache.json"), format!(r#"[{{"uuid":"{}","name":"Ada","expiresOn":"2026-12-01 10:00:00 +0000"}}]"#, id(1))).unwrap();
+        fs::write(root.join("whitelist.json"), format!(r#"[{{"uuid":"{}","name":"Old Ada"}},{{"uuid":"{}","name":"Bo"}}]"#, id(1), id(2))).unwrap();
+        fs::write(root.join("ops.json"), "broken").unwrap();
+        let l = read(&world, &root, true);
+        assert_eq!(l.players.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), ["", "Cleo", "Bo", "Ada"]);
+        assert!(l.host.is_none() && super::super::vault::me(&l).is_none());
+        let _ = fs::remove_dir_all(&root);
     }
 
     /// A player's card: the inventory summed by kind (the newer `count` and the older `Count`), the ender chest,
@@ -443,13 +483,14 @@ mod tests {
             "minecraft:fly_one_cm":50000,"minecraft:fall_one_cm":99999,"minecraft:deaths":4,"minecraft:mob_kills":120},
             "minecraft:mined":{"minecraft:stone":500,"minecraft:diamond_ore":3,"minecraft:deepslate_diamond_ore":7}}}"#;
         fs::write(world.join(format!("players/stats/{u}.json")), stats).unwrap();
-        let d = details(&world, u);
+        let who = |uuid: &str| Player { uuid: uuid.into(), ..Player::default() };
+        let d = details(&world, &who(u));
         assert_eq!((d.mode, d.level), (Some(0), 30));
         assert_eq!(d.items, vec![("minecraft:torch".into(), 64), ("minecraft:diamond".into(), 5)]);
         assert_eq!(d.ender, vec![("minecraft:elytra".into(), 1)]);
         assert_eq!((d.played, d.went, d.deaths, d.kills), (72000, 200000, 4, 120));
         assert_eq!((d.mined, d.diamonds), (510, 10));
-        assert_eq!(details(&world, "00000000-0000-0000-0000-000000000000").mode, None, "no files: nothing known");
+        assert_eq!(details(&world, &who("00000000-0000-0000-0000-000000000000")).mode, None, "no files: nothing known");
         let _ = fs::remove_dir_all(world.parent().unwrap().parent().unwrap());
     }
 }

@@ -223,6 +223,7 @@ world_map-3d-gate-none = Bu portalın götürdüğü yere henüz kimse gitmedi: 
 world_map-3d-gate-click = Portaldan geçmek için tıkla
 world_map-3d-gate-right = Portaldan geçmek için içine uç ya da sağ tıkla
 world_map-3d-live = Dünya oyunda açık: oyun kaydettikçe görünüm güncellenir.
+    .server = Sunucu çalışıyor: o dünyayı kaydettikçe görünüm güncellenir.
 world_map-3d-at = x { $x }, y { $y }, z { $z }
 world_map-3d-respawn = { $who } burada yeniden doğar
 world_map-3d-respawn-someone = Birinin yeniden doğma noktası (oyuncunun adı bilinmiyor)

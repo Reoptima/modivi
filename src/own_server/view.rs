@@ -71,6 +71,7 @@ enum Go {
     Show(PathBuf),
     Forget,
     Again,
+    World,
     Folder,
     History,
     ToServer,
@@ -104,6 +105,11 @@ impl OwnServer {
 
     fn answering(&self) -> bool {
         matches!(self.answer, Some(Answer::Got(Some(_), _)))
+    }
+
+    /// Whether the server shown is running, as last asked: it answered, or holds its files.
+    pub(crate) fn running(&self) -> bool {
+        self.answering() || matches!(self.answer, Some(Answer::Got(_, true)))
     }
 
     /// A change goes: the plugins it touches are ticked no more (`lists::untick`).
@@ -331,7 +337,7 @@ impl App {
         };
         let configs = self.own.report.as_ref().is_some_and(|(r, _)| !r.configs.is_empty());
         let held = self.queue.busy_with(&s.root);
-        let mut go = server_card(ui, s, self.own.answer.as_ref(), held, configs);
+        let mut go = server_card(ui, s, self.own.answer.as_ref(), held, configs, self.own.report.is_some());
         // The comparison: made again when the game or the server was looked at anew.
         if let (Some((sr, _)), Some(mine)) = (&self.own.report, &self.report)
             && self.own.pair.as_ref().is_none_or(|(a, b, _)| (*a, *b) != (self.scans, self.own.reads))
@@ -359,7 +365,7 @@ impl App {
             point(ui, ORANGE, t!("scan-unread", file = &it.file));
             return go;
         }
-        let running = self.own.answering() || matches!(self.own.answer, Some(Answer::Got(_, true)));
+        let running = self.own.running();
         let pair = self.own.pair.as_ref().map(|(_, _, p)| p);
         if let Some(p) = pair {
             go = verdict_card(ui, s, sr, mine, p, running, held, *full).or(go);
@@ -395,6 +401,11 @@ impl App {
             Go::Again => {
                 if let Some(d) = self.own.shown.clone() {
                     self.own_read(d);
+                }
+            }
+            Go::World => {
+                if let Some(s) = &at {
+                    self.open_server_world(s);
                 }
             }
             Go::Folder => {
@@ -499,8 +510,8 @@ fn found_card(ui: &mut egui::Ui, f: &Found) -> Option<Go> {
 }
 
 /// The server's card: its name and folder, what runs it, whether it is running, its EULA, and its buttons.
-/// `configs`: its mods have settings files.
-fn server_card(ui: &mut egui::Ui, s: &Server, answer: Option<&Answer>, busy: bool, configs: bool) -> Option<Go> {
+/// `configs`: its mods have settings files; `read`: its mods are known, whose blocks and achievements its world shows.
+fn server_card(ui: &mut egui::Ui, s: &Server, answer: Option<&Answer>, busy: bool, configs: bool, read: bool) -> Option<Go> {
     let mut go = None;
     card(ui, |ui| {
         egui::Sides::new().shrink_left().show(
@@ -555,6 +566,9 @@ fn server_card(ui: &mut egui::Ui, s: &Server, answer: Option<&Answer>, busy: boo
         }
         ui.add_space(6.0);
         ui.horizontal_wrapped(|ui| {
+            if s.world.is_some() && ui.add_enabled(read, Button::new((crate::ui::icons::atom(Icon::Map, 14.0), t!("own_server-world")))).tip(t!("own_server-world.tip")).clicked() {
+                go = Some(Go::World);
+            }
             if ui.add_enabled(!busy, Button::new((crate::ui::icons::atom(Icon::Refresh, 14.0), t!("own_server-again")))).tip(t!("own_server-again.tip")).clicked() {
                 go = Some(Go::Again);
             }

@@ -765,9 +765,13 @@ pub(super) fn nearer(now: super::View, rect: Rect, at: impl Iterator<Item = (f64
     super::View { x: (x0 + x1) / 2.0, z: (z0 + z1) / 2.0, scale: fit.min(NEAR).max(now.scale) }
 }
 
+/// How many lines down a player's name may go from their sign for want of room: on a server of hundreds the names would
+/// run off far from whom they name. One with no room is said when the pointer is on the sign; who came last is first.
+const NAMES_DOWN: usize = 4;
+
 /// The marks over the map: players (with their names at any zoom), the world's spawn; from the first zoom of detail
 /// their beds and last deaths and Xaero's waypoints. Players' names that would cover each other go one under the
-/// other. `hovered`: what the pointer is over, with its sign.
+/// other (`NAMES_DOWN`). `hovered`: what the pointer is over, with its sign.
 pub(super) fn draw_marks(painter: &egui::Painter, w: &Win, rect: Rect, hover: Option<Pos2>, hovered: &mut Option<(Sign, String)>) {
     let Some(map) = w.map.as_ref() else { return };
     let trimming = w.tab == super::Tab::Trim;
@@ -789,11 +793,8 @@ pub(super) fn draw_marks(painter: &egui::Painter, w: &Win, rect: Rect, hover: Op
         let sign = draw_mark(painter, p, m, g, 1.0);
         if m.kind == Kind::Player && !m.who.is_empty() {
             let free = |size: egui::Vec2| {
-                let mut at = p + vec2(8.0, -size.y / 2.0);
-                while labels.iter().any(|l| l.intersects(Rect::from_min_size(at, size))) {
-                    at.y += size.y + 1.0;
-                }
-                Some(at)
+                let at = |k: usize| p + vec2(8.0, -size.y / 2.0 + k as f32 * (size.y + 1.0));
+                (0..NAMES_DOWN).map(at).find(|&at| !labels.iter().any(|l| l.intersects(Rect::from_min_size(at, size))))
             };
             labels.extend(map_label(painter, m.who.clone(), f32::INFINITY, free));
         }

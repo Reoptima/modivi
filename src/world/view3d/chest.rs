@@ -367,9 +367,8 @@ impl Ask {
                 None => return Made { id: self.id, seen: ender_here(&self, colors, words) },
             },
             At::Cart(b) => block(cart(b), self.loot.as_ref(), &self.dim),
-            At::Player(id) => match stack::kit(&self.world, id) {
-                Some(k) => {
-                    let name = self.players.iter().find(|p| p.uuid == *id).map(|p| p.name.clone()).unwrap_or_default();
+            At::Player(id) => match self.players.iter().find(|p| p.uuid == *id).and_then(|p| Some((p.name.clone(), stack::kit(&self.world, p)?))) {
+                Some((name, k)) => {
                     let code = crate::i18n::game_code();
                     let slots = colors.extras.get_or_init(|| extra::read(colors, &self.world, code));
                     // Slots saved that no file tells of: named as their mods name them.
@@ -548,7 +547,7 @@ fn capital(s: &str) -> String {
 
 /// The players' ender chests with something in them.
 fn ender(world: &std::path::Path, players: &[Player]) -> Vec<Group> {
-    let of = |p: &Player| stack::kit(world, &p.uuid).filter(|k| !k.ender.is_empty()).map(|k| grid(What::Ender(p.name.clone()), 9, laid(k.ender, 27)));
+    let of = |p: &Player| stack::kit(world, p).filter(|k| !k.ender.is_empty()).map(|k| grid(What::Ender(p.name.clone()), 9, laid(k.ender, 27)));
     players.iter().filter_map(of).take(4).collect()
 }
 

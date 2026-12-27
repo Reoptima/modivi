@@ -90,6 +90,16 @@ fn menu(ui: &mut egui::Ui, w: &Win, s: &mut State) {
 /// A line of the menu: the face, the name, when they last played and how long in all, how many are done.
 fn player(ui: &mut egui::Ui, kit: &Kit, who: &Person, chosen: bool) -> egui::Response {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 52.0), Sense::click());
+    let done = who.count.as_ref().map(|c| c.done);
+    // Told out of sight too: a screen reader goes through all of a server's hundreds.
+    resp.widget_info(|| {
+        let (name, about) = (person_name(who), about(who));
+        let said = match done {
+            Some(n) => format!("{name}. {about}. {}", t!("advancements-day", n = n)),
+            None => format!("{name}. {about}"),
+        };
+        egui::WidgetInfo::selected(accesskit::Role::RadioButton, true, chosen, said)
+    });
     if !ui.is_rect_visible(r) {
         return resp;
     }
@@ -101,7 +111,6 @@ fn player(ui: &mut egui::Ui, kit: &Kit, who: &Person, chosen: bool) -> egui::Res
         p.rect_filled(r, 10.0, v.widgets.hovered.weak_bg_fill);
     }
     head(kit, p, Rect::from_center_size(pos2(r.left() + 26.0, r.center().y), vec2(34.0, 34.0)), who);
-    let done = who.count.as_ref().map(|c| c.done);
     let g = words(p, &done.map_or_else(String::new, |n| n.to_string()), 18.0, ink.strong, 80.0, 1);
     let right = r.right() - 12.0 - g.size().x;
     p.galley(pos2(right, r.center().y - g.size().y / 2.0), g, ink.strong);
@@ -112,11 +121,6 @@ fn player(ui: &mut egui::Ui, kit: &Kit, who: &Person, chosen: bool) -> egui::Res
     let h = a.size().y;
     p.galley(pos2(left, top), a, ink.strong);
     p.galley(pos2(left, top + h), b, ink.weak);
-    let said = || match done {
-        Some(n) => format!("{name}. {about}. {}", t!("advancements-day", n = n)),
-        None => format!("{name}. {about}"),
-    };
-    resp.widget_info(|| egui::WidgetInfo::selected(accesskit::Role::RadioButton, true, chosen, said()));
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 

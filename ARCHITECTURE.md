@@ -143,7 +143,7 @@ Every module and what it does.
 | `src/world/hint.rs`, `hint_view.rs` | The question before a hint the game doesn't give: when it is asked, its window |
 | `src/world/far.rs`, `lod.rs` | The far land: rings of heights, tiles of blocks |
 | `src/world/mob/` | Mobs, players and things in 3D: read from the world, their shapes by the game's own code (`java.rs` runs Java classes), their skins, their faces |
-| `src/world/live.rs` | A world being played, as the game saves it |
+| `src/world/live.rs` | A world being played, as the game or its server saves it |
 | `src/world/census.rs`, `things.rs`, `things_view.rs`, `thing_icons.rs`, `naming.rs`, `stack.rs`, `item_icon.rs`, `extra.rs` | Items, mobs and traders of a world (things as they lie in slots, their pictures, mods' extra slots): reading them, finding them, showing them on the map and in 3D, their pictures, their names |
 | `src/world/owners.rs`, `owners_view.rs` | Whom a find in a world comes from (`@mod`): mods by namespace, how much each would add; the funnel, its ticks and the chips |
 | `src/world/mob/ride.rs`, `src/world/ride_view.rs` | Mounts: speed, jump, health and bag from their attributes, in blocks; their bars on the card and their order in the list |
@@ -153,7 +153,7 @@ Every module and what it does.
 | `src/world/vault.rs`, `view3d/vault_view.rs` | Who has opened a trial chambers' vault: the world's list, who "you" is, names; the lines in 3D and the counts beside the trial chambers on the map |
 | `src/world/loot/`, `view3d/chest_loot.rs` | Loot of containers nobody opened: the game's, mods' and data packs' tables, read as strictly as the game reads them; `java.util.Random` and enchantments — the same code as the offers to come; biomes from the world's seed; what mods change by code; the things laid in slots and what the window and the search say of them |
 | `src/share/` | Sharing: `.mrpack` export and import (`pack.rs`), the pack picture (`picture.rs`; Reed–Solomon, frame detection), Wi-Fi (`lan.rs`; UDP discovery, TCP transfer with resume), a world with its mods (`world_pack.rs`), the sharing windows (`view.rs`) and the one choice of files for every way (`packflow.rs`); `pack::program` — what counts as a program a world never brings |
-| `src/own_server/` | My server: what a folder is and what runs the server (`mod.rs`), its mods against the game's and the plans (`pair.rs`), plugins and their checks (`plugins.rs`), the page (`view.rs`); its batches run through `App::run_at` in the server's folder |
+| `src/own_server/` | My server: what a folder is, what runs the server and where its world is, opened in a world's window (`mod.rs`), its mods against the game's and the plans (`pair.rs`), plugins and their checks (`plugins.rs`), the page (`view.rs`); its batches run through `App::run_at` in the server's folder |
 | `src/screens/home.rs`, `notes.rs`, `lists.rs`, `crashes.rs`, `crashflow.rs` | The first page and its notes ("Just so you know"); the lists of mods, resource packs, shaders and datapacks; the crashes and their timeline |
 | `src/screens/dialogs.rs`, `history.rs`, `historyflow.rs`, `versions.rs` | Questions before changes; the history and undo; the window with every version of a file |
 | `src/screens/incoming.rs` | What comes in from outside: files dropped onto the window or picked in the system's file window (`os::Picker`, rfd), a pack picture pasted; a `.zip` told by what is in it (`scan::zip_kind`); resource packs and shaders copied in |

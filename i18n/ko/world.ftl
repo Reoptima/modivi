@@ -4,8 +4,12 @@
 world-reading = 세계를 읽는 중…
 world-reading-n = 세계를 읽는 중: { $all }개 중 { $done }개
 world-head-land = 세계의 땅이 차지하는 크기: { $size }
+# The same of a server's world, which has the tabs of the map and of the advancements alone.
+world-head-server = 서버의 세계, 보기 전용. 땅이 차지하는 크기: { $size }
 world-open-folder = 세계 폴더 열기
 world-tab-map = 지도
+# The tab's tip in a server's world.
+world-map-about = 위에서 본 세계 지도와 3D 보기: 구조물, 플레이어, 침대, 스폰 지점을 볼 수 있어요.
 world-tab-advancements = 발전 과제
 world-advancements-about = 이 세계에서 이미 달성한 것과 남은 것. 게임 자체와 모드의 발전 과제를 플레이어마다 볼 수 있어요.
 world-tab-trim = 다듬기

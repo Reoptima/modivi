@@ -30,6 +30,7 @@ blocks_view-none-read = { $more ->
 # How far the reading got, in percent of the dimension's region files.
 blocks_view-reading = Прочитано { $n } %
     .game = Прочитано { $n } %. Игра открыта: читаю медленнее, чтобы ей не мешать
+    .server = Прочитано { $n } %. Сервер запущен: читаю медленнее, чтобы ему не мешать
 blocks_view-stopped = Остановлено на { $n } %
 # Past so many places the rest are counted, not shown.
 blocks_view-more = на карте первые { $n }

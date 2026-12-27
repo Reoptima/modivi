@@ -30,7 +30,7 @@ The tools under **More → Multiplayer**:
   Forge server asks for.
 - **My server** (beta: the section is new and still changing). A server in a folder on this computer: its own problems,
   its mods against the client pack (the mods of your game) with **Sync to server** and **Get from server**, plugins,
-  settings and undo.
+  settings and undo, its world on the map and its players' advancements.
 
 ![Share a modpack: one choice of files for a pack picture, a pack file or Wi-Fi, what goes in the picture, and the other ways](../screenshots/en-share.webp)
 
@@ -187,6 +187,22 @@ its jar.
   - **Get from server:** the server's mods your game lacks, and its newer versions, copied into your game.
   - A different game version or loader blocks both plans and says where the loader is changed.
   - **Share client modpack** goes to Share: a file, a picture or Wi-Fi, as for any pack.
+- **Open the world** shows the server's world in [a world's window](worlds.md#a-worlds-window-map-advancements-trimming-and-copies):
+  the map and 3D, the players' advancements and World recap. The world is only read: there are no tabs for trimming,
+  copies and disk space. The button appears once the server has made its world.
+  - The world is the `level-name` folder from `server.properties`. The Nether and the End are also found where Paper
+    before 26.1 and Spigot keep them: in the folders `<world>_nether` and `<world>_the_end` beside it. If a dimension is
+    in two places, the one with the newer region files is shown. Worlds moved by start options (`--universe`,
+    `--world-container`) are not looked for.
+  - Players' names come from the server's `usercache.json`, `whitelist.json` and `ops.json`, and on Paper and Spigot from
+    the player's own file too. A server's world has no host: whoever was there last comes first. The advancements of the
+    chosen player are read at once, the other players are counted in the background, 24 at a time.
+  - The list of advancements follows the server's mods and the world's data packs. Titles, pictures and block colours
+    come from your own game of the same version. Without such a game the list is read from the server's unpacked jar
+    (`versions/<game>/`), and the titles and pictures from the game shown in Modivi; what it lacks is named in English.
+  - While the server is running, the world's files are read in one low-priority thread and are not held open. The map,
+    3D and the advancements update when the server saves the world.
+  - What the map read is kept outside the world, in `<server>/modivi/maps/`, so that it is not read anew.
 - **Plugins** on a Paper, Spigot or Purpur server (one server; no proxies, no Folia):
   - read from `plugins/*.jar`: `paper-plugin.yml` wins over `plugin.yml`, as Paper reads them (`name`, `version`,
     `api-version` as written, `depend`/`softdepend` in both YAML list forms, `dependencies.server` with `required`);

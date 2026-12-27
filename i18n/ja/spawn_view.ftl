@@ -20,6 +20,7 @@ spawn_view-saved-minutes = { $n ->
 spawn_view-saved-hours = 明るさは{ $n }時間前にワールドを保存したときのもの
 spawn_view-saved-days = 明るさは{ $n }日前にワールドを保存したときのもの
 spawn_view-game-open = ゲームが開いています：5分ごとにワールドを保存します。
+    .server = サーバーが起動しています：5分ごとにワールドを保存します。
 spawn_view-unlit = { $n }個の[チャンク](term-chunk)で明るさが計算されていません：そこには何も示されていません。誰かが近づくとゲームが計算します。
 spawn_view-why = [ここが示されていない理由](term-no-spawn)
 

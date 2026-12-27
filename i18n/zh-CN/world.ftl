@@ -4,8 +4,12 @@
 world-reading = 正在读取世界……
 world-reading-n = 正在读取世界：{ $done } / { $all }
 world-head-land = 世界的地形占用 { $size }
+# The same of a server's world, which has the tabs of the map and of the advancements alone.
+world-head-server = 服务器的世界，仅供查看。地形占用 { $size }
 world-open-folder = 打开世界文件夹
 world-tab-map = 地图
+# The tab's tip in a server's world.
+world-map-about = 从上方和以 3D 查看的世界地图：建筑、玩家、他们的床和出生点。
 world-tab-advancements = 进度
 world-advancements-about = 这个世界里已经达成的和还没达成的：包括游戏本身和模组，每位玩家都能看。
 world-tab-trim = 修剪

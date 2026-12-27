@@ -238,6 +238,7 @@ world_map-3d-gate-none = Nobody has been where this portal leads yet: { $place }
 world_map-3d-gate-click = Click to go through the portal
 world_map-3d-gate-right = Fly in or right-click to go through the portal
 world_map-3d-live = The world is open in the game: the view updates as the game saves.
+    .server = The server is running: the view updates as it saves the world.
 world_map-3d-at = x { $x }, y { $y }, z { $z }
 world_map-3d-respawn = { $who } respawns here
 world_map-3d-respawn-someone = Someone's respawn point (the player's name is unknown)

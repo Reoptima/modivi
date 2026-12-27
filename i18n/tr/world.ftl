@@ -4,8 +4,12 @@
 world-reading = Dünya okunuyor…
 world-reading-n = Dünya okunuyor: { $done } / { $all }
 world-head-land = Dünyanın arazisi { $size } yer kaplıyor
+# The same of a server's world, which has the tabs of the map and of the advancements alone.
+world-head-server = Sunucunun dünyası, yalnızca bakmak için. Arazisi { $size } yer kaplıyor
 world-open-folder = Dünya klasörünü aç
 world-tab-map = Harita
+# The tab's tip in a server's world.
+world-map-about = Dünyanın yukarıdan ve 3D haritası: yapılar, oyuncular, yatakları ve doğma noktası.
 world-tab-advancements = Gelişimler
 world-advancements-about = Bu dünyada şimdiye kadar neler başarıldı, geriye ne kaldı: hem oyunun kendisinde hem modlarda, her oyuncu için.
 world-tab-trim = Budama

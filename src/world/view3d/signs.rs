@@ -20,6 +20,11 @@ const NAMED: f32 = 140.0;
 const BEHIND: f32 = 64.0;
 /// No more badges and dots than this.
 const MOST: usize = 40;
+/// Of them the nearest players, and the nearest beds and deaths, on a server of hundreds: the rest is for the structures.
+const MOST_PLAYERS: usize = 20;
+const MOST_BEDS: usize = 12;
+/// The nearest players whose names are there even over others'; farther ones' only where there is room.
+const NAMES: usize = 8;
 
 /// How much smaller a sign is at a distance, and how strong it is drawn.
 fn scaled(d: f32) -> (f32, f32) {
@@ -374,6 +379,17 @@ fn signs(painter: &egui::Painter, w: &Win, rect: Rect, matrix: &[f32; 16], hover
     // Behind blocks only what is near, or a player, or what finding lights.
     let important = |t: &Thing| matches!(t.what, What::Found(..)) || matches!(&t.what, What::Mark(m) if matches!(m.kind, Kind::Player | Kind::Respawn)) || matches!(t.what, What::Structure { lit: Some(true), .. });
     things.sort_by(|a, b| a.far.total_cmp(&b.far));
+    let (mut players, mut beds) = (MOST_PLAYERS, MOST_BEDS);
+    things.retain(|t| {
+        let left = match &t.what {
+            What::Mark(m) if m.kind == Kind::Player => &mut players,
+            What::Mark(m) if matches!(m.kind, Kind::Respawn | Kind::Death) => &mut beds,
+            _ => return true,
+        };
+        let shown = *left > 0;
+        *left = left.saturating_sub(1);
+        shown
+    });
     things.truncate(MOST * 4);
     things.retain(|t| important(t) || !hidden(t.at, t.far) || t.far < BEHIND);
     // The nearest first: players and what finding lights before all.
@@ -394,7 +410,7 @@ fn signs(painter: &egui::Painter, w: &Win, rect: Rect, matrix: &[f32; 16], hover
     let mut taken: Vec<Rect> = shown.iter().map(|(i, _)| Rect::from_center_size(things[*i].screen, vec2(20.0, 20.0))).collect();
     let mut told = None;
     // The farthest first: the nearer over them.
-    for &(i, more) in shown.iter().rev() {
+    for (nth, &(i, more)) in shown.iter().enumerate().rev() {
         let t = &things[i];
         let (size, mut k) = scaled(t.far);
         if over != Some(i) && hidden(t.at, t.far) {
@@ -446,7 +462,7 @@ fn signs(painter: &egui::Painter, w: &Win, rect: Rect, matrix: &[f32; 16], hover
             What::Mark(m) => {
                 let sign = layers::draw_mark(painter, at, m, size * grow, k);
                 if m.kind == Kind::Player && !m.who.is_empty() {
-                    name(if t.far > 60.0 { t!("world_map-3d-away", name = m.who.as_str(), n = t.far.round() as u64) } else { m.who.clone() }, true);
+                    name(if t.far > 60.0 { t!("world_map-3d-away", name = m.who.as_str(), n = t.far.round() as u64) } else { m.who.clone() }, nth < NAMES);
                 }
                 if over == Some(i) {
                     let text = away(mark_text(m));

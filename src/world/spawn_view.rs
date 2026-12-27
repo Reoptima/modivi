@@ -46,7 +46,11 @@ pub(super) fn layer_row(ui: &mut egui::Ui, w: &mut Win) {
     if !w.layers.spawn {
         return;
     }
-    let game = w.live.game;
+    // Who has the world open now, and saves it: the game, or its server.
+    let open = match w.server {
+        Some(_) => w.live.open.then(|| t!("spawn_view-game-open.server")),
+        None => w.live.game.then(|| t!("spawn_view-game-open")),
+    };
     // Where the layer is not drawn: the map too far, or fair play's cut.
     let hidden = w.map.as_ref().filter(|_| !super::view3d::ready(w)).map_or(0, |m| if fair_cut(w, m) { 2 } else if m.view.scale < CLOSE { 1 } else { 0 });
     let s = seen(w);
@@ -62,13 +66,13 @@ pub(super) fn layer_row(ui: &mut egui::Ui, w: &mut Win) {
                 Dim::Nether => legend(ui, Sign::Spawn(spawn::ALWAYS), &t!("spawn_view-nether"), count(0)),
                 Dim::End => legend(ui, Sign::Spawn(spawn::ALWAYS), &t!("spawn_view-end"), count(0)),
             }
-            words(ui, dim, &s, game, hidden);
+            words(ui, dim, &s, open, hidden);
         });
     });
 }
 
 /// What the layer cannot know, and what the world is like.
-fn words(ui: &mut egui::Ui, dim: Dim, s: &Seen, game: bool, hidden: u8) {
+fn words(ui: &mut egui::Ui, dim: Dim, s: &Seen, open: Option<String>, hidden: u8) {
     let weak = |r: egui::RichText| r.weak();
     let line = |ui: &mut egui::Ui, text: String| {
         crate::ui::term::text(ui, &text, weak);
@@ -101,8 +105,8 @@ fn words(ui: &mut egui::Ui, dim: Dim, s: &Seen, game: bool, hidden: u8) {
             });
         }
     }
-    if game {
-        line(ui, t!("spawn_view-game-open"));
+    if let Some(text) = open {
+        line(ui, text);
     }
     if s.unlit > 0 {
         line(ui, t!("spawn_view-unlit", n = s.unlit));

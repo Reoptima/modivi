@@ -179,7 +179,7 @@ pub fn being(e: &Tag, out: &mut Vec<Being>, deep: usize) {
 /// A player where the game saved them, turned as they looked, in what they wear, with what is in their hands; none who only
 /// watches (spectators are not seen).
 pub fn player(world: &Path, p: &marks::Player) -> Option<Being> {
-    marks::saved(world, &p.uuid, |t| {
+    marks::saved(world, p, |t| {
         if t.get("playerGameType").and_then(Tag::int) == Some(3) {
             return None;
         }
@@ -293,7 +293,7 @@ mod tests {
             ("Inventory", V::List(10, vec![old(0, "minecraft:bow"), old(103, "minecraft:iron_helmet"), old(100, "minecraft:iron_boots"), old(-106, "minecraft:torch")])),
         ]))]))]);
         std::fs::write(dir.join("level.dat"), gzip(&file(level))).unwrap();
-        let of = |uuid: &str| player(&dir, &marks::Player { uuid: uuid.into(), name: "Ann".into(), pos: [1.5, 64.0, -2.5], ..Default::default() });
+        let of = |uuid: &str| player(&dir, &marks::Player { uuid: uuid.into(), name: "Ann".into(), pos: [1.5, 64.0, -2.5], in_level: uuid == host, ..Default::default() });
         let worn = |b: &Being| b.worn.iter().map(|(slot, s)| format!("{slot} {}", s.id.trim_start_matches("minecraft:"))).collect::<Vec<_>>();
         let gold = Some(["minecraft:gold".to_string(), "minecraft:coast".to_string()]);
 

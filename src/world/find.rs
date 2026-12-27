@@ -1346,7 +1346,7 @@ fn fair_made(w: &Win) -> u32 {
 fn refresh_kinds(w: &mut Win, ctx: &egui::Context) {
     if w.find.files.is_none() {
         let slot = Arc::new(Mutex::new(None));
-        let (mods, packs, code, known, ctx, out) = (w.game.join("mods"), w.dir.join("datapacks"), crate::i18n::game_code(), w.mods.clone(), ctx.clone(), slot.clone());
+        let (mods, packs, code, known, ctx, out) = (w.whose().0.join("mods"), w.dir.join("datapacks"), crate::i18n::game_code(), w.mods.clone(), ctx.clone(), slot.clone());
         std::thread::spawn(move || {
             let files = read_files(&mods, &packs, code, &known);
             if let Ok(mut g) = out.lock() {

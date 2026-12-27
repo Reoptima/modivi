@@ -47,10 +47,10 @@ pub fn text([a, b, c, d]: [i32; 4]) -> String {
 }
 
 /// The player Modivi takes for "you": the host of a world played alone (or opened to the network: `level.dat`), else
-/// the world's only player. None: several, none of them the host (a server's world): "you" is not guessed, for told
+/// the world's only player. None: a server's world, or several, none of them the host: "you" is not guessed, for told
 /// of another it would be wrong.
 pub fn me(layer: &Layer) -> Option<[i32; 4]> {
-    let only = || (layer.players.len() == 1).then(|| layer.players[0].uuid.as_str());
+    let only = || (layer.players.len() == 1 && !layer.server).then(|| layer.players[0].uuid.as_str());
     super::trade::uuid(layer.host.as_deref().or_else(only)?)
 }
 

@@ -238,6 +238,7 @@ world_map-3d-gate-none = Dort, wohin dieses Portal führt, war noch niemand: { $
 world_map-3d-gate-click = Klicke, um durch das Portal zu gehen
 world_map-3d-gate-right = Flieg hinein oder klicke rechts, um durch das Portal zu gehen
 world_map-3d-live = Die Welt ist im Spiel geöffnet: Die Ansicht aktualisiert sich, wenn das Spiel speichert.
+    .server = Der Server läuft: Die Ansicht aktualisiert sich, wenn er die Welt speichert.
 world_map-3d-at = x { $x }, y { $y }, z { $z }
 world_map-3d-respawn = Hier erscheint { $who } wieder
 world_map-3d-respawn-someone = Hier ist jemandes Wiedereinstiegspunkt (der Name ist unbekannt)

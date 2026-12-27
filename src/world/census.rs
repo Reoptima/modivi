@@ -405,7 +405,7 @@ impl Reading {
 pub fn players(world: &Path, all: &[super::marks::Player]) -> Read {
     let mut r = Reading::default();
     for p in all {
-        let Some(k) = stack::kit(world, &p.uuid) else { continue };
+        let Some(k) = stack::kit(world, p) else { continue };
         let at = p.pos.map(|v| v as f32);
         let carried: Vec<&Stack> = k.worn.iter().flatten().chain(&k.hand).chain(&k.items).chain(k.extra.iter().filter(|e| !e.look).flat_map(|e| &e.items)).collect();
         r.holder(What::Player, &p.uuid, None, (at, [0; 4]), &carried, None);

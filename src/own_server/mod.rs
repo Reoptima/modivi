@@ -1,8 +1,9 @@
 //! «Свой сервер»: a small server in a folder of this computer (or of another one at home), where its owner gets it
 //! ready before it goes elsewhere. Here: what a folder is — a server, not a game — what runs the server and for
 //! which game version, whether its EULA is agreed to, where it answers; and the folders the player added, kept in
-//! the settings. The server's mods held against the player's own are `pair.rs`, the page `view.rs`. Modivi never
-//! puts in the server's loader or its jar: the loader's own installer for servers does.
+//! the settings; and where its world is, which opens in the same window as the player's own (`App::open_server_world`).
+//! The server's mods held against the player's own are `pair.rs`, the page `view.rs`. Modivi never puts in the server's
+//! loader or its jar: the loader's own installer for servers does.
 
 use crate::game::config::{self, Format, Val};
 use crate::game::model::{Profile, SERVER};
@@ -83,6 +84,7 @@ pub struct Server {
     pub port: u16,
     pub ip: String,              // server-ip: "" for every address of this computer
     pub settings: Vec<PathBuf>, // its own settings files there: server.properties, and the plugin platforms' own
+    pub world: Option<PathBuf>, // its world's folder; None: it has not made one yet
 }
 
 impl Server {
@@ -102,6 +104,21 @@ impl Server {
     /// elsewhere its answer on the port tells (`view`).
     pub fn running(&self) -> bool {
         crate::os::game_running(&self.root, self.jar.as_deref().unwrap_or(Path::new("")))
+    }
+
+    /// The jar with the game's own data, for its world: what there is to achieve, what chests hold. The game's server since
+    /// 1.18 is a bundle, which unpacks the jar that has them when it first runs; Forge, NeoForge and the plugin servers put
+    /// theirs in folders of the same kind.
+    pub fn data(&self) -> Option<PathBuf> {
+        let mc = self.profile.mc.as_str();
+        let of = |name: &str| name.strip_prefix(mc).is_some_and(|rest| !rest.starts_with(|c: char| c == '.' || c.is_ascii_digit()));
+        let folders = ["versions", "libraries/net/minecraft/server"].iter().flat_map(|d| {
+            let all = self.root.join(d);
+            subdirs(&all).into_iter().filter(|v| of(v)).map(move |v| all.join(v)).collect::<Vec<_>>()
+        });
+        let unpacked = folders.chain([self.root.join(".fabric/server")]).flat_map(|d| jars(&d)).map(|j| j.1);
+        let has = |p: &PathBuf| crate::game::jar::open_jar(p).is_some_and(|z| z.file_names().flatten().any(|n| n.starts_with("data/minecraft/") || n.starts_with("assets/minecraft/advancements/")));
+        self.profile.jar.iter().cloned().chain(unpacked).filter(|_| !mc.is_empty()).find(has)
     }
 
     /// Its name on the page: its folder's.
@@ -172,6 +189,40 @@ fn text_of(settings: &[config::Entry], key: &str) -> Option<String> {
     }
 }
 
+/// The world of the server in `dir`: the folder `level-name` tells in server.properties, once the server has made it.
+fn world(dir: &Path) -> Option<PathBuf> {
+    // In UTF-8, or, as older servers read it, a byte a letter.
+    let text = String::from_utf8(fs::read(dir.join("server.properties")).ok()?).unwrap_or_else(|e| e.as_bytes().iter().map(|&b| b as char).collect());
+    let all = config::parse(Format::Properties, &text).unwrap_or_default();
+    // As it is written: Java writes a letter that is not Latin, or a sign of the file's own, with a `\` before it.
+    let raw = all.iter().find(|e| e.path == ["level-name"]).and_then(|e| text.get(e.span.0..e.span.1)).unwrap_or_default();
+    let name = java_text(raw);
+    let at = dir.join(if name.is_empty() { "world" } else { &name });
+    at.join("level.dat").is_file().then_some(at)
+}
+
+/// A value of a `.properties` file as Java reads it: `\u0421`, `\:`, `\\`.
+fn java_text(raw: &str) -> String {
+    let (mut units, mut rest) = (Vec::<u16>::new(), raw);
+    let put = |units: &mut Vec<u16>, c: char| units.extend(c.encode_utf16(&mut [0; 2]).iter());
+    while let Some(c) = rest.chars().next() {
+        rest = &rest[c.len_utf8()..];
+        let code = rest.strip_prefix('u').and_then(|r| r.get(..4)).and_then(|h| u16::from_str_radix(h, 16).ok());
+        match (c, code, rest.chars().next()) {
+            ('\\', Some(u), _) => {
+                units.push(u);
+                rest = &rest[5..];
+            }
+            ('\\', None, Some(next)) => {
+                put(&mut units, next);
+                rest = &rest[next.len_utf8()..];
+            }
+            _ => put(&mut units, c),
+        }
+    }
+    String::from_utf16_lossy(&units)
+}
+
 /// The server in `dir`, if it is one: server.properties (written at the first start), or what a server's installer
 /// leaves before that.
 fn read(dir: &Path) -> Option<Server> {
@@ -239,7 +290,7 @@ fn read(dir: &Path) -> Option<Server> {
     // documentation lists them); only those that are there.
     let own = ["server.properties", "bukkit.yml", "spigot.yml", "config/paper-global.yml", "config/paper-world-defaults.yml", "purpur.yml"];
     let settings = own.iter().map(|f| dir.join(f)).filter(|p| p.is_file()).collect();
-    Some(Server { root: dir.to_path_buf(), engine, profile, jar: launch, started, eula, port, ip, settings })
+    Some(Server { root: dir.to_path_buf(), engine, profile, jar: launch, started, eula, port, ip, settings, world: world(dir) })
 }
 
 /// Is it the game's own server, by the class it starts: "net.minecraft.bundler.Main" since 1.18, "net.minecraft.server.…"
@@ -383,6 +434,40 @@ mod tests {
         assert_eq!(look(&root.join("nothing")), Look::Neither);
         write(&game, "server.properties", "server-port=25565\n");
         assert!(matches!(look(&game), Look::Both(_)));
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    /// The server's world is the folder `level-name` tells, "world" when it does not, once the server has made it; the game's
+    /// data is in the jar the server's bundle unpacked, of this version of the game and not of the one before.
+    #[test]
+    fn finds_its_world() {
+        let root = crate::testkit::temp("own-server-world");
+        let world = |level: &str| {
+            write(&root, "server.properties", &format!("server-port=25565\n{level}\nmotd=Hi\n"));
+            let Look::Server(s) = look(&root) else { panic!() };
+            s.world.map(|w| w.strip_prefix(&root).unwrap().to_string_lossy().into_owned())
+        };
+        assert_eq!(world("level-name=world"), None, "not made yet");
+        for name in ["world", "Летний мир", "a=b", "unusual"] {
+            write(&root, &format!("{name}/level.dat"), "x");
+        }
+        for (line, name) in [("level-name=world", "world"), ("", "world"), ("level-name=", "world"), ("level-name=Летний мир", "Летний мир"), (r"level-name=\u041b\u0435\u0442\u043d\u0438\u0439 \u043c\u0438\u0440", "Летний мир"), (r"level-name=a\=b", "a=b"), ("level-name=unusual", "unusual")] {
+            assert_eq!(world(line).as_deref(), Some(name), "{line}");
+        }
+        fs::write(root.join("server.properties"), b"motd=\xa7aHi\nlevel-name=unusual\n").unwrap();
+        assert_eq!(super::world(&root), Some(root.join("unusual")), "not in UTF-8");
+        assert_eq!(java_text(r"C\:\\worlds\\\u0041"), r"C:\worlds\A");
+        let zip = |path: &str, files: &[(&str, &str)]| crate::testkit::zip(&root.join(path), files);
+        zip("server.jar", &[("version.json", r#"{"id":"1.21.1"}"#), ("META-INF/versions/1.21.1/server-1.21.1.jar", "")]);
+        zip("versions/1.21/server-1.21.jar", &[("data/minecraft/advancement/a.json", "{}")]);
+        zip("versions/1.21.11/server-1.21.11.jar", &[("data/minecraft/advancement/a.json", "{}")]);
+        let data = || match look(&root) {
+            Look::Server(s) => (s.profile.mc.clone(), s.data()),
+            _ => panic!(),
+        };
+        assert_eq!(data(), ("1.21.1".to_string(), None));
+        zip("versions/1.21.1/server-1.21.1.jar", &[("data/minecraft/advancement/a.json", "{}")]);
+        assert_eq!(data().1, Some(root.join("versions/1.21.1/server-1.21.1.jar")));
         let _ = fs::remove_dir_all(&root);
     }
 

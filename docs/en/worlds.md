@@ -21,7 +21,8 @@ stays blank paper, and structures appear only where players went.
 ## A world's window: map, advancements, trimming and copies
 
 A world's window opens from the world's card on the main page. It has five tabs: the map, the
-advancements, the trim, the world's copies and its disk space.
+advancements, the trim, the world's copies and its disk space. The world of My server opens from the server's page in
+the same window, for looking only: [which tabs it has and what is read](together.md#my-server-beta).
 
 - **Map**, drawn from the world's region files as seen from above, in every dimension (mods' ones too):
   - the colour of each block comes from its top texture in the game's jar and the mods' jars; relief is shaded;

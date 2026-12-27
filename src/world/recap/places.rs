@@ -51,7 +51,6 @@ pub struct Seen {
 
 pub struct Ask {
     pub world: PathBuf,
-    pub who: String,
     pub player: Option<Player>,
     pub spawn: Option<(String, [i32; 3])>,
     pub dims: Vec<Seen>,
@@ -69,7 +68,7 @@ impl Ask {
 
     pub fn make(mut self, colors: &Colors) -> Vec<Place> {
         let number = |dims: &[Seen], id: &str| dims.iter().position(|d| d.dim.id == id);
-        let home = marks::saved(&self.world, &self.who, marks::respawn).flatten().and_then(|(d, at)| Some((number(&self.dims, &d)?, at, Kind::Home)));
+        let home = self.player.as_ref().and_then(|p| marks::saved(&self.world, p, marks::respawn)?).and_then(|(d, at)| Some((number(&self.dims, &d)?, at, Kind::Home)));
         let start = || self.spawn.as_ref().and_then(|(d, at)| Some((number(&self.dims, d)?, *at, Kind::Start)));
         let mut out: Vec<Place> = home.or_else(start).map(|(dim, [x, y, z], kind)| Place { kind, dim, at: [x as f32 + 0.5, if kind == Kind::Home { y as f32 } else { f32::NAN }, z as f32 + 0.5] }).into_iter().collect();
         let mut best: Option<(u64, Place)> = None;

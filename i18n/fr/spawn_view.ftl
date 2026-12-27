@@ -27,6 +27,7 @@ spawn_view-saved-days = { $n ->
        *[other] Lumière comme à la sauvegarde du monde il y a { $n } jours
     }
 spawn_view-game-open = Le jeu est ouvert : il sauvegarde le monde toutes les 5 minutes.
+    .server = Le serveur est démarré : il sauvegarde le monde toutes les 5 minutes.
 spawn_view-unlit = { $n ->
         [one] La lumière n'est pas calculée dans { $n } [chunk](term-chunk) : rien n'y est marqué. Le jeu la calcule quand quelqu'un s'approche.
        *[other] La lumière n'est pas calculée dans { $n } [chunks](term-chunk) : rien n'y est marqué. Le jeu la calcule quand quelqu'un s'approche.

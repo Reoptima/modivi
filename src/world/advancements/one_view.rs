@@ -194,7 +194,9 @@ fn others(ui: &mut egui::Ui, kit: &Kit, s: &State, d: usize) {
         put(x, words(p, &t!("advancements-rest", n = all.len() - shown), TEXT, ink.weak, 120.0, 1));
     }
     let line = |a: &(u16, &Person)| if of > 1 { format!("{}: {}", person_name(a.1), far(a.0)) } else { person_name(a.1) };
-    let told = || all.iter().take(40).map(line).collect::<Vec<_>>();
+    const TOLD: usize = 40;
+    let more = all.len().checked_sub(TOLD).filter(|n| *n > 0).map(|n| t!("advancements-rest", n = n));
+    let told = || all.iter().take(TOLD).map(line).chain(more.clone()).collect::<Vec<_>>();
     resp.widget_info(|| egui::WidgetInfo::labeled(accesskit::Role::Label, true, format!("{}. {}", t!("advancements-others"), told().join(", "))));
     if shown < all.len() {
         resp.on_hover_text(told().join("\n"));

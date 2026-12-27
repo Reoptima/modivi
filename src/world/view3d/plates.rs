@@ -241,7 +241,8 @@ fn compass(ui: &mut egui::Ui, yaw: f32) -> egui::Response {
 /// The line at the bottom: «?», how to move (while hints are shown) or how the view is made, where one is (turning round
 /// a point: where it looks), which way one looks and, flying, how fast.
 fn status(ui: &mut egui::Ui, w: &mut Win, area: Rect, buttons: Rect) -> Rect {
-    let (live, hints) = (w.live.open, w.hint_shown);
+    let live = w.live.open.then(|| if w.server.is_some() { t!("world_map-3d-live.server") } else { t!("world_map-3d-live") });
+    let hints = w.hint_shown;
     let Some(o) = w.solid.open.as_ref() else { return area };
     // What is told whatever the «?»: the view is not there, and why; else how to move, only with hints.
     let (text, hint) = match (&o.shape, o.gpu.lock().map(|g| g.failed).unwrap_or(false)) {
@@ -279,7 +280,7 @@ fn status(ui: &mut egui::Ui, w: &mut Win, area: Rect, buttons: Rect) -> Rect {
         |ui| {
             ui.set_max_width(room);
             // «?» beside the first line when there are more, in the middle of one.
-            if told || live {
+            if told || live.is_some() {
                 ui.horizontal_top(|ui| {
                     flip = map::hints_square(ui, hints);
                     ui.vertical(|ui| {
@@ -287,8 +288,8 @@ fn status(ui: &mut egui::Ui, w: &mut Win, area: Rect, buttons: Rect) -> Rect {
                             ui.add(egui::Label::new(RichText::new(text).weak()).wrap());
                         }
                         ui.label(place);
-                        if live {
-                            ui.label(RichText::new(t!("world_map-3d-live")).color(*crate::ui::GREEN));
+                        if let Some(live) = live {
+                            ui.label(RichText::new(live).color(*crate::ui::GREEN));
                         }
                     });
                 });
