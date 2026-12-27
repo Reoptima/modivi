@@ -1362,12 +1362,14 @@ fn one_spinner_during_the_first_count_and_a_recount() {
     let mut app = App::before_check(&ctx, root.clone());
     app.report = Some(model::Report::default());
     app.space.counting = true;
-    for counted in [None, Some(Box::new(Counted { root, ..Default::default() }))] {
+    for counted in [None, Some(Box::new(Counted { root: root.clone(), ..Default::default() }))] {
         app.space.counted = counted;
-        let out = ctx.run_ui(Default::default(), |ui| app.space_page(ui));
-        let tree = out.platform_output.accesskit_update.unwrap();
+        let mut out = ctx.run_ui(Default::default(), |ui| app.space_page(ui));
+        let tree = out.platform_output.accesskit_update.take().unwrap();
+        out.textures_delta.clear();
         assert_eq!(tree.nodes.iter().filter(|(_, n)| n.role() == egui::accesskit::Role::ProgressIndicator).count(), 1);
     }
+    let _ = std::fs::remove_dir_all(root);
 }
 
 #[test]
