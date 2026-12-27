@@ -174,7 +174,9 @@ the same window, for looking only: [which tabs it has and what is read](together
     what is in both hands. Their looks are a default skin from the game's jar, the one the game gives that UUID offline:
     Modivi does not know players' own skins and does not go to the network for them. Players are not shown when their
     marks are off on the map, spectators never. Armour trims, elytra and dyed leather are drawn on armour stands, zombies
-    and other mobs in armour too.
+    and other mobs in armour too, and so are saddles, harnesses and armour on animals. Mods' armour is drawn from their
+    equipment files or from its own geo.json model, when the mod's code tells which one it is; armour whose shape a mod
+    makes in Java code is not. Models made for adults are left out on babies.
   - **Time of day** (always light, as in the world, or any hour) and, by choice, **beautiful graphics**: the sun's
     shadows, light smoothed over each face, water with waves, reflections and a depth one sees into, clouds, rain and
     snow where it is open above (they come and go over a couple of seconds), a look under water. F2 saves the view as a

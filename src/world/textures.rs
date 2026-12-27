@@ -278,6 +278,11 @@ impl Pictures {
         out
     }
 
+    /// Whether there is such a file (`read`).
+    pub(super) fn has(&mut self, ns: &str, rel: &str) -> bool {
+        self.read(ns, rel).is_some()
+    }
+
     /// Texture `id` whole, whatever its size; one that moves, its first frame.
     pub(super) fn any_image(&mut self, id: &str) -> Option<image::RgbaImage> {
         let (ns, path) = split(id);

@@ -22,6 +22,7 @@ pub struct Stack {
     pub potion: Option<String>,
     pub dye: Option<u32>,
     pub trim: Option<[String; 2]>, // an armour's: its material and pattern
+    pub asset: Option<String>, // how it looks when worn, where it is not as its kind
     pub inside: Vec<Store>,
 }
 
@@ -157,6 +158,7 @@ pub fn stack(t: &Tag, at: usize, deep: usize) -> Option<Stack> {
         s.potion = of("potion_contents").and_then(|p| p.get("potion").and_then(Tag::text).or_else(|| p.text())).map(|p| p.into_owned());
         s.dye = of("dyed_color").and_then(|d| d.get("rgb").unwrap_or(d).int()).map(|v| v as u32 & 0xFF_FFFF);
         s.trim = of("trim").and_then(trim);
+        s.asset = of("equippable").and_then(|e| e.any(&["asset_id", "model"])).and_then(Tag::text).filter(|a| a.len() <= ID).map(|a| a.into_owned());
         if deep < DEEP {
             for k in ["container", "bundle_contents"] {
                 let items = within(of(k), deep + 1);

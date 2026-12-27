@@ -35,6 +35,14 @@ pub struct Being {
     pub sealed: Option<Box<crate::world::loot::sealed::Sealed>>, // a cart's or boat's loot, not drawn yet
 }
 
+impl Being {
+    /// The ids it is told by: its own, and those of the things it has.
+    pub fn ids(&self) -> impl Iterator<Item = &str> {
+        let things = self.worn.iter().map(|w| &w.1).chain(&self.item).chain(&self.inside);
+        std::iter::once(&*self.id).chain(things.map(|s| &*s.id))
+    }
+}
+
 /// What is so of it.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Is {

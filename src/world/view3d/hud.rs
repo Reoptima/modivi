@@ -9,6 +9,7 @@ use super::Win;
 use crate::world::draw::Colors;
 use crate::world::layers::{self, Sign};
 use crate::world::mob::being::Being;
+use crate::world::naming::Names;
 use crate::world::solid::{self, Pointed};
 use crate::world::stack::Stack;
 use crate::world::{map, marks, plain};
@@ -125,6 +126,7 @@ pub(in crate::world) fn arrived(w: &mut Win, ctx: &egui::Context, made: Made) {
         return;
     };
     p.what = Some(what.clone());
+    crate::world::things::met(w, what.mob.iter().map(String::as_str));
     let image = seen.take_image();
     match w.solid.hud.texture.as_mut() {
         Some(t) => t.set(image, egui::TextureOptions::LINEAR),
@@ -249,36 +251,30 @@ fn sign_told(ui: &mut egui::Ui, sign: Sign, text: &str) {
     });
 }
 
-/// What a stack is called, and how many.
-fn named(s: &Stack, words: &HashMap<String, String>) -> String {
-    let (ns, id) = s.id.split_once(':').unwrap_or(("minecraft", &s.id));
-    let name = s.name.clone().or_else(|| ["item", "block"].iter().find_map(|k| words.get(&format!("{k}.{ns}.{id}")).cloned())).unwrap_or_else(|| plain(id));
-    if s.n > 1 { t!("world_map-3d-chest-many", name = name, n = s.n) } else { name }
-}
-
 /// A mob, a stand, a thing on the ground: what it is, how it is, what it has.
 fn thing_told(ui: &mut egui::Ui, w: &Win, b: &crate::world::mob::being::Being) {
     let (ns, id) = b.id.split_once(':').unwrap_or(("minecraft", &b.id));
     let word = |k: &str| w.words.get(k).cloned();
-    let mut kind = word(&format!("entity.{ns}.{id}")).unwrap_or_else(|| plain(id));
+    let said = w.things.names(&w.words);
+    let mut kind = said.mob(&b.id);
     if let Some((_, work, _)) = b.trade.as_ref().filter(|t| !matches!(t.1.as_str(), "none" | "")) {
         kind = word(&format!("entity.minecraft.villager.{work}")).unwrap_or(kind);
     }
     let list = |all: &[&Stack]| {
-        let mut names: Vec<String> = all.iter().take(6).map(|s| named(s, &w.words)).collect();
+        let mut names: Vec<String> = all.iter().take(6).map(|s| said.many(s)).collect();
         if all.len() > 6 {
             names.push("…".to_string());
         }
         names.join(", ")
     };
     let (title, mut lines) = match (&b.name, &b.item) {
-        (_, Some(s)) if id == "item" => (named(s, &w.words), Vec::new()),
+        (_, Some(s)) if id == "item" => (said.many(s), Vec::new()),
         (Some(n), _) => (n.clone(), vec![kind]),
         _ => (kind, Vec::new()),
     };
     ui.label(RichText::new(title).strong().size(16.0));
     if let Some(s) = b.item.as_ref().filter(|_| id != "item") {
-        lines.push(named(s, &w.words));
+        lines.push(said.many(s));
     }
     if b.baby {
         lines.push(t!("world_map-3d-thing-baby"));
@@ -335,7 +331,7 @@ fn block_told(ui: &mut egui::Ui, w: &Win, what: &Pointed, look: &Look, flying: b
             let title = what.vault.as_ref().and_then(super::vault_view::title).unwrap_or_else(|| chest::title(look.seen, look.words));
             ui.label(RichText::new(title).strong().size(16.0));
             let dim = w.map.as_ref().map(|m| m.dim.id.as_str());
-            for l in facts(what, &w.words, &w.layer.marks, dim) {
+            for l in facts(what, &w.things.names(&w.words), &w.layer.marks, dim) {
                 ui.label(l);
             }
             if let Some(l) = monsters(w, what.at) {
@@ -405,7 +401,7 @@ pub(super) fn pictures(ui: &mut egui::Ui, all: &[&Stack], look: &Look) {
 }
 
 /// What is known of a block besides its name: its state's, its own data's, whose respawn point it is.
-fn facts(what: &Pointed, words: &HashMap<String, String>, all: &[marks::Mark], dim: Option<&str>) -> Vec<String> {
+fn facts(what: &Pointed, names: &Names, all: &[marks::Mark], dim: Option<&str>) -> Vec<String> {
     let path = what.name.rsplit(':').next().unwrap_or(&what.name);
     let prop = |k: &str| what.state.split(',').filter_map(|kv| kv.split_once('=')).find(|p| p.0 == k).map(|p| p.1);
     let number = |k: &str| prop(k).and_then(|v| v.parse::<u32>().ok());
@@ -420,8 +416,7 @@ fn facts(what: &Pointed, words: &HashMap<String, String>, all: &[marks::Mark], d
         out.push(t!("world_map-3d-honey", n = n, all = 5));
     }
     if let Some(mob) = &what.mob {
-        let (ns, id) = mob.split_once(':').unwrap_or(("minecraft", mob));
-        out.push(words.get(&format!("entity.{ns}.{id}")).cloned().unwrap_or_else(|| plain(id)));
+        out.push(names.mob(mob));
     }
     out.extend(what.owner.iter().cloned());
     out.extend(what.texts.iter().cloned());
@@ -455,12 +450,15 @@ mod tests {
     #[test]
     fn facts_of_blocks() {
         let words = HashMap::from([("entity.minecraft.zombie".to_string(), "Zombie".to_string())]);
+        let own = HashMap::from([("entity.m.owl".to_string(), "Barn Owl".to_string())]);
+        let words = Names { things: &HashMap::new(), own: &own, game: &words };
         let p = |name: &str, state: &str| Pointed { name: format!("minecraft:{name}"), state: state.into(), at: [1, 64, 2], ..Default::default() };
         let told = |p: &Pointed| facts(p, &words, &[], None);
         assert_eq!(told(&p("wheat", "age=7")), [t!("world_map-3d-ripe")]);
         assert_eq!(told(&p("beetroots", "age=1")), [t!("world_map-3d-grown", n = 33)]);
         assert_eq!(told(&p("redstone_wire", "east=none,power=12")), [t!("world_map-3d-power", n = 12)]);
         assert_eq!(told(&Pointed { mob: Some("minecraft:zombie".into()), ..p("spawner", "") }), ["Zombie"]);
+        assert_eq!(told(&Pointed { mob: Some("m:owl".into()), ..p("spawner", "") }), ["Barn Owl"]);
         assert_eq!(told(&Pointed { texts: vec!["Home".into()], ..p("oak_sign", "rotation=3") }), ["Home"]);
         let bed = marks::Mark { kind: marks::Kind::Respawn, dim: "d".into(), x: 1, y: 64, z: 3, who: "Alex".into(), ..Default::default() };
         assert_eq!(facts(&p("red_bed", ""), &words, &[bed], Some("d")), [t!("world_map-3d-respawn", who = "Alex")]);
@@ -487,6 +485,34 @@ mod tests {
         arrived(w, &ctx, Made { id: 7, at: [1, 2, 3], what: None, cart: None });
         let o = w.solid.open.as_ref().unwrap();
         assert!(w.solid.hud.told.is_none() && block_shown(o, &w.solid.hud, 0.5) == (false, false));
+        drop(app);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A mod's mob and what it has on are told by the mod's own words, as in lists; one it has no word for, by its id.
+    #[test]
+    fn mods_things_by_their_words() {
+        crate::i18n::set("ru");
+        let (mut app, root) = super::super::tests::window("3d-names");
+        let jar = root.join("m.jar");
+        let words = r#"{"item.m.night_hood": "Ночной капюшон", "block.m.lamp": "Лампа", "entity.m.owl": "Сипуха"}"#;
+        std::fs::write(&jar, crate::testkit::jar(&[("assets/m/lang/ru_ru.json", words.as_bytes())])).unwrap();
+        let w = app.world.win.as_mut().unwrap();
+        w.colors = std::sync::Arc::new(Colors::new(None, vec![(jar, vec!["m".into()])], &root));
+        let s = |id: &str, n| Stack { id: id.into(), n, ..Default::default() };
+        let owl = Being { id: "m:owl".into(), worn: vec![("head".into(), s("m:night_hood", 1)), ("chest".into(), s("m:torn_robe", 1))], inside: vec![s("m:lamp", 3)], ..Default::default() };
+        crate::world::things::met(w, owl.ids());
+        let said = crate::world::things::ask_names(w).unwrap().make(&w.colors);
+        crate::world::things::named(w, said);
+        assert!(crate::world::things::ask_names(w).is_none(), "asked once");
+        let ctx = egui::Context::default();
+        let mut out = ctx.run_ui(Default::default(), |ui| thing_told(ui, w, &owl));
+        out.textures_delta.clear();
+        let told: Vec<String> = out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.text().to_string()) } else { None }).collect();
+        let told = told.join("\n");
+        for word in ["Сипуха", "Ночной капюшон, Torn robe", "Лампа"] {
+            assert!(told.contains(word), "{word}: {told}");
+        }
         drop(app);
         let _ = std::fs::remove_dir_all(&root);
     }

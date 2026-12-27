@@ -6,6 +6,7 @@ use super::gecko;
 use super::java::Java;
 use super::shapes::{self, Cube, Part, Shape, Shapes};
 use super::skins::{self, DYES, Skins};
+use super::wear::{Layer, Wear};
 use crate::world::stack::Stack;
 use crate::world::textures::{Pictures, Shape as Look};
 use crate::world::{entity, item_icon};
@@ -115,6 +116,7 @@ struct Maker<'a> {
     skins: Skins,
     own: HashMap<String, Option<Arc<Shape>>>, // mods' mobs' shapes
     gecko: HashMap<String, Option<Arc<gecko::Geo>>>,
+    wear: Wear,
     faces: Vec<u8>,
     sheet: Vec<u8>,
     put: HashMap<String, Option<(u32, u32, u32, u32)>>,
@@ -126,7 +128,7 @@ struct Maker<'a> {
 
 /// Makes them. `light`: at a block of the world (the sky's, blocks'); `around`: the corner the faces are from.
 pub fn make(beings: Vec<Being>, p: &mut Pictures, shapes: &Shapes, light: &dyn Fn([i32; 3]) -> u8, around: P) -> Things {
-    let mut m = Maker { p, shapes, skins: Skins::default(), own: HashMap::new(), gecko: HashMap::new(), faces: Vec::new(), sheet: Vec::new(), put: HashMap::new(), shelf: [0; 3], light: 0xF0, lo: [0.0; 3], hi: [0.0; 3] };
+    let mut m = Maker { p, shapes, skins: Skins::default(), own: HashMap::new(), gecko: HashMap::new(), wear: Wear::default(), faces: Vec::new(), sheet: Vec::new(), put: HashMap::new(), shelf: [0; 3], light: 0xF0, lo: [0.0; 3], hi: [0.0; 3] };
     let mut list = Vec::new();
     for b in beings {
         // Lit as at its middle: its feet may be in a slab or a carpet.
@@ -368,7 +370,7 @@ impl Maker<'_> {
         }
         if let (Some(g), Some(skin)) = (self.geo(ns, &path), &skin) {
             let m = m.turned(1, (180.0 - b.yaw).to_radians());
-            return self.geo_mob(&m, &g, skin);
+            return self.geo_faces(&m, &g, skin, None, 0);
         }
         // A mod's kind of the game's own mob: in its shape ("skeleton_creeper").
         if let (None, Some(skin)) = (&shape, &skin) {
@@ -438,11 +440,12 @@ impl Maker<'_> {
         found
     }
 
-    fn geo_mob(&mut self, m: &M, g: &gecko::Geo, skin: &Skin) {
+    /// The faces of such a shape, or of its bone `of` alone.
+    fn geo_faces(&mut self, m: &M, g: &gecko::Geo, skin: &Skin, of: Option<&str>, does: u8) {
         let k = [skin.size[0] as f32 / g.skin[0], skin.size[1] as f32 / g.skin[1]];
-        for f in g.faces(m) {
+        for f in g.faces(m, of) {
             let at = [skin.at[0] as f32 + f.at[0] * k[0], skin.at[1] as f32 + f.at[1] * k[1]];
-            self.face(f.o, f.u, f.v, at, [f.size[0] * k[0], 0.0], [0.0, f.size[1] * k[1]], [255; 4], 0, f.o);
+            self.face(f.o, f.u, f.v, at, [f.size[0] * k[0], 0.0], [0.0, f.size[1] * k[1]], [255; 4], does, f.o);
         }
     }
 
@@ -516,7 +519,8 @@ impl Maker<'_> {
             self.part(&m, &shape.root, skin, shape.skin, &s, tint, if path == "magma_cube" || path == "blaze" { SHINES } else { 0 });
             self.over(b, path, &m, shape, &s);
         }
-        self.worn(b, path, &m, &s);
+        self.gear(b, path, &m, &s);
+        self.worn(b, path, &m, &s, shape);
         if path.ends_with("minecart") {
             let what = match path {
                 "chest_minecart" => Some(("minecraft:chest".to_string(), "facing=north".to_string())),
@@ -575,20 +579,41 @@ impl Maker<'_> {
             "ender_dragon" => layer(self, &[t("dragon_eyes")], "enderdragon", &[], [255; 4], SHINES),
             _ => {}
         }
-        // A saddle, a horse's armour, a llama's rug.
-        for (slot, what) in &b.worn {
-            let name = what.id.rsplit(':').next().unwrap_or_default();
-            match slot.as_str() {
-                "saddle" => layer(self, &[t("saddle")], &format!("{path}_saddle"), &[format!("{path}{baby}#saddle"), format!("{path}_saddle#main")], [255; 4], 0),
-                "body" if matches!(path, "horse" | "zombie_horse") => layer(self, &[name.trim_end_matches("_horse_armor").replace("golden", "gold")], "horse_body", &[t("horse_armor#main"), t("horse#armor")], [255; 4], 0),
-                "body" if path.ends_with("llama") => layer(self, &[name.trim_end_matches("_carpet").to_string()], "llama_body", &[t("llama#decor")], [255; 4], 0),
-                _ => {}
+    }
+
+    /// What an animal wears: a saddle, armour, a llama's rug, a harness.
+    fn gear(&mut self, b: &Being, path: &str, m: &M, s: &Stance) {
+        let baby = if b.baby { "_baby" } else { "" };
+        let mob = if path == "zombie_nautilus" { "nautilus" } else { path };
+        // The traders' own rug: no thing is it.
+        let rug = (path == "trader_llama" && !b.worn.iter().any(|w| w.0 == "body")).then(|| ("body".to_string(), Stack { id: format!("minecraft:trader_llama{baby}"), ..Default::default() }));
+        for (slot, what) in b.worn.iter().chain(&rug) {
+            let (kind, of) = match (slot.as_str(), mob) {
+                ("saddle", _) => (format!("{mob}_saddle"), vec![format!("{mob}{baby}#saddle"), format!("{mob}#saddle"), format!("{mob}_saddle#main")]),
+                ("body", "horse") => ("horse_body".into(), vec!["horse_armor#main".into(), "horse#armor".into()]),
+                ("body", "zombie_horse" | "skeleton_horse") => ("horse_body".into(), vec!["undead_horse_armor#main".into(), "horse_armor#main".into(), "horse#armor".into()]),
+                ("body", "llama" | "trader_llama") => ("llama_body".into(), vec![format!("llama{baby}#decor"), "llama#decor".into()]),
+                ("body", "wolf" | "nautilus") => (format!("{mob}_body"), vec![format!("{mob}_armor#main"), format!("{mob}#armor")]),
+                ("body", "happy_ghast") => ("happy_ghast_body".into(), vec![format!("happy_ghast{baby}_harness#main")]),
+                _ => continue,
+            };
+            let Some(mut shape) = of.iter().find_map(|n| self.shapes.get(n)).cloned() else { continue };
+            // The goggles are up till someone rides.
+            for g in shape.root.parts.iter_mut().filter(|p| p.name == "goggles") {
+                (g.pose[1], g.pose[3]) = (9.0, -std::f32::consts::FRAC_PI_4);
+            }
+            for l in self.wear.layers(self.p, what, &kind, slot).iter() {
+                if let Some(color) = l.color(what)
+                    && let Some(skin) = self.texture(&l.id)
+                {
+                    self.part(m, &shape.root, &skin, shape.skin, s, color, 0);
+                }
             }
         }
     }
 
     /// Armour on what is shaped as a person, and what it holds.
-    fn worn(&mut self, b: &Being, path: &str, m: &M, s: &Stance) {
+    fn worn(&mut self, b: &Being, path: &str, m: &M, s: &Stance, shape: &Shape) {
         let person = matches!(path, "player" | "armor_stand" | "zombie" | "husk" | "drowned" | "skeleton" | "stray" | "wither_skeleton" | "bogged" | "parched" | "piglin" | "piglin_brute" | "zombified_piglin" | "zombie_villager" | "giant");
         if !person {
             return;
@@ -598,59 +623,30 @@ impl Maker<'_> {
             p => p,
         };
         for (slot, what) in &b.worn {
-            let name = match slot.as_str() {
-                "head" => "helmet",
-                "chest" => "chestplate",
-                "legs" => "leggings",
-                "feet" => "boots",
+            let (name, bones): (&str, &[(&str, &str)]) = match slot.as_str() {
+                "head" => ("helmet", &[("armorHead", "head")]),
+                "chest" => ("chestplate", &[("armorBody", "body"), ("armorRightArm", "right_arm"), ("armorLeftArm", "left_arm")]),
+                "legs" => ("leggings", &[("armorRightLeg", "right_leg"), ("armorLeftLeg", "left_leg")]),
+                "feet" => ("boots", &[("armorRightBoot", "right_leg"), ("armorLeftBoot", "left_leg")]),
                 _ => continue,
             };
-            let Some((ns, item)) = what.id.split_once(':') else { continue };
-            let Some(of) = item.strip_suffix(&format!("_{name}")) else {
-                if slot == "chest" && item.ends_with("elytra") {
-                    self.wings(b, ns, item, m);
-                }
+            // A small stand wears what the grown do.
+            let kind = match name {
+                _ if b.baby && path != "armor_stand" && self.wear.babies(self.p) => "humanoid_baby",
+                "leggings" => "humanoid_leggings",
+                _ => "humanoid",
+            };
+            let layers = self.wear.layers(self.p, what, kind, slot);
+            if !layers.is_empty() {
+                self.armour(b, what, &layers, [base, name, kind], m, s);
+            } else if !self.own_armour(b, what, bones, m, s, shape) && slot == "head" {
                 // A head, a pumpkin: on the head as a block.
-                if slot == "head" {
-                    let turn = s.turned.iter().find(|t| t.0 == "head").map_or([0.0; 3], |t| t.1);
-                    let head = m.turned(2, turn[2]).turned(1, turn[1]).turned(0, turn[0]).scaled([16.0 * 0.625, -16.0 * 0.625, 16.0 * 0.625]).moved([-0.5, 0.0, -0.5]);
-                    self.block(&head, &what.id, if item.ends_with("head") || item.ends_with("skull") { "rotation=8" } else { "facing=north" }, 0, m.t);
-                }
-                continue;
-            };
-            let legs = name == "leggings";
-            let of = match of {
-                "golden" => "gold",
-                "turtle" => "turtle_scale",
-                n => n,
-            };
-            let kind = if legs { "humanoid_leggings" } else { "humanoid" };
-            let skin = self.texture(&format!("{ns}:entity/equipment/{kind}/{of}")).or_else(|| self.texture(&format!("{ns}:models/armor/{of}_layer_{}", if legs { 2 } else { 1 })));
-            let Some(skin) = skin else { continue };
-            let baby = if b.baby { "_baby" } else { "" };
-            let names = [format!("{base}{baby}#{name}"), format!("{base}#{name}"), format!("player#{name}"), format!("{base}#{}", if legs { "inner_armor" } else { "outer_armor" }), format!("player#{}", if legs { "inner_armor" } else { "outer_armor" })];
-            let Some((n, shape)) = names.iter().find_map(|n| self.shapes.get(n).map(|s| (n.clone(), s.clone()))) else { continue };
-            // The older games have all of it as one shape: what the piece does not cover is left out.
-            let old = n.ends_with("armor");
-            let mut hidden: Vec<&str> = Vec::new();
-            if old {
-                hidden.extend(match name {
-                    "helmet" => &["body", "right_arm", "left_arm", "right_leg", "left_leg"][..],
-                    "chestplate" => &["head", "hat", "right_leg", "left_leg"],
-                    "leggings" => &["head", "hat", "right_arm", "left_arm"],
-                    _ => &["head", "hat", "body", "right_arm", "left_arm"],
-                });
+                let turn = s.turned.iter().find(|t| t.0 == "head").map_or([0.0; 3], |t| t.1);
+                let head = m.turned(2, turn[2]).turned(1, turn[1]).turned(0, turn[0]).scaled([16.0 * 0.625, -16.0 * 0.625, 16.0 * 0.625]).moved([-0.5, 0.0, -0.5]);
+                self.block(&head, &what.id, if what.id.ends_with("head") || what.id.ends_with("skull") { "rotation=8" } else { "facing=north" }, 0, m.t);
             }
-            let stance = Stance { hidden: &hidden, turned: s.turned.clone() };
-            let color = if of == "leather" { let c = what.dye.unwrap_or(0xA0_65_40); [(c >> 16) as u8, (c >> 8) as u8, c as u8, 255] } else { [255; 4] };
-            self.part(m, &shape.root, &skin, shape.skin, &stance, color, 0);
-            if of == "leather"
-                && let Some(over) = self.texture(&format!("{ns}:entity/equipment/{kind}/leather_overlay")).or_else(|| self.texture(&format!("{ns}:models/armor/leather_layer_{}_overlay", if legs { 2 } else { 1 })))
-            {
-                self.part(m, &shape.root, &over, shape.skin, &stance, [255; 4], 0);
-            }
-            if let Some(over) = what.trim.as_ref().and_then(|t| self.trim(t, of, kind)) {
-                self.part(m, &shape.root, &over, shape.skin, &stance, [255; 4], 0);
+            if slot == "chest" {
+                self.wings(b, what, m);
             }
         }
         // What is in its hands: its picture, held along the arm.
@@ -665,26 +661,97 @@ impl Maker<'_> {
         }
     }
 
+    /// A piece of armour in the game's own shape. `of`: on whom, which piece, which kind of pictures.
+    fn armour(&mut self, b: &Being, what: &Stack, layers: &[Layer], of: [&str; 3], m: &M, s: &Stance) {
+        let [base, name, kind] = of;
+        let baby = if b.baby { "_baby" } else { "" };
+        let whole = if name == "leggings" { "inner_armor" } else { "outer_armor" };
+        let names = [format!("{base}{baby}#{name}"), format!("{base}#{name}"), format!("player#{name}"), format!("{base}#{whole}"), format!("player#{whole}")];
+        let Some((n, shape)) = names.iter().find_map(|n| self.shapes.get(n).map(|s| (n, s.clone()))) else { return };
+        // The older games have all of it as one shape: what the piece does not cover is left out.
+        let mut hidden: Vec<&str> = Vec::new();
+        if n.ends_with(whole) {
+            hidden.extend(match name {
+                "helmet" => &["body", "right_arm", "left_arm", "right_leg", "left_leg"][..],
+                "chestplate" => &["head", "hat", "right_leg", "left_leg"],
+                "leggings" => &["head", "hat", "right_arm", "left_arm"],
+                _ => &["head", "hat", "body", "right_arm", "left_arm"],
+            });
+        }
+        let stance = Stance { hidden: &hidden, turned: s.turned.clone() };
+        for l in layers {
+            if let Some(color) = l.color(what)
+                && let Some(skin) = self.texture(&l.id)
+            {
+                self.part(m, &shape.root, &skin, shape.skin, &stance, color, 0);
+            }
+        }
+        let set = layers[0].id.rsplit('/').next().unwrap_or_default().split("_layer_").next().unwrap_or_default();
+        // Babies' has none in the game.
+        if let Some(over) = what.trim.as_ref().filter(|_| kind != "humanoid_baby").and_then(|t| self.trim(t, set, kind)) {
+            self.part(m, &shape.root, &over, shape.skin, &stance, [255; 4], 0);
+        }
+    }
+
+    /// A piece of a mod's armour with a shape of its own: its bones (`bones`: each with the body's part it goes with) put on
+    /// that body, as the parts are turned. Not on babies: it is made for the grown.
+    fn own_armour(&mut self, b: &Being, what: &Stack, bones: &[(&str, &str)], m: &M, s: &Stance, shape: &Shape) -> bool {
+        let Some(own) = self.wear.own(self.p, &what.id).filter(|_| !b.baby) else { return false };
+        let Some(g) = self.geo(what.id.split(':').next().unwrap_or_default(), &own.shape) else { return false };
+        let Some(skin) = self.texture(&own.picture).filter(|s| s.size[0] as f32 * g.skin[1] == s.size[1] as f32 * g.skin[0]) else { return false };
+        let mut over = vec![(skin, 0)];
+        over.extend(self.texture(&format!("{}_glowmask", own.picture)).map(|s| (s, SHINES)));
+        if let Some([material, _]) = &what.trim {
+            // One picture for all patterns: of the set, or of all that have its shape.
+            let dir = own.picture.rsplit_once('/').map_or("", |d| d.0);
+            let of = [&own.set, &own.shape].map(|n| format!("{dir}/trim/{n}_generic"));
+            over.extend(self.painted(&of, material, false).map(|s| (s, 0)));
+        }
+        let mut any = false;
+        for (bone, part) in bones {
+            let Some(from) = g.hangs(bone) else { continue };
+            let q = shape.root.parts.iter().find(|p| p.name == *part).map_or([from[0], from[1], from[2], 0.0, 0.0, 0.0, 1.0, 1.0, 1.0], |p| p.pose);
+            let r = s.turned.iter().find(|t| t.0 == *part).map_or([q[3], q[4], q[5]], |t| t.1);
+            let at = m.moved([q[0], q[1], q[2]]).turned(2, r[2]).turned(1, r[1]).turned(0, r[0]).scaled([q[6], q[7], q[8]]).moved(from.map(|v| -v));
+            let at = at.moved([0.0, 24.0, 0.0]).scaled([-16.0, -16.0, 16.0]); // the game's stand on their heads
+            for (skin, does) in &over {
+                self.geo_faces(&at, &g, skin, Some(bone), *does);
+            }
+            any = true;
+        }
+        any
+    }
+
     /// Elytra on the back, folded.
-    fn wings(&mut self, b: &Being, ns: &str, item: &str, m: &M) {
-        let Some(skin) = self.texture(&format!("{ns}:entity/equipment/wings/{item}")).or_else(|| self.texture(&format!("{ns}:entity/{item}"))) else { return };
+    fn wings(&mut self, b: &Being, what: &Stack, m: &M) {
         let small = b.baby || b.is.small;
         let names = if small { &["elytra_baby#main", "elytra#main"][..] } else { &["elytra#main"] };
-        if let Some(shape) = names.iter().find_map(|n| self.shapes.get(*n)).cloned() {
-            self.part(&m.moved([0.0, 0.0, 2.0]), &shape.root, &skin, shape.skin, &Stance::default(), [255; 4], 0);
+        let Some(shape) = names.iter().find_map(|n| self.shapes.get(*n)).cloned() else { return };
+        for l in self.wear.layers(self.p, what, "wings", "chest").iter() {
+            if let Some(color) = l.color(what)
+                && let Some(skin) = self.texture(&l.id)
+            {
+                self.part(&m.moved([0.0, 0.0, 2.0]), &shape.root, &skin, shape.skin, &Stance::default(), color, 0);
+            }
         }
     }
 
     /// An armour's trim: its pattern in the colours of its material, darker on armour of the same one. `of`: the armour's.
     fn trim(&mut self, [material, pattern]: &[String; 2], of: &str, kind: &str) -> Option<Skin> {
-        let (ns, name) = material.split_once(':').unwrap_or(("minecraft", material));
         let (pns, pname) = pattern.split_once(':').unwrap_or(("minecraft", pattern));
-        let same = name == of;
-        self.on_sheet(&format!("trim {material} {pattern} {kind} {same}"), |p| {
+        // Since 1.21.2 and before.
+        let old = if kind == "humanoid" { "" } else { "_leggings" };
+        let of_kind = [format!("{pns}:trims/entity/{kind}/{pname}"), format!("{pns}:trims/models/armor/{pname}{old}")];
+        self.painted(&of_kind, material, material.rsplit(':').next() == Some(of))
+    }
+
+    /// A trim's pattern (the first there is of `ids`) in the colours of `material`, the darker ones where it is on the `same`.
+    fn painted(&mut self, ids: &[String], material: &str, same: bool) -> Option<Skin> {
+        let (ns, name) = material.split_once(':').unwrap_or(("minecraft", material));
+        self.on_sheet(&format!("trim {material} {ids:?} {same}"), |p| {
             let mut first = |ids: &[String]| ids.iter().find_map(|id| p.any_image(id));
-            // Since 26.3 (`palettes`) and before; the patterns since 1.21.2 and before.
-            let old = if kind == "humanoid" { "" } else { "_leggings" };
-            let mut img = first(&[format!("{pns}:trims/entity/{kind}/{pname}"), format!("{pns}:trims/models/armor/{pname}{old}")])?;
+            let mut img = first(ids)?;
+            // Since 26.3 (`palettes`) and before.
             let from = first(&["minecraft:palettes/trim_base".into(), "minecraft:trims/color_palettes/trim_palette".into()])?;
             let of = |name: &str| [format!("{ns}:palettes/trim/{name}"), format!("{ns}:trims/color_palettes/{name}")];
             let to = same.then(|| first(&of(&format!("{name}_darker")))).flatten().or_else(|| first(&of(name)))?;
@@ -797,7 +864,7 @@ fn dyed(n: Option<u8>) -> [u8; 4] {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
 
     /// Turned and moved as the game does it: first moved, then turned in its place.
@@ -812,11 +879,11 @@ mod tests {
         assert!(near(m.point([0.0; 3]), [0.0, 2.0, 0.0]));
     }
 
-    fn cube(at: P, size: P) -> Cube {
+    pub fn cube(at: P, size: P) -> Cube {
         Cube { at, size, grow: [0.0; 3], uv: [0.0; 2], scale: [1.0; 2], mirror: false, sides: [true; 6] }
     }
 
-    fn shape(parts: &[(&str, P, P, P)]) -> Shape {
+    pub fn shape(parts: &[(&str, P, P, P)]) -> Shape {
         let parts = parts.iter().map(|&(name, [x, y, z], at, size)| Part { name: name.into(), pose: [x, y, z, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0], cubes: vec![cube(at, size)], parts: Vec::new() }).collect();
         Shape { root: Part { pose: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0], parts, ..Default::default() }, skin: [16.0; 2] }
     }
@@ -850,6 +917,12 @@ mod tests {
             for (path, c) in files {
                 z.start_file(format!("assets/minecraft/textures/{path}.png"), zip::write::SimpleFileOptions::default()).unwrap();
                 z.write_all(&one(*c)).unwrap();
+            }
+            if name == "new" {
+                for (set, kind) in [("diamond", "humanoid_leggings"), ("gold", "humanoid_leggings"), ("elytra", "wings")] {
+                    z.start_file(format!("assets/minecraft/equipment/{set}.json"), zip::write::SimpleFileOptions::default()).unwrap();
+                    z.write_all(format!(r#"{{"layers":{{"{kind}":[{{"texture":"minecraft:{set}"}}]}}}}"#).as_bytes()).unwrap();
+                }
             }
             z.finish().unwrap();
             let mut p = Pictures::new(Some(&jar), &HashMap::new());

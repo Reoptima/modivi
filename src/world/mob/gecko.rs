@@ -4,6 +4,7 @@ use super::place::M;
 use serde_json::Value;
 
 struct Bone {
+    name: String,
     parent: Option<usize>,
     pivot: [f32; 3],
     turn: [f32; 3],
@@ -49,6 +50,7 @@ impl Geo {
         }
         let names: Vec<&str> = list.iter().map(|b| b["name"].as_str().unwrap_or_default()).collect();
         let bones = list.iter().enumerate().map(|(n, b)| Bone {
+            name: names[n].to_string(),
             parent: b["parent"].as_str().and_then(|p| names.iter().position(|x| *x == p)).filter(|p| *p != n),
             pivot: three(&b["pivot"]),
             turn: three(&b["rotation"]),
@@ -85,16 +87,32 @@ impl Geo {
         m.moved(p).turned(2, r[2]).turned(1, -r[1]).turned(0, -r[0]).moved(p.map(|v| -v))
     }
 
-    /// All sides, the mob standing at `m` (its blocks).
-    pub fn faces(&self, m: &M) -> Vec<Face> {
+    /// A bone and those it hangs on, up to the first.
+    fn chain<'a>(&'a self, b: &'a Bone) -> Vec<&'a Bone> {
+        let mut chain = vec![b];
+        while let Some(p) = chain.last().and_then(|b| b.parent).filter(|_| chain.len() < 64) {
+            chain.push(&self.bones[p]);
+        }
+        chain
+    }
+
+    /// Where what bone `name` hangs on turns, as the game's own shapes have it (they stand on their heads, 24 sixteenths tall).
+    pub fn hangs(&self, name: &str) -> Option<[f32; 3]> {
+        let b = self.bones.iter().find(|b| b.name == name)?;
+        let [x, y, z] = self.chain(b).last()?.pivot;
+        Some([x, 24.0 - y, z])
+    }
+
+    /// The sides at `m` (its blocks): all of the mob's that stands there, or those of bone `of` and what hangs on it.
+    pub fn faces(&self, m: &M, of: Option<&str>) -> Vec<Face> {
         let m = m.scaled([1.0 / 16.0; 3]);
         let mut out = Vec::new();
         for b in &self.bones {
-            // Its parents first.
-            let mut chain = vec![b];
-            while let Some(p) = chain.last().and_then(|b| b.parent).filter(|_| chain.len() < 64) {
-                chain.push(&self.bones[p]);
+            let chain = self.chain(b);
+            if of.is_some_and(|of| !chain.iter().any(|b| b.name == of)) {
+                continue;
             }
+            // Its parents first.
             let m = chain.iter().rev().fold(m, |m, b| Self::round(&m, b.pivot, b.turn));
             for c in &b.cubes {
                 let m = Self::round(&m, c.pivot, c.turn);
@@ -134,7 +152,7 @@ mod tests {
             {"name":"root","pivot":[0,0,0]},
             {"name":"body","parent":"root","pivot":[0,8,0],"rotation":[0,0,0],"cubes":[{"origin":[-2,4,-3],"size":[4,5,6],"uv":[0,0]}]}]}]}"#;
         let g = Geo::parse(j).unwrap();
-        let f = g.faces(&M::at([0.0; 3]));
+        let f = g.faces(&M::at([0.0; 3]), None);
         assert_eq!((f.len(), g.skin), (6, [32.0, 32.0]));
         // The north side: 4 by 5 pixels, at the skin's (6, 6); its top at 9 sixteenths.
         assert_eq!((f[0].at, f[0].size, f[0].o), ([6.0, 6.0], [4.0, 5.0], [2.0 / 16.0, 9.0 / 16.0, -3.0 / 16.0]));

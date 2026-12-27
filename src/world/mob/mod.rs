@@ -1,6 +1,6 @@
 //! The mobs and the other things of the world that are not blocks, in 3D: read from the world (`being.rs`), in the shapes the
-//! player's game and mods give them (`shapes.rs`, whose code `java.rs` runs; `gecko.rs`), in their skins (`skins.rs`), as faces
-//! (`place.rs`).
+//! player's game and mods give them (`shapes.rs`, whose code `java.rs` runs; `gecko.rs`), in their skins (`skins.rs`), in what
+//! they wear (`wear.rs`), as faces (`place.rs`).
 
 pub mod being;
 mod gecko;
@@ -9,6 +9,7 @@ pub mod place;
 pub mod ride;
 mod shapes;
 pub(super) mod skins;
+mod wear;
 
 use shapes::Shapes;
 pub(in crate::world) use skins::DYES;

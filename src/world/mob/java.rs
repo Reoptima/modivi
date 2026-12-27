@@ -5,7 +5,7 @@
 //! the rest goes on: one odd mob does not take the others away.
 
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
@@ -1429,6 +1429,63 @@ fn math(how: u8, x: &V, y: &V) -> V {
 /// How long the longest method of type `desc` is, of a class file's static ones.
 pub fn longest(data: &[u8], desc: &str) -> usize {
     Class::parse(data).map_or(0, |c| c.methods.iter().filter(|m| m.is_static && &*m.desc == desc).map(|m| m.code.len()).max().unwrap_or(0))
+}
+
+/// How long the instruction at `pc` is.
+fn step(code: &[u8], pc: usize) -> Option<usize> {
+    let u4 = |at: usize| Some(u32::from_be_bytes(code.get(at..at + 4)?.try_into().ok()?));
+    let pad = (pc + 4) & !3; // where a switch's numbers begin
+    Some(match *code.get(pc)? {
+        0x10 | 0x12 | 0x15..=0x19 | 0x36..=0x3a | 0xa9 | 0xbc => 2,
+        0x11 | 0x13 | 0x14 | 0x84 | 0x99..=0xa8 | 0xb2..=0xb8 | 0xbb | 0xbd | 0xc0 | 0xc1 | 0xc6 | 0xc7 => 3,
+        0xc5 => 4,
+        0xb9 | 0xba | 0xc8 | 0xc9 => 5,
+        0xc4 => if code.get(pc + 1) == Some(&0x84) { 6 } else { 4 },
+        0xaa => (pad + 12 - pc).checked_add((u4(pad + 8)?.wrapping_sub(u4(pad + 4)?) as usize).checked_add(1)?.checked_mul(4)?)?,
+        0xab => (pad + 8 - pc).checked_add((u4(pad + 4)? as usize).checked_mul(8)?)?,
+        _ => 1,
+    })
+}
+
+/// Which of `names` a class file's code tells together with `set`: the only one it has, or the only one in the method that
+/// says `set` or in those of the class that it calls. A name may be said as a file's ("geo/robes.geo.json").
+pub fn beside(data: &[u8], set: &str, names: &HashSet<String>) -> Option<String> {
+    // Looked at closely only where it can be.
+    if !data.windows(set.len()).any(|w| w == set.as_bytes()) {
+        return None;
+    }
+    let c = Class::parse(data)?;
+    let name = |t: &str| t.rsplit(['/', ':']).next().and_then(|t| t.split('.').next()).unwrap_or_default().to_string();
+    // What each method says, and which methods of the class it calls.
+    let said: Vec<(HashSet<String>, HashSet<usize>)> = c.methods.iter().map(|m| {
+        let (mut says, mut calls, mut pc) = (HashSet::new(), HashSet::new(), 0);
+        while let Some(n) = step(&m.code, pc) {
+            let k = |n: usize| m.code.get(pc + 1..pc + 1 + n).map(|b| b.iter().fold(0u16, |a, b| a << 8 | u16::from(*b)));
+            match m.code[pc] {
+                op @ (0x12 | 0x13) => {
+                    let k = k(op as usize - 0x11).filter(|k| matches!(c.pool.get(*k as usize), Some(Const::Str(_))));
+                    says.extend(k.and_then(|k| c.text(k)).map(|t| name(&t)));
+                }
+                0xb6..=0xb8 => {
+                    let to = k(2).and_then(|k| c.member(k)).filter(|to| to.of == c.name);
+                    calls.extend(to.and_then(|to| c.methods.iter().position(|m| m.name == to.name && m.desc == to.desc)));
+                }
+                _ => {}
+            }
+            pc += n;
+        }
+        (says, calls)
+    }).collect();
+    let only = |of: &mut dyn Iterator<Item = &String>| {
+        let all: HashSet<&String> = of.filter(|n| names.contains(*n)).collect();
+        if all.len() == 1 { all.into_iter().next().cloned() } else { None }
+    };
+    if !said.iter().any(|s| s.0.contains(set)) {
+        return None;
+    }
+    only(&mut said.iter().flat_map(|s| &s.0)).or_else(|| {
+        said.iter().filter(|s| s.0.contains(set)).find_map(|(says, calls)| only(&mut says.iter()).or_else(|| only(&mut calls.iter().flat_map(|k| &said[*k].0))))
+    })
 }
 
 #[cfg(test)]

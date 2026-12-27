@@ -654,6 +654,11 @@ pub(super) fn far_arrived(w: &mut Win, made: FarMade, now: f64) {
 
 /// A mesh made: to the view, if it still wants it.
 pub(super) fn arrived(w: &mut Win, made: Made) {
+    if w.solid.open.is_none() {
+        return;
+    }
+    // Named by their mods before one points at them.
+    super::things::met(w, made.mesh.things.list.iter().flat_map(|t| t.being.ids()));
     let Some(o) = w.solid.open.as_mut() else { return };
     let mut m = made.mesh;
     let origin = [(made.square.x0 * 16) as f32, m.low as f32, (made.square.z0 * 16) as f32];

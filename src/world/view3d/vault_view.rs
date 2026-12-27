@@ -29,7 +29,7 @@ pub(super) fn lines(ui: &mut egui::Ui, w: &Win, v: &Vault, look: &Look) {
         ui.label(match v.key.as_str() {
             TRIAL_KEY => t!("vault_view-key"),
             OMINOUS_KEY => t!("vault_view-key-ominous"),
-            other => t!("vault_view-key-other", name = crate::world::item_name(&w.words, other)),
+            other => t!("vault_view-key-other", name = look.names().id(other)),
         });
     });
     let t = vault::told(v, vault::me(&w.layer), |u| vault::name(&w.layer, u), w.fair.on);

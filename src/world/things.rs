@@ -52,6 +52,8 @@ pub(super) struct Things {
     asked_names: HashSet<String>,   // looked for among the mods' words
     naming: bool,
     told: u32,                   // what was known when names were last looked for (`seen`)
+    met: HashSet<String>,        // what 3D shows of mods: its mobs and their things, by ids
+    told_met: usize,             // how many of them there were then
     labels: Vec<Label>,      // of `Census::kinds`
     labelled: u32,           // the words they are made of changed so many times
     said: u32,
@@ -406,13 +408,18 @@ pub(super) struct AskNames {
     words: Vec<(String, String)>,
 }
 
+/// What 3D shows is told by these ids: its mods' words for them are looked for too.
+pub(super) fn met<'a>(w: &mut Win, ids: impl Iterator<Item = &'a str>) {
+    w.things.met.extend(ids.filter(|i| !i.starts_with("minecraft:")).map(str::to_string));
+}
+
 /// The mods' words for what came since, to be looked for in the background.
 pub(super) fn ask_names(w: &mut Win) -> Option<AskNames> {
     let t = &mut w.things;
-    if t.naming || t.told == t.seen {
+    if t.naming || (t.told == t.seen && t.told_met == t.met.len()) {
         return None;
     }
-    t.told = t.seen;
+    (t.told, t.told_met) = (t.seen, t.met.len());
     let traders: Vec<&Trader> = t.census.mobs().filter_map(|(_, m)| m.trader.as_deref()).collect();
     let mut ids: HashSet<&str> = HashSet::new();
     let mut words: HashSet<(String, String)> = HashSet::new();
@@ -421,7 +428,7 @@ pub(super) fn ask_names(w: &mut Win) -> Option<AskNames> {
         ids.insert(&s.id);
         words.extend(s.enchants.iter().filter_map(|(id, _)| id.split_once(':').map(|(ns, p)| (ns.to_string(), enchant_key(ns, p)))));
     }
-    for n in (0..t.census.count_names() as u32).map(|n| t.census.name(n)) {
+    for n in (0..t.census.count_names() as u32).map(|n| t.census.name(n)).chain(t.met.iter().map(String::as_str)) {
         ids.insert(n);
         if let Some((ns, p)) = n.split_once(':') {
             words.insert((ns.to_string(), format!("entity.{ns}.{p}")));
