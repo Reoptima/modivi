@@ -733,7 +733,7 @@ mod tests {
         let jar = dir.join("game.jar");
         let all: Vec<(String, &str)> = files.iter().map(|(n, b)| (format!("data/{n}.json"), *b)).collect();
         crate::testkit::zip(&jar, &all.iter().map(|(n, b)| (n.as_str(), *b)).collect::<Vec<_>>());
-        Arc::new(Tables::new(Box::new(Packs::new(&jar, &[], &dir).unwrap())))
+        Arc::new(Tables::new(Box::new(Packs::new(&jar, None, &[], &dir).unwrap())))
     }
 
     /// Made up, as the game's librarian's are written: a book enchanted at random and dearer for it, and twice as dear for

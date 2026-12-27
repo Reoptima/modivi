@@ -8,7 +8,7 @@ use super::table::Data;
 use crate::game::jar::{self, Format, Stored};
 use crate::world::nbt::{self, Tag};
 use serde_json::Value;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -28,7 +28,7 @@ pub struct Kinds {
     pub format: Option<Format>,
 }
 
-/// What loot, trades and enchanting read.
+/// What loot, trades and enchanting read; the format is the game's (`Packs::new`).
 const LOOT: Kinds = Kinds {
     files: &[
         "loot_table", "predicate", "item_modifier", "context_int_provider", "context_float_provider", "enchantment", "instrument", "trade_set",
@@ -133,10 +133,9 @@ fn part(name: &str) -> bool {
     !name.is_empty() && !name.starts_with('.') && name.bytes().all(|c| c.is_ascii_alphanumeric() || b"-_.".contains(&c))
 }
 
-/// A pack's files with those of its parts for this game over them (`overlays`).
-fn laid(mut files: Files, mut parts: HashMap<String, Files>, over: &[String]) -> Files {
-    for o in over {
-        let Some(top) = parts.remove(o) else { continue };
+/// A pack's files with those of its parts for this game over them, each over the one before (`overlays`).
+fn laid(mut files: Files, parts: impl Iterator<Item = Files>) -> Files {
+    for top in parts {
         let names: HashSet<&str> = top.iter().map(|f| &*f.0).collect();
         files.retain(|f| !names.contains(&*f.0));
         files.extend(top);
@@ -145,7 +144,8 @@ fn laid(mut files: Files, mut parts: HashMap<String, Files>, over: &[String]) ->
 }
 
 /// What one jar holds that packs are made of: its packs' files by where `data/` is in it (`""`, `resourcepacks/<name>/`,
-/// `data/minecraft/datapacks/<name>/`), the jars packed in it, and the things it has (`assets/<ns>/items/`).
+/// `data/minecraft/datapacks/<name>/`; and `<part>/` after any of these: a part not for this game), the jars packed in it,
+/// and the things it has (`assets/<ns>/items/`).
 #[derive(Default)]
 struct Listed {
     packs: HashMap<String, Files>,
@@ -155,14 +155,17 @@ struct Listed {
 
 fn list(path: &Path, kinds: Kinds) -> Listed {
     let mut out = Listed::default();
-    let mut parts: HashMap<String, Files> = HashMap::new();
+    let mut metas = Vec::new();
     let found = jar::stored(path, NESTED, |n| {
-        n.ends_with(".json") && (n.starts_with("data/") || n.starts_with("resourcepacks/") || n.starts_with("assets/") && (n.contains("/items/") || n.contains(OLD)) || overlay(n, kinds).is_some())
+        n.ends_with(".json") && (n.starts_with("assets/") && n.contains("/items/") || split(n).is_some_and(|(_, rest)| wanted(rest, kinds)))
             || (n.starts_with("META-INF/jars/") || n.starts_with("META-INF/jarjar/")) && n.ends_with(".jar")
+            || n.strip_suffix(META).is_some_and(|at| at.is_empty() || carried(at))
     });
     for (n, s) in found {
         if n.starts_with("META-INF/") {
             out.nested.push((n, s));
+        } else if let Some(at) = n.strip_suffix(META) {
+            metas.push((at.to_string(), s));
         } else if let Some(item) = n.strip_prefix("assets/").and_then(|r| r.strip_suffix(".json")).and_then(|r| r.split_once("/items/")) {
             out.items.push(format!("{}:{}", item.0, item.1));
         } else if let Some((prefix, rest)) = split(&n)
@@ -170,58 +173,62 @@ fn list(path: &Path, kinds: Kinds) -> Listed {
             && wanted(rest, kinds)
         {
             out.packs.entry(prefix.to_string()).or_default().push((rest.into(), Spot::Zip(s)));
-        } else if let Some((part, rest)) = overlay(&n, kinds)
-            && s.size as u64 <= FILE
-        {
-            parts.entry(part.to_string()).or_default().push((rest.into(), Spot::Zip(s)));
         }
     }
-    if let Some(game) = kinds.format.filter(|_| !parts.is_empty())
-        && let Some(meta) = jar::open_jar(path).and_then(|mut z| jar::entry(&mut z, "pack.mcmeta"))
-    {
-        let over = overlays(&meta, game);
-        let own = out.packs.remove("").unwrap_or_default();
-        out.packs.insert(String::new(), laid(own, parts, &over));
+    for (at, s) in metas {
+        // Read only for a pack with a folder beside its `data/`.
+        let more = out.packs.keys().any(|k| k.strip_prefix(&at).and_then(|r| r.strip_suffix('/')).is_some_and(part));
+        let Some(meta) = kinds.format.filter(|_| more && s.size as u64 <= FILE).zip(jar::read_stored(path, &s)) else { continue };
+        let own = out.packs.remove(&at).unwrap_or_default();
+        let files = laid(own, overlays(&meta.1, meta.0).iter().filter_map(|o| out.packs.remove(&format!("{at}{o}"))));
+        out.packs.insert(at, files);
     }
     out
 }
 
+const META: &str = "pack.mcmeta";
+
 /// Where 1.12, the first with advancements, keeps them: beside the pictures, `assets/<namespace>/advancements/`.
 const OLD: &str = "/advancements/";
 
-/// A name in a jar of a file read in a part of the pack that is for some games alone: the part's folder, the name under its
-/// `data/`.
-fn overlay(n: &str, kinds: Kinds) -> Option<(&str, &str)> {
-    let (dir, rest) = n.split_once("/data/").filter(|(d, _)| kinds.format.is_some() && part(d))?;
-    wanted(rest, kinds).then_some((&n[..dir.len() + 1], rest))
+/// Whether a name in a jar is in a pack it carries: a mod's for the player to turn on, a feature pack of the game.
+fn carried(n: &str) -> bool {
+    n.starts_with("resourcepacks/") || n.starts_with("data/minecraft/datapacks/")
 }
 
-/// A name in a jar: where its pack's `data/` is, and the name under it.
+/// A name in a jar: where the `data/` it is in is (a pack's, or a part's of one), and the name under it.
 fn split(n: &str) -> Option<(&str, &str)> {
-    if (n.starts_with("resourcepacks/") || n.starts_with("data/minecraft/datapacks/")) && let Some(at) = n.find("/data/") {
+    if carried(n) && let Some(at) = n.find("/data/") {
         return Some((&n[..at + 1], &n[at + 6..]));
     }
-    n.strip_prefix("data/").or_else(|| n.strip_prefix("assets/").filter(|r| r.contains(OLD))).map(|r| ("", r))
+    let own = n.strip_prefix("data/").or_else(|| n.strip_prefix("assets/").filter(|r| r.contains(OLD))).map(|r| ("", r));
+    own.or_else(|| n.split_once("/data/").filter(|(d, _)| part(d)).map(|(d, rest)| (&n[..d.len() + 1], rest)))
 }
 
 /// A jar packed in another, read whole: its mod's id and its pack's files.
 fn nested(outer: &Path, s: &Stored, kinds: Kinds, kept: &mut usize) -> Option<(String, Files)> {
     let bytes = jar::read_stored(outer, s)?;
     let mut z = zip::ZipArchive::new(std::io::Cursor::new(bytes)).ok()?;
-    let names: Vec<String> = z.file_names().flatten().filter(|n| n.strip_prefix("data/").is_some_and(|r| wanted(r, kinds))).map(|n| n.into_owned()).collect();
-    if names.is_empty() {
+    let all: Vec<String> = z.file_names().flatten().filter(|n| split(n).is_some_and(|(_, r)| wanted(r, kinds))).map(|n| n.into_owned()).collect();
+    if all.is_empty() {
         return None;
+    }
+    let over = kinds.format.zip(jar::entry(&mut z, META)).map(|(game, b)| overlays(&b, game)).unwrap_or_default();
+    // Each file of the pack, and its name in the jar: a part's over what is before it.
+    let mut names: BTreeMap<&str, &str> = BTreeMap::new();
+    for at in std::iter::once("").chain(over.iter().map(String::as_str)) {
+        names.extend(all.iter().filter_map(|n| split(n).filter(|s| s.0 == at).map(|(_, rest)| (rest, n.as_str()))));
     }
     let mut l = crate::game::model::Local::default();
     jar::read_mod(&mut z, &mut l, 0, 0, "");
     let mut files = Vec::new();
-    for n in names {
-        let Some(b) = jar::entry(&mut z, &n).filter(|b| b.len() as u64 <= FILE) else { continue };
+    for (rest, n) in names {
+        let Some(b) = jar::entry(&mut z, n).filter(|b| b.len() as u64 <= FILE) else { continue };
         *kept += b.len();
         if *kept > KEPT {
             break;
         }
-        files.push((n["data/".len()..].into(), Spot::Kept(b.into())));
+        files.push((rest.into(), Spot::Kept(b.into())));
     }
     (!l.id.is_empty() && !files.is_empty()).then_some((l.id, files))
 }
@@ -235,13 +242,12 @@ fn own(path: &Path, kinds: Kinds) -> Option<(From, Files)> {
             files
         };
         // The small file of its name and formats: read whole.
-        let meta = kinds.format.zip(std::fs::File::open(path.join("pack.mcmeta")).ok().and_then(|f| {
+        let meta = kinds.format.zip(std::fs::File::open(path.join(META)).ok().and_then(|f| {
             let mut b = Vec::new();
             std::io::Read::read_to_end(&mut std::io::Read::take(f, 1 << 20), &mut b).ok().map(|_| b)
         }));
         let over = meta.map(|(game, b)| overlays(&b, game)).unwrap_or_default();
-        let parts = over.iter().map(|o| (o.clone(), part(o))).collect();
-        return Some((From::Dir(path.to_path_buf()), laid(part(""), parts, &over)));
+        return Some((From::Dir(path.to_path_buf()), laid(part(""), over.iter().map(|o| part(o)))));
     }
     let mut l = list(path, kinds);
     Some((From::Zip(path.to_path_buf()), l.packs.remove("")?))
@@ -282,9 +288,10 @@ pub struct Packs {
 }
 
 impl Packs {
-    /// The packs of `world`, stacked as the game stacks them, for loot, trades and enchanting. None without the game's jar.
-    pub fn new(game: &Path, mods: &[Mod], world: &Path) -> Option<Packs> {
-        Packs::of(game, mods, world, LOOT)
+    /// The packs of `world`, stacked as the game stacks them, for loot, trades and enchanting; `format`: of the game's data
+    /// packs (`Kinds`). None without the game's jar.
+    pub fn new(game: &Path, format: Option<Format>, mods: &[Mod], world: &Path) -> Option<Packs> {
+        Packs::of(game, mods, world, Kinds { format, ..LOOT })
     }
 
     /// The same for the kinds of files asked for.
@@ -569,6 +576,63 @@ pub(crate) mod tests {
         assert_eq!(a(Some((99, 2))), ("\"new/\"".into(), false), "past the last format, its second number told too");
     }
 
+    /// Parts are read wherever a pack is: a mod's jar, a pack it carries for the player to turn on, a jar packed in it, a
+    /// world's zip and folder. A file only a part has is there with the part alone.
+    #[test]
+    fn parts_in_every_kind_of_pack() {
+        let dir = crate::testkit::temp("loot-parts");
+        let game = dir.join("game.jar");
+        zip(&game, &[("data/minecraft/loot_table/x.json", "0")]);
+        let meta = r#"{"pack":{"description":""},"overlays":{"entries":[
+            {"directory":"past","min_format":90,"max_format":100},
+            {"directory":"now","min_format":100,"max_format":[121,0]},
+            {"directory":"next","min_format":[121,1],"max_format":130}]}}"#;
+        // One pack's files: a table in it and in every part, another in the parts alone.
+        let pack = |at: &str, ns: &str| -> Vec<(String, String)> {
+            let table = |part: &str, id: &str| (format!("{at}{part}data/{ns}/loot_table/{id}.json"), format!("\"{part}\""));
+            let mut all = vec![(format!("{at}pack.mcmeta"), meta.to_string()), table("", "a")];
+            all.extend(["past/", "now/", "next/"].iter().flat_map(|p| [table(p, "a"), table(p, "b")]));
+            all
+        };
+        let write = |to: &Path, files: &[(String, String)]| zip(to, &files.iter().map(|(n, b)| (n.as_str(), b.as_str())).collect::<Vec<_>>());
+        let inner = dir.join("inner.jar");
+        write(&inner, &[pack("", "inner"), vec![("fabric.mod.json".into(), r#"{"id":"inner"}"#.into())]].concat());
+        let m = dir.join("m.jar");
+        let mut z = zip::ZipWriter::new(std::fs::File::create(&m).unwrap());
+        let texts = [pack("", "m"), pack("resourcepacks/extra/", "extra")].concat().into_iter().map(|(n, b)| (n, b.into_bytes()));
+        for (n, b) in texts.chain([("META-INF/jars/inner.jar".to_string(), std::fs::read(&inner).unwrap())]) {
+            z.start_file(n, zip::write::SimpleFileOptions::default()).unwrap();
+            std::io::Write::write_all(&mut z, &b).unwrap();
+        }
+        z.finish().unwrap();
+        let world = dir.join("world");
+        level_dat(&world, &["vanilla", "m", "inner", "m:extra", "file/z.zip", "file/folder"], &[]);
+        std::fs::create_dir_all(world.join("datapacks")).unwrap();
+        write(&world.join("datapacks/z.zip"), &pack("", "z"));
+        for (n, b) in pack("", "folder") {
+            let to = world.join("datapacks/folder").join(n);
+            std::fs::create_dir_all(to.parent().unwrap()).unwrap();
+            std::fs::write(to, b).unwrap();
+        }
+        let mods = [Mod { id: "m".into(), path: m }];
+        let read = |format: Option<Format>| {
+            let p = Packs::new(&game, format, &mods, &world).unwrap();
+            assert_eq!(p.names(), ["vanilla", "m", "inner", "m:extra", "file/z.zip", "file/folder"]);
+            let mut all: Vec<[Option<String>; 2]> = ["m", "inner", "extra", "z", "folder"]
+                .map(|ns| ["a", "b"].map(|id| p.bytes("loot_table", &format!("{ns}:{id}")).map(|b| String::from_utf8(b.1).unwrap())))
+                .into();
+            all.dedup();
+            assert_eq!(all.len(), 1, "every pack alike: {all:?}");
+            all.remove(0)
+        };
+        let some = |s: &str| Some(format!("\"{s}\""));
+        assert_eq!(read(Some((121, 0))), [some("now/"), some("now/")]);
+        assert_eq!(read(Some((100, 1))), [some("now/"), some("now/")], "two are for it: the later lies over the earlier");
+        assert_eq!(read(Some((95, 0))), [some("past/"), some("past/")]);
+        assert_eq!(read(Some((140, 0))), [some(""), None], "none is for it: a table of the parts alone is not there");
+        assert_eq!(read(None), [some(""), None]);
+    }
+
     /// The order a world keeps: the game, its feature pack, mods by the world's list, a mod's own pack the player turned on,
     /// the world's; a mod come since, last; one turned off, nowhere. A tag from the bottom up, `replace` and all.
     #[test]
@@ -611,7 +675,7 @@ pub(crate) mod tests {
         std::fs::write(world.join("datapacks/mine/data/minecraft/loot_table/chests/bad.json"), "{ not json").unwrap();
         level_dat(&world, &["vanilla", "trade_rebalance", "b", "a", "a:extra", "file/mine"], &["a:off", "gone"]);
         let mods = [Mod { id: "a".into(), path: a }, Mod { id: "b".into(), path: b }, Mod { id: "c".into(), path: c }];
-        let p = Packs::new(&game, &mods, &world).unwrap();
+        let p = Packs::new(&game, None, &mods, &world).unwrap();
         assert_eq!(p.names(), ["vanilla", "trade_rebalance", "b", "a", "a:extra", "file/mine", "c"]);
         let by = |id: &str| p.json("loot_table", id).map(|v| v["random_sequence"].as_str().unwrap_or("").to_string());
         assert_eq!(
@@ -628,7 +692,7 @@ pub(crate) mod tests {
         // No level.dat: the mods by their ids, nothing turned on besides.
         let bare = dir.join("bare");
         std::fs::create_dir_all(&bare).unwrap();
-        assert_eq!(Packs::new(&game, &mods, &bare).unwrap().names(), ["vanilla", "a", "b", "c"]);
+        assert_eq!(Packs::new(&game, None, &mods, &bare).unwrap().names(), ["vanilla", "a", "b", "c"]);
     }
 
     /// A tag in itself, a long chain of them: no endless work, nothing from the loop.
@@ -643,7 +707,7 @@ pub(crate) mod tests {
         ];
         files.extend((0..300).map(|k| (format!("data/m/tags/item/t{k}.json"), format!(r##"{{"values":["#m:t{}","m:e{k}"]}}"##, k + 1))));
         zip(&game, &files.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect::<Vec<_>>());
-        let p = Packs::new(&game, &[], &dir).unwrap();
+        let p = Packs::new(&game, None, &[], &dir).unwrap();
         assert_eq!(ids(p.tag("item", "minecraft:loop")), ["minecraft:x"]);
         assert_eq!(ids(p.tag("item", "minecraft:a")), ["minecraft:z", "minecraft:y"]);
         assert_eq!(ids(p.tag("item", "m:t0")).len(), DEEP + 1);

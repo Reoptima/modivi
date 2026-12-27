@@ -479,7 +479,7 @@ mod tests {
             .into_iter()
             .map(|(id, path)| Mod { id: id.into(), path })
             .collect();
-        let packs = Packs::new(&game, &mods, &dir).unwrap();
+        let packs = Packs::new(&game, None, &mods, &dir).unwrap();
         let home = dir.join("home");
         let h = Hooks::new(Some(&game), &mods, Some(&packs), Some(&home), false);
         let of = |t: &str| h.of(t).0.map(|m| m.iter().cloned().collect::<Vec<_>>()).unwrap_or_default();

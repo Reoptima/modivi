@@ -536,8 +536,7 @@ impl App {
             trader: None,
             foresee: Default::default(),
             loot: Arc::new({
-                let (jar, mc) = rules.map(|(root, p)| (p.game_jar(&root), p.mc)).unzip();
-                let e = loot::Engine::new(jar, packs, dir.to_path_buf(), Some(home), mc.unwrap_or_default());
+                let e = loot::Engine::new(rules, packs, dir.to_path_buf(), Some(home));
                 e.game(self.play.running);
                 e
             }),

@@ -11,6 +11,7 @@ pub mod random;
 pub mod sealed;
 pub mod table;
 
+use crate::game::model::Profile;
 use crate::world::stack::Stack;
 use random::{Java, Random};
 use sealed::{Kind, Sealed};
@@ -21,11 +22,11 @@ use table::{Drawn, Notes, Opening, Tables};
 
 /// What a world's window knows of its packs, read once when first asked for: by chests and traders alike.
 pub struct Engine {
-    game: Option<PathBuf>,
+    rules: Option<(PathBuf, Profile)>, // the game the world is played in, its folder first
+    game: Option<PathBuf>,             // its jar
     mods: Vec<packs::Mod>,
     world: PathBuf,
     home: Option<PathBuf>, // Modivi's folder of the game: what mods' code says is kept there
-    version: String,       // of the game: told where its rules are not known
     made: OnceLock<Option<(Arc<packs::Packs>, Arc<Tables>)>>,
     hooks: OnceLock<hooks::Hooks>,
     seed: OnceLock<Option<i64>>, // the world's: how the game blurs where biomes meet
@@ -50,8 +51,9 @@ pub enum Untold {
 }
 
 impl Engine {
-    pub fn new(game: Option<PathBuf>, mods: Vec<packs::Mod>, world: PathBuf, home: Option<PathBuf>, version: String) -> Engine {
-        Engine { game, mods, world, home, version, made: OnceLock::new(), hooks: OnceLock::new(), seed: OnceLock::new(), game_open: AtomicBool::new(false) }
+    pub fn new(rules: Option<(PathBuf, Profile)>, mods: Vec<packs::Mod>, world: PathBuf, home: Option<PathBuf>) -> Engine {
+        let game = rules.as_ref().map(|(root, p)| p.game_jar(root));
+        Engine { rules, game, mods, world, home, made: OnceLock::new(), hooks: OnceLock::new(), seed: OnceLock::new(), game_open: AtomicBool::new(false) }
     }
 
     /// The game opened or closed (`App::play`), told by the world's window.
@@ -59,14 +61,15 @@ impl Engine {
         self.game_open.store(open, Ordering::Relaxed);
     }
 
-    /// The game's version, as its profile names it.
+    /// The game's version, as its profile names it: told where its rules are not known.
     pub fn version(&self) -> &str {
-        &self.version
+        self.rules.as_ref().map_or("", |(_, p)| &p.mc)
     }
 
     fn made(&self) -> Option<&(Arc<packs::Packs>, Arc<Tables>)> {
         let make = || {
-            let packs = Arc::new(packs::Packs::new(self.game.as_deref()?, &self.mods, &self.world)?);
+            let format = self.rules.as_ref().and_then(|(root, p)| crate::game::scan::game_info(root, p).1);
+            let packs = Arc::new(packs::Packs::new(self.game.as_deref()?, format, &self.mods, &self.world)?);
             packs.game_has("trade_set").then(|| (packs.clone(), Arc::new(Tables::new(Box::new(packs)))))
         };
         self.made.get_or_init(make).as_ref()
@@ -522,7 +525,8 @@ mod tests {
         std::io::Write::write_all(&mut z, &class).unwrap();
         z.finish().unwrap();
         let world = dir.join("world");
-        let e = Engine::new(Some(game.clone()), vec![packs::Mod { id: "m".into(), path: m }], world.clone(), Some(dir.join("home")), "26.3".into());
+        let rules = |mc: &str| Some((dir.clone(), Profile { mc: mc.into(), jar: Some(game.clone()), ..Default::default() }));
+        let e = Engine::new(rules("26.3"), vec![packs::Mod { id: "m".into(), path: m }], world.clone(), Some(dir.join("home")));
         let at = Opening { at: [0, 64, 0], dimension: "minecraft:overworld", biome: &nowhere, opener: true, tool: None, trade: false };
         let sealed = |seed: i64, kind: Kind| Sealed { table: "minecraft:chests/a".into(), seed, at: [0, 64, 0], kind };
         let open = |s: Sealed| e.open(&s, &[0, 1], "minecraft:overworld", &nowhere);
@@ -545,7 +549,29 @@ mod tests {
         let (a, b) = (many[0].1.as_ref().unwrap(), many[1].1.as_ref().unwrap());
         assert!(Arc::ptr_eq(a, b) && a.code.contains("m") && many[2].1.is_none());
         crate::testkit::zip(&game, &[("data/minecraft/loot_table/chests/a.json", table)]);
-        let old = Engine::new(Some(game), Vec::new(), world, None, "1.21.4".into());
+        let old = Engine::new(rules("1.21.4"), Vec::new(), world, None);
         assert_eq!(old.fill("minecraft:chests/a", 7, Lay::All, &at), Err(Untold::Version));
+    }
+
+    /// A chest is told by the part of a pack that is for the game the world is played in, as its jar says.
+    #[test]
+    fn a_pack_with_a_part_for_the_game() {
+        let dir = crate::testkit::temp("loot-engine-part");
+        let table = |thing: &str| format!(r#"{{"type":"minecraft:chest","pools":[{{"rolls":1,"entries":[{{"type":"minecraft:item","name":"minecraft:{thing}"}}]}}]}}"#);
+        let world = dir.join("world");
+        packs::tests::level_dat(&world, &["vanilla", "file/mine.zip"], &[]);
+        std::fs::create_dir_all(world.join("datapacks")).unwrap();
+        let meta = r#"{"pack":{"description":"","min_format":107,"max_format":121},"overlays":{"entries":[{"directory":"new","min_format":[121,1],"max_format":[121,9]}]}}"#;
+        let (name, part) = ("data/minecraft/loot_table/chests/a.json", "new/data/minecraft/loot_table/chests/a.json");
+        crate::testkit::zip(&world.join("datapacks/mine.zip"), &[("pack.mcmeta", meta), (name, &table("bone")), (part, &table("diamond"))]);
+        let holds = |minor: u32| {
+            let game = dir.join(format!("{minor}.jar"));
+            let version = format!(r#"{{"pack_version":{{"resource_major":100,"resource_minor":0,"data_major":121,"data_minor":{minor}}}}}"#);
+            crate::testkit::zip(&game, &[("version.json", &version), (name, &table("stick")), ("data/minecraft/trade_set/x/level_1.json", "{}")]);
+            let e = Engine::new(Some((dir.clone(), Profile { jar: Some(game), ..Default::default() })), Vec::new(), world.clone(), None);
+            let s = Sealed { table: "minecraft:chests/a".into(), seed: 7, at: [0, 64, 0], kind: Kind::Slots(27) };
+            e.open(&s, &[], "minecraft:overworld", &nowhere).unwrap().items[0].id.clone()
+        };
+        assert_eq!([holds(0), holds(1)], ["minecraft:bone", "minecraft:diamond"]);
     }
 }
