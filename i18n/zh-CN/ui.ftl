@@ -78,11 +78,11 @@ ui-count-millions = { $whole }.{ $tenth }M
 ui-count-thousands = { $n }K
 ui-thousands = {","}
 
-ui-size-gb = { $whole }.{ $tenth } GB
+ui-size-gb = { $whole }.{ $tenth } GB
 
-ui-size-mb = { $n } MB
+ui-size-mb = { $n } MB
 
-ui-size-kb = { $n } KB
+ui-size-kb = { $n } KB
 
 ui-day = { $month }月{ $day }日
 
@@ -96,7 +96,7 @@ ui-ago-days = { $n } 天前
 
 ui-files = { $n } 个文件
 
-ui-size-mb-tenths = { $whole }.{ $tenth } MB
+ui-size-mb-tenths = { $whole }.{ $tenth } MB
 ui-retry = 重试
 ui-details = 详情
 ui-copy = 复制

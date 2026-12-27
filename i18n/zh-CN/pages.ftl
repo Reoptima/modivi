@@ -467,7 +467,7 @@ pages-changed-versions-tip = 可以换回以前的版本 { $version }
 
 pages-changed-more = 还有 { $n } 项改动
 
-pages-tip-memory = 设置为 { $gb } GB
+pages-tip-memory = 设置为 { $gb } GB
 
 pages-tip-memory-tip = 我会改你在启动器里那个配置的内存。可以在“{ history-title }”里恢复
 

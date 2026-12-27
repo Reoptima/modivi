@@ -59,7 +59,7 @@ advancements-more = ещё { $n } { $n ->
         [few] мода
        *[many] модов
     }
-advancements-rest = ещё { $n }
+advancements-rest = ещё { $n }
 advancements-nearly = Почти готово
 advancements-nearly-none = Пока ничего не начато. Выбери наверху игру или мод, чтобы увидеть всё, что можно достичь.
 advancements-hidden = Скрытых достижений: { $n }. Игра покажет их, когда они будут получены.
@@ -86,7 +86,7 @@ advancements-lacking = Чего не хватает
 advancements-any = Подойдёт любое
 advancements-or = { $a } или { $b }
 # $a: the first of them, $n: how many more would do.
-advancements-or-more = { $a } или ещё { $n } на выбор
+advancements-or-more = { $a } или ещё { $n } на выбор
 advancements-show = Показать
 # What is to be done with a thing or a mob still lacking.
 advancements-deed = { $deed ->

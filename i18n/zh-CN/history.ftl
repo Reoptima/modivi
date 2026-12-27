@@ -148,7 +148,7 @@ history-instance-limit = 实例记录将从 Modrinth App 中消失。再次撤�
 # $name: a mod, pack or loader; $from, $to: its versions before and after.
 history-said-version = { $name } 从 { $from } 到 { $to }
 # The game's memory in GB, before and after.
-history-said-memory = 游戏内存从 { $from } GB 到 { $to } GB
+history-said-memory = 游戏内存从 { $from } GB 到 { $to } GB
 # Whose settings changed: $names, the mods (or shader packs) by name, «Sodium, Iris».
 history-what-settings-named = { $names } 的设置
 # One mod's settings changed: $name, the mod; $what, its settings (history-said-setting), the first few.

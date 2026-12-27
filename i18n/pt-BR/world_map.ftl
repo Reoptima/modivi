@@ -244,7 +244,7 @@ world_map-3d-respawn = { $who } renasce aqui
 world_map-3d-respawn-someone = O ponto de renascimento de alguém (o nome do jogador é desconhecido)
 world_map-3d-loot = Ninguém abriu ainda: o jogo coloca o saque quando for aberto.
 world_map-3d-empty-inside = Vazio por dentro
-world_map-3d-more = …e mais { $n }
+world_map-3d-more = …e mais { $n }
 # Under the hint in 3D, what the square cost: its chunks read, its faces, its textures, what it takes on the graphics card
 # ($size: "3,1 МБ"), how long it took to make ($ms).
 world_map-3d-cost = { $chunks } { $chunks ->
@@ -256,6 +256,6 @@ world_map-3d-cost = { $chunks } { $chunks ->
     }, { $pictures } { $pictures ->
         [one] textura
        *[other] texturas
-    }, { $size } na placa de vídeo, montado em { $ms } ms
+    }, { $size } na placa de vídeo, montado em { $ms } ms
 
 world_map-3d-trader-right = Clique com o botão direito para ver as trocas

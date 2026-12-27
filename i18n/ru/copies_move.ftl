@@ -6,7 +6,7 @@ copies_move-title = Сначала скопирую миры
 copies_move-about = Мир, который откроешь в { $mc }, в { $from } уже не откроется как надо. Из копии его можно будет вернуть таким, как сейчас.
 copies_move-reading = Смотрю миры и их копии…
 # A button under the first five worlds. $n: how many more there are.
-copies_move-more = Показать ещё { $n }
+copies_move-more = Показать ещё { $n }
 # $need, $free, $lack: sizes ("1,9 ГБ").
 copies_move-room = Копии займут до { $need }, на диске свободно { $free }
 # After when the world was played, with a check mark. $when: "5 дней назад".

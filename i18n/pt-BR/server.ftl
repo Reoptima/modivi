@@ -77,7 +77,7 @@ server-neoforge = O servidor usa NeoForge: ele não diz antes quais mods tem. Ve
 
 server-no-mods = O servidor não diz quais mods tem: é assim com servidores comuns e servidores Fabric. Verifiquei só a versão do jogo. A lista de mods costuma estar no site do servidor ou com o dono dele.
 
-server-ms = Resposta: { $ms } ms
+server-ms = Resposta: { $ms } ms
 
 server-get-title = Instalar mods para o servidor “{ $server }”?
     .ok = Instalar

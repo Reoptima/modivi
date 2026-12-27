@@ -4,9 +4,9 @@ net-link-wiki = Wiki
 
 net-link-donate = 作った人を応援する
 
-net-gb = { $gb } GB
+net-gb = { $gb } GB
 
-net-gb-tenths = { $whole }.{ $tenth } GB
+net-gb-tenths = { $whole }.{ $tenth } GB
 
 net-installed = 入れました：{ $files }
 
@@ -32,7 +32,7 @@ net-loader-updated = { $loader }を{ $version }にアップデートしました
 
 net-launcher-switched = ランチャーをMinecraft { $mc }（{ $loader } { $version }）に切り替えました
 
-net-memory-set = ゲームが使えるメモリが、最大{ $gb } GBになりました
+net-memory-set = ゲームが使えるメモリが、最大{ $gb } GBになりました
 
 net-failed = エラー
 

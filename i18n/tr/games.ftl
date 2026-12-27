@@ -16,7 +16,7 @@ games-own = { $what } · kendi klasörü
 
 games-working = kuruluyor, %{ $pct }{ $n ->
     [0] {""}
-   *[other] {" "}· sırada { $n } tane daha
+   *[other] {" "}· sırada { $n } tane daha
 }
 games-waiting = sırada: { $n }
 games-about-what = { $what } · { $played }

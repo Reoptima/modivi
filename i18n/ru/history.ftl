@@ -229,7 +229,7 @@ history-instance-limit = Запись установки исчезнет из M
 # $name: a mod, pack or loader; $from, $to: its versions before and after.
 history-said-version = { $name } с { $from } на { $to }
 # The game's memory in GB, before and after.
-history-said-memory = память игры с { $from } до { $to } ГБ
+history-said-memory = память игры с { $from } до { $to } ГБ
 # Whose settings changed: $names, the mods (or shader packs) by name, «Sodium, Iris».
 history-what-settings-named = настройки { $names }
 # One mod's settings changed: $name, the mod; $what, its settings (history-said-setting), the first few.

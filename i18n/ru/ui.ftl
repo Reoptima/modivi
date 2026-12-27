@@ -14,7 +14,7 @@ ui-key-shift = Shift
 
 # A list of names cut short: "Sodium, Iris, Lithium и ещё 3".
 # $names: the first ones, already joined; $rest: how many more are not named.
-ui-short-list = { $names } и ещё { $rest }
+ui-short-list = { $names } и ещё { $rest }
 # For a screen reader: a tab or a row of the side menu with the number it shows ("Моды, 101").
 ui-tab-count = { $label }, { $n }
 # The same for a tab where something can be updated, and its hint. $ups: how many.
@@ -71,16 +71,16 @@ ui-sides-client-plain = только в игре
 ui-sides-server-plain = только на сервере
 
 ## Big numbers, short (downloads). A number with a fraction comes in two parts: "1,5" is $whole 1 and $tenth 5; the sign between them is the language's own.
-ui-count-millions = { $whole },{ $tenth } млн
+ui-count-millions = { $whole },{ $tenth } млн
 # $n: thousands.
-ui-count-thousands = { $n } тыс.
+ui-count-thousands = { $n } тыс.
 # Between the thousands of a whole number («10 557»): a space that does not break, a comma or a point.
 ui-thousands = {"\u00A0"}
 
 ## Sizes of files. A number with a fraction comes in two parts: "2,5" is $whole 2 and $tenth 5; the sign between them is the language's own.
-ui-size-gb = { $whole },{ $tenth } ГБ
-ui-size-mb = { $n } МБ
-ui-size-kb = { $n } КБ
+ui-size-gb = { $whole },{ $tenth } ГБ
+ui-size-mb = { $n } МБ
+ui-size-kb = { $n } КБ
 
 # A day of the year: "1 ноября". $day: the day of the month; $month: the month, 1 to 12.
 ui-day = { $day } { $month ->
@@ -125,7 +125,7 @@ ui-files = { $n } { $n ->
     }
 
 # A size under 10 MB, with tenths: «4,8 МБ».
-ui-size-mb-tenths = { $whole },{ $tenth } МБ
+ui-size-mb-tenths = { $whole },{ $tenth } МБ
 # A failure (ui::failure): its button that tries again; the fold with the words the network or the system gave, as
 # they came; the button that copies them (to search the internet for them).
 ui-retry = Повторить

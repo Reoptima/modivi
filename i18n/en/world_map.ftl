@@ -244,7 +244,7 @@ world_map-3d-respawn = { $who } respawns here
 world_map-3d-respawn-someone = Someone's respawn point (the player's name is unknown)
 world_map-3d-loot = Nobody has opened it yet: the game puts the loot in when it is opened.
 world_map-3d-empty-inside = Empty inside
-world_map-3d-more = …and { $n } more
+world_map-3d-more = …and { $n } more
 # Under the hint in 3D, what the square cost: its chunks read, its faces, its textures, what it takes on the graphics card
 # ($size: "3,1 МБ"), how long it took to make ($ms).
 world_map-3d-cost = { $chunks } { $chunks ->
@@ -256,6 +256,6 @@ world_map-3d-cost = { $chunks } { $chunks ->
     }, { $pictures } { $pictures ->
         [one] texture
        *[other] textures
-    }, { $size } on the graphics card, built in { $ms } ms
+    }, { $size } on the graphics card, built in { $ms } ms
 
 world_map-3d-trader-right = Right-click to see the trades

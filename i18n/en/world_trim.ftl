@@ -8,7 +8,7 @@ world_trim-here-pinned = Stays: pinned by hand
 world_trim-here-guarded = Stays: something important is near
 world_trim-here-stays = { $n ->
         [0] Stays: nothing is removed by time
-       *[other] Stays: players were here longer than { $n } min
+       *[other] Stays: players were here longer than { $n } min
     }
 world_trim-here-recent = Stays: someone was here lately
 world_trim-here-played = Stays: no farther than { $n } { $n ->
@@ -23,7 +23,7 @@ world_trim-ways = How to trim
 world_trim-way-gentle = Gentle
     .text = Only the unfinished edges of the world, which the game began and left.
 world_trim-way-usual = Normal
-    .text = Where players were less than { $minutes } min, farther than { $margin } { $margin ->
+    .text = Where players were less than { $minutes } min, farther than { $margin } { $margin ->
         [one] chunk
        *[other] chunks
     } from where they stayed. Keeps { $radius } { $radius ->
@@ -31,12 +31,12 @@ world_trim-way-usual = Normal
        *[other] chunks
     } around anything important.
 world_trim-way-strong = Strong
-    .text = Where players were less than { $minutes } min. Keeps { $radius } { $radius ->
+    .text = Where players were less than { $minutes } min. Keeps { $radius } { $radius ->
         [one] chunk
        *[other] chunks
     } around anything important.
 world_trim-way-stronger = Very strong
-    .text = Where players were less than { $minutes } min. Keeps { $radius } { $radius ->
+    .text = Where players were less than { $minutes } min. Keeps { $radius } { $radius ->
         [one] chunk
        *[other] chunks
     } around anything important.
@@ -58,7 +58,7 @@ world_trim-title = Trimming the land
     .text = Takes out of the world the places where players hardly were, and the world gets smaller. If someone goes there later, the game makes these places again, as they were before any player came.
 world_trim-time = { $n ->
         [0] Remove nothing by time
-       *[other] Remove where players were less than { $n } min
+       *[other] Remove where players were less than { $n } min
     }
 world_trim-radius = Leave alone around players, beds, marks and things worth keeping: { $n } { $n ->
         [one] chunk

@@ -998,12 +998,12 @@ mod tests {
         let rollback = Batch { what: What::Rollback, steps: b.steps[..2].to_vec(), ..Default::default() };
         let undone = Batch { what: What::Undo, ..rollback.clone() };
         crate::i18n::set("ru");
-        assert_eq!(headline(&b, &items), "Обновлено: 5 модов — Sodium, lithium-2.jar, iris-2.jar и ещё 2");
+        assert_eq!(headline(&b, &items), "Обновлено: 5 модов — Sodium, lithium-2.jar, iris-2.jar и ещё\u{a0}2");
         assert_eq!(headline(&rollback, &items), "Возвращены прежние версии: 2 мода — Sodium, lithium-2.jar");
         assert_eq!(headline(&undone, &items), "Возвращено как было: 2 мода — Sodium, lithium-2.jar");
         // The other languages have the same values (`i18n::translations_follow_russian`); English as one of them.
         let said = crate::i18n::in_english(|| headline(&b, &items));
-        assert_eq!(said, "Updated: 5 mods — Sodium, lithium-2.jar, iris-2.jar and 2 more");
+        assert_eq!(said, "Updated: 5 mods — Sodium, lithium-2.jar, iris-2.jar and 2\u{a0}more");
     }
 
     /// Each kind of entry says what changed, from which version to which and why, as its batch said it; an older batch
@@ -1017,7 +1017,7 @@ mod tests {
         let up: Vec<Undo> = ["sodium", "lithium", "iris", "a", "b"].iter().map(|m| step(Some(&format!("{m}-1.jar")), Some(&format!("{m}-2.jar")))).collect();
         let five = vec![said("Sodium", "0.5.8", "0.6.0", ""), said("Lithium", "0.12", "0.13", ""), said("Iris", "1.7", "1.8", ""), said("A", "1", "2", ""), said("B", "1", "2", "")];
         let b = Batch { steps: up.clone(), said: five, ..Default::default() };
-        assert_eq!(headline(&b, &[]), "Обновлено: Sodium с 0.5.8 на 0.6.0, Lithium с 0.12 на 0.13, Iris с 1.7 на 1.8 и ещё 2");
+        assert_eq!(headline(&b, &[]), "Обновлено: Sodium с 0.5.8 на 0.6.0, Lithium с 0.12 на 0.13, Iris с 1.7 на 1.8 и ещё\u{a0}2");
         assert_eq!(why(&b), None);
         let back = Batch { what: What::Rollback, steps: up[..1].to_vec(), said: vec![said("Sodium", "0.6.0", "0.5.8", "")], ..Default::default() };
         assert_eq!(headline(&back, &[]), "Возвращены прежние версии: Sodium с 0.6.0 на 0.5.8");
@@ -1030,14 +1030,14 @@ mod tests {
         assert_eq!(headline(&copy, &[]), "Убрано: Fabric API 0.92");
         assert_eq!(why(&copy).as_deref(), Some("Почему: Лишняя копия «Fabric API»"));
         let three = Batch { said: ["GEODE", "JamLib", "Prickle"].map(|n| said(n, "1", "", &format!("«{n}» никому не нужна. Её можно убрать."))).to_vec(), ..Default::default() };
-        assert_eq!(why(&three).as_deref(), Some("Почему: «GEODE» никому не нужна. Её можно убрать и ещё 2"));
+        assert_eq!(why(&three).as_deref(), Some("Почему: «GEODE» никому не нужна. Её можно убрать и ещё\u{a0}2"));
         let put = Batch { steps: vec![step(None, Some("sodium-0.6.jar")), step(None, Some("fabric-api.jar"))], said: vec![said("Sodium", "", "", "")], ..Default::default() };
         assert_eq!(headline(&put, &[]), "Поставлено: Sodium");
         let launcher = Undo { dir: String::new(), old: Some("launcher_profiles.json".into()), new: Some("launcher_profiles.json".into()), ..Default::default() };
         let loader = Batch { steps: vec![launcher.clone()], said: vec![said("Fabric Loader", "0.15.11", "0.16.9", "")], ..Default::default() };
         assert_eq!(headline(&loader, &[]), "Изменено: Fabric Loader с 0.15.11 на 0.16.9");
         let memory = Batch { steps: vec![launcher], said: vec![said("", "2", "4", "")], ..Default::default() };
-        assert_eq!(headline(&memory, &[]), "Изменено: память игры с 2 до 4 ГБ");
+        assert_eq!(headline(&memory, &[]), "Изменено: память игры с 2 до 4\u{a0}ГБ");
         // From before: no words of its own. The versions read from its files, else the names.
         let old = Batch { steps: up[..2].to_vec(), ..Default::default() };
         let mods = [ModChange { index: 0, id: "sodium".into(), name: "Sodium".into(), versions: ("0.6.0".into(), "0.5.8".into()) }];
@@ -1056,7 +1056,7 @@ mod tests {
         let set = |name: &str, setting: &str, from: &str, to: &str| Said { name: name.into(), setting: setting.into(), from: from.into(), to: to.into(), ..Default::default() };
         let sodium = vec![set("Sodium", "Кадры в секунду", "60", "120"), set("Sodium", "Облака", "да", "нет"), set("Sodium", "Туман", "да", "нет"), set("Sodium", "Частицы", "все", "мало"), set("Sodium", "Тени", "да", "нет")];
         let one = Batch { steps: vec![file("config", "sodium-options.json")], said: sodium.clone(), ..Default::default() };
-        assert_eq!(headline(&one, &[]), "Изменены настройки Sodium — Кадры в секунду: 60 → 120, Облака: да → нет, Туман: да → нет и ещё 2");
+        assert_eq!(headline(&one, &[]), "Изменены настройки Sodium — Кадры в секунду: 60 → 120, Облака: да → нет, Туман: да → нет и ещё\u{a0}2");
         let mut both = sodium.clone();
         both.push(set("Iris", "Тени", "вкл", "выкл"));
         let two = Batch { steps: vec![file("config", "sodium-options.json"), file("config", "iris.properties")], said: both, ..Default::default() };

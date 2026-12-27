@@ -74,7 +74,7 @@ world_map-3d = 3D
     .back = Retour à la carte (M ou Échap)
 # For a screen reader: the view's name, and what is said after it.
 world_map-3d-view = Partie du monde en 3D
-    .tip = Les flèches et W A S D la déplacent, Q et E la tournent, R et F l'inclinent, plus et moins la rapprochent ou l'éloignent, C fait voir de plus près, M ou Échap revient à la carte.
+    .tip = Les flèches et Z Q S D la déplacent, A et E la tournent, R et F l'inclinent, plus et moins la rapprochent ou l'éloignent, C fait voir de plus près, M ou Échap revient à la carte.
 # Along the view's bottom.
 world_map-3d-hint = Fais glisser pour la déplacer, avec le bouton droit pour la tourner ; la molette la rapproche ou l'éloigne. C pour voir de plus près, M pour revenir à la carte.
 world_map-3d-making = Construction de la zone…
@@ -87,7 +87,7 @@ world_map-3d-side = { $n } × { $n }
            *[other] chunks
         }
 # Buttons in 3D: their words show on hovering. The key in brackets does the same.
-world_map-3d-left = Tourner à gauche (Q)
+world_map-3d-left = Tourner à gauche (A)
 world_map-3d-right = Tourner à droite (E)
 world_map-3d-up = Voir d'en haut (R)
 world_map-3d-down = Voir de côté (F)
@@ -108,7 +108,7 @@ world_map-3d-reach-far = Loin
 world_map-3d-orbit = Orbite
     .tip = La caméra tourne autour du point qu'elle regarde
 world_map-3d-fly = Voler
-    .tip = Vole toi-même, comme un spectateur dans le jeu : W A S D, Espace pour monter, Maj pour descendre
+    .tip = Vole toi-même, comme un spectateur dans le jeu : Z Q S D, Espace pour monter, Maj pour descendre
 # A tick while flying: off, one walks.
 world_map-3d-through = À travers les blocs
     .tip = Décoche (ou appuie sur N) pour voler comme en Créatif : les murs t'arrêtent, Espace deux fois pour te poser ou décoller.
@@ -222,11 +222,11 @@ world_map-3d-faster = Plus vite (plus ou la molette)
 world_map-3d-slower = Moins vite (moins ou la molette)
 # Along the view's bottom while flying and walking (how fast is in the place line: world_map-3d-place-fly).
 world_map-3d-fly-hint =
-    Clique sur la vue pour regarder avec la souris, Échap la libère. W A S D pour voler, Espace et Maj pour monter et descendre, Ctrl pour aller plus vite, la molette règle la vitesse, C pour voir de plus près, M pour revenir à la carte. { $mode ->
+    Clique sur la vue pour regarder avec la souris, Échap la libère. Z Q S D pour voler, Espace et Maj pour monter et descendre, Ctrl pour aller plus vite, la molette règle la vitesse, C pour voir de plus près, M pour revenir à la carte. { $mode ->
         [through] N pour voler entre les blocs, comme en Créatif.
        *[soars] Espace deux fois pour marcher, N pour traverser les blocs.
     }
-world_map-3d-walk-hint = Clique sur la vue pour regarder avec la souris, Échap la libère. W A S D pour marcher, Espace pour sauter, Ctrl pour courir, Maj pour t'accroupir, C pour voir de plus près, M pour revenir à la carte. Espace deux fois pour voler, N pour traverser les blocs.
+world_map-3d-walk-hint = Clique sur la vue pour regarder avec la souris, Échap la libère. Z Q S D pour marcher, Espace pour sauter, Ctrl pour courir, Maj pour t'accroupir, C pour voir de plus près, M pour revenir à la carte. Espace deux fois pour voler, N pour traverser les blocs.
 # The card of a block pointed at in 3D: its place; whose respawn point a bed is ($who: the player's name); a
 # container never opened (a structure's chest), or empty; more kinds of things than shown ($n).
 world_map-3d-ripe = Mûr
@@ -244,7 +244,7 @@ world_map-3d-respawn = { $who } réapparaît ici
 world_map-3d-respawn-someone = Le point de réapparition de quelqu'un (nom inconnu)
 world_map-3d-loot = Personne ne l'a encore ouvert : le jeu y met le butin à l'ouverture.
 world_map-3d-empty-inside = Vide à l'intérieur
-world_map-3d-more = …et { $n } de plus
+world_map-3d-more = …et { $n } de plus
 # Under the hint in 3D, what the square cost: its chunks read, its faces, its textures, what it takes on the graphics card
 # ($size: "3,1 МБ"), how long it took to make ($ms).
 world_map-3d-cost = { $chunks } { $chunks ->
@@ -256,6 +256,6 @@ world_map-3d-cost = { $chunks } { $chunks ->
     }, { $pictures } { $pictures ->
         [one] texture
        *[other] textures
-    }, { $size } sur la carte graphique, construit en { $ms } ms
+    }, { $size } sur la carte graphique, construit en { $ms } ms
 
 world_map-3d-trader-right = Clic droit pour voir les échanges

@@ -68,7 +68,10 @@ main-play-none = 这台电脑上找不到{ $launcher ->
 main-refresh = 重新检查
     .tip = 重新查看文件和更新
 
-main-checked = 已检查 { $n } 个文件，用时 { $whole }.{ $tenths } 秒
+main-checked = { $n ->
+        [0] 暂时没有需要检查的内容
+       *[other] 已检查 { $n } 个文件，用时 { $whole }.{ $tenths } 秒
+    }
 
 main-offline = 连不上 Modrinth——没有检查更新
 main-offline-down = Modrinth 现在出故障了——没有检查更新
@@ -99,7 +102,7 @@ main-loader = 把 { $loader } 更新到 { $version }？
     .note = 我会做和 { $name } 安装程序一样的事：添加新版本，并让启动器里你的配置改用它。模组都会留在原处。
     .note-own = 我只会替换这个版本文件里属于 { $name } 的部分，其余保持不变。所有启动这个版本的配置都会用上新的加载器。你的模组会留在原来的位置。
 
-main-memory = 给游戏设置 { $gb } GB 内存？
+main-memory = 给游戏设置 { $gb } GB 内存？
     .ok = 设置
     .note = 我只会修改你在 Minecraft 启动器里那个配置的内存（在“[JVM 参数](term-jvm-args)”里，-Xmx 后面的数字）。其他都保持原样。
 

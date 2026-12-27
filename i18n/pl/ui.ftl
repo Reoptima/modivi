@@ -7,7 +7,7 @@ ui-key-command = { $os ->
 }
 ui-key-shift = Shift
 
-ui-short-list = { $names } i jeszcze { $rest }
+ui-short-list = { $names } i jeszcze { $rest }
 # For a screen reader: a tab or a row of the side menu with the number it shows ("Моды, 101").
 ui-tab-count = { $label }, { $n }
 # The same for a tab where something can be updated, and its hint. $ups: how many.
@@ -57,13 +57,13 @@ ui-sides-server = tylko na serwerze: [mod tylko dla serwera](term-server-mod)
 ui-sides-client-plain = tylko w grze
 ui-sides-server-plain = tylko na serwerze
 
-ui-count-millions = { $whole },{ $tenth } mln
-ui-count-thousands = { $n } tys.
+ui-count-millions = { $whole },{ $tenth } mln
+ui-count-thousands = { $n } tys.
 ui-thousands = {"\u00A0"}
 
-ui-size-gb = { $whole },{ $tenth } GB
-ui-size-mb = { $n } MB
-ui-size-kb = { $n } KB
+ui-size-gb = { $whole },{ $tenth } GB
+ui-size-mb = { $n } MB
+ui-size-kb = { $n } KB
 
 ui-day = { $day } { $month ->
         [1] stycznia
@@ -104,7 +104,7 @@ ui-files = { $n } { $n ->
        *[many] plików
     }
 
-ui-size-mb-tenths = { $whole },{ $tenth } MB
+ui-size-mb-tenths = { $whole },{ $tenth } MB
 ui-retry = Ponów
 ui-details = Szczegóły
 ui-copy = Skopiuj

@@ -452,7 +452,7 @@ mod tests {
         assert_eq!(say(0, End::Stopped), "Алмазная руда: нет в прочитанной части");
         assert_eq!(say(0, End::Done), "Алмазная руда: нет в этом измерении");
         assert_eq!(say(3, End::Stopped), "Алмазная руда: 3 блока в 1 чанке");
-        assert_eq!(found_words("Алмазная руда", 2, 0, 0, End::Stopped), "Алмазная руда и ещё 2: нет в прочитанной части");
+        assert_eq!(found_words("Алмазная руда", 2, 0, 0, End::Stopped), "Алмазная руда и ещё\u{a0}2: нет в прочитанной части");
         let found = |done, stopped| end(&blocks::Found { done, stopped, ..Default::default() });
         assert_eq!([found(false, false), found(false, true), found(true, false)], [End::Reading, End::Stopped, End::Done]);
     }

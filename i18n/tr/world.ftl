@@ -59,10 +59,10 @@ world-here-time = Oyuncular burada { $time } kaldı
 world-here-unreadable = Bu yığın okunamadı: ona dokunulmuyor
 world-here-saved = En son: { $when }
 world-here-size = Yığın { $size } yer kaplıyor
-world-here-size-big = Yığın 1 MB'tan fazla yer kaplıyor: kendi .mcc dosyasında duruyor
+world-here-size-big = Yığın 1 MB'tan fazla yer kaplıyor: kendi .mcc dosyasında duruyor
 world-here-edge = Bitmemiş bir yığın: oyun yalnızca yapmaya başladı
-world-minutes = { $n } dk
-world-hours = { $n } sa
+world-minutes = { $n } dk
+world-hours = { $n } sa
 
 ## Structures
 world-structure = { $kind ->

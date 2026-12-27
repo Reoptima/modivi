@@ -238,7 +238,7 @@ space-value-unlimited = Без предела
 # A limit of the store. $size: it ("5 ГБ").
 space-value-cap = До { $size }
 # Whole gigabytes, a limit of the store.
-space-gb = { $n } ГБ
+space-gb = { $n } ГБ
 # The value set now. $value: it ("512 чанков").
 space-value-now = { $value }, сейчас
 

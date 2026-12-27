@@ -8,7 +8,7 @@ ui-key-command = { $os ->
 }
 ui-key-shift = Shift
 
-ui-short-list = { $names } 외 { $rest }개
+ui-short-list = { $names } 외 { $rest }개
 # For a screen reader: a tab or a row of the side menu with the number it shows ("Моды, 101").
 ui-tab-count = { $label }, { $n }
 # The same for a tab where something can be updated, and its hint. $ups: how many.
@@ -78,11 +78,11 @@ ui-count-millions = { $whole }.{ $tenth }M
 ui-count-thousands = { $n }K
 ui-thousands = {","}
 
-ui-size-gb = { $whole }.{ $tenth } GB
+ui-size-gb = { $whole }.{ $tenth } GB
 
-ui-size-mb = { $n } MB
+ui-size-mb = { $n } MB
 
-ui-size-kb = { $n } KB
+ui-size-kb = { $n } KB
 
 ui-day = { $month }월 { $day }일
 
@@ -96,7 +96,7 @@ ui-ago-days = { $n }일 전
 
 ui-files = 파일 { $n }개
 
-ui-size-mb-tenths = { $whole }.{ $tenth } MB
+ui-size-mb-tenths = { $whole }.{ $tenth } MB
 ui-retry = 다시 시도
 ui-details = 자세히
 ui-copy = 복사

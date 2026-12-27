@@ -25,7 +25,7 @@ world_side-player-mode = { $mode ->
 # $time: "12 ч".
 world_side-player-played = В этом мире: { $time }
 # $km: kilometres, with one decimal.
-world_side-player-went = Путь: { $km } км — пешком, вплавь, верхом и в полёте
+world_side-player-went = Путь: { $km } км — пешком, вплавь, верхом и в полёте
 world_side-player-mined = Добыто блоков: { $n }, из них алмазной руды: { $diamonds }
 world_side-player-fights = Мобов побеждено: { $kills }, смертей: { $deaths }
 world_side-player-level = Уровень опыта: { $n }

@@ -6,7 +6,7 @@ queue-line-reading = Revisando el juego…
 queue-line-pack = Mirando qué hay en el modpack…
 queue-line-getting = Descargando { $first } · { $mb }
 queue-line-getting-two = Descargando { $first } y { $second } · { $mb }
-queue-line-getting-more = Descargando { $first } y { $n } más · { $mb }
+queue-line-getting-more = Descargando { $first } y { $n } más · { $mb }
 queue-line-mb = { $got } de { $size }
 queue-line-parts = en partes
     .tip = “{ setup-parts }” está activado: aquí las descargas se quedaban paradas, así que los archivos llegan en partes pequeñas. Es más lento, pero llega. Puedes desactivarlo en “{ setup-title }”.
@@ -18,7 +18,7 @@ queue-line-paused-mb = En pausa: { $task } · { $mb }
 queue-line-game = Cierra el juego y terminaré: { $task }
 queue-line-launcher = Cierra el launcher de Minecraft y terminaré: { $task }
 queue-line-offline = Se ha ido internet. Seguiré solo cuando vuelva
-queue-line-more = { $n } más en la cola
+queue-line-more = { $n } más en la cola
 queue-line-play = después abriré el juego
 queue-line-done = Hecho: { $task }
 queue-line-failed = No ha salido: { $n } de { $total }
@@ -61,13 +61,13 @@ queue-anyway = Instalar de todos modos
 queue-hint = Puedes instalar más: lo nuevo se pone en la cola. Todo se puede deshacer en “{ history-title }”.
 queue-paused-hint = En pausa no se pierde nada: lo descargado se queda y “{ queue-go-on }” sigue desde donde se quedó. Mientras tanto puedes jugar: las versiones viejas siguen ahí.
 queue-in-queue = En la cola
-queue-getting-pct = Descargando, { $pct } %
+queue-getting-pct = Descargando, { $pct } %
 queue-went = Hecho
 queue-not-got = No ha salido
 queue-close = Aún no está todo instalado
 queue-close-state = Hecho: { $done } de { $total }{ $more ->
     [0] .
-   *[other] , y { $more } más en la cola.
+   *[other] , y { $more } más en la cola.
 }
 queue-close-note = Si cierras ahora, lo hecho se queda. Modivi te ofrecerá instalar el resto cuando lo vuelvas a abrir.
 queue-close-beside = El juego nuevo aún no está copiado. Si cierras ahora, no aparecerá: luego habrá que instalarlo al lado otra vez. El juego de antes no cambiará.

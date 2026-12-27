@@ -19,7 +19,7 @@ world_trader_view-wrong = Жители этого мира предлагают 
 world_trader_view-unknown = Товары следующих уровней игра выберет, когда житель до них дорастёт: в этой версии их заранее не узнать.
 world_trader_view-vague = Ещё один товар заранее не узнать.
 world_trader_view-possible = Выпадет { $n } из этих:
-world_trader_view-chance = { $name }: { $n } %
+world_trader_view-chance = { $name }: { $n } %
 world_trader_view-saved = Как на последнем сохранении мира.
 # An offer in words.
 world_trader_view-takes = Берёт: { $list }

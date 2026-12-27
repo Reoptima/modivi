@@ -20,7 +20,7 @@ world_side-player-mode = { $mode ->
        *[other] Spielmodus unbekannt
     }
 world_side-player-played = In dieser Welt: { $time }
-world_side-player-went = Strecke: { $km } km zu Fuß, schwimmend, reitend und fliegend
+world_side-player-went = Strecke: { $km } km zu Fuß, schwimmend, reitend und fliegend
 world_side-player-mined = Abgebaute Blöcke: { $n }, davon Diamanterz: { $diamonds }
 world_side-player-fights = Erlegte Kreaturen: { $kills }, Tode: { $deaths }
 world_side-player-level = Erfahrungslevel: { $n }

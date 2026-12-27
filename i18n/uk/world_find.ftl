@@ -29,7 +29,7 @@ world_find-group-blocks = Блоки
 world_find-blocks-all = по всьому світу
 world_find-blocks-twin = Разом із «{ $name }»
 world_find-blocks-tip = Знайти блок по всьому світу: Modivi прочитає всі чанки цього виміру, які гра вже створила, і покаже на мапі, де він лежить.
-world_find-blocks-more = Ще { $n } — уточни слово
+world_find-blocks-more = Ще { $n } — уточни слово
 world_find-blocks-fair = У чесній грі блоки по всьому світу не шукаються
     .tip = Чесна гра показує лише те, що гравці могли побачити самі. Її вимикають кнопкою «Чесна гра» на мапі.
 
@@ -105,7 +105,7 @@ world_find-spawners = { world_layers-layer-spawners } ({ $n })
 ## Structures beside the map
 world_find-structures-tip = Клацни — покажу всі такі на мапі
 
-world_find-things-reading = Читаю скрині світу: { $n } %
+world_find-things-reading = Читаю скрині світу: { $n } %
 world_find-things-full = У світі дуже багато речей: тут не всі
 world_find-sells = Продають: { $name }
 world_find-buys = Купують: { $name }
@@ -138,12 +138,12 @@ world_find-more-places = Ще { $n } { $n ->
         [few] місця
        *[many] місць
     }
-world_find-more-kinds = І ще { $n }: уточни слово
+world_find-more-kinds = І ще { $n }: уточни слово
 world_find-ahead = Зазирнути наперед
     .tip = Що продадуть наступні селяни: пораховано за зерном світу
 world_find-ahead-line = { $work }, { $level }, { $n }-й · { $price }
 
-world_find-hidden = Ще { $n } — в інших модах
+world_find-hidden = Ще { $n } — в інших модах
 world_find-show-all = Показати все
 world_find-at-tip = Знак @ та назва мода — шукати лише в ньому
 world_find-funnel = { suggest-title }

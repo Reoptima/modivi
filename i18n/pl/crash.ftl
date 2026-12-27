@@ -27,19 +27,19 @@ crash-span-days = { $from } — { $to }
 
 crash-pc-memory = Komputerowi zabrakło [pamięci RAM](term-ram) i [Java](term-java) musiała się zatrzymać. Przed grą zamknij przeglądarkę i inne ciężkie programy.
 
-crash-pc-memory-too-much = Komputerowi zabrakło [pamięci RAM](term-ram) i [Java](term-java) musiała się zatrzymać. Przed grą zamknij przeglądarkę i inne ciężkie programy. A poza tym grze przydzielono za dużo: { $now } GB z { $pc } GB komputera. Lepiej zostawić jej { $give } GB.
+crash-pc-memory-too-much = Komputerowi zabrakło [pamięci RAM](term-ram) i [Java](term-java) musiała się zatrzymać. Przed grą zamknij przeglądarkę i inne ciężkie programy. A poza tym grze przydzielono za dużo: { $now } GB z { $pc } GB komputera. Lepiej zostawić jej { $give } GB.
 
-crash-memory-give = Grze zabrakło [pamięci](term-game-memory): mogła brać do { $now } GB. Daj jej { $give } GB — w komputerze jest { $pc } GB, innym programom wystarczy.
+crash-memory-give = Grze zabrakło [pamięci](term-game-memory): mogła brać do { $now } GB. Daj jej { $give } GB — w komputerze jest { $pc } GB, innym programom wystarczy.
 
-crash-memory-max = Grze zabrakło [pamięci](term-game-memory), a dać jej więcej niż { $now } GB się nie da: w komputerze jest tylko { $pc } GB. Pomogą mniejszy zasięg renderowania w ustawieniach gry albo mniej modów.
+crash-memory-max = Grze zabrakło [pamięci](term-game-memory), a dać jej więcej niż { $now } GB się nie da: w komputerze jest tylko { $pc } GB. Pomogą mniejszy zasięg renderowania w ustawieniach gry albo mniej modów.
 
-crash-memory-launcher = Grze zabrakło [pamięci](term-game-memory). Daj jej więcej: w launcherze Minecraft otwórz „Instalacje”, wybierz swoją wersję, naciśnij „Więcej opcji” i w polu „[Argumenty JVM](term-jvm-args)” zwiększ liczbę po -Xmx (-Xmx6G to 6 GB).
+crash-memory-launcher = Grze zabrakło [pamięci](term-game-memory). Daj jej więcej: w launcherze Minecraft otwórz „Instalacje”, wybierz swoją wersję, naciśnij „Więcej opcji” i w polu „[Argumenty JVM](term-jvm-args)” zwiększ liczbę po -Xmx (-Xmx6G to 6 GB).
 
-crash-memory-launcher-had = Grze zabrakło [pamięci](term-game-memory) (było do { $mb } MB). Daj jej więcej: w launcherze Minecraft otwórz „Instalacje”, wybierz swoją wersję, naciśnij „Więcej opcji” i w polu „[Argumenty JVM](term-jvm-args)” zwiększ liczbę po -Xmx (-Xmx6G to 6 GB).
+crash-memory-launcher-had = Grze zabrakło [pamięci](term-game-memory) (było do { $mb } MB). Daj jej więcej: w launcherze Minecraft otwórz „Instalacje”, wybierz swoją wersję, naciśnij „Więcej opcji” i w polu „[Argumenty JVM](term-jvm-args)” zwiększ liczbę po -Xmx (-Xmx6G to 6 GB).
 
 crash-memory-other = Grze zabrakło [pamięci](term-game-memory). Daj jej więcej: otwórz w programie { $launcher } ustawienia tej instancji i zwiększ tam pamięć.
 
-crash-memory-other-had = Grze zabrakło [pamięci](term-game-memory) (było do { $mb } MB). Daj jej więcej: otwórz w programie { $launcher } ustawienia tej instancji i zwiększ tam pamięć.
+crash-memory-other-had = Grze zabrakło [pamięci](term-game-memory) (było do { $mb } MB). Daj jej więcej: otwórz w programie { $launcher } ustawienia tej instancji i zwiększ tam pamięć.
 
 crash-java-mod = „{ $name }” jest zrobiony dla nowszej wersji Minecraft: wymaga wersji [Java](term-java) { $need }, a gra działa na wersji Java { $have }. Zainstaluj jego wersję dla swojej gry.
 

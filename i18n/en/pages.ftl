@@ -223,7 +223,7 @@ pages-notes-rest = Everything else
             [one] note
            *[other] notes
         }
-       *[no] and { $n } more
+       *[no] and { $n } more
     }
 
 pages-notes-years = More than { $years ->
@@ -479,7 +479,7 @@ pages-crash-calm = After that you played { $n } more { $n ->
 
 pages-crash-after = The crashes began after the changes { $ago }: { $steps }{ $rest ->
         [0] {""}
-       *[other] {" "}and { $rest } more
+       *[other] {" "}and { $rest } more
     }. If everything worked before them, put it back as it was.
 
 pages-crash-undo = Put it back as it was
@@ -532,7 +532,7 @@ pages-changed-more = and { $n } more { $n ->
        *[other] changes
     }
 
-pages-tip-memory = Set { $gb } GB
+pages-tip-memory = Set { $gb } GB
 
 pages-tip-memory-tip = I'll change the memory in your launcher installation. You can undo it in “{ history-title }”
 

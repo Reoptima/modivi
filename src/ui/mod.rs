@@ -2292,14 +2292,14 @@ mod tests {
     fn words_in_russian() {
         crate::i18n::set("ru");
         assert_eq!((tag("beta"), tag("alpha"), tag("release")), (" (бета)", " (альфа)", ""));
-        assert_eq!(short_list(&["a", "b", "c"], 2), "a, b и ещё 1");
+        assert_eq!(short_list(&["a", "b", "c"], 2), "a, b и ещё\u{a0}1");
         assert_eq!(short_list(&["a", "b"], 2), "a, b");
         assert_eq!(category_ru("worldgen"), "Генерация мира");
         assert_eq!(sides_ru("required", "optional", true), "в игре; на сервере — по желанию");
         assert_eq!(sides_ru("required", "unsupported", false), "только в игре"); // a resource pack: no «клиентский мод»
-        assert_eq!([count_ru(999), count_ru(15_300), count_ru(1_250_000), count_ru(2_000_000)], ["999", "15 тыс.", "1,2 млн", "2,0 млн"]);
+        assert_eq!([count_ru(999), count_ru(15_300), count_ru(1_250_000), count_ru(2_000_000)], ["999", "15\u{a0}тыс.", "1,2\u{a0}млн", "2,0\u{a0}млн"]);
         assert_eq!([grouped(7), grouped(999), grouped(10_557), grouped(1_234_567)], ["7", "999", "10\u{a0}557", "1\u{a0}234\u{a0}567"]);
-        assert_eq!([size_text(1000), size_text(5 << 20), size_text(5 << 29)], ["0 КБ", "5 МБ", "2,5 ГБ"]);
+        assert_eq!([size_text(1000), size_text(5 << 20), size_text(5 << 29)], ["0\u{a0}КБ", "5\u{a0}МБ", "2,5\u{a0}ГБ"]);
         assert_eq!([day("2026-11-01T12:00:00Z"), day("2026-05-09"), day("2026-13-05")], ["1 ноября", "9 мая", "5 "]);
         assert_eq!([ago(5), ago(60), ago(180), ago(11 * 60), ago(21 * 3600), ago(2 * 86400)], ["только что", "1 минуту назад", "3 минуты назад", "11 минут назад", "21 час назад", "2 дня назад"]);
         assert_eq!([files(0), files(1), files(3), files(12), files(22)], ["0 файлов", "1 файл", "3 файла", "12 файлов", "22 файла"]);

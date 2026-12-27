@@ -230,7 +230,7 @@ world_map-3d-walk-hint = Klick in die Ansicht, dann schaut die Maus umher, Esc l
 # The card of a block pointed at in 3D: its place; whose respawn point a bed is ($who: the player's name); a
 # container never opened (a structure's chest), or empty; more kinds of things than shown ($n).
 world_map-3d-ripe = Ausgewachsen
-world_map-3d-grown = Zu { $n } % gewachsen
+world_map-3d-grown = Zu { $n } % gewachsen
 world_map-3d-power = Signal: { $n } von 15
 world_map-3d-honey = Honig: { $n } von { $all }
 world_map-3d-zoom = Näher hinsehen (C halten, Mausrad – stärker)
@@ -244,7 +244,7 @@ world_map-3d-respawn = Hier erscheint { $who } wieder
 world_map-3d-respawn-someone = Hier ist jemandes Wiedereinstiegspunkt (der Name ist unbekannt)
 world_map-3d-loot = Noch nie geöffnet: Das Spiel legt die Beute hinein, wenn man sie öffnet.
 world_map-3d-empty-inside = Innen leer
-world_map-3d-more = …und { $n } weitere
+world_map-3d-more = …und { $n } weitere
 # Under the hint in 3D, what the square cost: its chunks read, its faces, its textures, what it takes on the graphics card
 # ($size: "3,1 МБ"), how long it took to make ($ms).
 world_map-3d-cost = { $chunks } { $chunks ->
@@ -256,6 +256,6 @@ world_map-3d-cost = { $chunks } { $chunks ->
     }, { $pictures } { $pictures ->
         [one] Textur
        *[other] Texturen
-    }, { $size } auf der Grafikkarte, gebaut in { $ms } ms
+    }, { $size } auf der Grafikkarte, gebaut in { $ms } ms
 
 world_map-3d-trader-right = Rechtsklick zeigt die Angebote

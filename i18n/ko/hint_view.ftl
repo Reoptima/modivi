@@ -6,7 +6,7 @@ hint_view-blocks = ‘{ $name }’을(를) 세계 전체에서 찾을까요?
 
 hint_view-blocks-go = 찾기
 hint_view-blocks-many = 선택한 블록을 세계 전체에서 찾을까요?
-hint_view-blocks-more = 외 { $n }개
+hint_view-blocks-more = 외 { $n }개
 
 # The question before telling what the game will put in containers nobody opened yet (`world/loot`).
 hint_view-loot = 아직 열지 않은 보관함에 뭐가 있는지 볼까요?

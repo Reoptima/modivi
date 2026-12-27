@@ -57,7 +57,7 @@ advancements-more = mais { $n } { $n ->
         [1] mod
        *[other] mods
     }
-advancements-rest = mais { $n }
+advancements-rest = mais { $n }
 advancements-nearly = Quase pronto
 advancements-nearly-none = Nada foi começado ainda. Escolha acima o jogo ou um mod para ver tudo o que dá para alcançar.
 advancements-hidden = Progressos ocultos: { $n }. O jogo vai mostrá-los quando forem alcançados.

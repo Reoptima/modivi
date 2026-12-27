@@ -7,7 +7,7 @@ main-lang-tip = Sprache
 main-tagline = Ordnung in Minecraft-Mods und -Welten
 
 main-game = Spiel
-    .none = nicht gefunden
+    .none = Nicht gefunden
     .tip = Die Installation, deren Mods Modivi prüft. Meist die, die du zuletzt gespielt hast.
     .tip-others = Welche Installation geprüft wird: aus dem Minecraft-Launcher oder aus einem anderen Launcher.
 
@@ -68,10 +68,11 @@ main-play-none = { $launcher ->
 main-refresh = Neu prüfen
     .tip = Die Dateien und Aktualisierungen noch einmal ansehen
 
-main-checked = { $n } { $n ->
-        [one] Datei
-       *[other] Dateien
-    } in { $whole },{ $tenths } s geprüft
+main-checked = { $n ->
+        [0] Noch nichts zu prüfen
+        [one] { $n } Datei in { $whole },{ $tenths } s geprüft
+       *[other] { $n } Dateien in { $whole },{ $tenths } s geprüft
+    }
 
 main-offline = Keine Verbindung zu Modrinth – Aktualisierungen wurden nicht geprüft
 main-offline-down = Modrinth funktioniert gerade nicht – Aktualisierungen wurden nicht geprüft
@@ -102,7 +103,7 @@ main-loader = { $loader } auf { $version } aktualisieren?
     .note = Ich mache dasselbe wie das { $name }-Installationsprogramm: Ich füge die neue Version hinzu und stelle deine Installation im Launcher darauf um. Deine Mods bleiben, wo sie sind.
     .note-own = Ich ersetze in der Datei dieser Version nur die Teile von { $name }, alles andere darin bleibt, wie es war. Den neuen Loader bekommen alle Installationen, die diese Version starten. Deine Mods bleiben, wo sie sind.
 
-main-memory = Dem Spiel { $gb } GB Speicher geben?
+main-memory = Dem Spiel { $gb } GB Speicher geben?
     .ok = Geben
     .note = Ich ändere in deiner Installation im Minecraft-Launcher nur den Speicher (bei „[JVM-Argumente](term-jvm-args)“ die Zahl hinter -Xmx). Alles andere bleibt, wie es war.
 

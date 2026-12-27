@@ -4,9 +4,9 @@ net-link-wiki = Вікі
 
 net-link-donate = Підтримати автора
 
-net-gb = { $gb } ГБ
+net-gb = { $gb } ГБ
 
-net-gb-tenths = { $whole },{ $tenth } ГБ
+net-gb-tenths = { $whole },{ $tenth } ГБ
 
 net-installed = Встановлено: { $files }
 
@@ -36,7 +36,7 @@ net-loader-updated = Оновлено { $loader } до { $version }
 
 net-launcher-switched = Лаунчер переключено на Minecraft { $mc } ({ $loader } { $version })
 
-net-memory-set = Тепер гра може брати до { $gb } ГБ пам’яті
+net-memory-set = Тепер гра може брати до { $gb } ГБ пам’яті
 
 net-failed = збій
 

@@ -7,6 +7,6 @@ worlds-place = { $count ->
         [1] мире { $names }
        *[other] мирах { $names }{ $rest ->
             [0] {""}
-           *[other] {" "}и ещё { $rest }
+           *[other] {" "}и ещё { $rest }
         }
     }

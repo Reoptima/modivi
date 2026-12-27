@@ -17,9 +17,9 @@ games-pick = Installation wechseln
 games-official = Minecraft-Launcher
 games-own = { $what } · eigener Ordner
 
-games-working = wird installiert, { $pct } %{ $n ->
+games-working = wird installiert, { $pct } %{ $n ->
     [0] {""}
-   *[other] {" "}· noch { $n } in der Warteschlange
+   *[other] {" "}· noch { $n } in der Warteschlange
 }
 games-waiting = in der Warteschlange: { $n }
 games-about-what = { $what } · { $played }

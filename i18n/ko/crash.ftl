@@ -14,19 +14,19 @@ crash-span-days = { $from } — { $to }
 
 crash-pc-memory = 컴퓨터 [메모리](term-ram)가 모자라서 [Java](term-java)가 멈췄어요. 게임을 하기 전에 브라우저와 무거운 프로그램을 닫아 주세요.
 
-crash-pc-memory-too-much = 컴퓨터 [메모리](term-ram)가 모자라서 [Java](term-java)가 멈췄어요. 게임을 하기 전에 브라우저와 무거운 프로그램을 닫아 주세요. 게다가 게임에 너무 많이 줬어요. 컴퓨터는 { $pc } GB인데 게임에 { $now } GB를 줬어요. { $give } GB만 주는 게 좋아요.
+crash-pc-memory-too-much = 컴퓨터 [메모리](term-ram)가 모자라서 [Java](term-java)가 멈췄어요. 게임을 하기 전에 브라우저와 무거운 프로그램을 닫아 주세요. 게다가 게임에 너무 많이 줬어요. 컴퓨터는 { $pc } GB인데 게임에 { $now } GB를 줬어요. { $give } GB만 주는 게 좋아요.
 
-crash-memory-give = 게임의 [메모리](term-game-memory)가 모자랐어요. 게임이 쓸 수 있던 양은 { $now } GB였어요. { $give } GB를 주세요. 컴퓨터가 { $pc } GB라서 다른 프로그램도 충분해요.
+crash-memory-give = 게임의 [메모리](term-game-memory)가 모자랐어요. 게임이 쓸 수 있던 양은 { $now } GB였어요. { $give } GB를 주세요. 컴퓨터가 { $pc } GB라서 다른 프로그램도 충분해요.
 
-crash-memory-max = 게임의 [메모리](term-game-memory)가 모자랐는데, { $now } GB보다 더 줄 수는 없어요. 컴퓨터가 { $pc } GB밖에 안 돼요. 게임 설정에서 렌더 거리를 줄이거나 모드를 줄이면 도움이 돼요.
+crash-memory-max = 게임의 [메모리](term-game-memory)가 모자랐는데, { $now } GB보다 더 줄 수는 없어요. 컴퓨터가 { $pc } GB밖에 안 돼요. 게임 설정에서 렌더 거리를 줄이거나 모드를 줄이면 도움이 돼요.
 
-crash-memory-launcher = 게임의 [메모리](term-game-memory)가 모자랐어요. 더 주세요. Minecraft 런처에서 ‘설치’를 열고 내 버전을 고른 다음 ‘더 보기’를 누르세요. 그리고 ‘[JVM 인수](term-jvm-args)’에서 -Xmx 뒤의 숫자를 키우세요 (-Xmx6G는 6 GB예요).
+crash-memory-launcher = 게임의 [메모리](term-game-memory)가 모자랐어요. 더 주세요. Minecraft 런처에서 ‘설치’를 열고 내 버전을 고른 다음 ‘더 보기’를 누르세요. 그리고 ‘[JVM 인수](term-jvm-args)’에서 -Xmx 뒤의 숫자를 키우세요 (-Xmx6G는 6 GB예요).
 
-crash-memory-launcher-had = 게임의 [메모리](term-game-memory)가 모자랐어요 (최대 { $mb } MB였어요). 더 주세요. Minecraft 런처에서 ‘설치’를 열고 내 버전을 고른 다음 ‘더 보기’를 누르세요. 그리고 ‘[JVM 인수](term-jvm-args)’에서 -Xmx 뒤의 숫자를 키우세요 (-Xmx6G는 6 GB예요).
+crash-memory-launcher-had = 게임의 [메모리](term-game-memory)가 모자랐어요 (최대 { $mb } MB였어요). 더 주세요. Minecraft 런처에서 ‘설치’를 열고 내 버전을 고른 다음 ‘더 보기’를 누르세요. 그리고 ‘[JVM 인수](term-jvm-args)’에서 -Xmx 뒤의 숫자를 키우세요 (-Xmx6G는 6 GB예요).
 
 crash-memory-other = 게임의 [메모리](term-game-memory)가 모자랐어요. 더 주세요. { $launcher }에서 이 인스턴스의 설정을 열고 메모리를 늘리세요.
 
-crash-memory-other-had = 게임의 [메모리](term-game-memory)가 모자랐어요 (최대 { $mb } MB였어요). 더 주세요. { $launcher }에서 이 인스턴스의 설정을 열고 메모리를 늘리세요.
+crash-memory-other-had = 게임의 [메모리](term-game-memory)가 모자랐어요 (최대 { $mb } MB였어요). 더 주세요. { $launcher }에서 이 인스턴스의 설정을 열고 메모리를 늘리세요.
 
 crash-java-mod = ‘{ $name }’ 모드는 더 새로운 Minecraft용이에요. 필요한 [Java](term-java)는 { $need } 버전인데, 게임은 Java { $have } 버전으로 돌아가요. 내 게임에 맞는 모드 버전을 설치하세요.
 

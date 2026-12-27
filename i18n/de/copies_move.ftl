@@ -1,7 +1,7 @@
 copies_move-title = Zuerst kopiere ich die Welten
 copies_move-about = Eine Welt, die du in { $mc } öffnest, lässt sich in { $from } nicht mehr richtig öffnen. Aus der Kopie kannst du sie so zurückholen, wie sie jetzt ist.
 copies_move-reading = Ich sehe mir die Welten und ihre Kopien an …
-copies_move-more = { $n } weitere zeigen
+copies_move-more = { $n } weitere zeigen
 copies_move-room = Die Kopien brauchen bis zu { $need }, auf der Festplatte sind { $free } frei
 copies_move-there = es gibt schon eine Kopie, gemacht { $when }
 copies_move-short = Es fehlen { $lack }. Nimm das Häkchen bei einer Welt weg, um die es nicht schade ist, oder mach Platz frei.

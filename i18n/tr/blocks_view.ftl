@@ -1,20 +1,20 @@
 blocks_view-found = { $more ->
         [0] { $name }
-       *[other] { $name } ve { $more } tane daha
+       *[other] { $name } ve { $more } tane daha
     }: { $places_shown } yığında { $blocks_shown } blok
 
 blocks_view-not-yet = { $more ->
         [0] { $name }
-       *[other] { $name } ve { $more } tane daha
+       *[other] { $name } ve { $more } tane daha
     }: henüz yok
 
 blocks_view-nowhere = { $more ->
         [0] { $name }
-       *[other] { $name } ve { $more } tane daha
+       *[other] { $name } ve { $more } tane daha
     }: bu boyutta yok
 blocks_view-none-read = { $more ->
         [0] { $name }
-       *[other] { $name } ve { $more } tane daha
+       *[other] { $name } ve { $more } tane daha
     }: okunan kısımda yok
 
 blocks_view-reading = %{ $n } okundu

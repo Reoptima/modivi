@@ -8,7 +8,7 @@ ui-key-command = { $os ->
 }
 ui-key-shift = Shift
 
-ui-short-list = { $names } ve { $rest } tane daha
+ui-short-list = { $names } ve { $rest } tane daha
 # For a screen reader: a tab or a row of the side menu with the number it shows ("Моды, 101").
 ui-tab-count = { $label }, { $n }
 # The same for a tab where something can be updated, and its hint. $ups: how many.
@@ -73,16 +73,16 @@ ui-sides-client-plain = sadece oyunda
 
 ui-sides-server-plain = sadece sunucuda
 
-ui-count-millions = { $whole },{ $tenth } mn
+ui-count-millions = { $whole },{ $tenth } mn
 
-ui-count-thousands = { $n } bin
+ui-count-thousands = { $n } bin
 ui-thousands = {"."}
 
-ui-size-gb = { $whole },{ $tenth } GB
+ui-size-gb = { $whole },{ $tenth } GB
 
-ui-size-mb = { $n } MB
+ui-size-mb = { $n } MB
 
-ui-size-kb = { $n } KB
+ui-size-kb = { $n } KB
 
 ui-day = { $day } { $month ->
         [1] Ocak
@@ -110,7 +110,7 @@ ui-ago-days = { $n } gün önce
 
 ui-files = { $n } dosya
 
-ui-size-mb-tenths = { $whole },{ $tenth } MB
+ui-size-mb-tenths = { $whole },{ $tenth } MB
 ui-retry = Tekrar dene
 ui-details = Ayrıntılar
 ui-copy = Kopyala

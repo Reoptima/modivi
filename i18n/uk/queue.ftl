@@ -6,7 +6,7 @@ queue-line-reading = Перевіряю гру…
 queue-line-pack = Дивлюся, що в збірці…
 queue-line-getting = Завантажую { $first } · { $mb }
 queue-line-getting-two = Завантажую { $first } і { $second } · { $mb }
-queue-line-getting-more = Завантажую { $first } і ще { $n } · { $mb }
+queue-line-getting-more = Завантажую { $first } і ще { $n } · { $mb }
 queue-line-mb = { $got } з { $size }
 queue-line-parts = частинами
     .tip = Увімкнено «{ setup-parts }»: тут завантаження завмирали, тому файли йдуть маленькими частинами. Так повільніше, але доходить. Вимкнути можна в «{ setup-title }».
@@ -18,7 +18,7 @@ queue-line-paused-mb = На паузі: { $task } · { $mb }
 queue-line-game = Закрий гру — тоді закінчу: { $task }
 queue-line-launcher = Закрий лаунчер Minecraft — тоді закінчу: { $task }
 queue-line-offline = Зник інтернет. Продовжу сам, коли з’явиться
-queue-line-more = у черзі ще { $n }
+queue-line-more = у черзі ще { $n }
 queue-line-play = потім відкрию гру
 queue-line-done = { $task } — готово
 queue-line-failed = Не вийшло: { $n } з { $total }
@@ -63,13 +63,13 @@ queue-anyway = Поставити все одно
 queue-hint = Можна ставити ще: нове стане в чергу. Усе можна повернути в «{ history-title }».
 queue-paused-hint = На паузі нічого не губиться: завантажене залишиться, «{ queue-go-on }» докачає з того ж місця. Поки пауза, можна грати: старі версії на місці.
 queue-in-queue = У черзі
-queue-getting-pct = Завантажую, { $pct } %
+queue-getting-pct = Завантажую, { $pct } %
 queue-went = Готово
 queue-not-got = Не вийшло
 queue-close = Ще не все встановлено
 queue-close-state = Зроблено { $done } з { $total }{ $more ->
     [0] .
-   *[other] , і в черзі ще { $more }.
+   *[other] , і в черзі ще { $more }.
 }
 queue-close-note = Якщо закрити зараз, готове залишиться. Решту Modivi запропонує доставити, коли відкриєш його знову.
 queue-close-beside = Нову гру ще не скопійовано. Якщо закрити зараз, вона не з’явиться: потім її треба буде встановити поруч ще раз. Стара гра не зміниться.

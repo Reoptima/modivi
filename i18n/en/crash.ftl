@@ -27,19 +27,19 @@ crash-span-days = { $from } — { $to }
 
 crash-pc-memory = The computer ran out of [memory](term-ram), and [Java](term-java) had to stop. Close your browser and other heavy programs before playing.
 
-crash-pc-memory-too-much = The computer ran out of [memory](term-ram), and [Java](term-java) had to stop. Close your browser and other heavy programs before playing. Also, the game was given too much: { $now } GB out of the computer's { $pc } GB. It's better to leave it { $give } GB.
+crash-pc-memory-too-much = The computer ran out of [memory](term-ram), and [Java](term-java) had to stop. Close your browser and other heavy programs before playing. Also, the game was given too much: { $now } GB out of the computer's { $pc } GB. It's better to leave it { $give } GB.
 
-crash-memory-give = The game ran out of [memory](term-game-memory): it could use up to { $now } GB. Give it { $give } GB. The computer has { $pc } GB, so there's enough left for other programs.
+crash-memory-give = The game ran out of [memory](term-game-memory): it could use up to { $now } GB. Give it { $give } GB. The computer has { $pc } GB, so there's enough left for other programs.
 
-crash-memory-max = The game ran out of [memory](term-game-memory), and it can't be given more than { $now } GB: the computer only has { $pc } GB. A smaller render distance in the game's settings or fewer mods will help.
+crash-memory-max = The game ran out of [memory](term-game-memory), and it can't be given more than { $now } GB: the computer only has { $pc } GB. A smaller render distance in the game's settings or fewer mods will help.
 
-crash-memory-launcher = The game ran out of [memory](term-game-memory). Give it more: in the Minecraft Launcher open “Installations”, pick your version, click “More Options” and in “[JVM Arguments](term-jvm-args)” make the number after -Xmx bigger (-Xmx6G means 6 GB).
+crash-memory-launcher = The game ran out of [memory](term-game-memory). Give it more: in the Minecraft Launcher open “Installations”, pick your version, click “More Options” and in “[JVM Arguments](term-jvm-args)” make the number after -Xmx bigger (-Xmx6G means 6 GB).
 
-crash-memory-launcher-had = The game ran out of [memory](term-game-memory) (it had up to { $mb } MB). Give it more: in the Minecraft Launcher open “Installations”, pick your version, click “More Options” and in “[JVM Arguments](term-jvm-args)” make the number after -Xmx bigger (-Xmx6G means 6 GB).
+crash-memory-launcher-had = The game ran out of [memory](term-game-memory) (it had up to { $mb } MB). Give it more: in the Minecraft Launcher open “Installations”, pick your version, click “More Options” and in “[JVM Arguments](term-jvm-args)” make the number after -Xmx bigger (-Xmx6G means 6 GB).
 
 crash-memory-other = The game ran out of [memory](term-game-memory). Give it more: open the settings of this instance in { $launcher } and raise the memory there.
 
-crash-memory-other-had = The game ran out of [memory](term-game-memory) (it had up to { $mb } MB). Give it more: open the settings of this instance in { $launcher } and raise the memory there.
+crash-memory-other-had = The game ran out of [memory](term-game-memory) (it had up to { $mb } MB). Give it more: open the settings of this instance in { $launcher } and raise the memory there.
 
 crash-java-mod = “{ $name }” is made for a newer version of Minecraft: it needs [Java](term-java) { $need }, but the game runs on Java { $have }. Install its version for your game.
 

@@ -21,7 +21,7 @@ access-text = Textgröße
     .text = Alles im Fenster wird größer: Text, Knöpfe, Symbole.
     .keys = Auch mit den Tasten: { $key } mit Plus oder Minus; { $key } und 0 wie im System.
 # $n: the system's text size in per cent.
-access-text-system = Der Text im System ist größer als sonst: { $n } %.
+access-text-system = Der Text im System ist größer als sonst: { $n } %.
 access-calm = Weniger Bewegung
     .text = Fenster und Listen erscheinen sofort, ohne weiche Bewegungen.
 access-calm-system = Im System sind die Animationseffekte gerade aus.
@@ -48,7 +48,7 @@ access-welcome-use = In Modivi nutzen
 # For a screen reader: the same tick, with what it is about.
 access-welcome-use-for = In Modivi nutzen: { $what }
 # $n: the system's text size in per cent.
-access-welcome-text = { access-text }: { $n } %
+access-welcome-text = { access-text }: { $n } %
 # $n: seconds.
 access-welcome-notices = Benachrichtigungen bleiben länger: { $n } { $n ->
         [one] Sekunde

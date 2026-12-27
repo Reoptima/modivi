@@ -1,7 +1,7 @@
 copies_move-title = Najpierw skopiuję światy
 copies_move-about = Świat, który otworzysz w { $mc }, w { $from } już nie otworzy się jak trzeba. Z kopii będzie można go przywrócić takim, jaki jest teraz.
 copies_move-reading = Sprawdzam światy i ich kopie…
-copies_move-more = Pokaż jeszcze { $n }
+copies_move-more = Pokaż jeszcze { $n }
 copies_move-room = Kopie zajmą do { $need }, na dysku jest wolne { $free }
 copies_move-there = kopia już jest, zrobiona { $when }
 copies_move-short = Brakuje { $lack }. Odznacz świat, którego nie szkoda, albo zwolnij miejsce.

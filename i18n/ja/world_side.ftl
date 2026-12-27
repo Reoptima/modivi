@@ -20,7 +20,7 @@ world_side-player-mode = { $mode ->
        *[other] ゲームモードは不明
     }
 world_side-player-played = このワールドで：{ $time }
-world_side-player-went = 移動距離：歩き、泳ぎ、乗り物、飛行で{ $km } km
+world_side-player-went = 移動距離：歩き、泳ぎ、乗り物、飛行で{ $km } km
 world_side-player-mined = 掘ったブロック：{ $n }、そのうちダイヤモンド鉱石：{ $diamonds }
 world_side-player-fights = 倒したMob：{ $kills }、死んだ回数：{ $deaths }
 world_side-player-level = 経験値レベル：{ $n }

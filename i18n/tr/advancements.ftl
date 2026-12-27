@@ -54,7 +54,7 @@ advancements-all = Hepsi birlikte
 advancements-of = { $n } / { $all }
 # Mods whose tiles found no room; a data pack's are there too.
 advancements-more = { $n } mod daha
-advancements-rest = { $n } tane daha
+advancements-rest = { $n } tane daha
 advancements-nearly = Bitmek üzere
 advancements-nearly-none = Henüz hiçbir şeye başlanmamış. Yapılabilecek her şeyi görmek için yukarıdan oyunu ya da bir modu seç.
 advancements-hidden = Gizli gelişimler: { $n }. Yapıldıklarında oyun onları gösterir.

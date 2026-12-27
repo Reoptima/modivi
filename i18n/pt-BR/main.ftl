@@ -3,7 +3,7 @@ main-help-tip = Como usar o programa: um tutorial curtinho
 main-lang-tip = Idioma
 main-tagline = ordem nos mods e mundos do Minecraft
 main-game = Jogo
-    .none = não encontrado
+    .none = Não encontrado
     .tip = A instalação cujos mods o Modivi verifica. Normalmente a última em que você jogou.
     .tip-others = Qual instalação verificar: do launcher do Minecraft ou de outro launcher.
 main-game-instance = { $name } ({ $launcher })
@@ -61,9 +61,10 @@ main-play-none = { $launcher ->
 main-refresh = Verificar de novo
     .tip = Olhar de novo os arquivos e as atualizações
 main-checked = { $n ->
-        [1] { $n } arquivo verificado
-       *[other] { $n } arquivos verificados
-    } em { $whole },{ $tenths } s
+        [0] Ainda não há nada para verificar
+        [1] { $n } arquivo verificado em { $whole },{ $tenths } s
+       *[other] { $n } arquivos verificados em { $whole },{ $tenths } s
+    }
 main-offline = Sem conexão com o Modrinth — as atualizações não foram verificadas
 main-offline-down = O Modrinth não está funcionando agora — as atualizações não foram verificadas
 main-offline-closed = O Modrinth não deixa entrar a partir desta rede — as atualizações não foram verificadas
@@ -87,7 +88,7 @@ main-loader = Atualizar o { $loader } para { $version }?
     .ok = Atualizar
     .note = Vou fazer o mesmo que o instalador do { $name }: adicionar a versão nova e mudar a sua instalação no launcher para ela. Os mods ficam onde estão.
     .note-own = Vou trocar no arquivo desta versão só as partes do { $name }; o resto fica como estava. Todas as instalações que abrem esta versão passam a ter o novo carregador. Seus mods continuam onde estão.
-main-memory = Dar { $gb } GB de memória ao jogo?
+main-memory = Dar { $gb } GB de memória ao jogo?
     .ok = Dar
     .note = Vou mudar na sua instalação do launcher do Minecraft só a memória (em “[Argumentos da JVM](term-jvm-args)”, o número depois de -Xmx). O resto fica como estava.
 main-close-launcher = Antes disso, feche o launcher do Minecraft, senão ele pode sobrescrever as configurações dele. Dá para desfazer tudo em “{ history-title }”.

@@ -4,9 +4,9 @@ net-link-wiki = 百科
 
 net-link-donate = 支持作者
 
-net-gb = { $gb } GB
+net-gb = { $gb } GB
 
-net-gb-tenths = { $whole }.{ $tenth } GB
+net-gb-tenths = { $whole }.{ $tenth } GB
 
 net-installed = 已安装：{ $files }
 
@@ -32,7 +32,7 @@ net-loader-updated = { $loader } 已更新到 { $version }
 
 net-launcher-switched = 启动器已切换到 Minecraft { $mc }（{ $loader } { $version }）
 
-net-memory-set = 现在游戏最多可以用 { $gb } GB 内存
+net-memory-set = 现在游戏最多可以用 { $gb } GB 内存
 
 net-failed = 出错了
 

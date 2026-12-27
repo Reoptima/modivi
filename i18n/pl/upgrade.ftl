@@ -10,7 +10,7 @@ upgrade-target = Nowa wersja:
 
 upgrade-check = Sprawdź
 
-upgrade-snapshots = pokazuj wersje testowe
+upgrade-snapshots = Pokazuj wersje testowe
 
 upgrade-snapshots-tip = Snapshoty i wersje przedpremierowe: wychodzą przed prawdziwą wersją
 

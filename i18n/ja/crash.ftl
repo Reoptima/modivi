@@ -14,19 +14,19 @@ crash-span-days = { $from } — { $to }
 
 crash-pc-memory = パソコンの[メモリ](term-ram)が足りなくなって、[Java](term-java)が止まりました。ゲームの前に、ブラウザーなどの重いプログラムを閉じてください。
 
-crash-pc-memory-too-much = パソコンの[メモリ](term-ram)が足りなくなって、[Java](term-java)が止まりました。ゲームの前に、ブラウザーなどの重いプログラムを閉じてください。それと、ゲームに使わせるメモリが多すぎます。パソコンの{ $pc } GBのうち{ $now } GBです。{ $give } GBにするのがおすすめです。
+crash-pc-memory-too-much = パソコンの[メモリ](term-ram)が足りなくなって、[Java](term-java)が止まりました。ゲームの前に、ブラウザーなどの重いプログラムを閉じてください。それと、ゲームに使わせるメモリが多すぎます。パソコンの{ $pc } GBのうち{ $now } GBです。{ $give } GBにするのがおすすめです。
 
-crash-memory-give = [ゲームのメモリ](term-game-memory)が足りませんでした。使えるのは最大{ $now } GBでした。{ $give } GBにするのがおすすめです。パソコンには{ $pc } GBあるので、ほかのプログラムの分も大丈夫です。
+crash-memory-give = [ゲームのメモリ](term-game-memory)が足りませんでした。使えるのは最大{ $now } GBでした。{ $give } GBにするのがおすすめです。パソコンには{ $pc } GBあるので、ほかのプログラムの分も大丈夫です。
 
-crash-memory-max = [ゲームのメモリ](term-game-memory)が足りませんでしたが、{ $now } GBより多くはあげられません。パソコンには全部で{ $pc } GBしかないからです。ゲームの設定で描画距離を短くするか、Modを減らすと、よくなることがあります。
+crash-memory-max = [ゲームのメモリ](term-game-memory)が足りませんでしたが、{ $now } GBより多くはあげられません。パソコンには全部で{ $pc } GBしかないからです。ゲームの設定で描画距離を短くするか、Modを減らすと、よくなることがあります。
 
-crash-memory-launcher = [ゲームのメモリ](term-game-memory)が足りませんでした。もっとあげてください。Minecraftランチャーで「インストール」を開いて、自分のバージョンを選び、「その他のオプション」を押して、「[JVM引数](term-jvm-args)」の -Xmxのあとの数字を大きくします（-Xmx6Gは6 GBです）。
+crash-memory-launcher = [ゲームのメモリ](term-game-memory)が足りませんでした。もっとあげてください。Minecraftランチャーで「インストール」を開いて、自分のバージョンを選び、「その他のオプション」を押して、「[JVM引数](term-jvm-args)」の -Xmxのあとの数字を大きくします（-Xmx6Gは6 GBです）。
 
-crash-memory-launcher-had = [ゲームのメモリ](term-game-memory)が足りませんでした（最大{ $mb } MBでした）。もっとあげてください。Minecraftランチャーで「インストール」を開いて、自分のバージョンを選び、「その他のオプション」を押して、「[JVM引数](term-jvm-args)」の -Xmxのあとの数字を大きくします（-Xmx6Gは6 GBです）。
+crash-memory-launcher-had = [ゲームのメモリ](term-game-memory)が足りませんでした（最大{ $mb } MBでした）。もっとあげてください。Minecraftランチャーで「インストール」を開いて、自分のバージョンを選び、「その他のオプション」を押して、「[JVM引数](term-jvm-args)」の -Xmxのあとの数字を大きくします（-Xmx6Gは6 GBです）。
 
 crash-memory-other = [ゲームのメモリ](term-game-memory)が足りませんでした。もっとあげてください。{ $launcher }で、このインスタンスの設定を開いて、メモリを増やします。
 
-crash-memory-other-had = [ゲームのメモリ](term-game-memory)が足りませんでした（最大{ $mb } MBでした）。もっとあげてください。{ $launcher }で、このインスタンスの設定を開いて、メモリを増やします。
+crash-memory-other-had = [ゲームのメモリ](term-game-memory)が足りませんでした（最大{ $mb } MBでした）。もっとあげてください。{ $launcher }で、このインスタンスの設定を開いて、メモリを増やします。
 
 crash-java-mod = 「{ $name }」は、もっと新しいバージョンのMinecraft用です。[Java](term-java) { $need }が必要ですが、ゲームはJava { $have }で動いています。自分のゲーム用のバージョンを入れてください。
 

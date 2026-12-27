@@ -774,7 +774,7 @@ mod tests {
         assert_eq!(memory_start(Some(5 * 1024), 32 * 1024), 4);
         assert_eq!(memory_start(None, 32 * 1024), 4);
         assert_eq!(memory_start(Some(1024), 32 * 1024), 2);
-        assert_eq!((gb_text(2560).as_str(), gb_text(4096).as_str()), ("2,5 ГБ", "4 ГБ"));
+        assert_eq!((gb_text(2560).as_str(), gb_text(4096).as_str()), ("2,5\u{a0}ГБ", "4\u{a0}ГБ"));
     }
 
     /// Fabric Loader update in a temp folder: new version folder, profile switched, and undone again.

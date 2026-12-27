@@ -74,7 +74,7 @@ server-neoforge = Sunucu NeoForge kullanıyor: hangi modları olduğunu önceden
 
 server-no-mods = Sunucu hangi modları olduğunu söylemiyor: normal sunucular ve Fabric sunucuları böyle yapar. Sadece oyun sürümünü kontrol ettim. Mod listesi genelde sunucunun sitesinde ya da sahibindedir.
 
-server-ms = Yanıt: { $ms } ms
+server-ms = Yanıt: { $ms } ms
 
 server-get-title = “{ $server }” sunucusu için modlar kurulsun mu?
     .ok = Kur

@@ -6,7 +6,7 @@ hint_view-blocks = Шукати «{ $name }» по всьому світу?
 
 hint_view-blocks-go = Шукати
 hint_view-blocks-many = Шукати вибрані блоки по всьому світу?
-hint_view-blocks-more = і ще { $n }
+hint_view-blocks-more = і ще { $n }
 
 # The question before telling what the game will put in containers nobody opened yet (`world/loot`).
 hint_view-loot = Дізнатися, що лежить у невідкритих сховищах?

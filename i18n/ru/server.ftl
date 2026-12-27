@@ -68,7 +68,7 @@ server-mods-cut = Сервер прислал не весь список мод�
 server-neoforge = Сервер на NeoForge: какие на нём моды, он заранее не говорит. Проверил только версию игры. Список модов обычно есть на сайте сервера или у его владельца.
 server-no-mods = Сервер не говорит, какие на нём моды: так делают обычные серверы и серверы на Fabric. Проверил только версию игры. Список модов обычно есть на сайте сервера или у его владельца.
 # How quick the server answers. $ms: milliseconds.
-server-ms = Отклик: { $ms } мс
+server-ms = Отклик: { $ms } мс
 
 ## The question before putting in the server's mods
 # $server: the server's name.

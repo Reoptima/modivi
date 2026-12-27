@@ -234,7 +234,7 @@ pages-notes-rest = Pozostałe
             [few] uwagi
            *[many] uwag
         }
-       *[no] i jeszcze { $n }
+       *[no] i jeszcze { $n }
     }
 
 pages-notes-years = Ponad { $years ->
@@ -492,7 +492,7 @@ pages-crash-calm = Po tym grano jeszcze { $n } { $n ->
 
 pages-crash-after = Crashe zaczęły się po zmianach zrobionych { $ago }: { $steps }{ $rest ->
         [0] {""}
-       *[other] {" "}i jeszcze { $rest }
+       *[other] {" "}i jeszcze { $rest }
     }. Jeśli przed nimi wszystko działało — przywróć jak było.
 
 pages-crash-undo = Przywróć jak było
@@ -546,7 +546,7 @@ pages-changed-more = i jeszcze { $n } { $n ->
        *[many] zmian
     }
 
-pages-tip-memory = Ustaw { $gb } GB
+pages-tip-memory = Ustaw { $gb } GB
 
 pages-tip-memory-tip = Zmienię pamięć w twojej instalacji w launcherze. Można to cofnąć w oknie „{ history-title }”
 

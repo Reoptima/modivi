@@ -68,7 +68,10 @@ main-play-none = { $launcher ->
 main-refresh = 다시 확인
     .tip = 파일과 업데이트를 다시 살펴봐요
 
-main-checked = 파일 { $n }개를 { $whole }.{ $tenths }초 만에 확인했어요
+main-checked = { $n ->
+        [0] 아직 확인할 것이 없어요
+       *[other] 파일 { $n }개를 { $whole }.{ $tenths }초 만에 확인했어요
+    }
 
 main-offline = Modrinth에 연결할 수 없어요. 업데이트는 확인하지 못했어요
 main-offline-down = Modrinth가 지금 작동하지 않아요. 업데이트는 확인하지 못했어요
@@ -99,7 +102,7 @@ main-loader = { $loader }을(를) 업데이트할까요? (버전 { $version })
     .note = { $name } 설치 프로그램과 똑같이 할게요. 새 버전을 추가하고, 런처에서 내 설치 설정이 그 버전을 쓰게 바꿔요. 모드는 그대로 있어요.
     .note-own = 이 버전의 파일에서 { $name } 부분만 바꾸고, 나머지는 그대로 둘게요. 이 버전을 실행하는 모든 설치 설정에 새 로더가 적용돼요. 모드는 있던 자리에 그대로 남아요.
 
-main-memory = 게임 메모리를 { $gb } GB로 할까요?
+main-memory = 게임 메모리를 { $gb } GB로 할까요?
     .ok = 정하기
     .note = Minecraft 런처의 내 설치 설정에서 메모리만 바꿀게요. ‘[JVM 인수](term-jvm-args)’의 -Xmx 뒤 숫자예요. 나머지는 그대로예요.
 

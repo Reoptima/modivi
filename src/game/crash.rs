@@ -1962,7 +1962,7 @@ More details:
         };
         let tips = advice(&g(Source::Report, "java.lang.OutOfMemoryError: Java heap space", Some(6)));
         assert_eq!(tips[0].help, Some(Help::Memory(6)));
-        assert!(tips[0].text.contains("до 4 ГБ"), "{}", tips[0].text);
+        assert!(tips[0].text.contains("до 4\u{a0}ГБ"), "{}", tips[0].text);
         assert!(advice(&g(Source::NoMemory, "", None))[0].help.is_none());
     }
 

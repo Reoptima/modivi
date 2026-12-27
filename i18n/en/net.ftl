@@ -4,9 +4,9 @@ net-link-wiki = Wiki
 
 net-link-donate = Support the author
 
-net-gb = { $gb } GB
+net-gb = { $gb } GB
 
-net-gb-tenths = { $whole }.{ $tenth } GB
+net-gb-tenths = { $whole }.{ $tenth } GB
 
 net-installed = Installed: { $files }
 
@@ -35,7 +35,7 @@ net-loader-updated = { $loader } updated to { $version }
 
 net-launcher-switched = Launcher switched to Minecraft { $mc } ({ $loader } { $version })
 
-net-memory-set = The game can now use up to { $gb } GB of memory
+net-memory-set = The game can now use up to { $gb } GB of memory
 
 net-failed = something went wrong
 

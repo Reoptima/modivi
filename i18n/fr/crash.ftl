@@ -27,11 +27,11 @@ crash-span-days = { $from } – { $to }
 
 crash-pc-memory = L'ordinateur n'avait plus assez de [mémoire vive](term-ram), et [Java](term-java) a dû s'arrêter. Avant de jouer, ferme le navigateur et les autres programmes lourds.
 
-crash-pc-memory-too-much = L'ordinateur n'avait plus assez de [mémoire vive](term-ram), et [Java](term-java) a dû s'arrêter. Avant de jouer, ferme le navigateur et les autres programmes lourds. En plus, on a donné trop de mémoire au jeu : { $now } Go sur les { $pc } Go de l'ordinateur. Il vaut mieux lui laisser { $give } Go.
+crash-pc-memory-too-much = L'ordinateur n'avait plus assez de [mémoire vive](term-ram), et [Java](term-java) a dû s'arrêter. Avant de jouer, ferme le navigateur et les autres programmes lourds. En plus, on a donné trop de mémoire au jeu : { $now } Go sur les { $pc } Go de l'ordinateur. Il vaut mieux lui laisser { $give } Go.
 
 crash-memory-give = Le jeu n'avait plus assez de [mémoire](term-game-memory) : il pouvait en prendre jusqu'à { $now } Go. Donne-lui { $give } Go – ton ordinateur a { $pc } Go, il en restera assez pour les autres programmes.
 
-crash-memory-max = Le jeu n'avait plus assez de [mémoire](term-game-memory), et tu ne peux pas lui donner plus de { $now } Go : ton ordinateur n'a que { $pc } Go. Une distance d'affichage plus petite dans les options du jeu ou moins de mods peuvent aider.
+crash-memory-max = Le jeu n'avait plus assez de [mémoire](term-game-memory), et tu ne peux pas lui donner plus de { $now } Go : ton ordinateur n'a que { $pc } Go. Une distance d'affichage plus petite dans les options du jeu ou moins de mods peuvent aider.
 
 crash-memory-launcher = Le jeu n'avait plus assez de [mémoire](term-game-memory). Donne-lui-en plus : dans le launcher Minecraft, ouvre « Installations », choisis ta version, clique sur « Plus d'options » et, dans « [Arguments JVM](term-jvm-args) », augmente le nombre après -Xmx (-Xmx6G, c'est 6 Go).
 
@@ -39,7 +39,7 @@ crash-memory-launcher-had = Le jeu n'avait plus assez de [mémoire](term-game-me
 
 crash-memory-other = Le jeu n'avait plus assez de [mémoire](term-game-memory). Donne-lui-en plus : ouvre les réglages de cette instance dans { $launcher } et augmente-y la mémoire.
 
-crash-memory-other-had = Le jeu n'avait plus assez de [mémoire](term-game-memory) (il avait jusqu'à { $mb } Mo). Donne-lui-en plus : ouvre les réglages de cette instance dans { $launcher } et augmente-y la mémoire.
+crash-memory-other-had = Le jeu n'avait plus assez de [mémoire](term-game-memory) (il avait jusqu'à { $mb } Mo). Donne-lui-en plus : ouvre les réglages de cette instance dans { $launcher } et augmente-y la mémoire.
 
 crash-java-mod = « { $name } » est fait pour une version de Minecraft plus récente : il lui faut [Java](term-java) { $need }, mais le jeu tourne avec Java { $have }. Installe sa version pour ton jeu.
 

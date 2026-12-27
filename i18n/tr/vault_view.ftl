@@ -16,7 +16,7 @@ vault_view-not-mine = Bunu henüz açmadın
 vault_view-opened = Açanlar: { $names }
 vault_view-also = Ayrıca açanlar: { $names }
 # $names, up to three names; $n, how many more (those whose names the game folder does not know too).
-vault_view-and-more = { $names } ve { $n } kişi daha
+vault_view-and-more = { $names } ve { $n } kişi daha
 # Only players whose names the game folder does not know; $n, how many.
 vault_view-players = { $n } oyuncu
 # Grey, when the game keeps no more players for it; $n, how many it keeps (128).

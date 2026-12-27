@@ -68,7 +68,10 @@ main-play-none = { $launcher ->
 main-refresh = もう一度チェック
     .tip = ファイルとアップデートを、もう一度見ます
 
-main-checked = { $n }個のファイルを{ $whole }.{ $tenths }秒でチェックしました
+main-checked = { $n ->
+        [0] チェックするものはまだありません
+       *[other] { $n }個のファイルを{ $whole }.{ $tenths }秒でチェックしました
+    }
 
 main-offline = Modrinthにつながりません。アップデートはチェックしていません
 main-offline-down = Modrinthが今動いていません。アップデートはチェックしていません
@@ -99,7 +102,7 @@ main-loader = { $loader }を{ $version }にアップデートしますか？
     .note = { $name }のインストーラーと同じことをします。新しいバージョンを足して、ランチャーの起動構成をそちらに切り替えます。Modはそのままです。
     .note-own = このバージョンのファイルの中で、{ $name }の部分だけを入れ替えます。ほかの部分はそのままです。このバージョンを起動するすべての起動構成で、新しいローダーになります。Modはそのままの場所に残ります。
 
-main-memory = ゲームに{ $gb } GBのメモリを使わせますか？
+main-memory = ゲームに{ $gb } GBのメモリを使わせますか？
     .ok = 使わせる
     .note = Minecraftランチャーの起動構成で、メモリだけを変えます（「[JVM引数](term-jvm-args)」の -Xmxのあとの数字）。ほかはそのままです。
 

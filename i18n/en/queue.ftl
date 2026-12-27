@@ -6,7 +6,7 @@ queue-line-reading = Checking the game…
 queue-line-pack = Looking at what's in the modpack…
 queue-line-getting = Downloading { $first } · { $mb }
 queue-line-getting-two = Downloading { $first } and { $second } · { $mb }
-queue-line-getting-more = Downloading { $first } and { $n } more · { $mb }
+queue-line-getting-more = Downloading { $first } and { $n } more · { $mb }
 queue-line-mb = { $got } of { $size }
 queue-line-parts = in parts
     .tip = “{ setup-parts }” is on: downloads stalled here, so files come in small parts. It's slower, but they get through. You can turn it off in “{ setup-title }”.
@@ -19,7 +19,7 @@ queue-line-game = Close the game and I'll finish: { $task }
 # The Minecraft launcher is open: a new game goes into its list once it is closed. $task: what waits.
 queue-line-launcher = Close the Minecraft Launcher and I'll finish: { $task }
 queue-line-offline = The internet connection dropped. I'll resume when it's back
-queue-line-more = { $n } more in the queue
+queue-line-more = { $n } more in the queue
 queue-line-play = then I'll open the game
 queue-line-done = Done: { $task }
 queue-line-failed = Didn't work: { $n } of { $total }
@@ -68,7 +68,7 @@ queue-not-got = Didn't work
 queue-close = Not everything is installed yet
 queue-close-state = Done: { $done } of { $total }{ $more ->
     [0] .
-   *[other] , and { $more } more in the queue.
+   *[other] , and { $more } more in the queue.
 }
 queue-close-note = If you close now, what's done stays. Modivi will offer to install the rest when you open it again.
 # In place of queue-close-note, or under it, while a game put beside another one is not copied yet.

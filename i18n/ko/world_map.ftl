@@ -229,7 +229,7 @@ world_map-3d-respawn = { $who }님의 리스폰 지점이에요
 world_map-3d-respawn-someone = 누군가의 리스폰 지점이에요 (플레이어 이름은 알 수 없어요)
 world_map-3d-loot = 아직 아무도 열지 않았어요: 열 때 게임이 전리품을 넣어요.
 world_map-3d-empty-inside = 안이 비어 있어요
-world_map-3d-more = …외 { $n }개
+world_map-3d-more = …외 { $n }개
 # Under the hint in 3D, what the square cost: its chunks read, its faces, its textures, what it takes on the graphics card
 # ($size: "3,1 МБ"), how long it took to make ($ms).
 world_map-3d-cost = { $chunks }청크, 면 { $faces }개, 텍스처 { $pictures }개, 그래픽 카드에서 { $size }, { $ms }ms 만에 만듦

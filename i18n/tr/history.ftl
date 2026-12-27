@@ -148,7 +148,7 @@ history-instance-limit = Oyun örneğinin kaydı Modrinth App'ten silinecek. Tek
 # $name: a mod, pack or loader; $from, $to: its versions before and after.
 history-said-version = { $name }: { $from } sürümünden { $to } sürümüne
 # The game's memory in GB, before and after.
-history-said-memory = oyun belleği { $from } GB yerine { $to } GB
+history-said-memory = oyun belleği { $from } GB yerine { $to } GB
 # Whose settings changed: $names, the mods (or shader packs) by name, «Sodium, Iris».
 history-what-settings-named = { $names } ayarları
 # One mod's settings changed: $name, the mod; $what, its settings (history-said-setting), the first few.

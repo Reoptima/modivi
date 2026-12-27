@@ -8,7 +8,7 @@ update-note-compact =
     { $note }
     { $button }
 
-update-note-getting = Descargando Modivi { $version }… { $percent } %
+update-note-getting = Descargando Modivi { $version }… { $percent } %
 
 update-note-ready = Modivi { $version } está descargado y comprobado
 

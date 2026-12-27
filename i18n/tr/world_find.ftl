@@ -25,7 +25,7 @@ world_find-group-blocks = Bloklar
 world_find-blocks-all = tüm dünyada
 world_find-blocks-twin = “{ $name }” ile birlikte
 world_find-blocks-tip = Bir bloğu tüm dünyada ara: Modivi bu boyutta oyunun şimdiye kadar oluşturduğu tüm yığınları okur ve nerede olduğunu haritada gösterir.
-world_find-blocks-more = { $n } tane daha: daha kesin bir kelime yaz
+world_find-blocks-more = { $n } tane daha: daha kesin bir kelime yaz
 world_find-blocks-fair = Adil oyunda bloklar tüm dünyada aranmaz
     .tip = Adil oyun yalnızca oyuncuların kendilerinin görebildiklerini gösterir. Haritadaki “Adil oyun” düğmesiyle kapatılır.
 
@@ -115,12 +115,12 @@ world_find-spot-n = { $n } adet · { $at }
 world_find-spot-price = { $n } zümrüt · { $at }
 world_find-then-mobs = Sonra canlılardakiler, en yakından başlayarak
 world_find-more-places = { $n } yer daha
-world_find-more-kinds = Ve { $n } tane daha: kelimeyi netleştir
+world_find-more-kinds = Ve { $n } tane daha: kelimeyi netleştir
 world_find-ahead = İleriye bak
     .tip = Sıradaki köylülerin satacakları: dünyanın tohumundan hesaplandı
 world_find-ahead-line = { $work }, { $level }, { $n }. · { $price }
 
-world_find-hidden = { $n } tane daha — başka modlarda
+world_find-hidden = { $n } tane daha — başka modlarda
 world_find-show-all = Hepsini göster
 world_find-at-tip = Yalnızca bir modda aramak için @ ve modun adını yaz
 world_find-funnel = { suggest-title }

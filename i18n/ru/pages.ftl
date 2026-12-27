@@ -77,7 +77,7 @@ pages-state-ok-text = Игра должна запуститься без сюр
 # The same, for a game without a mod loader while there are mods in the folder.
 pages-state-ok-plain = Запустится обычный Minecraft: моды останутся в папке и работать не будут.
 # The same, for Forge on Minecraft 1.12 and older, whose mods Modivi cannot read.
-pages-state-ok-old = Повреждённых файлов нет. Чего не хватает модам для Minecraft 1.12 и старше, Modivi не знает: в самих модах это не всегда написано.
+pages-state-ok-old = Повреждённых файлов нет. Чего не хватает модам для Minecraft 1.12 и более ранних версий, Modivi не знает: в самих модах это не всегда написано.
 
 ## The first page («Моя игра»): the buttons next to the headline
 # The big green button when nothing is in the way.
@@ -241,7 +241,7 @@ pages-notes-rest = Остальное
             [few] заметки
            *[many] заметок
         }
-       *[no] и ещё { $n }
+       *[no] и ещё { $n }
     }
 # The small line under a mod's name in the card: when it last changed ($years: whole years), or what the note is.
 pages-notes-years = Больше { $years ->
@@ -500,7 +500,7 @@ pages-crash-calm = После этого ты играл ещё { $n } { $n ->
 # were not named.
 pages-crash-after = Вылеты начались после изменений { $ago }: { $steps }{ $rest ->
         [0] {""}
-       *[other] {" "}и ещё { $rest }
+       *[other] {" "}и ещё { $rest }
     }. Если до них всё работало — верни как было.
 pages-crash-undo = Вернуть как было
 # $ago: how long ago ("2 часа назад").
@@ -548,7 +548,7 @@ pages-changed-more = и ещё { $n } { $n ->
 
 ## A crash card: things to try, with their buttons
 # $gb: how many gigabytes of memory to give the game.
-pages-tip-memory = Поставить { $gb } ГБ
+pages-tip-memory = Поставить { $gb } ГБ
 pages-tip-memory-tip = Поменяю память в твоей установке в лаунчере. Вернуть можно в окне «{ history-title }»
 # Copies the path to the game's Java (shown on hover); then says it is done for a moment.
 pages-tip-copy-path = Скопировать путь

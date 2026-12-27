@@ -1,6 +1,6 @@
 # Returning to a release, the final check and its result.
 replacement-minimum = { $rule } 或更高版本
-replacement-copy = { $version } 的副本将保留在更改历史中。
+replacement-copy = { $version } 的副本将保留在“{ history-title }”里。
 replacement-undo = 固定设置不会改变。将从 { $version } 恢复到 { $from }。
 replacement-needs = 需要 Minecraft { $rule }。你的版本是 { $game }。
 replacement-clash = 这个版本的“{ $name }”不能和“{ $other }”一起用。

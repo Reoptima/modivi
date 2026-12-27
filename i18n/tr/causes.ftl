@@ -26,7 +26,7 @@ causes-packs = Oyun başlarken { $n } kaynak paketini kapatacak: başka bir sür
 # On a server's folder.
 causes-client = { $n } istemci modu: sunucuda gereksizler ve açılmasını engelleyebilirler
 # Many names: the first few ($names) and how many more ($n). Hovering the marked words shows all the names: keep the mark as it is.
-causes-more = { $names } [ve { $n } tane daha](pages-rest)
+causes-more = { $names } [ve { $n } tane daha](pages-rest)
 # The buttons of such cards. They open a question where each file has a tick. $n: how many, two or more.
 causes-remove = { $n } modu kaldır
 causes-off = { $n } modu kapat

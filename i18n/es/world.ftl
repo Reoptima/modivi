@@ -59,10 +59,10 @@ world-here-time = Los jugadores estuvieron aquí { $time }
 world-here-unreadable = No se pudo leer este chunk: no se toca
 world-here-saved = Última vez: { $when }
 world-here-size = El chunk ocupa { $size }
-world-here-size-big = El chunk ocupa más de 1 MB: está en un archivo .mcc propio
+world-here-size-big = El chunk ocupa más de 1 MB: está en un archivo .mcc propio
 world-here-edge = Un chunk sin terminar: el juego solo empezó a crearlo
-world-minutes = { $n } min
-world-hours = { $n } h
+world-minutes = { $n } min
+world-hours = { $n } h
 
 ## Structures
 world-structure = { $kind ->

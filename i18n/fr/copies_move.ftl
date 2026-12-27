@@ -1,7 +1,7 @@
 copies_move-title = Je copie d'abord les mondes
 copies_move-about = Un monde que tu ouvres dans { $mc } ne s'ouvrira plus correctement dans { $from }. À partir de la copie, tu pourras le retrouver tel qu'il est maintenant.
 copies_move-reading = Je regarde les mondes et leurs copies…
-copies_move-more = En montrer { $n } de plus
+copies_move-more = En montrer { $n } de plus
 copies_move-room = Les copies prendront jusqu'à { $need }, il y a { $free } de libre sur le disque
 copies_move-there = il y a déjà une copie, faite { $when }
 copies_move-short = Il manque { $lack }. Décoche un monde auquel tu ne tiens pas, ou libère de la place.

@@ -8,7 +8,7 @@ ui-key-command = { $os ->
 }
 ui-key-shift = Maj
 
-ui-short-list = { $names } et { $rest } { $rest ->
+ui-short-list = { $names } et { $rest } { $rest ->
         [one] autre
        *[other] autres
     }
@@ -82,9 +82,9 @@ ui-sides-client-plain = seulement dans le jeu
 
 ui-sides-server-plain = seulement sur le serveur
 
-ui-count-millions = { $whole },{ $tenth } M
+ui-count-millions = { $whole },{ $tenth } M
 
-ui-count-thousands = { $n } k
+ui-count-thousands = { $n } k
 ui-thousands = {"\u00A0"}
 
 ui-size-gb = { $whole },{ $tenth } Go
@@ -134,7 +134,7 @@ ui-files = { $n } { $n ->
        *[other] fichiers
     }
 
-ui-size-mb-tenths = { $whole },{ $tenth } Mo
+ui-size-mb-tenths = { $whole },{ $tenth } Mo
 ui-retry = Réessayer
 ui-details = Détails
 ui-copy = Copier

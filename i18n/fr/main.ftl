@@ -7,7 +7,7 @@ main-lang-tip = Langue
 main-tagline = mods et mondes Minecraft en ordre
 
 main-game = Jeu
-    .none = introuvable
+    .none = Introuvable
     .tip = La configuration dont Modivi vérifie les mods. En général, celle avec laquelle tu as joué en dernier.
     .tip-others = Quelle configuration vérifier : du launcher Minecraft ou d'un autre launcher.
 
@@ -74,10 +74,11 @@ main-play-none = { $launcher ->
 main-refresh = Revérifier
     .tip = Regarder de nouveau les fichiers et les mises à jour
 
-main-checked = { $n } { $n ->
-        [one] fichier vérifié
-       *[other] fichiers vérifiés
-    } en { $whole },{ $tenths } s
+main-checked = { $n ->
+        [0] Rien à vérifier pour l'instant
+        [one] { $n } fichier vérifié en { $whole },{ $tenths } s
+       *[other] { $n } fichiers vérifiés en { $whole },{ $tenths } s
+    }
 
 main-offline = Pas de connexion à Modrinth – les mises à jour n'ont pas été vérifiées
 main-offline-down = Modrinth ne fonctionne pas en ce moment – les mises à jour n'ont pas été vérifiées

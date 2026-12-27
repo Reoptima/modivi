@@ -26,7 +26,7 @@ causes-packs = 게임이 시작될 때 리소스 팩 { $n }개를 꺼요. 다른
 # On a server's folder.
 causes-client = 클라이언트 모드 { $n }개: 서버에는 필요 없고, 서버 실행을 막을 수 있어요
 # Many names: the first few ($names) and how many more ($n). Hovering the marked words shows all the names: keep the mark as it is.
-causes-more = { $names } [외 { $n }개](pages-rest)
+causes-more = { $names } [외 { $n }개](pages-rest)
 # The buttons of such cards. They open a question where each file has a tick. $n: how many, two or more.
 causes-remove = 모드 { $n }개 빼기
 causes-off = 모드 { $n }개 끄기

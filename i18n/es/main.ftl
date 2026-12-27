@@ -3,7 +3,7 @@ main-help-tip = Cómo usar el programa: un tutorial corto
 main-lang-tip = Idioma
 main-tagline = orden en los mods y mundos de Minecraft
 main-game = Juego
-    .none = no se encontró
+    .none = No se encontró
     .tip = La instalación cuyos mods revisa Modivi. Suele ser la última con la que jugaste.
     .tip-others = Qué instalación revisar: del launcher de Minecraft o de otro launcher.
 main-game-instance = { $name } ({ $launcher })
@@ -61,9 +61,10 @@ main-play-none = { $launcher ->
 main-refresh = Revisar de nuevo
     .tip = Volver a mirar los archivos y las actualizaciones
 main-checked = { $n ->
-        [one] Revisado { $n } archivo
-       *[other] Revisados { $n } archivos
-    } en { $whole },{ $tenths } s
+        [0] Aún no hay nada que revisar
+        [one] Revisado { $n } archivo en { $whole },{ $tenths } s
+       *[other] Revisados { $n } archivos en { $whole },{ $tenths } s
+    }
 main-offline = Sin conexión con Modrinth: no se revisaron las actualizaciones
 main-offline-down = Modrinth no funciona ahora mismo: no se revisaron las actualizaciones
 main-offline-closed = Modrinth no deja entrar desde esta red: no se revisaron las actualizaciones
@@ -87,7 +88,7 @@ main-loader = ¿Actualizar { $loader } a { $version }?
     .ok = Actualizar
     .note = Haré lo mismo que el instalador de { $name }: añadiré la versión nueva y cambiaré tu instalación del launcher a ella. Los mods se quedan donde están.
     .note-own = Cambiaré en el archivo de esta versión solo las partes de { $name }; lo demás se quedará como estaba. Todas las instalaciones que inician esta versión tendrán el cargador nuevo. Tus mods se quedarán donde están.
-main-memory = ¿Darle { $gb } GB de memoria al juego?
+main-memory = ¿Darle { $gb } GB de memoria al juego?
     .ok = Dar
     .note = Cambiaré en tu instalación del launcher de Minecraft solo la memoria (en “[Argumentos de JVM](term-jvm-args)”, el número después de -Xmx). Todo lo demás se queda igual.
 main-close-launcher = Antes de esto cierra el launcher de Minecraft; si no, puede sobrescribir sus ajustes. Puedes dejarlo todo como estaba en “{ history-title }”.

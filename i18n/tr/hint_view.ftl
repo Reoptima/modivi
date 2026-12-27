@@ -6,7 +6,7 @@ hint_view-blocks = “{ $name }” tüm dünyada aransın mı?
 
 hint_view-blocks-go = Ara
 hint_view-blocks-many = Seçilen bloklar tüm dünyada aransın mı?
-hint_view-blocks-more = ve { $n } tane daha
+hint_view-blocks-more = ve { $n } tane daha
 
 # The question before telling what the game will put in containers nobody opened yet (`world/loot`).
 hint_view-loot = Açılmamış kaplarda ne olduğunu öğrenmek ister misin?

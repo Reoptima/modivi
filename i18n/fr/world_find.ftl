@@ -28,7 +28,7 @@ world_find-group-blocks = Blocs
 world_find-blocks-all = dans tout le monde
 world_find-blocks-twin = Avec « { $name } »
 world_find-blocks-tip = Chercher un bloc dans tout le monde : Modivi lit tous les chunks de cette dimension que le jeu a déjà créés et montre sur la carte où il se trouve.
-world_find-blocks-more = Encore { $n } : tape un mot plus précis
+world_find-blocks-more = Encore { $n } : tape un mot plus précis
 world_find-blocks-fair = En fair-play, les blocs ne sont pas cherchés dans tout le monde
     .tip = Le fair-play ne montre que ce que les joueurs ont pu voir eux-mêmes. On le désactive avec le bouton « Fair-play » de la carte.
 
@@ -133,12 +133,12 @@ world_find-more-places = { $n ->
         [one] Encore { $n } endroit
        *[other] Encore { $n } endroits
     }
-world_find-more-kinds = Et { $n } de plus : précise le mot
+world_find-more-kinds = Et { $n } de plus : précise le mot
 world_find-ahead = Regarder à l'avance
     .tip = Ce que vendront les prochains villageois, calculé d'après la graine du monde
 world_find-ahead-line = { $work }, { $level }, n° { $n } · { $price }
 
-world_find-hidden = Encore { $n } – dans d'autres mods
+world_find-hidden = Encore { $n } – dans d'autres mods
 world_find-show-all = Tout montrer
 world_find-at-tip = Tape @ et le nom d'un mod pour chercher seulement dedans
 world_find-funnel = { suggest-title }

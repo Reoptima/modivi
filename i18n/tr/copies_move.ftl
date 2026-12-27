@@ -1,7 +1,7 @@
 copies_move-title = Önce dünyaları kopyalayacağım
 copies_move-about = { $mc } sürümünde açtığın bir dünya artık { $from } sürümünde düzgün açılmaz. Kopyasından onu şimdiki haliyle geri getirebilirsin.
 copies_move-reading = Dünyalara ve kopyalarına bakıyorum…
-copies_move-more = { $n } tane daha göster
+copies_move-more = { $n } tane daha göster
 copies_move-room = Kopyalar en fazla { $need } yer kaplar, diskte { $free } boş
 copies_move-there = kopyası zaten var, { $when } yapıldı
 copies_move-short = { $lack } yer eksik. Gözden çıkarabileceğin bir dünyanın işaretini kaldır ya da yer aç.

@@ -20,7 +20,7 @@ world_side-player-mode = { $mode ->
        *[other] Режим гри невідомий
     }
 world_side-player-played = У цьому світі: { $time }
-world_side-player-went = Шлях: { $km } км — пішки, вплав, верхи й у польоті
+world_side-player-went = Шлях: { $km } км — пішки, вплав, верхи й у польоті
 world_side-player-mined = Видобуто блоків: { $n }, з них діамантової руди: { $diamonds }
 world_side-player-fights = Мобів переможено: { $kills }, смертей: { $deaths }
 world_side-player-level = Рівень досвіду: { $n }

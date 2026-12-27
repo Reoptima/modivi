@@ -2,8 +2,8 @@ net-link-report = Informar um erro
 net-link-wiki = Wiki
 net-link-donate = Apoiar o autor
 
-net-gb = { $gb } GB
-net-gb-tenths = { $whole },{ $tenth } GB
+net-gb = { $gb } GB
+net-gb-tenths = { $whole },{ $tenth } GB
 
 net-installed = Instalado: { $files }
 net-dep-failed = {" "}(não foi possível instalar algo necessário — { $error })
@@ -21,7 +21,7 @@ net-restored = Voltou como estava: { $n } { $n ->
 net-wrote = Configurações salvas: { $file }
 net-loader-updated = { $loader } agora está na versão { $version }
 net-launcher-switched = Launcher mudado para o Minecraft { $mc } ({ $loader } { $version })
-net-memory-set = Agora o jogo pode usar até { $gb } GB de memória
+net-memory-set = Agora o jogo pode usar até { $gb } GB de memória
 
 net-failed = falha
 net-loader-no-profile = { $loader } não enviou a descrição da versão

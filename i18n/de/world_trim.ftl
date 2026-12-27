@@ -8,7 +8,7 @@ world_trim-here-pinned = Bleibt: von Hand festgehalten
 world_trim-here-guarded = Bleibt: Etwas Wichtiges ist in der Nähe
 world_trim-here-stays = { $n ->
         [0] Bleibt: Nach Zeit wird nichts entfernt
-       *[other] Bleibt: Spieler waren hier länger als { $n } Min.
+       *[other] Bleibt: Spieler waren hier länger als { $n } Min.
     }
 world_trim-here-recent = Bleibt: Hier war vor Kurzem jemand
 world_trim-here-played = Bleibt: höchstens { $n } { $n ->
@@ -23,7 +23,7 @@ world_trim-ways = Wie zuschneiden
 world_trim-way-gentle = Behutsam
     .text = Nur die unfertigen Ränder der Welt, die das Spiel angefangen und liegen gelassen hat.
 world_trim-way-usual = Normal
-    .text = Wo Spieler kürzer als { $minutes } Min. waren, mehr als { $margin } { $margin ->
+    .text = Wo Spieler kürzer als { $minutes } Min. waren, mehr als { $margin } { $margin ->
         [one] Chunk
        *[other] Chunks
     } von bespielten Orten entfernt. Lässt { $radius } { $radius ->
@@ -31,12 +31,12 @@ world_trim-way-usual = Normal
        *[other] Chunks
     } um Wichtiges in Ruhe.
 world_trim-way-strong = Stark
-    .text = Wo Spieler kürzer als { $minutes } Min. waren. Lässt { $radius } { $radius ->
+    .text = Wo Spieler kürzer als { $minutes } Min. waren. Lässt { $radius } { $radius ->
         [one] Chunk
        *[other] Chunks
     } um Wichtiges in Ruhe.
 world_trim-way-stronger = Sehr stark
-    .text = Wo Spieler kürzer als { $minutes } Min. waren. Lässt { $radius } { $radius ->
+    .text = Wo Spieler kürzer als { $minutes } Min. waren. Lässt { $radius } { $radius ->
         [one] Chunk
        *[other] Chunks
     } um Wichtiges in Ruhe.
@@ -58,7 +58,7 @@ world_trim-title = Land zuschneiden
     .text = Nimmt die Orte aus der Welt, an denen kaum Spieler waren, und die Welt wird kleiner. Geht später jemand dorthin, erzeugt das Spiel diese Orte neu – so, wie sie vor allen Spielern waren.
 world_trim-time = { $n ->
         [0] Nach Zeit nichts entfernen
-       *[other] Entfernen, wo Spieler kürzer als { $n } Min. waren
+       *[other] Entfernen, wo Spieler kürzer als { $n } Min. waren
     }
 world_trim-radius = In Ruhe lassen um Spieler, Betten, Markierungen und Wertvolles: { $n } { $n ->
         [one] Chunk

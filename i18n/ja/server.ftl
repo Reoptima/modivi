@@ -74,7 +74,7 @@ server-neoforge = サーバーはNeoForgeです。どのModがあるかを前も
 
 server-no-mods = サーバーはどのModがあるかを教えてくれません（ふつうのサーバーやFabricのサーバーはそうです）。ゲームのバージョンだけ確かめました。Modのリストは、たいていサーバーのサイトにあるか、サーバーの持ち主が知っています。
 
-server-ms = 反応：{ $ms } ms
+server-ms = 反応：{ $ms } ms
 
 server-get-title = サーバー「{ $server }」のためにModを入れますか？
     .ok = 入れる

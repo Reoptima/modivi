@@ -26,7 +26,7 @@ causes-packs = { $n } Ressourcenpakete schaltet das Spiel beim Start aus: Sie si
 # On a server's folder.
 causes-client = { $n } Client-Mods: Auf dem Server sind sie überflüssig und können den Start verhindern
 # Many names: the first few ($names) and how many more ($n). Hovering the marked words shows all the names: keep the mark as it is.
-causes-more = { $names } [und { $n } weitere](pages-rest)
+causes-more = { $names } [und { $n } weitere](pages-rest)
 # The buttons of such cards. They open a question where each file has a tick. $n: how many, two or more.
 causes-remove = { $n } Mods entfernen
 causes-off = { $n } Mods ausschalten

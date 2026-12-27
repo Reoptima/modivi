@@ -4,9 +4,9 @@ net-link-wiki = 위키
 
 net-link-donate = 만든 사람 후원하기
 
-net-gb = { $gb } GB
+net-gb = { $gb } GB
 
-net-gb-tenths = { $whole }.{ $tenth } GB
+net-gb-tenths = { $whole }.{ $tenth } GB
 
 net-installed = 설치했어요: { $files }
 
@@ -32,7 +32,7 @@ net-loader-updated = { $loader }을(를) { $version } 버전으로 업데이트�
 
 net-launcher-switched = 런처의 버전을 바꿨어요: Minecraft { $mc }, { $loader } { $version }
 
-net-memory-set = 이제 게임이 메모리를 최대 { $gb } GB까지 쓸 수 있어요
+net-memory-set = 이제 게임이 메모리를 최대 { $gb } GB까지 쓸 수 있어요
 
 net-failed = 오류가 났어요
 

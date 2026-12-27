@@ -223,7 +223,7 @@ pages-notes-rest = Le reste
             [one] note
            *[other] notes
         }
-       *[no] et { $n } de plus
+       *[no] et { $n } de plus
     }
 
 pages-notes-years = Il y a plus { $years ->
@@ -469,7 +469,7 @@ pages-crash-calm = Après cela, tu as encore joué { $n } fois, et le plantage n
 
 pages-crash-after = Les plantages ont commencé après des changements { $ago } : { $steps }{ $rest ->
         [0] {""}
-       *[other] {" "}et { $rest } autres
+       *[other] {" "}et { $rest } autres
     }. Si tout marchait avant, remets comme avant.
 
 pages-crash-undo = Remettre comme avant

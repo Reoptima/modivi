@@ -467,7 +467,7 @@ pages-changed-versions-tip = 돌아갈 수 있는 이전 버전: { $version }
 
 pages-changed-more = 변경 { $n }개 더
 
-pages-tip-memory = { $gb } GB로 정하기
+pages-tip-memory = { $gb } GB로 정하기
 
 pages-tip-memory-tip = 런처의 내 설치 설정에서 메모리를 바꿔요. ‘{ history-title }’에서 되돌릴 수 있어요
 

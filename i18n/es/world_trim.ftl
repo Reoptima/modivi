@@ -8,7 +8,7 @@ world_trim-here-pinned = Se queda: fijado a mano
 world_trim-here-guarded = Se queda: hay algo importante cerca
 world_trim-here-stays = { $n ->
         [0] Se queda: por tiempo no se quita nada
-       *[other] Se queda: los jugadores estuvieron aquí más de { $n } min
+       *[other] Se queda: los jugadores estuvieron aquí más de { $n } min
     }
 world_trim-here-recent = Se queda: alguien estuvo aquí hace poco
 world_trim-here-played = Se queda: a no más de { $n } { $n ->
@@ -23,7 +23,7 @@ world_trim-ways = Cómo recortar
 world_trim-way-gentle = Con cuidado
     .text = Solo los bordes sin terminar del mundo, que el juego empezó y dejó.
 world_trim-way-usual = Normal
-    .text = Donde los jugadores estuvieron menos de { $minutes } min, a más de { $margin } { $margin ->
+    .text = Donde los jugadores estuvieron menos de { $minutes } min, a más de { $margin } { $margin ->
         [one] chunk
        *[other] chunks
     } de donde jugaron. No toca { $radius } { $radius ->
@@ -31,12 +31,12 @@ world_trim-way-usual = Normal
        *[other] chunks
     } alrededor de lo importante.
 world_trim-way-strong = Fuerte
-    .text = Donde los jugadores estuvieron menos de { $minutes } min. No toca { $radius } { $radius ->
+    .text = Donde los jugadores estuvieron menos de { $minutes } min. No toca { $radius } { $radius ->
         [one] chunk
        *[other] chunks
     } alrededor de lo importante.
 world_trim-way-stronger = Muy fuerte
-    .text = Donde los jugadores estuvieron menos de { $minutes } min. No toca { $radius } { $radius ->
+    .text = Donde los jugadores estuvieron menos de { $minutes } min. No toca { $radius } { $radius ->
         [one] chunk
        *[other] chunks
     } alrededor de lo importante.
@@ -58,7 +58,7 @@ world_trim-title = Recortar el terreno
     .text = Quita del mundo los lugares donde casi no estuvieron los jugadores, y el mundo se hace más pequeño. Si luego alguien va allí, el juego vuelve a crear esos lugares tal como eran antes de los jugadores.
 world_trim-time = { $n ->
         [0] No quitar nada por tiempo
-       *[other] Quitar donde los jugadores estuvieron menos de { $n } min
+       *[other] Quitar donde los jugadores estuvieron menos de { $n } min
     }
 world_trim-radius = No tocar alrededor de jugadores, camas, marcas y lo valioso: { $n } { $n ->
         [one] chunk

@@ -581,6 +581,28 @@ mod tests {
         }
     }
 
+    /// A size stays with its number at a line's end, in every language: «5 КБ» with a hard space (U+00A0) between them,
+    /// not «5» and «КБ» under it. The window's letters draw that space as the plain one.
+    #[test]
+    fn sizes_stay_with_their_numbers() {
+        for (lang, files) in LANGS.iter().zip(&texts()) {
+            for (name, l) in files.iter().flat_map(|(n, t)| t.lines().filter(|l| !l.starts_with('#')).map(move |l| (n, l))) {
+                for unit in ["ГБ", "МБ", "КБ", "GB", "MB", "KB", "Go", "Mo", "Ko"] {
+                    for (at, found) in l.match_indices(&format!(" {unit}")) {
+                        let number = l[..at].ends_with(|c: char| c == '}' || c.is_ascii_digit());
+                        let longer = l[at + found.len()..].starts_with(|c: char| c.is_ascii_lowercase()); // "3 Mods"
+                        assert!(!number || longer, "{}/{name}.ftl: put a hard space (U+00A0) before {unit}: {l}", lang.code);
+                    }
+                }
+            }
+            let ctx = eframe::egui::Context::default();
+            fonts(&ctx, lang.code);
+            ctx.run_ui(Default::default(), |_| {}).textures_delta.clear();
+            let [plain, hard] = [' ', '\u{a0}'].map(|c| ctx.fonts_mut(|f| f.glyph_width(&Default::default(), c)));
+            assert!(plain > 0.0 && plain == hard, "{}: {plain} and {hard}", lang.code);
+        }
+    }
+
     /// Every language has every Russian text (one missing would show in English), with the same values and attributes.
     #[test]
     fn translations_follow_russian() {
@@ -799,12 +821,12 @@ mod tests {
         set("ru");
         let worlds = |n: usize| t!("worlds-place", count = n, names = "«Дом»", rest = n.saturating_sub(1));
         assert_eq!(worlds(1), "мире «Дом»");
-        assert_eq!(worlds(2), "мирах «Дом» и ещё 1");
+        assert_eq!(worlds(2), "мирах «Дом» и ещё\u{a0}1");
         assert!(!worlds(1).contains('\u{2068}'));
         assert_eq!(text("common-no-such-id", None), "common-no-such-id");
         // The words after a number agree with it, the verb too: 1, 21 and 101 are "one", but only 1 is "it".
         let downloads = |n: u64| t!("page-downloads", count = crate::ui::count_ru(n), n = crate::ui::plural_of(n));
-        assert_eq!([1, 22, 5, 101, 1500].map(downloads), ["1 скачивание", "22 скачивания", "5 скачиваний", "101 скачивание", "1 тыс. скачиваний"]);
+        assert_eq!([1, 22, 5, 101, 1500].map(downloads), ["1 скачивание", "22 скачивания", "5 скачиваний", "101 скачивание", "1\u{a0}тыс. скачиваний"]);
         assert!(t!("world_trim-radius", n = 2, blocks = 32).ends_with("2 чанка (32 блока)"));
         assert!(t!("pages-state-errors-text", n = 1, how = "all").starts_with("Нашлась 1 проблема. Справа от неё"));
         assert!(t!("pages-state-errors-text", n = 21, how = "all").starts_with("Нашлась 21 проблема. У каждой"));

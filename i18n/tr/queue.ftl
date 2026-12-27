@@ -6,7 +6,7 @@ queue-line-reading = Oyunu kontrol ediyorum…
 queue-line-pack = Mod paketinde ne olduğuna bakıyorum…
 queue-line-getting = { $first } indiriliyor · { $mb }
 queue-line-getting-two = { $first } ve { $second } indiriliyor · { $mb }
-queue-line-getting-more = { $first } ve { $n } tane daha indiriliyor · { $mb }
+queue-line-getting-more = { $first } ve { $n } tane daha indiriliyor · { $mb }
 queue-line-mb = { $got } / { $size }
 queue-line-parts = parça parça
     .tip = “{ setup-parts }” açık: burada indirmeler duruyordu, bu yüzden dosyalar küçük parçalar hâlinde geliyor. Daha yavaş ama ulaşıyor. “{ setup-title }” içinden kapatabilirsin.
@@ -18,7 +18,7 @@ queue-line-paused-mb = Duraklatıldı: { $task } · { $mb }
 queue-line-game = Oyunu kapat, ben de bitireyim: { $task }
 queue-line-launcher = Minecraft başlatıcısını kapat, ben de bitireyim: { $task }
 queue-line-offline = İnternet gitti. Geri gelince kendim devam edeceğim
-queue-line-more = sırada { $n } tane daha
+queue-line-more = sırada { $n } tane daha
 queue-line-play = sonra oyunu açacağım
 queue-line-done = Bitti: { $task }
 queue-line-failed = Olmadı: { $n } / { $total }
@@ -61,7 +61,7 @@ queue-not-got = Olmadı
 queue-close = Her şey henüz kurulmadı
 queue-close-state = Yapıldı: { $done } / { $total }{ $more ->
     [0] .
-   *[other] , sırada { $more } tane daha var.
+   *[other] , sırada { $more } tane daha var.
 }
 queue-close-note = Şimdi kapatırsan bitenler kalır. Modivi'yi tekrar açınca kalanları kurmayı önerecek.
 queue-close-beside = Yeni oyun henüz kopyalanmadı. Şimdi kapatırsan ortaya çıkmaz: sonra onu yeniden yanına kurman gerekir. Eski oyun değişmez.

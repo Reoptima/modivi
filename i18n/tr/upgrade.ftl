@@ -10,7 +10,7 @@ upgrade-target = Yeni sürüm:
 
 upgrade-check = Kontrol et
 
-upgrade-snapshots = deneme sürümlerini göster
+upgrade-snapshots = Deneme sürümlerini göster
 
 upgrade-snapshots-tip = Snapshot'lar ve ön sürümler: gerçek sürümden önce çıkarlar
 

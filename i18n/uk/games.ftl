@@ -18,9 +18,9 @@ games-pick = Змінити інсталяцію
 games-official = Лаунчер Minecraft
 games-own = { $what } · своя тека
 
-games-working = встановлюється, { $pct } %{ $n ->
+games-working = встановлюється, { $pct } %{ $n ->
     [0] {""}
-   *[other] {" "}· ще { $n } у черзі
+   *[other] {" "}· ще { $n } у черзі
 }
 games-waiting = у черзі: { $n }
 games-about-what = { $what } · { $played }

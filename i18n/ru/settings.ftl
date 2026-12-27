@@ -71,7 +71,7 @@ settings-default = По умолчанию
 settings-on = вкл.
 settings-off = выкл.
 # A part of a file is long. $n: how many settings more.
-settings-more = Показать ещё { $n }
+settings-more = Показать ещё { $n }
 settings-as-text = Как текст
     .tip = Показать весь файл, как он записан, и поправить вручную
 settings-as-list = Списком

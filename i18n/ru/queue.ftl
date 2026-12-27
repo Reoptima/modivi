@@ -14,7 +14,7 @@ queue-line-pack = Смотрю, что в сборке модов…
 # Files coming. $first, $second: their names; $n: how many more; $mb: how much of them is here (queue-line-mb).
 queue-line-getting = Скачиваю { $first } · { $mb }
 queue-line-getting-two = Скачиваю { $first } и { $second } · { $mb }
-queue-line-getting-more = Скачиваю { $first } и ещё { $n } · { $mb }
+queue-line-getting-more = Скачиваю { $first } и ещё { $n } · { $mb }
 # How much is here: $got and $size with their units («4,1 МБ»).
 queue-line-mb = { $got } из { $size }
 # After how much has come, while «Загрузка по частям» is on; .tip: why (hover, and for a screen reader).
@@ -34,7 +34,7 @@ queue-line-game = Закрой игру — тогда закончу: { $task }
 queue-line-launcher = Закрой лаунчер Minecraft — тогда закончу: { $task }
 queue-line-offline = Пропал интернет. Продолжу сам, когда появится
 # Tasks waiting after the one being done.
-queue-line-more = в очереди ещё { $n }
+queue-line-more = в очереди ещё { $n }
 # Beside the line when «Играть» was pressed while work was in the queue.
 queue-line-play = потом открою игру
 # For a minute after a task went well. $task: its name.
@@ -97,7 +97,7 @@ queue-paused-hint = На паузе ничего не теряется: скач
 
 ## A row in a list while its change is in the queue
 queue-in-queue = В очереди
-queue-getting-pct = Скачиваю, { $pct } %
+queue-getting-pct = Скачиваю, { $pct } %
 queue-went = Готово
 queue-not-got = Не вышло
 
@@ -105,7 +105,7 @@ queue-not-got = Не вышло
 queue-close = Ещё не всё поставлено
 queue-close-state = Сделано { $done } из { $total }{ $more ->
     [0] .
-   *[other] , и в очереди ещё { $more }.
+   *[other] , и в очереди ещё { $more }.
 }
 queue-close-note = Если закрыть сейчас, готовое останется. Остальное Modivi предложит доставить, когда откроешь его снова.
 # In place of queue-close-note, or under it, while a game put beside another one is not copied yet.

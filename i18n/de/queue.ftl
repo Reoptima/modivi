@@ -6,7 +6,7 @@ queue-line-reading = Ich prüfe das Spiel …
 queue-line-pack = Ich schaue nach, was im Modpack steckt …
 queue-line-getting = Lade { $first } herunter · { $mb }
 queue-line-getting-two = Lade { $first } und { $second } herunter · { $mb }
-queue-line-getting-more = Lade { $first } und { $n } weitere herunter · { $mb }
+queue-line-getting-more = Lade { $first } und { $n } weitere herunter · { $mb }
 queue-line-mb = { $got } von { $size }
 queue-line-parts = in Teilen
     .tip = „{ setup-parts }“ ist an: Downloads sind hier hängen geblieben, darum kommen die Dateien in kleinen Teilen. Das ist langsamer, kommt aber an. Ausschalten kannst du es unter „{ setup-title }“.
@@ -18,7 +18,7 @@ queue-line-paused-mb = Pausiert: { $task } · { $mb }
 queue-line-game = Schließ das Spiel, dann mache ich weiter: { $task }
 queue-line-launcher = Schließ den Minecraft-Launcher, dann mache ich weiter: { $task }
 queue-line-offline = Das Internet ist weg. Ich mache von selbst weiter, wenn es wieder da ist
-queue-line-more = noch { $n } in der Warteschlange
+queue-line-more = noch { $n } in der Warteschlange
 queue-line-play = danach öffne ich das Spiel
 queue-line-done = Fertig: { $task }
 queue-line-failed = Hat nicht geklappt: { $n } von { $total }
@@ -61,13 +61,13 @@ queue-anyway = Trotzdem installieren
 queue-hint = Du kannst weiter installieren: Neues kommt in die Warteschlange. Alles lässt sich unter „{ history-title }“ rückgängig machen.
 queue-paused-hint = In der Pause geht nichts verloren: Heruntergeladenes bleibt, „{ queue-go-on }“ macht dort weiter, wo es stehen blieb. Spielen kannst du solange: Die alten Versionen sind da.
 queue-in-queue = In der Warteschlange
-queue-getting-pct = Lade herunter, { $pct } %
+queue-getting-pct = Lade herunter, { $pct } %
 queue-went = Fertig
 queue-not-got = Fehlgeschlagen
 queue-close = Noch ist nicht alles installiert
 queue-close-state = Erledigt: { $done } von { $total }{ $more ->
     [0] .
-   *[other] , und noch { $more } in der Warteschlange.
+   *[other] , und noch { $more } in der Warteschlange.
 }
 queue-close-note = Wenn du jetzt schließt, bleibt das Fertige. Den Rest bietet Modivi beim nächsten Öffnen an.
 queue-close-beside = Das neue Spiel ist noch nicht fertig kopiert. Wenn du jetzt schließt, erscheint es nicht: Du müsstest es später noch einmal daneben installieren. Das alte Spiel ändert sich nicht.

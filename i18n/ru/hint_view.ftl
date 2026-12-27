@@ -10,7 +10,7 @@ hint_view-blocks-go = Искать
 # Several blocks asked about at once: they are named under it, each on a line of its own, the first few.
 hint_view-blocks-many = Искать выбранные блоки по всему миру?
 # After the ones named: how many more there are.
-hint_view-blocks-more = и ещё { $n }
+hint_view-blocks-more = и ещё { $n }
 # The question before telling what the game will put in containers nobody opened yet (`world/loot`).
 hint_view-loot = Узнать, что лежит в неоткрытых хранилищах?
     .text = Такой подсказки в игре нет: Modivi посчитает добычу так же, как игра, когда хранилище откроют, и покажет её в окне хранилища, при наведении в 3D и в поиске вещей. Это может отнять радость найти её самому.

@@ -189,7 +189,7 @@ pages-notes-old = Uzun süredir güncellenmeyenler
 pages-notes-rest = Diğerleri
     .count = { $alone ->
         [yes] { $n } not
-       *[no] ve { $n } not daha
+       *[no] ve { $n } not daha
     }
 
 pages-notes-years = { $years ->
@@ -426,7 +426,7 @@ pages-crash-calm = Bundan sonra { $n } kez daha oynadın ve çökme tekrarlanmad
 
 pages-crash-after = Çökmeler { $ago } yapılan değişikliklerden sonra başladı: { $steps }{ $rest ->
         [0] {""}
-       *[other] {" "}ve { $rest } tane daha
+       *[other] {" "}ve { $rest } tane daha
     }. Onlardan önce her şey çalışıyorduysa eski haline döndür.
 
 pages-crash-undo = Eski haline döndür
@@ -476,7 +476,7 @@ pages-changed-versions-tip = Önceki { $version } sürümünü geri getirebilirs
 
 pages-changed-more = ve { $n } değişiklik daha
 
-pages-tip-memory = { $gb } GB ver
+pages-tip-memory = { $gb } GB ver
 
 pages-tip-memory-tip = Başlatıcıdaki yüklemenin belleğini değiştiririm. “{ history-title }”nden geri alabilirsin
 

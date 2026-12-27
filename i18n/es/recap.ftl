@@ -51,8 +51,8 @@ recap-number = { $what ->
        *[slept] Noches en una cama
     }
 # At the end of the row. $n: a number as it is written.
-recap-km = { $n } km
-recap-m = { $n } m
+recap-km = { $n } km
+recap-m = { $n } m
 # On the picture the number is big, and these words are under it: "142", under it "часа в мире". $unit: km or m for a way
 # gone, hours or minutes for the time.
 recap-under = { $what ->

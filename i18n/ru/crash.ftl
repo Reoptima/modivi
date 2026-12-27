@@ -38,20 +38,20 @@ crash-span-days = { $from } — { $to }
 # The computer itself ran out of memory.
 crash-pc-memory = Компьютеру не хватило [оперативной памяти](term-ram), и [Java](term-java) пришлось остановиться. Перед игрой закрой браузер и другие тяжёлые программы.
 # The same, and the game is given too much. The button sets it to $give.
-crash-pc-memory-too-much = Компьютеру не хватило [оперативной памяти](term-ram), и [Java](term-java) пришлось остановиться. Перед игрой закрой браузер и другие тяжёлые программы. И ещё игре выделено слишком много: { $now } ГБ из { $pc } ГБ компьютера. Лучше оставить ей { $give } ГБ.
+crash-pc-memory-too-much = Компьютеру не хватило [оперативной памяти](term-ram), и [Java](term-java) пришлось остановиться. Перед игрой закрой браузер и другие тяжёлые программы. И ещё игре выделено слишком много: { $now } ГБ из { $pc } ГБ компьютера. Лучше оставить ей { $give } ГБ.
 # The game ran out of its memory. The button sets it to $give.
-crash-memory-give = Игре не хватило [памяти](term-game-memory): ей можно было брать до { $now } ГБ. Дай ей { $give } ГБ — в компьютере { $pc } ГБ, другим программам хватит.
+crash-memory-give = Игре не хватило [памяти](term-game-memory): ей можно было брать до { $now } ГБ. Дай ей { $give } ГБ — в компьютере { $pc } ГБ, другим программам хватит.
 # The game ran out of its memory, and it already has as much as is safe.
-crash-memory-max = Игре не хватило [памяти](term-game-memory), а дать ей больше { $now } ГБ не выйдет: в компьютере всего { $pc } ГБ. Помогут меньшая дальность прорисовки в настройках игры или меньше модов.
+crash-memory-max = Игре не хватило [памяти](term-game-memory), а дать ей больше { $now } ГБ не выйдет: в компьютере всего { $pc } ГБ. Помогут меньшая дальность прорисовки в настройках игры или меньше модов.
 # The game ran out of its memory, and how much it has is unknown. «Установки», «Ещё», «Аргументы JVM» are the
 # Minecraft Launcher's own words: use the ones it shows in this language. -Xmx6G stays as it is.
-crash-memory-launcher = Игре не хватило [памяти](term-game-memory). Дай ей больше: в лаунчере Minecraft открой «Установки», выбери свою версию, нажми «Ещё» и в «[Аргументах JVM](term-jvm-args)» увеличь число после -Xmx (-Xmx6G — это 6 ГБ).
+crash-memory-launcher = Игре не хватило [памяти](term-game-memory). Дай ей больше: в лаунчере Minecraft открой «Установки», выбери свою версию, нажми «Ещё» и в «[Аргументах JVM](term-jvm-args)» увеличь число после -Xmx (-Xmx6G — это 6 ГБ).
 # The same, when the crash report says how much it had. $mb: in MB.
-crash-memory-launcher-had = Игре не хватило [памяти](term-game-memory) (было до { $mb } МБ). Дай ей больше: в лаунчере Minecraft открой «Установки», выбери свою версию, нажми «Ещё» и в «[Аргументах JVM](term-jvm-args)» увеличь число после -Xmx (-Xmx6G — это 6 ГБ).
+crash-memory-launcher-had = Игре не хватило [памяти](term-game-memory) (было до { $mb } МБ). Дай ей больше: в лаунчере Minecraft открой «Установки», выбери свою версию, нажми «Ещё» и в «[Аргументах JVM](term-jvm-args)» увеличь число после -Xmx (-Xmx6G — это 6 ГБ).
 # The same two, for a game of another launcher, which keeps the memory in the game's own settings. $launcher:
 # Prism Launcher or Modrinth App (names: they stay as they are). "Сборка" is what such a launcher plays (an instance).
 crash-memory-other = Игре не хватило [памяти](term-game-memory). Дай ей больше: открой в { $launcher } настройки этой установки и увеличь там память.
-crash-memory-other-had = Игре не хватило [памяти](term-game-memory) (было до { $mb } МБ). Дай ей больше: открой в { $launcher } настройки этой установки и увеличь там память.
+crash-memory-other-had = Игре не хватило [памяти](term-game-memory) (было до { $mb } МБ). Дай ей больше: открой в { $launcher } настройки этой установки и увеличь там память.
 # A mod needs a newer Java than the game runs on. $need, $have: Java versions (25, 21). The button shows other
 # versions of the mod.
 crash-java-mod = «{ $name }» сделан для более новой версии Minecraft: ему нужна [Java](term-java) { $need }, а игра работает на Java { $have }. Поставь его версию для своей игры.

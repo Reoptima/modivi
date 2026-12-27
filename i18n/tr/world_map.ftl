@@ -229,7 +229,7 @@ world_map-3d-respawn = { $who } burada yeniden doğar
 world_map-3d-respawn-someone = Birinin yeniden doğma noktası (oyuncunun adı bilinmiyor)
 world_map-3d-loot = Henüz kimse açmadı: açıldığında oyun ganimeti koyar.
 world_map-3d-empty-inside = İçi boş
-world_map-3d-more = …ve { $n } tane daha
+world_map-3d-more = …ve { $n } tane daha
 # Under the hint in 3D, what the square cost: its chunks read, its faces, its textures, what it takes on the graphics card
 # ($size: "3,1 МБ"), how long it took to make ($ms).
 world_map-3d-cost = { $chunks } yığın, { $faces } yüz, { $pictures } doku, ekran kartında { $size }, { $ms } ms'de hazırlandı

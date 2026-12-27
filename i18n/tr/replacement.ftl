@@ -1,6 +1,6 @@
 # Returning to a release, the final check and its result.
 replacement-minimum = { $rule } veya üstü
-replacement-copy = { $version } kopyası değişiklik geçmişinde kalacak.
+replacement-copy = { $version } kopyası “{ history-title }” bölümünde kalacak.
 replacement-undo = Sabitleme ayarı değişmeyecek. { $version } yerine { $from } geri yüklenecek.
 replacement-needs = Minecraft { $rule } gerekli. Sende { $game } var.
 replacement-clash = “{ $name }” modunun bu sürümü “{ $other }” ile birlikte çalışmaz.

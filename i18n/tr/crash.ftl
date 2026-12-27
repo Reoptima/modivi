@@ -27,19 +27,19 @@ crash-span-days = { $from } — { $to }
 
 crash-pc-memory = Bilgisayarın [RAM belleği](term-ram) yetmedi ve [Java](term-java) durmak zorunda kaldı. Oyundan önce tarayıcıyı ve diğer ağır programları kapat.
 
-crash-pc-memory-too-much = Bilgisayarın [RAM belleği](term-ram) yetmedi ve [Java](term-java) durmak zorunda kaldı. Oyundan önce tarayıcıyı ve diğer ağır programları kapat. Bir de oyuna çok fazla bellek verilmiş: bilgisayarın { $pc } GB'ından { $now } GB. Ona { $give } GB bırakmak daha iyi.
+crash-pc-memory-too-much = Bilgisayarın [RAM belleği](term-ram) yetmedi ve [Java](term-java) durmak zorunda kaldı. Oyundan önce tarayıcıyı ve diğer ağır programları kapat. Bir de oyuna çok fazla bellek verilmiş: bilgisayarın { $pc } GB'ından { $now } GB. Ona { $give } GB bırakmak daha iyi.
 
-crash-memory-give = Oyunun [belleği](term-game-memory) yetmedi: en fazla { $now } GB alabiliyordu. Ona { $give } GB ver — bilgisayarda { $pc } GB var, diğer programlara da yeter.
+crash-memory-give = Oyunun [belleği](term-game-memory) yetmedi: en fazla { $now } GB alabiliyordu. Ona { $give } GB ver — bilgisayarda { $pc } GB var, diğer programlara da yeter.
 
-crash-memory-max = Oyunun [belleği](term-game-memory) yetmedi ama ona daha fazla veremezsin: şu an { $now } GB alıyor, bilgisayarda ise toplam { $pc } GB var. Oyun ayarlarında görüş mesafesini azaltmak ya da daha az mod kullanmak yardımcı olur.
+crash-memory-max = Oyunun [belleği](term-game-memory) yetmedi ama ona daha fazla veremezsin: şu an { $now } GB alıyor, bilgisayarda ise toplam { $pc } GB var. Oyun ayarlarında görüş mesafesini azaltmak ya da daha az mod kullanmak yardımcı olur.
 
-crash-memory-launcher = Oyunun [belleği](term-game-memory) yetmedi. Ona daha fazlasını ver: Minecraft başlatıcısında “Kurulumlar”ı aç, sürümünü seç, “Daha fazla seçenek”e bas ve “[JVM bağımsız değişkenleri](term-jvm-args)” içinde -Xmx'ten sonraki sayıyı artır (-Xmx6G, 6 GB demek).
+crash-memory-launcher = Oyunun [belleği](term-game-memory) yetmedi. Ona daha fazlasını ver: Minecraft başlatıcısında “Kurulumlar”ı aç, sürümünü seç, “Daha fazla seçenek”e bas ve “[JVM bağımsız değişkenleri](term-jvm-args)” içinde -Xmx'ten sonraki sayıyı artır (-Xmx6G, 6 GB demek).
 
-crash-memory-launcher-had = Oyunun [belleği](term-game-memory) yetmedi (en fazla { $mb } MB vardı). Ona daha fazlasını ver: Minecraft başlatıcısında “Kurulumlar”ı aç, sürümünü seç, “Daha fazla seçenek”e bas ve “[JVM bağımsız değişkenleri](term-jvm-args)” içinde -Xmx'ten sonraki sayıyı artır (-Xmx6G, 6 GB demek).
+crash-memory-launcher-had = Oyunun [belleği](term-game-memory) yetmedi (en fazla { $mb } MB vardı). Ona daha fazlasını ver: Minecraft başlatıcısında “Kurulumlar”ı aç, sürümünü seç, “Daha fazla seçenek”e bas ve “[JVM bağımsız değişkenleri](term-jvm-args)” içinde -Xmx'ten sonraki sayıyı artır (-Xmx6G, 6 GB demek).
 
 crash-memory-other = Oyunun [belleği](term-game-memory) yetmedi. Ona daha fazlasını ver: { $launcher } içinde bu oyun örneğinin ayarlarını aç ve belleği artır.
 
-crash-memory-other-had = Oyunun [belleği](term-game-memory) yetmedi (en fazla { $mb } MB vardı). Ona daha fazlasını ver: { $launcher } içinde bu oyun örneğinin ayarlarını aç ve belleği artır.
+crash-memory-other-had = Oyunun [belleği](term-game-memory) yetmedi (en fazla { $mb } MB vardı). Ona daha fazlasını ver: { $launcher } içinde bu oyun örneğinin ayarlarını aç ve belleği artır.
 
 crash-java-mod = “{ $name }” modu Minecraft'ın daha yeni bir sürümü için yapılmış: [Java](term-java) { $need } istiyor, oyun ise Java { $have } ile çalışıyor. Oyununa uygun sürümünü kur.
 

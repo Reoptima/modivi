@@ -20,7 +20,7 @@ world_side-player-mode = { $mode ->
        *[other] Oyun modu bilinmiyor
     }
 world_side-player-played = Bu dünyada: { $time }
-world_side-player-went = Mesafe: yürüyerek, yüzerek, binerek ve uçarak { $km } km
+world_side-player-went = Mesafe: yürüyerek, yüzerek, binerek ve uçarak { $km } km
 world_side-player-mined = Kazılan blok: { $n }, bunlardan elmas cevheri: { $diamonds }
 world_side-player-fights = Yenilen canlı: { $kills }, ölüm: { $deaths }
 world_side-player-level = Tecrübe seviyesi: { $n }

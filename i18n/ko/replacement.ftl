@@ -1,6 +1,6 @@
 # Returning to a release, the final check and its result.
 replacement-minimum = { $rule } 이상
-replacement-copy = { $version } 사본은 변경 기록에 남아요.
+replacement-copy = { $version } 사본은 ‘{ history-title }’에 남아요.
 replacement-undo = 고정 설정은 유지돼요. { $version } 대신 { $from } 버전이 복원돼요.
 replacement-needs = Minecraft { $rule } 버전이 필요해요. 현재 버전: { $game }.
 replacement-clash = ‘{ $name }’ 모드의 이 버전은 ‘{ $other }’ 모드와 함께 쓸 수 없어요.

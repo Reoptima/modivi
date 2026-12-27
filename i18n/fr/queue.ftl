@@ -6,7 +6,7 @@ queue-line-reading = Je vérifie le jeu…
 queue-line-pack = Je regarde ce qu'il y a dans le modpack…
 queue-line-getting = Téléchargement de { $first } · { $mb }
 queue-line-getting-two = Téléchargement de { $first } et { $second } · { $mb }
-queue-line-getting-more = Téléchargement de { $first } et { $n } de plus · { $mb }
+queue-line-getting-more = Téléchargement de { $first } et { $n } de plus · { $mb }
 queue-line-mb = { $got } sur { $size }
 queue-line-parts = par morceaux
     .tip = « { setup-parts } » est activé : ici, les téléchargements se bloquaient, alors les fichiers arrivent en petits morceaux. C'est plus lent, mais ça arrive. Tu peux le désactiver dans « { setup-title } ».
@@ -18,7 +18,7 @@ queue-line-paused-mb = En pause : { $task } · { $mb }
 queue-line-game = Ferme le jeu et je termine : { $task }
 queue-line-launcher = Ferme le launcher Minecraft et je termine : { $task }
 queue-line-offline = Internet a été coupé. Je reprendrai tout seul quand il reviendra
-queue-line-more = encore { $n } dans la file
+queue-line-more = encore { $n } dans la file
 queue-line-play = puis j'ouvrirai le jeu
 queue-line-done = Terminé : { $task }
 queue-line-failed = Échec : { $n } sur { $total }
@@ -67,7 +67,7 @@ queue-not-got = Échec
 queue-close = Tout n'est pas encore installé
 queue-close-state = Fait : { $done } sur { $total }{ $more ->
     [0] .
-   *[other] , et encore { $more } dans la file.
+   *[other] , et encore { $more } dans la file.
 }
 queue-close-note = Si tu fermes maintenant, ce qui est fait reste. Modivi proposera d'installer le reste quand tu le rouvriras.
 queue-close-beside = Le nouveau jeu n'est pas encore copié. Si tu fermes maintenant, il n'apparaîtra pas : il faudra l'installer à côté encore une fois plus tard. L'ancien jeu ne changera pas.

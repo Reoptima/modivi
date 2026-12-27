@@ -140,9 +140,9 @@ mod tests {
         crate::i18n::set("ru");
         let freed = clean(&root, &Clean::Paths(list)).unwrap();
         assert_eq!(freed, 8000, "5000 + 3000 bytes");
-        assert!(super::freed(freed).contains("7 КБ"), "{}", super::freed(freed));
+        assert!(super::freed(freed).contains("7\u{a0}КБ"), "{}", super::freed(freed));
         // Counting up to it, the line keeps the sum's unit.
-        assert_eq!((counted(0, 5 << 30), counted(1 << 29, 5 << 30), counted(3 << 19, 1 << 20)), ("Освобождено 0,0 ГБ".into(), "Освобождено 0,5 ГБ".into(), "Освобождено 2 МБ".into()));
+        assert_eq!((counted(0, 5 << 30), counted(1 << 29, 5 << 30), counted(3 << 19, 1 << 20)), ("Освобождено 0,0\u{a0}ГБ".into(), "Освобождено 0,5\u{a0}ГБ".into(), "Освобождено 2\u{a0}МБ".into()));
         assert!(!w.join("vss-lod").exists() && root.join("mods/voxy.jar").is_file() && w.join("level.dat").is_file());
         assert!(w.join("dimensions/minecraft/overworld/data/raids.dat").is_file());
         let _ = fs::remove_dir_all(&root);

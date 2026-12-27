@@ -19,7 +19,7 @@ games-own = { $what } · son propre dossier
 
 games-working = installation, { $pct } %{ $n ->
     [0] {""}
-   *[other] {" "}· encore { $n } dans la file
+   *[other] {" "}· encore { $n } dans la file
 }
 games-waiting = dans la file : { $n }
 games-about-what = { $what } · { $played }

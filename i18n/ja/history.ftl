@@ -148,7 +148,7 @@ history-instance-limit = インスタンスはModrinth Appの一覧から消え�
 # $name: a mod, pack or loader; $from, $to: its versions before and after.
 history-said-version = { $name }を{ $from }から{ $to }に
 # The game's memory in GB, before and after.
-history-said-memory = ゲームのメモリを{ $from } GBから{ $to } GBに
+history-said-memory = ゲームのメモリを{ $from } GBから{ $to } GBに
 # Whose settings changed: $names, the mods (or shader packs) by name, «Sodium, Iris».
 history-what-settings-named = { $names }の設定
 # One mod's settings changed: $name, the mod; $what, its settings (history-said-setting), the first few.

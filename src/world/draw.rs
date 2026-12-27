@@ -1247,7 +1247,7 @@ mod tests {
         (a.sectors[1], a.state[1]) = (1, crate::world::cut::HERE | crate::world::cut::BIG);
         assert_eq!((sectors_of(&a, 0), sectors_of(&a, 1)), (3, u8::MAX));
         assert_eq!(size_color(sectors_of(&a, 1)), size_color(u8::MAX));
-        assert_eq!(super::super::size_words(&a, 0), super::super::size_words(&a, 0).replace("1 МБ", "-"), "a small one by its sectors");
+        assert_eq!(super::super::size_words(&a, 0), super::super::size_words(&a, 0).replace("1\u{a0}МБ", "-"), "a small one by its sectors");
         assert_ne!(super::super::size_words(&a, 0), super::super::size_words(&a, 1));
     }
 

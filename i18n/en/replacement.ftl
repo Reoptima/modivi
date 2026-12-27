@@ -1,6 +1,6 @@
 # Returning to a release, the final check and its result.
 replacement-minimum = { $rule } or later
-replacement-copy = A copy of { $version } will stay in your change history.
+replacement-copy = A copy of { $version } will stay in “{ history-title }”.
 replacement-undo = The pin setting will stay the same. Version { $from } will replace { $version }.
 replacement-needs = Requires Minecraft { $rule }. You have { $game }.
 replacement-clash = This version of “{ $name }” doesn't work together with “{ $other }”.

@@ -8,7 +8,7 @@ world_trim-here-pinned = Не трону: закреплено вручную
 world_trim-here-guarded = Не трону: рядом важное
 world_trim-here-stays = { $n ->
         [0] Останется: по времени ничего не убираю
-       *[other] Останется: игроки были здесь дольше { $n } мин
+       *[other] Останется: игроки были здесь дольше { $n } мин
     }
 world_trim-here-recent = Останется: здесь были недавно
 # $n: chunks, the margin (world_trim-margin).
@@ -26,7 +26,7 @@ world_trim-way-gentle = Бережно
 # $minutes: players were there less than this; $margin: and it lies farther than this many chunks from where players
 # stayed that long (world_trim-margin); $radius: chunks kept around players, beds, marks and valuables («важное»).
 world_trim-way-usual = Обычно
-    .text = Где игроки были меньше { $minutes } мин, дальше { $margin } { $margin ->
+    .text = Где игроки были меньше { $minutes } мин, дальше { $margin } { $margin ->
         [one] чанка
        *[other] чанков
     } от мест, где играли. { $radius } { $radius ->
@@ -36,14 +36,14 @@ world_trim-way-usual = Обычно
     } вокруг важного не трогаю.
 # $minutes and $radius as for the usual way.
 world_trim-way-strong = Сильно
-    .text = Где игроки были меньше { $minutes } мин. { $radius } { $radius ->
+    .text = Где игроки были меньше { $minutes } мин. { $radius } { $radius ->
         [one] чанк
         [few] чанка
        *[many] чанков
     } вокруг важного не трогаю.
 # $minutes and $radius as for the usual way.
 world_trim-way-stronger = Очень сильно
-    .text = Где игроки были меньше { $minutes } мин. { $radius } { $radius ->
+    .text = Где игроки были меньше { $minutes } мин. { $radius } { $radius ->
         [one] чанк
         [few] чанка
        *[many] чанков
@@ -67,7 +67,7 @@ world_trim-title = Обрезка местности
 # $n: minutes.
 world_trim-time = { $n ->
         [0] По времени ничего не убирать
-       *[other] Убрать, где игроки были меньше { $n } мин
+       *[other] Убрать, где игроки были меньше { $n } мин
     }
 # A chunk is 16 × 16 blocks: $blocks = $n × 16.
 world_trim-radius = Не трогать вокруг игроков, кроватей, меток и ценного: { $n } { $n ->
@@ -119,7 +119,7 @@ world_trim-age = { $n ->
         [90] И где не были дольше трёх месяцев
         [180] И где не были дольше полугода
         [365] И где не были дольше года
-       *[other] И где не были дольше { $n } дн.
+       *[other] И где не были дольше { $n } дн.
     }
     .tip = Не убирать места, где кто-то был недавно, даже если провёл там мало времени.
 world_trim-all = Во всех измерениях

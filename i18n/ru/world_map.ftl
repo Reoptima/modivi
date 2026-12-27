@@ -75,6 +75,8 @@ world_map-3d = 3D
     .tip = Объёмный вид (M): участок вокруг выбранного чанка (проба)
     .back = Обратно к карте (M или Esc)
 # For a screen reader: the view's name, and what is said after it.
+# Here and below: W A S D, Q, E, R and F are taken by their place on the keyboard, the other letters by what they write.
+# So a language whose players have another keyboard names its own letters: French has Z Q S D, and A for Q.
 world_map-3d-view = Участок мира в объёме
     .tip = Стрелки и W A S D двигают, Q и E поворачивают, R и F наклоняют, плюс и минус приближают и отдаляют, C — приблизить взгляд, M или Esc — обратно к карте.
 # Along the view's bottom.
@@ -236,7 +238,7 @@ world_map-3d-walk-hint = Щёлкни по виду — мышь будет см
 # The card of a block pointed at in 3D: its place; whose respawn point a bed is ($who: the player's name); a
 # container never opened (a structure's chest), or empty; more kinds of things than shown ($n).
 world_map-3d-ripe = Созрел
-world_map-3d-grown = Вырос на { $n } %
+world_map-3d-grown = Вырос на { $n } %
 world_map-3d-power = Сигнал: { $n } из 15
 world_map-3d-honey = Мёд: { $n } из { $all }
 world_map-3d-zoom = Приблизить взгляд (держи C, колесо — сильнее)
@@ -250,7 +252,7 @@ world_map-3d-respawn = Здесь возрождается { $who }
 world_map-3d-respawn-someone = Здесь чья-то точка возрождения (имя игрока неизвестно)
 world_map-3d-loot = Ещё не открывали: игра положит добычу, когда откроют.
 world_map-3d-empty-inside = Внутри пусто
-world_map-3d-more = …и ещё { $n }
+world_map-3d-more = …и ещё { $n }
 # Under the hint in 3D, what the square cost: its chunks read, its faces, its textures, what it takes on the graphics card
 # ($size: "3,1 МБ"), how long it took to make ($ms).
 world_map-3d-cost = { $chunks } { $chunks ->
@@ -265,6 +267,6 @@ world_map-3d-cost = { $chunks } { $chunks ->
         [one] текстура
         [few] текстуры
        *[many] текстур
-    }, { $size } в видеокарте, собран за { $ms } мс
+    }, { $size } в видеокарте, собран за { $ms } мс
 
 world_map-3d-trader-right = Правая кнопка мыши — посмотреть товары

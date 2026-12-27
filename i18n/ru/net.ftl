@@ -6,9 +6,9 @@ net-link-wiki = Вики
 net-link-donate = Поддержать автора
 
 ## Memory for the game. $gb: whole gigabytes.
-net-gb = { $gb } ГБ
+net-gb = { $gb } ГБ
 # Gigabytes with a fraction: "2,5 ГБ". $whole: the part before the decimal sign; $tenth: one digit after it.
-net-gb-tenths = { $whole },{ $tenth } ГБ
+net-gb-tenths = { $whole },{ $tenth } ГБ
 
 ## What a fix did (a line in the log, shown in the box that offers to undo it)
 # $files: the names of what was put in, one or several joined with common-list-sep.
@@ -41,7 +41,7 @@ net-wrote = Записаны настройки: { $file }
 net-loader-updated = { $loader } обновлён до { $version }
 # The game version changed. $mc: the new game version; $loader and $version: its Fabric or Quilt Loader.
 net-launcher-switched = Лаунчер переключён на Minecraft { $mc } ({ $loader } { $version })
-net-memory-set = Теперь игра может брать до { $gb } ГБ памяти
+net-memory-set = Теперь игра может брать до { $gb } ГБ памяти
 
 ## Why something did not work. Mostly shown after "Не получилось: ", so they start with a small letter.
 # Something broke inside the app while asking.

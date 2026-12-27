@@ -7,8 +7,8 @@ hint_view-blocks = Chercher « { $name } » dans tout le monde ?
 hint_view-blocks-go = Chercher
 hint_view-blocks-many = Chercher les blocs sélectionnés dans tout le monde ?
 hint_view-blocks-more = { $n ->
-        [one] et { $n } autre
-       *[other] et { $n } autres
+        [one] et { $n } autre
+       *[other] et { $n } autres
     }
 
 # The question before telling what the game will put in containers nobody opened yet (`world/loot`).

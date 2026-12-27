@@ -223,7 +223,7 @@ pages-notes-rest = Sonstiges
             [one] Hinweis
            *[other] Hinweise
         }
-       *[no] und noch { $n }
+       *[no] und noch { $n }
     }
 
 pages-notes-years = Vor mehr als { $years ->
@@ -469,7 +469,7 @@ pages-crash-calm = Danach hast du noch { $n } Mal gespielt, und der Absturz kam 
 
 pages-crash-after = Die Abstürze begannen nach Änderungen { $ago }: { $steps }{ $rest ->
         [0] {""}
-       *[other] {" "}und { $rest } weitere
+       *[other] {" "}und { $rest } weitere
     }. Wenn vorher alles funktioniert hat, mach sie rückgängig.
 
 pages-crash-undo = Rückgängig machen
@@ -522,7 +522,7 @@ pages-changed-more = und { $n } weitere { $n ->
        *[other] Änderungen
     }
 
-pages-tip-memory = { $gb } GB einstellen
+pages-tip-memory = { $gb } GB einstellen
 
 pages-tip-memory-tip = Ich ändere den Speicher in deiner Installation im Launcher. Du kannst es unter „{ history-title }“ rückgängig machen
 

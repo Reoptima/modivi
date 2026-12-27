@@ -19,7 +19,7 @@ games-own = { $what } · pasta própria
 
 games-working = instalando, { $pct }%{ $n ->
     [0] {""}
-   *[other] {" "}· mais { $n } na fila
+   *[other] {" "}· mais { $n } na fila
 }
 games-waiting = na fila: { $n }
 games-about-what = { $what } · { $played }

@@ -199,7 +199,7 @@ history-instance-limit = La configuration disparaîtra de Modrinth App. Une nouv
 # $name: a mod, pack or loader; $from, $to: its versions before and after.
 history-said-version = { $name } de { $from } à { $to }
 # The game's memory in GB, before and after.
-history-said-memory = mémoire du jeu de { $from } à { $to } Go
+history-said-memory = mémoire du jeu de { $from } à { $to } Go
 # Whose settings changed: $names, the mods (or shader packs) by name, «Sodium, Iris».
 history-what-settings-named = réglages de { $names }
 # One mod's settings changed: $name, the mod; $what, its settings (history-said-setting), the first few.

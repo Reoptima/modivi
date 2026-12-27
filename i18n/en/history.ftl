@@ -199,7 +199,7 @@ history-instance-limit = The installation will disappear from Modrinth App. Undo
 # $name: a mod, pack or loader; $from, $to: its versions before and after.
 history-said-version = { $name } from { $from } to { $to }
 # The game's memory in GB, before and after.
-history-said-memory = game memory from { $from } to { $to } GB
+history-said-memory = game memory from { $from } to { $to } GB
 # Whose settings changed: $names, the mods (or shader packs) by name, «Sodium, Iris».
 history-what-settings-named = settings of { $names }
 # One mod's settings changed: $name, the mod; $what, its settings (history-said-setting), the first few.

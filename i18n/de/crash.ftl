@@ -27,19 +27,19 @@ crash-span-days = { $from } – { $to }
 
 crash-pc-memory = Dem Computer ging der [Arbeitsspeicher](term-ram) aus, und [Java](term-java) musste anhalten. Schließe vor dem Spielen den Browser und andere schwere Programme.
 
-crash-pc-memory-too-much = Dem Computer ging der [Arbeitsspeicher](term-ram) aus, und [Java](term-java) musste anhalten. Schließe vor dem Spielen den Browser und andere schwere Programme. Außerdem ist dem Spiel zu viel zugeteilt: { $now } GB von { $pc } GB des Computers. Besser sind { $give } GB.
+crash-pc-memory-too-much = Dem Computer ging der [Arbeitsspeicher](term-ram) aus, und [Java](term-java) musste anhalten. Schließe vor dem Spielen den Browser und andere schwere Programme. Außerdem ist dem Spiel zu viel zugeteilt: { $now } GB von { $pc } GB des Computers. Besser sind { $give } GB.
 
-crash-memory-give = Dem Spiel ging der [Speicher](term-game-memory) aus: Es durfte bis zu { $now } GB nehmen. Gib ihm { $give } GB – dein Computer hat { $pc } GB, das reicht auch für die anderen Programme.
+crash-memory-give = Dem Spiel ging der [Speicher](term-game-memory) aus: Es durfte bis zu { $now } GB nehmen. Gib ihm { $give } GB – dein Computer hat { $pc } GB, das reicht auch für die anderen Programme.
 
-crash-memory-max = Dem Spiel ging der [Speicher](term-game-memory) aus, aber mehr als { $now } GB kannst du ihm nicht geben: Dein Computer hat nur { $pc } GB. Eine kleinere Sichtweite in den Spieloptionen oder weniger Mods helfen.
+crash-memory-max = Dem Spiel ging der [Speicher](term-game-memory) aus, aber mehr als { $now } GB kannst du ihm nicht geben: Dein Computer hat nur { $pc } GB. Eine kleinere Sichtweite in den Spieloptionen oder weniger Mods helfen.
 
-crash-memory-launcher = Dem Spiel ging der [Speicher](term-game-memory) aus. Gib ihm mehr: Öffne im Minecraft-Launcher „Installationen“, wähle deine Version, klick auf „Mehr Optionen“ und erhöhe bei „[JVM-Argumente](term-jvm-args)“ die Zahl hinter -Xmx (-Xmx6G sind 6 GB).
+crash-memory-launcher = Dem Spiel ging der [Speicher](term-game-memory) aus. Gib ihm mehr: Öffne im Minecraft-Launcher „Installationen“, wähle deine Version, klick auf „Mehr Optionen“ und erhöhe bei „[JVM-Argumente](term-jvm-args)“ die Zahl hinter -Xmx (-Xmx6G sind 6 GB).
 
-crash-memory-launcher-had = Dem Spiel ging der [Speicher](term-game-memory) aus (es hatte bis zu { $mb } MB). Gib ihm mehr: Öffne im Minecraft-Launcher „Installationen“, wähle deine Version, klick auf „Mehr Optionen“ und erhöhe bei „[JVM-Argumente](term-jvm-args)“ die Zahl hinter -Xmx (-Xmx6G sind 6 GB).
+crash-memory-launcher-had = Dem Spiel ging der [Speicher](term-game-memory) aus (es hatte bis zu { $mb } MB). Gib ihm mehr: Öffne im Minecraft-Launcher „Installationen“, wähle deine Version, klick auf „Mehr Optionen“ und erhöhe bei „[JVM-Argumente](term-jvm-args)“ die Zahl hinter -Xmx (-Xmx6G sind 6 GB).
 
 crash-memory-other = Dem Spiel ging der [Speicher](term-game-memory) aus. Gib ihm mehr: Öffne im Programm { $launcher } die Einstellungen dieser Instanz und erhöhe dort den Speicher.
 
-crash-memory-other-had = Dem Spiel ging der [Speicher](term-game-memory) aus (es hatte bis zu { $mb } MB). Gib ihm mehr: Öffne im Programm { $launcher } die Einstellungen dieser Instanz und erhöhe dort den Speicher.
+crash-memory-other-had = Dem Spiel ging der [Speicher](term-game-memory) aus (es hatte bis zu { $mb } MB). Gib ihm mehr: Öffne im Programm { $launcher } die Einstellungen dieser Instanz und erhöhe dort den Speicher.
 
 crash-java-mod = „{ $name }“ ist für eine neuere Minecraft-Version gemacht: Er braucht [Java](term-java) { $need }, aber das Spiel läuft mit Java { $have }. Installiere seine Version für dein Spiel.
 

@@ -20,7 +20,7 @@ games-own = { $what } · własny folder
 
 games-working = instaluję, { $pct }%{ $n ->
     [0] {""}
-   *[other] {" "}· w kolejce jeszcze { $n }
+   *[other] {" "}· w kolejce jeszcze { $n }
 }
 games-waiting = w kolejce: { $n }
 games-about-what = { $what } · { $played }

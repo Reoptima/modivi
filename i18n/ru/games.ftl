@@ -27,9 +27,9 @@ games-official = Лаунчер Minecraft
 games-own = { $what } · своя папка
 
 # A game's work in the queue, under its name. $pct: how far the running task is; $n: tasks waiting.
-games-working = ставится, { $pct } %{ $n ->
+games-working = ставится, { $pct } %{ $n ->
     [0] {""}
-   *[other] {" "}· ещё { $n } в очереди
+   *[other] {" "}· ещё { $n } в очереди
 }
 games-waiting = в очереди: { $n }
 # What a game is, put together: $what (its version), $mods (games-mods), $played (games-played or games-never).

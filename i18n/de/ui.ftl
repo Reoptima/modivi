@@ -8,7 +8,7 @@ ui-key-command = { $os ->
 }
 ui-key-shift = Umschalt
 
-ui-short-list = { $names } und { $rest } weitere
+ui-short-list = { $names } und { $rest } weitere
 # For a screen reader: a tab or a row of the side menu with the number it shows ("Моды, 101").
 ui-tab-count = { $label }, { $n }
 # The same for a tab where something can be updated, and its hint. $ups: how many.
@@ -25,7 +25,7 @@ ui-wait-early = Warte noch { $n } { $n ->
     }: Der Knopf geht, sobald der Streifen darauf voll ist.
 ui-waiting = Einen Moment
 # A text size in per cent, on its chip (the settings, «Специальные возможности»).
-ui-text-step = { $n } %
+ui-text-step = { $n } %
 ui-back-keys = Geht auch mit Alt + Pfeil nach links oder mit der seitlichen Zurück-Taste der Maus.
 
 
@@ -79,16 +79,16 @@ ui-sides-client-plain = nur im Spiel
 
 ui-sides-server-plain = nur auf dem Server
 
-ui-count-millions = { $whole },{ $tenth } Mio.
+ui-count-millions = { $whole },{ $tenth } Mio.
 
-ui-count-thousands = { $n } Tsd.
+ui-count-thousands = { $n } Tsd.
 ui-thousands = {"."}
 
-ui-size-gb = { $whole },{ $tenth } GB
+ui-size-gb = { $whole },{ $tenth } GB
 
-ui-size-mb = { $n } MB
+ui-size-mb = { $n } MB
 
-ui-size-kb = { $n } KB
+ui-size-kb = { $n } KB
 
 ui-day = { $day }. { $month ->
         [1] Januar
@@ -128,7 +128,7 @@ ui-files = { $n } { $n ->
        *[other] Dateien
     }
 
-ui-size-mb-tenths = { $whole },{ $tenth } MB
+ui-size-mb-tenths = { $whole },{ $tenth } MB
 ui-retry = Noch mal versuchen
 ui-details = Details
 ui-copy = Kopieren

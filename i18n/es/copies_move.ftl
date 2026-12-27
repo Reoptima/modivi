@@ -1,7 +1,7 @@
 copies_move-title = Primero copiaré los mundos
 copies_move-about = Un mundo que abras en { $mc } ya no se abrirá bien en { $from }. Desde la copia podrás recuperarlo tal como está ahora.
 copies_move-reading = Miro los mundos y sus copias…
-copies_move-more = Mostrar { $n } más
+copies_move-more = Mostrar { $n } más
 copies_move-room = Las copias ocuparán hasta { $need }; en el disco hay { $free } libres
 copies_move-there = ya hay una copia, hecha { $when }
 copies_move-short = Faltan { $lack }. Quita la marca de un mundo que no te importe perder o libera espacio.

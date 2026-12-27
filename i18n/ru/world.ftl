@@ -66,10 +66,10 @@ world-here-unreadable = Этот чанк не получилось прочит
 world-here-saved = Последний раз — { $when }
 # $size: "24 КБ".
 world-here-size = Чанк занимает { $size }
-world-here-size-big = Чанк занимает больше 1 МБ: он лежит в своём файле .mcc
+world-here-size-big = Чанк занимает больше 1 МБ: он лежит в своём файле .mcc
 world-here-edge = Недостроенный чанк: игра только начала его создавать
-world-minutes = { $n } мин
-world-hours = { $n } ч
+world-minutes = { $n } мин
+world-hours = { $n } ч
 
 ## Structures: the game's own kinds have words of their own here (the game gives structures no names)
 world-structure = { $kind ->

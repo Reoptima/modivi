@@ -467,7 +467,7 @@ pages-changed-versions-tip = 前のバージョン{ $version }に戻せます
 
 pages-changed-more = ほか{ $n }件の変更
 
-pages-tip-memory = { $gb } GBにする
+pages-tip-memory = { $gb } GBにする
 
 pages-tip-memory-tip = ランチャーの起動構成のメモリを変えます。「{ history-title }」で戻せます
 

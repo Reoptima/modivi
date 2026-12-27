@@ -1,7 +1,7 @@
 blocks_view-found = { $more ->
         [0] { $name }
-        [one] { $name } et { $more } autre
-       *[other] { $name } et { $more } autres
+        [one] { $name } et { $more } autre
+       *[other] { $name } et { $more } autres
     } : { $blocks_shown } { $blocks ->
         [one] bloc
        *[other] blocs
@@ -12,19 +12,19 @@ blocks_view-found = { $more ->
 
 blocks_view-not-yet = { $more ->
         [0] { $name }
-        [one] { $name } et { $more } autre
-       *[other] { $name } et { $more } autres
+        [one] { $name } et { $more } autre
+       *[other] { $name } et { $more } autres
     } : rien pour l'instant
 
 blocks_view-nowhere = { $more ->
         [0] { $name }
-        [one] { $name } et { $more } autre
-       *[other] { $name } et { $more } autres
+        [one] { $name } et { $more } autre
+       *[other] { $name } et { $more } autres
     } : aucun dans cette dimension
 blocks_view-none-read = { $more ->
         [0] { $name }
-        [one] { $name } et { $more } autre
-       *[other] { $name } et { $more } autres
+        [one] { $name } et { $more } autre
+       *[other] { $name } et { $more } autres
     } : aucun dans la partie lue
 
 blocks_view-reading = { $n } % lu

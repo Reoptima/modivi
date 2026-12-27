@@ -1,6 +1,6 @@
 # Returning to a release, the final check and its result.
 replacement-minimum = { $rule } або новіша
-replacement-copy = Копія { $version } залишиться в історії змін.
+replacement-copy = Копія { $version } залишиться в «{ history-title }».
 replacement-undo = Закріплення не зміниться. Замість { $version } буде відновлено версію { $from }.
 replacement-needs = Потрібен Minecraft { $rule }. У тебе { $game }.
 replacement-clash = Ця версія «{ $name }» не працює разом із «{ $other }».

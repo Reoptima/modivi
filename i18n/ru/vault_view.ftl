@@ -16,7 +16,7 @@ vault_view-not-mine = Тобой ещё не открыто
 vault_view-opened = Открыли: { $names }
 vault_view-also = Ещё открыли: { $names }
 # $names, up to three names; $n, how many more (those whose names the game folder does not know too).
-vault_view-and-more = { $names } и ещё { $n }
+vault_view-and-more = { $names } и ещё { $n }
 # Only players whose names the game folder does not know; $n, how many.
 vault_view-players = { $n } { $n ->
         [one] игрок

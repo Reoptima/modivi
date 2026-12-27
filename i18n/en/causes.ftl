@@ -38,7 +38,7 @@ causes-client = { $n } client-side { $n ->
        *[other] mods
     }: a server has no use for them, and they may keep it from starting
 # Many names: the first few ($names) and how many more ($n). Hovering the marked words shows all the names: keep the mark as it is.
-causes-more = { $names } [and { $n } more](pages-rest)
+causes-more = { $names } [and { $n } more](pages-rest)
 # The buttons of such cards. They open a question where each file has a tick. $n: how many, two or more.
 causes-remove = Remove { $n } { $n ->
         [one] mod

@@ -1,6 +1,6 @@
 # Returning to a release, the final check and its result.
 replacement-minimum = { $rule } o posterior
-replacement-copy = Se conservará una copia de { $version } en el historial.
+replacement-copy = Se conservará una copia de { $version } en “{ history-title }”.
 replacement-undo = Se conservará el ajuste de fijación. La versión { $from } sustituirá a { $version }.
 replacement-needs = Se necesita Minecraft { $rule }. Tienes { $game }.
 replacement-clash = Esta versión de “{ $name }” no funciona junto con “{ $other }”.

@@ -26,7 +26,7 @@ causes-packs = Le jeu désactivera { $n } packs de ressources au démarrage : i
 # On a server's folder.
 causes-client = { $n } mods côté client : le serveur n'en a pas besoin et ils peuvent l'empêcher de démarrer
 # Many names: the first few ($names) and how many more ($n). Hovering the marked words shows all the names: keep the mark as it is.
-causes-more = { $names } [et { $n } de plus](pages-rest)
+causes-more = { $names } [et { $n } de plus](pages-rest)
 # The buttons of such cards. They open a question where each file has a tick. $n: how many, two or more.
 causes-remove = Retirer { $n } mods
 causes-off = Désactiver { $n } mods

@@ -378,7 +378,7 @@ mod tests {
         items.push(item("mods/one.jar", { let mut l = fabric("one", "1"); l.loaders = vec!["quilt".into()]; l }));
         let r = game(forge, items, &[], &[]);
         assert_eq!(told(&r), [
-            ("6 модов сделаны для Fabric, а в этой игре Forge".into(), "m0, m1, m2 [и ещё 3](pages-rest)".into(), "Убрать 6 модов".into(), 6),
+            ("6 модов сделаны для Fabric, а в этой игре Forge".into(), "m0, m1, m2 [и ещё\u{a0}3](pages-rest)".into(), "Убрать 6 модов".into(), 6),
             (t!("scan-wrong-loader", name = "one", wants = "Quilt", have = "Forge"), String::new(), "Убрать".into(), 1),
         ]);
         assert_eq!(problems(&r)[0].line(&r, false), "m0, m1, m2, m3, m4, m5", "a screen reader hears them all");

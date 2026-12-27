@@ -1,7 +1,7 @@
 copies_move-title = Спершу скопіюю світи
 copies_move-about = Світ, який відкриєш у { $mc }, у { $from } уже не відкриється як слід. З копії його можна буде повернути таким, як зараз.
 copies_move-reading = Дивлюся світи та їхні копії…
-copies_move-more = Показати ще { $n }
+copies_move-more = Показати ще { $n }
 copies_move-room = Копії займуть до { $need }, на диску вільно { $free }
 copies_move-there = копія вже є, зроблена { $when }
 copies_move-short = Бракує { $lack }. Зніми галочку зі світу, якого не шкода, або звільни місце.

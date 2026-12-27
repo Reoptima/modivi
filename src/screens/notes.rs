@@ -691,7 +691,7 @@ mod tests {
         let all = ["server:Guard", "gone:Trains", "folder:old", "old:Bees", "lib:Alib", "loader:x", "odd:Wind", "lib:Blib", "lib:Clib"];
         let (root, mut app, mut w) = page("notes-groups", &all, 1000.0);
         app.home.notes.open = false;
-        let line = "3 лишние библиотеки · 1 мод не с Modrinth · 2 давно не обновлялись · и ещё 3";
+        let line = "3 лишние библиотеки · 1 мод не с Modrinth · 2 давно не обновлялись · и ещё\u{a0}3";
         let t = w.settle(&mut app);
         assert!(node(&t, line).is_some() && node(&t, "Alib").is_none());
         let t = click(&mut w, &mut app, Role::Button, &button(t!("pages-libraries-fold.show"), &t!("pages-notes")));

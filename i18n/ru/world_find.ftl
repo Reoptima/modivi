@@ -30,7 +30,7 @@ world_find-blocks-all = по всему миру
 # On hovering an ore found with its deepslate twin: $name is the twin's name.
 world_find-blocks-twin = Вместе с «{ $name }»
 world_find-blocks-tip = Найти блок по всему миру: Modivi прочитает все чанки этого измерения, которые игра уже создала, и покажет на карте, где он лежит.
-world_find-blocks-more = Ещё { $n } — уточни слово
+world_find-blocks-more = Ещё { $n } — уточни слово
 world_find-blocks-fair = Блоки по всему миру в честной игре не ищутся
     .tip = Честная игра показывает только то, что игроки могли увидеть сами. Её выключают кнопкой «Честная игра» на карте.
 world_find-blocks-stop = { common-stop }
@@ -115,7 +115,7 @@ world_find-spawners = { world_layers-layer-spawners } ({ $n })
 world_find-structures-tip = Щёлкни — покажу все такие на карте
 
 ## Things, traders and mobs
-world_find-things-reading = Читаю сундуки мира: { $n } %
+world_find-things-reading = Читаю сундуки мира: { $n } %
 world_find-things-full = В мире очень много вещей: здесь не все
 world_find-sells = Продают: { $name }
 world_find-buys = Покупают: { $name }
@@ -151,11 +151,11 @@ world_find-more-places = Ещё { $n } { $n ->
         [few] места
        *[many] мест
     }
-world_find-more-kinds = И ещё { $n }: уточни слово
+world_find-more-kinds = И ещё { $n }: уточни слово
 
 ## `@`: only what comes from a mod
 # The last line when `@` kept something out, and what a click on it does.
-world_find-hidden = Ещё { $n } — в других модах
+world_find-hidden = Ещё { $n } — в других модах
 world_find-show-all = Показать все
 # Under the tip over the list, while nothing is typed.
 world_find-at-tip = Знак @ и имя мода — искать только в нём

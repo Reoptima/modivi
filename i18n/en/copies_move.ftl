@@ -1,7 +1,7 @@
 copies_move-title = I'll copy the worlds first
 copies_move-about = A world you open in { $mc } won't open properly in { $from } any more. From its copy you can bring it back as it is now.
 copies_move-reading = Looking at the worlds and their copies…
-copies_move-more = Show { $n } more
+copies_move-more = Show { $n } more
 copies_move-room = The copies take up to { $need }, the disk has { $free } free
 copies_move-there = there is a copy already, made { $when }
 copies_move-short = { $lack } more is needed. Untick a world you don't mind losing, or free up some space.

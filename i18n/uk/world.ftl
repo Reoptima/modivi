@@ -59,10 +59,10 @@ world-here-time = Гравці були тут { $time }
 world-here-unreadable = Цей чанк не вдалося прочитати: його не чіпаю
 world-here-saved = Востаннє — { $when }
 world-here-size = Чанк займає { $size }
-world-here-size-big = Чанк займає понад 1 МБ: він лежить у власному файлі .mcc
+world-here-size-big = Чанк займає понад 1 МБ: він лежить у власному файлі .mcc
 world-here-edge = Недобудований чанк: гра лише почала його створювати
-world-minutes = { $n } хв
-world-hours = { $n } год
+world-minutes = { $n } хв
+world-hours = { $n } год
 
 ## Structures
 world-structure = { $kind ->

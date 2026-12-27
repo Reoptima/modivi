@@ -7,7 +7,7 @@ main-lang-tip = Language
 main-tagline = keeps Minecraft mods and worlds in order
 
 main-game = Game
-    .none = not found
+    .none = Not found
     .tip = The installation whose mods Modivi checks. Usually the one you played last.
     .tip-others = Which installation to check: from the Minecraft Launcher or from another launcher.
 
@@ -74,10 +74,11 @@ main-play-none = { $launcher ->
 main-refresh = Check again
     .tip = Look at the files and updates again
 
-main-checked = Checked { $n } { $n ->
-        [one] file
-       *[other] files
-    } in { $whole }.{ $tenths } s
+main-checked = { $n ->
+        [0] Nothing to check yet
+        [one] Checked { $n } file in { $whole }.{ $tenths } s
+       *[other] Checked { $n } files in { $whole }.{ $tenths } s
+    }
 
 main-offline = No connection to Modrinth, so updates were not checked
 main-offline-down = Modrinth is not working right now, so updates were not checked
@@ -108,7 +109,7 @@ main-loader = Update { $loader } to { $version }?
     .note = I'll do the same as the { $name } installer: add the new version and switch your installation in the launcher to it. Your mods stay where they are.
     .note-own = I'll replace only the parts of { $name } in this version's file; the rest of it stays as it was. Every installation that starts this version gets the new loader. Your mods stay where they are.
 
-main-memory = Give the game { $gb } GB of memory?
+main-memory = Give the game { $gb } GB of memory?
     .ok = Set it
     .note = In your Minecraft Launcher installation I'll change only the memory (in “[JVM Arguments](term-jvm-args)”, the number after -Xmx). Everything else stays as it was.
 

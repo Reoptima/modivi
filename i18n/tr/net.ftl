@@ -4,9 +4,9 @@ net-link-wiki = Wiki
 
 net-link-donate = Yapımcıyı destekle
 
-net-gb = { $gb } GB
+net-gb = { $gb } GB
 
-net-gb-tenths = { $whole },{ $tenth } GB
+net-gb-tenths = { $whole },{ $tenth } GB
 
 net-installed = Kuruldu: { $files }
 
@@ -32,7 +32,7 @@ net-loader-updated = { $loader } { $version } sürümüne güncellendi
 
 net-launcher-switched = Başlatıcı Minecraft { $mc } sürümüne geçirildi ({ $loader } { $version })
 
-net-memory-set = Artık oyun { $gb } GB'a kadar bellek alabilir
+net-memory-set = Artık oyun { $gb } GB'a kadar bellek alabilir
 
 net-failed = hata
 

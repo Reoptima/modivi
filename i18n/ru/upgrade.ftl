@@ -9,7 +9,7 @@ upgrade-newest = У тебя уже самая новая версия игры 
 # Before the list of versions to pick.
 upgrade-target = Новая версия:
 upgrade-check = Проверить
-upgrade-snapshots = показывать тестовые версии
+upgrade-snapshots = Показывать тестовые версии
 upgrade-snapshots-tip = Снапшоты и пре-релизы: их выпускают до настоящей версии
 # Headline when every mod can move. $version: the new game version.
 upgrade-ok = Можно переходить на { $version }

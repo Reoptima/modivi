@@ -12,7 +12,7 @@ main-tagline = порядок в модах и мирах Minecraft
 # The game list on the first page. .none: no game found; .tip: hover text of the list; .tip-others: the same
 # when the list also has games of other launchers (Prism Launcher, Modrinth App, CurseForge App, ATLauncher).
 main-game = Игра
-    .none = не найдена
+    .none = Не найдена
     .tip = Установка, моды которой проверяет Modivi. Обычно та, в которую ты играл последней.
     .tip-others = Какую установку проверять: из лаунчера Minecraft или из другого лаунчера.
 # Another launcher's game, as the list shows it when chosen. $name: its name in that launcher; $launcher: Prism
@@ -84,12 +84,13 @@ main-play-none = { $launcher ->
 # Button: look at the files again.
 main-refresh = Проверить снова
     .tip = Заново посмотреть файлы и обновления
-# Small line under it. $n: how many files; $whole and $tenths: the seconds it took, as in 0,3 (the sign between them is the language's own).
-main-checked = Проверено { $n } { $n ->
-        [one] файл
-        [few] файла
-       *[many] файлов
-    } за { $whole },{ $tenths } с
+# Small line under it. $n: how many files (0: no game yet, or nothing put in it); $whole and $tenths: the seconds it took, as in 0,3 (the sign between them is the language's own).
+main-checked = { $n ->
+        [0] Проверять пока нечего
+        [one] Проверено { $n } файл за { $whole },{ $tenths } с
+        [few] Проверено { $n } файла за { $whole },{ $tenths } с
+       *[many] Проверено { $n } файлов за { $whole },{ $tenths } с
+    }
 main-offline = Нет связи с Modrinth — обновления не проверены
 main-offline-down = Modrinth сейчас не работает — обновления не проверены
 main-offline-closed = Modrinth не пускает из этой сети — обновления не проверены
@@ -129,7 +130,7 @@ main-loader = Обновить { $loader } до { $version }?
     .note = Сделаю то же, что установщик { $name }: добавлю новую версию и переключу на неё твою установку в лаунчере. Моды останутся на месте.
     .note-own = Заменю в файле этой версии только части { $name }, остальное в нём останется как было. Новый загрузчик получат все установки, которые её запускают. Моды останутся на месте.
 # $gb: whole gigabytes.
-main-memory = Поставить игре { $gb } ГБ памяти?
+main-memory = Поставить игре { $gb } ГБ памяти?
     .ok = Поставить
     .note = Поменяю в твоей установке в лаунчере Minecraft только память (в «[Аргументах JVM](term-jvm-args)» — число после -Xmx). Остальное останется как было.
 # A second line in the two questions above.

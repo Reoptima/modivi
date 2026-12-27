@@ -42,7 +42,7 @@ causes-client = { $n } { $n ->
        *[many] клієнтських модів
     }: на сервері вони зайві й можуть завадити йому запуститися
 # Many names: the first few ($names) and how many more ($n). Hovering the marked words shows all the names: keep the mark as it is.
-causes-more = { $names } [і ще { $n }](pages-rest)
+causes-more = { $names } [і ще { $n }](pages-rest)
 # The buttons of such cards. They open a question where each file has a tick. $n: how many, two or more.
 causes-remove = Прибрати { $n } { $n ->
         [one] мод

@@ -171,7 +171,7 @@ pages-notes-rest = Lo demás
             [one] nota
            *[other] notas
         }
-       *[no] y { $n } más
+       *[no] y { $n } más
     }
 pages-notes-years = Hace más de { $years ->
         [1] un año
@@ -369,7 +369,7 @@ pages-crash-calm = Después de esto jugaste { $n } { $n ->
     } más, y el crasheo no se repitió.
 pages-crash-after = Los crasheos empezaron después de cambios de { $ago }: { $steps }{ $rest ->
         [0] {""}
-       *[other] {" "}y { $rest } más
+       *[other] {" "}y { $rest } más
     }. Si antes todo funcionaba, déjalo como estaba.
 pages-crash-undo = Dejar como estaba
 pages-crash-changed-since = Después de este crasheo ya cambiaste mods ({ $ago }). Entra al juego y comprueba si se repite.
@@ -401,7 +401,7 @@ pages-changed-more = y { $n } { $n ->
        *[other] cambios más
     }
 
-pages-tip-memory = Poner { $gb } GB
+pages-tip-memory = Poner { $gb } GB
 pages-tip-memory-tip = Cambiaré la memoria en tu instalación del launcher. Puedes dejarlo como estaba en “{ history-title }”
 pages-tip-copy-path = Copiar la ruta
 pages-tip-copied = Copiada

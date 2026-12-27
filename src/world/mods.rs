@@ -404,6 +404,6 @@ mod tests {
         // Trinkets, found by its folder, is switched off: both worlds lack it, and the file can be switched on.
         assert_eq!(lacking(&r), [("trinkets".to_string(), Some(2), vec!["Остров".to_string(), "Замок".to_string()])]);
         assert_eq!(place(&["А".into()]), "мире «А»");
-        assert_eq!(place(&["А".into(), "Б".into(), "В".into(), "Г".into()]), "мирах «А», «Б», «В» и ещё 1");
+        assert_eq!(place(&["А".into(), "Б".into(), "В".into(), "Г".into()]), "мирах «А», «Б», «В» и ещё\u{a0}1");
     }
 }

@@ -1,6 +1,6 @@
 blocks_view-found = { $more ->
         [0] { $name }
-       *[other] { $name } і ще { $more }
+       *[other] { $name } і ще { $more }
     }: { $blocks_shown } { $blocks ->
         [one] блок
         [few] блоки
@@ -12,23 +12,23 @@ blocks_view-found = { $more ->
 
 blocks_view-not-yet = { $more ->
         [0] { $name }
-       *[other] { $name } і ще { $more }
+       *[other] { $name } і ще { $more }
     }: поки нічого
 
 blocks_view-nowhere = { $more ->
         [0] { $name }
-       *[other] { $name } і ще { $more }
+       *[other] { $name } і ще { $more }
     }: немає в цьому вимірі
 blocks_view-none-read = { $more ->
         [0] { $name }
-       *[other] { $name } і ще { $more }
+       *[other] { $name } і ще { $more }
     }: немає в прочитаній частині
 
-blocks_view-reading = Прочитано { $n } %
-    .game = Прочитано { $n } %. Гра відкрита: читаю повільніше, щоб їй не заважати
-    .server = Прочитано { $n } %. Сервер запущений: читаю повільніше, щоб йому не заважати
+blocks_view-reading = Прочитано { $n } %
+    .game = Прочитано { $n } %. Гра відкрита: читаю повільніше, щоб їй не заважати
+    .server = Прочитано { $n } %. Сервер запущений: читаю повільніше, щоб йому не заважати
 
-blocks_view-stopped = Зупинено на { $n } %
+blocks_view-stopped = Зупинено на { $n } %
 
 blocks_view-more = на мапі перші { $n }
 

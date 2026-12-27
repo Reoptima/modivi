@@ -235,7 +235,7 @@ world_map-3d-walk-hint = Клацни на вигляд, щоб озиратис
 # The card of a block pointed at in 3D: its place; whose respawn point a bed is ($who: the player's name); a
 # container never opened (a structure's chest), or empty; more kinds of things than shown ($n).
 world_map-3d-ripe = Достиг
-world_map-3d-grown = Виріс на { $n } %
+world_map-3d-grown = Виріс на { $n } %
 world_map-3d-power = Сигнал: { $n } з 15
 world_map-3d-honey = Мед: { $n } з { $all }
 world_map-3d-zoom = Наблизити погляд (тримай C, коліщатко — сильніше)
@@ -249,7 +249,7 @@ world_map-3d-respawn = Тут відроджується { $who }
 world_map-3d-respawn-someone = Тут чиясь точка відродження (ім’я гравця невідоме)
 world_map-3d-loot = Ще не відкривали: гра покладе здобич, коли відкриють.
 world_map-3d-empty-inside = Всередині порожньо
-world_map-3d-more = …і ще { $n }
+world_map-3d-more = …і ще { $n }
 # Under the hint in 3D, what the square cost: its chunks read, its faces, its textures, what it takes on the graphics card
 # ($size: "3,1 МБ"), how long it took to make ($ms).
 world_map-3d-cost = { $chunks } { $chunks ->
@@ -264,6 +264,6 @@ world_map-3d-cost = { $chunks } { $chunks ->
         [one] текстура
         [few] текстури
        *[many] текстур
-    }, { $size } у відеокарті, зібрано за { $ms } мс
+    }, { $size } у відеокарті, зібрано за { $ms } мс
 
 world_map-3d-trader-right = Права кнопка миші — подивитися торги

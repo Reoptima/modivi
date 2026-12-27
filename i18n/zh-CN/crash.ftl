@@ -14,19 +14,19 @@ crash-span-days = { $from } — { $to }
 
 crash-pc-memory = 电脑的[内存](term-ram)不够了，[Java](term-java) 只好停下来。玩游戏前，请关掉浏览器和其他占内存的程序。
 
-crash-pc-memory-too-much = 电脑的[内存](term-ram)不够了，[Java](term-java) 只好停下来。玩游戏前，请关掉浏览器和其他占内存的程序。另外，分给游戏的内存太多了：电脑一共 { $pc } GB，给了游戏 { $now } GB。最好只给它 { $give } GB。
+crash-pc-memory-too-much = 电脑的[内存](term-ram)不够了，[Java](term-java) 只好停下来。玩游戏前，请关掉浏览器和其他占内存的程序。另外，分给游戏的内存太多了：电脑一共 { $pc } GB，给了游戏 { $now } GB。最好只给它 { $give } GB。
 
-crash-memory-give = 游戏的[内存](term-game-memory)不够了：它最多可以用 { $now } GB。给它 { $give } GB 吧——电脑一共 { $pc } GB，其他程序也够用。
+crash-memory-give = 游戏的[内存](term-game-memory)不够了：它最多可以用 { $now } GB。给它 { $give } GB 吧——电脑一共 { $pc } GB，其他程序也够用。
 
-crash-memory-max = 游戏的[内存](term-game-memory)不够了，但已经不能再多给了：电脑一共只有 { $pc } GB，游戏现在最多可以用 { $now } GB。可以试试把游戏设置里的渲染距离调小，或者少装几个模组。
+crash-memory-max = 游戏的[内存](term-game-memory)不够了，但已经不能再多给了：电脑一共只有 { $pc } GB，游戏现在最多可以用 { $now } GB。可以试试把游戏设置里的渲染距离调小，或者少装几个模组。
 
-crash-memory-launcher = 游戏的[内存](term-game-memory)不够了。请多给它一些：在 Minecraft 启动器里打开“安装”，选中你的版本，点“更多选项”，在“[JVM 参数](term-jvm-args)”里把 -Xmx 后面的数字调大（-Xmx6G 就是 6 GB）。
+crash-memory-launcher = 游戏的[内存](term-game-memory)不够了。请多给它一些：在 Minecraft 启动器里打开“安装”，选中你的版本，点“更多选项”，在“[JVM 参数](term-jvm-args)”里把 -Xmx 后面的数字调大（-Xmx6G 就是 6 GB）。
 
-crash-memory-launcher-had = 游戏的[内存](term-game-memory)不够了（最多有 { $mb } MB）。请多给它一些：在 Minecraft 启动器里打开“安装”，选中你的版本，点“更多选项”，在“[JVM 参数](term-jvm-args)”里把 -Xmx 后面的数字调大（-Xmx6G 就是 6 GB）。
+crash-memory-launcher-had = 游戏的[内存](term-game-memory)不够了（最多有 { $mb } MB）。请多给它一些：在 Minecraft 启动器里打开“安装”，选中你的版本，点“更多选项”，在“[JVM 参数](term-jvm-args)”里把 -Xmx 后面的数字调大（-Xmx6G 就是 6 GB）。
 
 crash-memory-other = 游戏的[内存](term-game-memory)不够了。请多给它一些：在 { $launcher } 里打开这个实例的设置，把内存调大。
 
-crash-memory-other-had = 游戏的[内存](term-game-memory)不够了（最多有 { $mb } MB）。请多给它一些：在 { $launcher } 里打开这个实例的设置，把内存调大。
+crash-memory-other-had = 游戏的[内存](term-game-memory)不够了（最多有 { $mb } MB）。请多给它一些：在 { $launcher } 里打开这个实例的设置，把内存调大。
 
 crash-java-mod = “{ $name }”是为更新版本的 Minecraft 做的：它需要 [Java](term-java) { $need }，而游戏用的是 Java { $have }。请装上适合你游戏版本的那一版。
 

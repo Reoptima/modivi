@@ -74,7 +74,7 @@ server-neoforge = 서버가 NeoForge예요. 어떤 모드가 있는지 미리 �
 
 server-no-mods = 서버가 어떤 모드가 있는지 알려 주지 않아요. 일반 서버와 Fabric 서버가 그래요. 게임 버전만 확인했어요. 모드 목록은 보통 서버 사이트에 있거나 서버 주인이 알고 있어요.
 
-server-ms = 응답: { $ms } ms
+server-ms = 응답: { $ms } ms
 
 server-get-title = ‘{ $server }’ 서버에 맞는 모드를 설치할까요?
     .ok = 설치

@@ -1,6 +1,6 @@
 # Returning to a release, the final check and its result.
 replacement-minimum = { $rule }以降
-replacement-copy = { $version }のコピーは変更履歴に残ります。
+replacement-copy = { $version }のコピーは「{ history-title }」に残ります。
 replacement-undo = 固定設定は変わりません。{ $version }を{ $from }に戻します。
 replacement-needs = Minecraft { $rule }が必要です。現在は{ $game }です。
 replacement-clash = 「{ $name }」のこのバージョンは、「{ $other }」と一緒に動きません。

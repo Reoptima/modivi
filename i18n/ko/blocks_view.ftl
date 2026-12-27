@@ -1,20 +1,20 @@
 blocks_view-found = { $more ->
         [0] { $name }
-       *[other] { $name } 외 { $more }종
+       *[other] { $name } 외 { $more }종
     }: 청크 { $places_shown }개에 { $blocks_shown }개
 
 blocks_view-not-yet = { $more ->
         [0] { $name }
-       *[other] { $name } 외 { $more }종
+       *[other] { $name } 외 { $more }종
     }: 아직 없음
 
 blocks_view-nowhere = { $more ->
         [0] { $name }
-       *[other] { $name } 외 { $more }종
+       *[other] { $name } 외 { $more }종
     }: 이 차원에는 없어요
 blocks_view-none-read = { $more ->
         [0] { $name }
-       *[other] { $name } 외 { $more }종
+       *[other] { $name } 외 { $more }종
     }: 읽은 부분에는 없어요
 
 blocks_view-reading = { $n }% 읽음

@@ -233,7 +233,7 @@ pages-notes-rest = Решта
             [few] нотатки
            *[many] нотаток
         }
-       *[no] і ще { $n }
+       *[no] і ще { $n }
     }
 
 pages-notes-years = Понад { $years ->
@@ -496,7 +496,7 @@ pages-crash-calm = Після цього в гру грали ще { $n } { $n -
 
 pages-crash-after = Виліти почалися після змін, зроблених { $ago }: { $steps }{ $rest ->
         [0] {""}
-       *[other] {" "}і ще { $rest }
+       *[other] {" "}і ще { $rest }
     }. Якщо до них усе працювало — поверни як було.
 
 pages-crash-undo = Повернути як було
@@ -550,7 +550,7 @@ pages-changed-more = і ще { $n } { $n ->
        *[many] змін
     }
 
-pages-tip-memory = Поставити { $gb } ГБ
+pages-tip-memory = Поставити { $gb } ГБ
 
 pages-tip-memory-tip = Зміню пам’ять у твоїй інсталяції в лаунчері. Повернути можна у вікні «{ history-title }»
 

@@ -7,7 +7,7 @@ main-lang-tip = Pencere dili
 main-tagline = Minecraft mod ve dünyalarında düzen
 
 main-game = Oyun
-    .none = bulunamadı
+    .none = Bulunamadı
     .tip = Modivi'nin modlarını denetlediği yükleme. Genelde en son oynadığın.
     .tip-others = Hangi yükleme denetlensin: Minecraft başlatıcısından mı, başka bir başlatıcıdan mı.
 
@@ -68,7 +68,10 @@ main-play-none = { $launcher ->
 main-refresh = Tekrar kontrol et
     .tip = Dosyalara ve güncellemelere yeniden bak
 
-main-checked = { $n } dosya kontrol edildi, { $whole },{ $tenths } sn sürdü
+main-checked = { $n ->
+        [0] Şimdilik kontrol edilecek bir şey yok
+       *[other] { $n } dosya kontrol edildi, { $whole },{ $tenths } sn sürdü
+    }
 
 main-offline = Modrinth'e bağlanılamadı — güncellemeler kontrol edilmedi
 main-offline-down = Modrinth şu an çalışmıyor — güncellemeler kontrol edilmedi
@@ -99,7 +102,7 @@ main-loader = { $loader } { $version } sürümüne güncellensin mi?
     .note = { $name } kurulum programının yaptığını yaparım: yeni sürümü eklerim ve başlatıcıdaki yüklemeni ona geçiririm. Modların yerinde kalır.
     .note-own = Bu sürümün dosyasında sadece { $name } parçalarını değiştiririm, gerisi olduğu gibi kalır. Bu sürümü başlatan bütün yüklemeler yeni yükleyiciyi alır. Modların yerinde kalır.
 
-main-memory = Oyuna { $gb } GB bellek verilsin mi?
+main-memory = Oyuna { $gb } GB bellek verilsin mi?
     .ok = Ver
     .note = Minecraft başlatıcısındaki yüklemende sadece belleği değiştiririm (“[JVM bağımsız değişkenleri](term-jvm-args)” içinde -Xmx'ten sonraki sayı). Gerisi olduğu gibi kalır.
 
@@ -169,7 +172,7 @@ main-check-update = GÜNCELLE
 
 main-check-crash = ÇÖKME
 
-main-check-page = mod sayfası: { $url }
+main-check-page = Mod sayfası: { $url }
 main-check-site = { $loader } sitesi: { $url }
 
 main-check-not-in-all = “Hepsini güncelle”ye dahil değil
