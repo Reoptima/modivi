@@ -209,7 +209,7 @@ world_portal-route-of = 经下界的路的地点 { $n }
 world_portal-route-pair = { $how ->
         [ok] 这一对匹配：下界那边在 x { $x }，y { $y }，z { $z }
         [own] 这一对匹配：下界那边是你的新传送门 x { $x }，y { $y }，z { $z }
-        [new] 下界还没有传送门：游戏会在 x { $x }，y { $y }，z { $z } 周围 16 格内新建一个。具体位置事先说不准
+        [new] 下界还没有传送门：游戏会在 x { $x }，z { $z } 周围 16 格内新建一个。具体位置事先说不准
         [cross] 这一对不匹配：在下界游戏会带你到地点 { $other } 的传送门（x { $x }，y { $y }，z { $z }）
         [cross-back] 这一对不匹配：回来时游戏会带你到地点 { $other }
         [back] 这一对不匹配：回来时游戏会带你到 x { $x }，y { $y }，z { $z } 的传送门：这是[单向传送门](term-portal-one-way)

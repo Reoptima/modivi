@@ -7,7 +7,7 @@ world_trim-here-important = Zniknie: zaznaczone ręcznie, choć jest tu coś wa�
 world_trim-here-pinned = Zostanie: przypięte ręcznie
 world_trim-here-guarded = Zostanie: w pobliżu jest coś ważnego
 world_trim-here-stays = { $n ->
-        [0] Zostanie: według czasu nic nie usuwamy
+        [0] Zostanie: według czasu nic nie usuwam
        *[other] Zostanie: gracze byli tu dłużej niż { $n } min
     }
 world_trim-here-recent = Zostanie: ktoś był tu niedawno
@@ -172,7 +172,7 @@ world_trim-plan-chunks = Zniknie { $n } { $n ->
     } z { $all }
 world_trim-plan-size = Teren świata zmniejszy się o { $size }
 world_trim-plan-backup = Stare pliki trafią najpierw do kopii zapasowej, żeby przycinanie dało się cofnąć.
-world_trim-plan-unreadable = Chunki, których nie udało się odczytać: { $n }. Nie ruszamy ich.
+world_trim-plan-unreadable = Chunki, których nie udało się odczytać: { $n }. Nie ruszam ich.
 world_trim-warn = { $n ->
         [one] W miejscu zaznaczonym ręcznie jest coś ważnego
        *[other] W miejscach zaznaczonych ręcznie jest coś ważnego

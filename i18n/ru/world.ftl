@@ -61,7 +61,7 @@ world-find-opened = открытый сундук или бочка
 world-here-nobody = Игроков здесь не было
 # $time: "5 мин", "2 ч".
 world-here-time = Игроки были здесь { $time }
-world-here-unreadable = Этот чанк не получилось прочитать: его не трогаем
+world-here-unreadable = Этот чанк не получилось прочитать: его не трогаю
 # $when: "сегодня", "3 дня назад".
 world-here-saved = Последний раз — { $when }
 # $size: "24 КБ".

@@ -245,7 +245,7 @@ world_portal-route-of = Miejsce { $n } drogi przez Nether
 world_portal-route-pair = { $how ->
         [ok] Para się zgadza: w Netherze — przy x { $x }, y { $y }, z { $z }
         [own] Para się zgadza: w Netherze — twój nowy portal przy x { $x }, y { $y }, z { $z }
-        [new] W Netherze nie ma jeszcze portalu: gra zbuduje nowy do 16 bloków od x { $x }, y { $y }, z { $z }. Gdzie dokładnie, nie da się powiedzieć z góry
+        [new] W Netherze nie ma jeszcze portalu: gra zbuduje nowy do 16 bloków od x { $x }, z { $z }. Gdzie dokładnie, nie da się powiedzieć z góry
         [cross] Para się nie zgadza: w Netherze gra zaprowadzi do portalu miejsca { $other } przy x { $x }, y { $y }, z { $z }
         [cross-back] Para się nie zgadza: z powrotem gra wyprowadzi do miejsca { $other }
         [back] Para się nie zgadza: z powrotem gra wyprowadzi do portalu przy x { $x }, y { $y }, z { $z } — to [portal w jedną stronę](term-portal-one-way)
@@ -284,7 +284,7 @@ world_portal-route-height = { $way ->
         [down] W dół o { $n }
        *[flat] Płasko
     }: portale w Netherze są na wysokości { $a } i { $b }
-world_portal-route-height-unknown = Wysokość drogi poznamy, gdy portale w Netherze się pojawią
+world_portal-route-height-unknown = Wysokość drogi poznam, gdy portale w Netherze się pojawią
 world_portal-route-axes = Wzdłuż x i z — { $n } { $n ->
         [one] blok
         [few] bloki

@@ -88,7 +88,7 @@ queue-line-in = { $what } (para “{ $game }”)
 queue-line-stopped = Detenido: { $task }
 queue-line-server = Detén el servidor y terminaré: { $task }
 
-queue-journal-error = Se aplicaron cambios, pero no se pudo guardar el registro habitual. Comprueba la copia en el historial.
+queue-journal-error = Se aplicaron cambios, pero no se pudo guardar el registro habitual. Comprueba la copia en “{ history-title }”.
 
 queue-line-copying = Copiando el mundo “{ $world }” · { $mb }
 queue-line-copying-first = { $task }: copiando “{ $world }” · { $mb }

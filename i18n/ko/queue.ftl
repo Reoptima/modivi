@@ -79,7 +79,7 @@ queue-line-in = { $what } (‘{ $game }’용)
 queue-line-stopped = 멈춤: { $task }
 queue-line-server = 서버를 멈추면 마저 할게요: { $task }
 
-queue-journal-error = 변경 사항을 적용했지만 평소처럼 기록을 저장할 수 없어요. 기록에서 사본을 확인하세요.
+queue-journal-error = 변경 사항을 적용했지만 평소처럼 기록을 저장할 수 없어요. ‘{ history-title }’에서 사본을 확인하세요.
 
 queue-line-copying = 세계 ‘{ $world }’ 복사하는 중 · { $mb }
 queue-line-copying-first = { $task }: ‘{ $world }’ 복사하는 중 · { $mb }

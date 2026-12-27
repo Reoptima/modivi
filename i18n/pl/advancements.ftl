@@ -29,7 +29,7 @@ advancements-look = { $look ->
 
 ## The tab
 
-advancements-reading = Czytamy postępy gry i modów…
+advancements-reading = Czytam postępy gry i modów…
 advancements-lost = Nie znaleziono pliku gry, a w nim są nazwy i warunki postępów. Uruchom grę raz i otwórz świat ponownie.
 advancements-old = W tej wersji gry nie ma jeszcze takich postępów: pojawiły się w wersji 1.12.
 advancements-empty = W tej grze nie ma żadnego postępu z nazwą.
@@ -118,8 +118,8 @@ advancements-land-seen = jest na zbadanym terenie
 advancements-land-in = { $dim }: { $way }
 advancements-land-none = nie ma na zbadanym terenie
 advancements-land-under = pod ziemią, nie widać na mapie
-advancements-land-looking = szukamy na mapie…
-advancements-fair = Uczciwa gra jest włączona: szukamy tylko tam, gdzie gracze już byli.
+advancements-land-looking = szukam na mapie…
+advancements-fair = Uczciwa gra jest włączona: szukam tylko tam, gdzie gracze już byli.
 
 ## The days
 

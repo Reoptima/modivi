@@ -4,10 +4,10 @@
 world_trim-here-goes = Уйдёт при обрезке
 world_trim-here-picked = Уйдёт: отмечено вручную
 world_trim-here-important = Уйдёт: отмечено вручную, хотя здесь важное
-world_trim-here-pinned = Не тронем: закреплено вручную
-world_trim-here-guarded = Не тронем: рядом важное
+world_trim-here-pinned = Не трону: закреплено вручную
+world_trim-here-guarded = Не трону: рядом важное
 world_trim-here-stays = { $n ->
-        [0] Останется: по времени ничего не убираем
+        [0] Останется: по времени ничего не убираю
        *[other] Останется: игроки были здесь дольше { $n } мин
     }
 world_trim-here-recent = Останется: здесь были недавно
@@ -17,7 +17,7 @@ world_trim-here-played = Останется: до мест, где играли,
        *[other] чанков
     }
 world_trim-here-finished = Останется: игра доделала это место
-world_trim-here-unreadable = Не тронем: не получилось прочитать
+world_trim-here-unreadable = Не трону: не получилось прочитать
 
 ## The ways to trim
 world_trim-ways = Как обрезать
@@ -33,21 +33,21 @@ world_trim-way-usual = Обычно
         [one] чанк
         [few] чанка
        *[many] чанков
-    } вокруг важного не трогаем.
+    } вокруг важного не трогаю.
 # $minutes and $radius as for the usual way.
 world_trim-way-strong = Сильно
     .text = Где игроки были меньше { $minutes } мин. { $radius } { $radius ->
         [one] чанк
         [few] чанка
        *[many] чанков
-    } вокруг важного не трогаем.
+    } вокруг важного не трогаю.
 # $minutes and $radius as for the usual way.
 world_trim-way-stronger = Очень сильно
     .text = Где игроки были меньше { $minutes } мин. { $radius } { $radius ->
         [one] чанк
         [few] чанка
        *[many] чанков
-    } вокруг важного не трогаем.
+    } вокруг важного не трогаю.
 world_trim-way-own = Свой
     .text = Как настроено в «{ world_trim-tune }».
 world_trim-tune = Настроить
@@ -174,7 +174,7 @@ world_trim-step-way = «{ $way }»
 world_trim-step-tune = изменение в «{ world_trim-tune }»
 world_trim-key-stays = Останется
 world_trim-key-goes = Уйдёт
-world_trim-key-guarded = Не тронем: рядом важное
+world_trim-key-guarded = Не трону: рядом важное
 world_trim-key-pinned = Закреплено вручную
 world_trim-key-picked = Убрать вручную
 world_trim-key-important = Убрать вручную, но там важное
@@ -186,7 +186,7 @@ world_trim-plan-chunks = Уйдёт { $n } { $n ->
     } из { $all }
 world_trim-plan-size = Земля мира станет меньше на { $size }
 world_trim-plan-backup = Старые файлы сначала лягут в бэкап, чтобы обрезку можно было отменить.
-world_trim-plan-unreadable = Не получилось прочитать чанков: { $n }. Их не трогаем.
+world_trim-plan-unreadable = Не получилось прочитать чанков: { $n }. Их не трогаю.
 # $n: how many chunks marked by hand have something speaking against taking them.
 world_trim-warn = { $n ->
         [1] В отмеченном вручную месте есть важное

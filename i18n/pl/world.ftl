@@ -56,7 +56,7 @@ world-find-opened = otwarta skrzynia lub beczka
 ## Under the pointer
 world-here-nobody = Nie było tu graczy
 world-here-time = Gracze byli tu { $time }
-world-here-unreadable = Tego chunku nie udało się odczytać: nie ruszamy go
+world-here-unreadable = Tego chunku nie udało się odczytać: nie ruszam go
 world-here-saved = Ostatnio: { $when }
 world-here-size = Chunk zajmuje { $size }
 world-here-size-big = Chunk zajmuje ponad 1 MB: leży we własnym pliku .mcc

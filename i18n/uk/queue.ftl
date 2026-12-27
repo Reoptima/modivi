@@ -91,7 +91,7 @@ queue-line-in = { $what } (для «{ $game }»)
 queue-line-stopped = Зупинено: { $task }
 queue-line-server = Зупини сервер — тоді закінчу: { $task }
 
-queue-journal-error = Зміни внесено, але журнал не вдалося записати як завжди. Перевір копію в історії.
+queue-journal-error = Зміни внесено, але журнал не вдалося записати як завжди. Перевір копію в «{ history-title }».
 
 queue-line-copying = Копіюю світ «{ $world }» · { $mb }
 queue-line-copying-first = { $task }: копіюю «{ $world }» · { $mb }

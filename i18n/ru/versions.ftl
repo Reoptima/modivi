@@ -68,5 +68,5 @@ versions-variant = Вариант
 # The button for a project not installed yet.
 versions-install = Поставить эту версию
 # The tick under it, for another version than the one «Поставить» takes.
-versions-hold = Не обновлять сам
+versions-hold = Не обновлять автоматически
     .tip = { care-pin-tip } { care-pin-update-tip }

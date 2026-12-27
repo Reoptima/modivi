@@ -90,7 +90,7 @@ queue-line-in = { $what } (for “{ $game }”)
 queue-line-stopped = Stopped: { $task }
 queue-line-server = Stop the server and I'll finish: { $task }
 
-queue-journal-error = Changes were made, but the usual journal could not be saved. Check the backup in history.
+queue-journal-error = Changes were made, but the usual journal could not be saved. Check the backup in “{ history-title }”.
 
 queue-line-copying = Copying the world “{ $world }” · { $mb }
 queue-line-copying-first = { $task }: copying “{ $world }” · { $mb }

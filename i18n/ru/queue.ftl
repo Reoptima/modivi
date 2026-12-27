@@ -136,7 +136,7 @@ queue-line-stopped = Остановлено: { $task }
 # A server's task waits while the server runs. $task: what waits.
 queue-line-server = Останови сервер — тогда закончу: { $task }
 
-queue-journal-error = Изменения внесены, но журнал не удалось записать как обычно. Проверь копию в истории.
+queue-journal-error = Изменения внесены, но журнал не удалось записать как обычно. Проверь копию в «{ history-title }».
 
 ## Worlds copied and put back. $world: the world's name; $mb: how much of all is done (queue-line-mb)
 queue-line-copying = Копирую мир «{ $world }» · { $mb }

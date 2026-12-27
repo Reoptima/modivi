@@ -15,7 +15,7 @@ use eframe::egui::{self, Button, RichText, Sense, vec2};
 use std::path::PathBuf;
 
 /// The window open: the file (or the project), its versions once they come, the one picked, the tick under its
-/// button («Закрепить» under «Вернуть», «Не обновлять сам» under «Поставить»), and a version on its way in.
+/// button («Закрепить» under «Вернуть», «Не обновлять автоматически» under «Поставить»), and a version on its way in.
 pub(crate) struct Shown {
     round: u64,
     profile: crate::game::model::Profile,
@@ -347,7 +347,7 @@ impl App {
         }
     }
 
-    /// «Не обновлять сам» for a version picked by hand, once its file is in: pinned as a step of the batch that put it in
+    /// «Не обновлять автоматически» for a version picked by hand, once its file is in: pinned as a step of the batch that put it in
     /// (the newest, when it is the one that brought this file), so «Вернуть» of that change takes the pin away too; it
     /// stayed, and the mod back at its other version was held for ever.
     fn pin_come(&mut self, new: &std::path::Path) {
@@ -545,7 +545,7 @@ impl App {
                         Some(Press::Variant(id)) => w.variant = Some(id),
                         Some(Press::Go) => {
                             // Pinned once in: an older version gone back to (if ticked), or one put in that «Поставить»
-                            // would not take (if ticked: «Не обновлять сам»).
+                            // would not take (if ticked: «Не обновлять автоматически»).
                             let pin = w.pin && if installed { place == Place::Older } else { Some(at) != advised };
                             go = pick.map(|j| (vs[j].clone(), pin, place));
                         }
@@ -689,7 +689,7 @@ mod tests {
 
     /// A project not in the game whose newest version comes in three files: one line for them, «советую»; no variant
     /// picked and the button off until one is; then that very file goes in, not pinned (it is what «Поставить» takes).
-    /// An older version picked goes in pinned, «Не обновлять сам» being ticked.
+    /// An older version picked goes in pinned, «Не обновлять автоматически» being ticked.
     #[test]
     fn a_variant_is_picked_before_it_goes_in() {
         use crate::game::model::Report;
@@ -750,14 +750,14 @@ mod tests {
         assert!(straight.len() == 1 && !app.checking());
         app.report.as_mut().unwrap().items.clear();
 
-        // The older one: one file, «Не обновлять сам» ticked.
+        // The older one: one file, «Не обновлять автоматически» ticked.
         fixes.clear();
         draw(&mut app, &mut fixes, Vec::new()); // nothing went in: the window is free again
         let t = draw(&mut app, &mut fixes, Vec::new());
         let (older, _) = node(&t, Role::Button, "2.01").unwrap();
         draw(&mut app, &mut fixes, click(older));
         let t = draw(&mut app, &mut fixes, Vec::new());
-        assert!(node(&t, Role::CheckBox, "Не обновлять сам").is_some_and(|(_, n)| n.toggled() == Some(egui::accesskit::Toggled::True)));
+        assert!(node(&t, Role::CheckBox, "Не обновлять автоматически").is_some_and(|(_, n)| n.toggled() == Some(egui::accesskit::Toggled::True)));
         let (go, _) = node(&t, Role::Button, "Поставить эту версию").unwrap();
         draw(&mut app, &mut fixes, click(go));
         assert!(matches!(fixes.as_slice(), [Fix::Install { version: Some(v), .. }] if v == "o"), "{fixes:?}");

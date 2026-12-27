@@ -18,7 +18,7 @@ quiz-loader-about = Загрузчик запускает моды. Каждый
 # Over the question, when «Поставить» on a mod led here from a game with no loader. $name: the mod.
 quiz-mod-first = Чтобы поставить «{ $name }», игре нужен загрузчик модов, а его пока нет. Поставь загрузчик здесь, а потом вернись за модом в «{ main-nav-catalog }».
 # A pill beside Fabric.
-quiz-recommended = Рекомендуем
+quiz-recommended = Рекомендую
 # How many mods Modrinth has for a loader. $mc: the game version; $count: the number, its thousands set apart.
 quiz-count = Модов для Minecraft { $mc } на Modrinth: { $count }.
 # The same, for the loader that has the most.

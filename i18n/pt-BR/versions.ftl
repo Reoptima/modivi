@@ -71,5 +71,5 @@ versions-variant = Variante
 
 versions-install = Instalar esta versão
 
-versions-hold = Não atualizar sozinho
+versions-hold = Não atualizar automaticamente
     .tip = { care-pin-tip } { care-pin-update-tip }

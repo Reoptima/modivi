@@ -209,7 +209,7 @@ world_portal-route-of = Nether yolunun { $n }. yeri
 world_portal-route-pair = { $how ->
         [ok] Çift uyuyor: Nether'da x { $x }, y { $y }, z { $z }
         [own] Çift uyuyor: Nether'da yeni geçidin x { $x }, y { $y }, z { $z }
-        [new] Nether'da henüz geçit yok: oyun x { $x }, y { $y }, z { $z } noktasına 16 blok içinde yeni bir tane yapar. Tam yeri önceden söylenemez
+        [new] Nether'da henüz geçit yok: oyun x { $x }, z { $z } noktasına en fazla 16 blok uzakta yeni bir tane yapar. Tam yeri önceden söylenemez
         [cross] Çift uymuyor: oyun Nether'da { $other }. yerin geçidine götürür (x { $x }, y { $y }, z { $z })
         [cross-back] Çift uymuyor: dönüşte oyun { $other }. yere çıkarır
         [back] Çift uymuyor: dönüşte oyun x { $x }, y { $y }, z { $z } konumundaki geçide çıkarır: bu [tek yönlü bir geçit](term-portal-one-way)

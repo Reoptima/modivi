@@ -79,7 +79,7 @@ queue-line-in = { $what }（用于“{ $game }”）
 queue-line-stopped = 已停止：{ $task }
 queue-line-server = 停止服务器后我就接着做：{ $task }
 
-queue-journal-error = 已应用更改，但未能正常保存日志。请在历史记录中检查副本。
+queue-journal-error = 已应用更改，但未能正常保存日志。请在“{ history-title }”里检查副本。
 
 queue-line-copying = 正在复制世界“{ $world }” · { $mb }
 queue-line-copying-first = { $task }：正在复制“{ $world }” · { $mb }

@@ -5,7 +5,7 @@ replacement-undo = Закрепление останется. Вместо { $ve
 replacement-needs = Нужен Minecraft { $rule }. У тебя { $game }.
 # $name: the mod an earlier version of which gets on with $other.
 replacement-clash = Эта версия «{ $name }» не работает вместе с «{ $other }».
-replacement-found = Для { $game } есть версия { $version }. Перед заменой проверим файл и другие моды.
+replacement-found = Для { $game } есть версия { $version }. Перед заменой проверю файл и другие моды.
 replacement-about = О моде
 replacement-selected = Выбрано
 replacement-failed = Файл не заменён

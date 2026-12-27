@@ -30,7 +30,7 @@ advancements-look = { $look ->
 
 ## The tab
 
-advancements-reading = Читаем достижения игры и модов…
+advancements-reading = Читаю достижения игры и модов…
 advancements-lost = Не нашлось файла игры, а названия и условия достижений лежат в нём. Запусти игру один раз и открой мир снова.
 advancements-old = В этой версии игры достижений в таком виде ещё нет: они появились в версии 1.12.
 advancements-empty = В этой игре нет ни одного достижения с названием.
@@ -122,8 +122,8 @@ advancements-land-seen = есть на разведанной земле
 advancements-land-in = { $dim }: { $way }
 advancements-land-none = на разведанной земле нет
 advancements-land-under = под землёй, на карте не видно
-advancements-land-looking = ищем на карте…
-advancements-fair = «Честная игра» включена: ищем только там, где уже бывали игроки.
+advancements-land-looking = ищу на карте…
+advancements-fair = «Честная игра» включена: ищу только там, где уже бывали игроки.
 
 ## The days
 

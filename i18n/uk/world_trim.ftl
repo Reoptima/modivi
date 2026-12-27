@@ -4,10 +4,10 @@
 world_trim-here-goes = Зникне при обрізанні
 world_trim-here-picked = Зникне: позначено вручну
 world_trim-here-important = Зникне: позначено вручну, хоча тут є важливе
-world_trim-here-pinned = Не чіпаємо: закріплено вручну
-world_trim-here-guarded = Не чіпаємо: поруч важливе
+world_trim-here-pinned = Не чіпаю: закріплено вручну
+world_trim-here-guarded = Не чіпаю: поруч важливе
 world_trim-here-stays = { $n ->
-        [0] Залишиться: за часом нічого не прибираємо
+        [0] Залишиться: за часом нічого не прибираю
        *[other] Залишиться: гравці були тут довше за { $n } хв
     }
 world_trim-here-recent = Залишиться: тут були нещодавно
@@ -16,7 +16,7 @@ world_trim-here-played = Залишиться: до місць, де грали,
        *[other] чанків
     }
 world_trim-here-finished = Залишиться: гра доробила це місце
-world_trim-here-unreadable = Не чіпаємо: не вдалося прочитати
+world_trim-here-unreadable = Не чіпаю: не вдалося прочитати
 
 ## The ways to trim
 world_trim-ways = Як обрізати
@@ -30,19 +30,19 @@ world_trim-way-usual = Звичайно
         [one] чанк
         [few] чанки
        *[many] чанків
-    } навколо важливого не чіпаємо.
+    } навколо важливого не чіпаю.
 world_trim-way-strong = Сильно
     .text = Де гравці були менше { $minutes } хв. { $radius } { $radius ->
         [one] чанк
         [few] чанки
        *[many] чанків
-    } навколо важливого не чіпаємо.
+    } навколо важливого не чіпаю.
 world_trim-way-stronger = Дуже сильно
     .text = Де гравці були менше { $minutes } хв. { $radius } { $radius ->
         [one] чанк
         [few] чанки
        *[many] чанків
-    } навколо важливого не чіпаємо.
+    } навколо важливого не чіпаю.
 world_trim-way-own = Свій
     .text = Як налаштовано в «{ world_trim-tune }».
 world_trim-tune = Налаштувати
@@ -163,7 +163,7 @@ world_trim-step-way = «{ $way }»
 world_trim-step-tune = зміна в «{ world_trim-tune }»
 world_trim-key-stays = Залишиться
 world_trim-key-goes = Зникне
-world_trim-key-guarded = Не чіпаємо: поруч важливе
+world_trim-key-guarded = Не чіпаю: поруч важливе
 world_trim-key-pinned = Закріплено вручну
 world_trim-key-picked = Прибрати вручну
 world_trim-key-important = Прибрати вручну, але там важливе
@@ -174,7 +174,7 @@ world_trim-plan-chunks = Зникне { $n } { $n ->
     } з { $all }
 world_trim-plan-size = Земля світу стане меншою на { $size }
 world_trim-plan-backup = Старі файли спершу ляжуть у резервну копію, щоб обрізання можна було скасувати.
-world_trim-plan-unreadable = Не вдалося прочитати чанків: { $n }. Їх не чіпаємо.
+world_trim-plan-unreadable = Не вдалося прочитати чанків: { $n }. Їх не чіпаю.
 world_trim-warn = { $n ->
         [1] У позначеному вручну місці є важливе
        *[other] У позначених вручну місцях є важливе

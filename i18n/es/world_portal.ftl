@@ -236,7 +236,7 @@ world_portal-route-of = Lugar { $n } del camino por el Nether
 world_portal-route-pair = { $how ->
         [ok] La pareja coincide: en el Nether, en x { $x }, y { $y }, z { $z }
         [own] La pareja coincide: en el Nether, tu portal nuevo en x { $x }, y { $y }, z { $z }
-        [new] Aún no hay portal en el Nether: el juego construirá uno a menos de 16 bloques de x { $x }, y { $y }, z { $z }. Dónde exactamente, no se puede saber antes
+        [new] Aún no hay portal en el Nether: el juego construirá uno a 16 bloques como máximo de x { $x }, z { $z }. Dónde exactamente, no se puede saber antes
         [cross] La pareja no coincide: en el Nether el juego te llevará al portal del lugar { $other } en x { $x }, y { $y }, z { $z }
         [cross-back] La pareja no coincide: a la vuelta el juego te lleva al lugar { $other }
         [back] La pareja no coincide: a la vuelta el juego te lleva al portal en x { $x }, y { $y }, z { $z }: es un [portal de un solo sentido](term-portal-one-way)

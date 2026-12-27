@@ -56,7 +56,7 @@ world-find-opened = відкрита скриня або діжка
 ## Under the pointer
 world-here-nobody = Гравців тут не було
 world-here-time = Гравці були тут { $time }
-world-here-unreadable = Цей чанк не вдалося прочитати: його не чіпаємо
+world-here-unreadable = Цей чанк не вдалося прочитати: його не чіпаю
 world-here-saved = Востаннє — { $when }
 world-here-size = Чанк займає { $size }
 world-here-size-big = Чанк займає понад 1 МБ: він лежить у власному файлі .mcc

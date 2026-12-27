@@ -79,7 +79,7 @@ queue-line-in = { $what }（「{ $game }」用）
 queue-line-stopped = 止めました：{ $task }
 queue-line-server = サーバーを止めると続けます：{ $task }
 
-queue-journal-error = 変更は適用されましたが、通常の記録を保存できませんでした。履歴でコピーを確認してください。
+queue-journal-error = 変更は適用されましたが、通常の記録を保存できませんでした。「{ history-title }」でコピーを確認してください。
 
 queue-line-copying = ワールド「{ $world }」をコピー中 · { $mb }
 queue-line-copying-first = { $task }：「{ $world }」をコピー中 · { $mb }

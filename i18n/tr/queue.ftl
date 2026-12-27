@@ -79,7 +79,7 @@ queue-line-in = { $what } (“{ $game }” için)
 queue-line-stopped = Durduruldu: { $task }
 queue-line-server = Sunucuyu durdur, ben de bitireyim: { $task }
 
-queue-journal-error = Değişiklikler yapıldı ancak günlük her zamanki gibi kaydedilemedi. Geçmişteki yedeği kontrol et.
+queue-journal-error = Değişiklikler yapıldı ancak günlük her zamanki gibi kaydedilemedi. Yedeği “{ history-title }” bölümünde kontrol et.
 
 queue-line-copying = “{ $world }” dünyası kopyalanıyor · { $mb }
 queue-line-copying-first = { $task }: “{ $world }” kopyalanıyor · { $mb }

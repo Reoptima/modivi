@@ -91,7 +91,7 @@ queue-line-in = { $what } (dla „{ $game }”)
 queue-line-stopped = Zatrzymano: { $task }
 queue-line-server = Zatrzymaj serwer, a dokończę: { $task }
 
-queue-journal-error = Wprowadzono zmiany, ale nie udało się zapisać zwykłego dziennika. Sprawdź kopię w historii.
+queue-journal-error = Wprowadzono zmiany, ale nie udało się zapisać zwykłego dziennika. Sprawdź kopię w „{ history-title }”.
 
 queue-line-copying = Kopiuję świat „{ $world }” · { $mb }
 queue-line-copying-first = { $task }: kopiuję „{ $world }” · { $mb }

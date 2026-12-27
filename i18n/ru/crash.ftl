@@ -98,7 +98,7 @@ crash-driver = Сломался драйвер видеокарты, а не с�
 # $vendor: who made the card: NVIDIA, AMD or Intel.
 crash-driver-vendor = Сломался драйвер видеокарты, а не сама игра. Чаще всего помогает поставить свежий драйвер с сайта { $vendor }.
 # The mod loader refused to start the game. «Моя игра» is this program's first page, with the problems.
-crash-maximum = { $rule } или старше
+crash-maximum = { $rule } или старее
 crash-fabric-missing = Для { $owner } тогда не хватало { $target }.
 crash-fabric-conflict = { $owner } и { $target } несовместимы. Тогда стояла версия { $found }.
 crash-fabric-version = Для { $owner } требовался { $target }. Тогда стояла версия { $found }.
