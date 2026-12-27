@@ -33,7 +33,10 @@ copies_move-not-again = Spróbuj jeszcze raz
 copies_move-not-leave = Nie przechodź
 
 copies_move-one = Najpierw skopiuję świat
-copies_move-mod-about = Jeśli zmienisz zdanie, świat będzie można przywrócić z kopii takim, jaki jest teraz.
+copies_move-mod-about = { $n ->
+        [1] Jeśli zmienisz zdanie, świat będzie można przywrócić z kopii takim, jaki jest teraz.
+       *[other] Jeśli zmienisz zdanie, światy będzie można przywrócić z kopii takimi, jakie są teraz.
+    }
 copies_move-mod-back = { $n ->
         [1] W tych światach grano już bez tego moda. W kopiach są takie, jakie były z nim.
        *[other] W tych światach grano już bez tych modów. W kopiach są takie, jakie były z nimi.

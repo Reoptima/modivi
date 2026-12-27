@@ -32,7 +32,10 @@ copies_move-not-again = もう一度やってみる
 copies_move-not-leave = 切り替えない
 
 copies_move-one = 先にワールドをコピーします
-copies_move-mod-about = 気が変わったら、コピーからワールドを今の状態に戻せます。
+copies_move-mod-about = { $n ->
+        [1] 気が変わったら、コピーからワールドを今の状態に戻せます。
+       *[other] 気が変わったら、コピーからどのワールドも今の状態に戻せます。
+    }
 copies_move-mod-back = { $n ->
         [1] これらのワールドでは、もうこのModなしで遊んでいます。コピーにはこのModがあったときの状態が残っています。
        *[other] これらのワールドでは、もうこれらのModなしで遊んでいます。コピーにはこれらのModがあったときの状態が残っています。

@@ -33,7 +33,10 @@ copies_move-not-again = Noch einmal versuchen
 copies_move-not-leave = Nicht wechseln
 
 copies_move-one = Zuerst kopiere ich die Welt
-copies_move-mod-about = Falls du es dir anders überlegst, kannst du die Welt aus der Kopie so zurückholen, wie sie jetzt ist.
+copies_move-mod-about = { $n ->
+        [1] Falls du es dir anders überlegst, kannst du die Welt aus der Kopie so zurückholen, wie sie jetzt ist.
+       *[other] Falls du es dir anders überlegst, kannst du die Welten aus den Kopien so zurückholen, wie sie jetzt sind.
+    }
 copies_move-mod-back = { $n ->
         [1] In diesen Welten wurde schon ohne diesen Mod gespielt. In den Kopien sind sie noch so, wie sie mit ihm waren.
        *[other] In diesen Welten wurde schon ohne diese Mods gespielt. In den Kopien sind sie noch so, wie sie mit ihnen waren.

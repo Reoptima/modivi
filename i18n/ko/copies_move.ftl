@@ -32,7 +32,10 @@ copies_move-not-again = 다시 해 보기
 copies_move-not-leave = 넘어가지 않기
 
 copies_move-one = 먼저 세계를 복사할게요
-copies_move-mod-about = 마음이 바뀌면 사본으로 세계를 지금 모습 그대로 되돌릴 수 있어요.
+copies_move-mod-about = { $n ->
+        [1] 마음이 바뀌면 사본으로 세계를 지금 모습 그대로 되돌릴 수 있어요.
+       *[other] 마음이 바뀌면 사본으로 세계들을 지금 모습 그대로 되돌릴 수 있어요.
+    }
 copies_move-mod-back = { $n ->
         [1] 이 세계들에서는 이미 이 모드 없이 플레이했어요. 사본에는 이 모드가 있을 때의 모습이 남아 있어요.
        *[other] 이 세계들에서는 이미 이 모드들 없이 플레이했어요. 사본에는 이 모드들이 있을 때의 모습이 남아 있어요.

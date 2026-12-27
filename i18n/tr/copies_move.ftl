@@ -33,7 +33,10 @@ copies_move-not-again = Bir daha dene
 copies_move-not-leave = Geçme
 
 copies_move-one = Önce dünyayı kopyalayacağım
-copies_move-mod-about = Fikrini değiştirirsen dünyayı kopyasından şimdiki haliyle geri getirebilirsin.
+copies_move-mod-about = { $n ->
+        [1] Fikrini değiştirirsen dünyayı kopyasından şimdiki haliyle geri getirebilirsin.
+       *[other] Fikrini değiştirirsen dünyaları kopyalarından şimdiki halleriyle geri getirebilirsin.
+    }
 copies_move-mod-back = { $n ->
         [1] Bu dünyalarda bu mod olmadan zaten oynandı. Kopyalarda dünyalar bu mod varken nasılsa öyle.
        *[other] Bu dünyalarda bu modlar olmadan zaten oynandı. Kopyalarda dünyalar bu modlar varken nasılsa öyle.

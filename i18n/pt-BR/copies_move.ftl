@@ -33,7 +33,10 @@ copies_move-not-again = Tentar de novo
 copies_move-not-leave = Não passar
 
 copies_move-one = Primeiro copio o mundo
-copies_move-mod-about = Se mudar de ideia, dá para trazer o mundo de volta da cópia como está agora.
+copies_move-mod-about = { $n ->
+        [1] Se mudar de ideia, dá para trazer o mundo de volta da cópia como está agora.
+       *[other] Se mudar de ideia, dá para trazer os mundos de volta das cópias como estão agora.
+    }
 copies_move-mod-back = { $n ->
         [1] Você já jogou nestes mundos sem este mod. Nas cópias, eles estão como estavam com ele.
        *[other] Você já jogou nestes mundos sem estes mods. Nas cópias, eles estão como estavam com os mods.

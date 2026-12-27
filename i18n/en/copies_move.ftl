@@ -33,7 +33,10 @@ copies_move-not-again = Try again
 copies_move-not-leave = Don't switch
 
 copies_move-one = I'll copy the world first
-copies_move-mod-about = If you change your mind, you can bring the world back from its copy as it is now.
+copies_move-mod-about = { $n ->
+        [1] If you change your mind, you can bring the world back from its copy as it is now.
+       *[other] If you change your mind, you can bring the worlds back from their copies as they are now.
+    }
 copies_move-mod-back = { $n ->
         [1] You have already played in these worlds without this mod. The copies keep them as they were with it.
        *[other] You have already played in these worlds without these mods. The copies keep them as they were with the mods.

@@ -32,7 +32,10 @@ copies_move-not-again = 再试一次
 copies_move-not-leave = 不换了
 
 copies_move-one = 先复制世界
-copies_move-mod-about = 如果你改变主意，可以用副本把世界恢复成现在的样子。
+copies_move-mod-about = { $n ->
+        [1] 如果你改变主意，可以用副本把这个世界恢复成现在的样子。
+       *[other] 如果你改变主意，可以用副本把这些世界恢复成现在的样子。
+    }
 copies_move-mod-back = { $n ->
         [1] 这些世界已经在没有这个模组的情况下玩过了。副本里还是有这个模组时的样子。
        *[other] 这些世界已经在没有这些模组的情况下玩过了。副本里还是有这些模组时的样子。

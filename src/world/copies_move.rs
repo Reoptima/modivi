@@ -116,7 +116,7 @@ pub(crate) fn worlds_box(ui: &mut egui::Ui, w: &mut Worlds, warn: &[String]) {
         let about = match (&w.reason, w.back) {
             (Reason::Move { to, .. }, true) => t!("copies_move-back-about", mc = to),
             (Reason::Move { from, to }, false) => t!("copies_move-about", mc = to, from = from),
-            (Reason::Removal { .. }, _) => t!("copies_move-mod-about"),
+            (Reason::Removal { worlds }, _) => t!("copies_move-mod-about", n = *worlds),
             (Reason::RestoreMods { mods }, _) => t!("copies_move-mod-back", n = *mods),
         };
         ui.add(egui::Label::new(about).wrap());

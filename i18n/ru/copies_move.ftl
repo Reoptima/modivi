@@ -51,7 +51,11 @@ copies_move-not-leave = Не переходить
 
 # Over the one world in that question (`copies_move-title` is over several).
 copies_move-one = Сначала скопирую мир
-copies_move-mod-about = Если передумаешь, мир можно будет вернуть из копии таким, как сейчас.
+# Under either title. $n: how many worlds are listed.
+copies_move-mod-about = { $n ->
+        [1] Если передумаешь, мир можно будет вернуть из копии таким, как сейчас.
+       *[other] Если передумаешь, миры можно будет вернуть из копий такими, как сейчас.
+    }
 # When the removal is undone, and the worlds were played since. $n: how many mods come back.
 copies_move-mod-back = { $n ->
         [1] В эти миры уже играли без этого мода. В копиях они такие, какими были с ним.
