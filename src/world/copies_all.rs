@@ -334,17 +334,14 @@ pub fn remove(root: &Path, p: &Profile, path: &Path, seen: (u64, u64), whole: bo
     Ok(seen.0)
 }
 
-/// The worlds the undo of move `b` cannot put back, as the game shows them: played since in another version, their copies
-/// deleted.
+/// Worlds played since the change whose copies are gone.
 pub fn lost(root: &Path, b: &changes::Batch) -> Vec<String> {
-    let Some(m) = &b.moved else { return Vec::new() };
-    let moved = b.time as i64 + crate::os::local_offset(b.time);
     let gone = |(world, copy): &(String, PathBuf)| {
         let here = copies::here(root, world);
-        let played = here.time > moved && here.version.is_some_and(|v| v != m.from);
+        let played = copies::played_since(&here, b);
         (played && !root.join(copy).is_file()).then(|| mods::face(&root.join("saves").join(world)).map(|w| w.shown().to_string()))?
     };
-    m.copies.iter().filter_map(gone).collect()
+    b.world_copies().iter().filter_map(gone).collect()
 }
 
 #[cfg(test)]

@@ -31,3 +31,19 @@ copies_move-not-ready = { $n ->
     }
 copies_move-not-again = Noch einmal versuchen
 copies_move-not-leave = Nicht wechseln
+
+copies_move-one = Ich kopiere zuerst die Welt
+copies_move-mod-about = Falls du es dir anders überlegst, kannst du die Welt aus der Kopie so wiederherstellen, wie sie jetzt ist.
+copies_move-mod-back = { $n ->
+        [1] In diesen Welten wurde schon ohne diese Mod gespielt. In den Kopien sind sie noch so, wie sie mit ihr waren.
+       *[other] In diesen Welten wurde schon ohne diese Mods gespielt. In den Kopien sind sie noch so, wie sie mit ihnen waren.
+    }
+copies_move-mod-lost = Was seitdem in den angehakten Welten gemacht wurde, verschwindet daraus.
+copies_move-mod-gone = Die Welt „{ $world }“ bleibt so, wie sie jetzt ist: Ihre Kopie gibt es nicht mehr.
+copies_move-mod-alone = So kommen die Welten nicht aus ihren Kopien zurück. Sollen auch sie zurück, hol die entfernte Mod einzeln zurück.
+copies_move-mod-not = { $n ->
+        [1] Die Mod blieb so, wie sie war
+       *[other] Die Mods blieben so, wie sie waren
+    }
+copies_move-mod-leave = So lassen
+copies_move-one-room = Die Kopie braucht bis zu { $need }, auf der Festplatte sind { $free } frei

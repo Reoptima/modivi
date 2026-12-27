@@ -206,36 +206,62 @@ pub fn faces(root: &Path) -> Vec<mods::World> {
 
 /// The worlds of the game for the question before it moves to another version.
 pub fn before_move(root: &Path) -> Vec<Save> {
-    let worlds = faces(root);
+    before_change(root, faces(root))
+}
+
+/// Check sizes and existing copies only for worlds offered in this question.
+pub fn before_change(root: &Path, worlds: Vec<mods::World>) -> Vec<Save> {
     let names: Vec<String> = worlds.iter().map(|w| w.name.clone()).collect();
-    let mut copies = list(root, &names);
-    copies.retain(|f| f.inside.as_ref().is_some_and(|i| i.same));
+    let mut copies = current(root, &names);
     let save = |world: mods::World| Save { here: here(root, &world.name), copy: copies.iter().position(|f| f.world == world.name).map(|k| copies.remove(k)), world };
     worlds.into_iter().map(save).collect()
+}
+
+fn current(root: &Path, names: &[String]) -> Vec<Found> {
+    list(root, names).into_iter().filter(|f| f.inside.as_ref().is_some_and(|i| i.same)).collect()
 }
 
 /// The worlds as they are now in their copies, for the undo of the move just made (`changes::Move`): each with
 /// its copy's place in the game folder.
 pub fn as_now(root: &Path) -> Vec<(String, PathBuf)> {
-    let place = |s: Save| Some((s.world.name, s.copy?.path.strip_prefix(root).ok()?.to_path_buf()));
-    before_move(root).into_iter().filter_map(place).collect()
+    copies_of(root, &faces(root).into_iter().map(|w| w.name).collect::<Vec<_>>())
 }
 
-/// The worlds to offer back with the undo of move `b`: played since in another version than before, so the game that
-/// comes back would not open them right.
+/// Tie current copies to the mods actually removed, even after a partial retry.
+pub fn record_removal(root: &Path, batch: &Path, removal: Vec<(PathBuf, Vec<String>)>, went: &[crate::apply::Fix]) {
+    let mut names: Vec<_> = removal.into_iter().filter(|(p, _)| went.contains(&crate::apply::Fix::Backup(p.clone()))).flat_map(|(_, w)| w).collect();
+    if !names.is_empty() {
+        names.sort();
+        names.dedup();
+        changes::add_removal(batch, &copies_of(root, &names));
+    }
+}
+
+fn copies_of(root: &Path, names: &[String]) -> Vec<(String, PathBuf)> {
+    let copies = current(root, names);
+    names.iter().filter_map(|name| {
+        let copy = copies.iter().find(|c| c.world == *name)?;
+        Some((name.clone(), copy.path.strip_prefix(root).ok()?.to_path_buf()))
+    }).collect()
+}
+
+pub(super) fn played_since(here: &Here, b: &changes::Batch) -> bool {
+    here.time > b.time as i64 + crate::os::local_offset(b.time)
+        && b.moved.as_ref().is_none_or(|m| here.version.as_ref().is_some_and(|v| *v != m.from))
+}
+
+/// Worlds played since the change. For a move, only those played in a different version.
 pub fn after_move(root: &Path, b: &changes::Batch) -> Vec<Save> {
-    let Some(m) = &b.moved else { return Vec::new() };
-    let moved = b.time as i64 + crate::os::local_offset(b.time);
     let save = |(name, path): &(String, PathBuf)| {
         let (here, path) = (here(root, name), root.join(path));
-        if here.time <= moved || here.version.as_deref().is_none_or(|v| v == m.from) {
+        if !played_since(&here, b) {
             return None;
         }
         let maker = maker_at(root, &path);
         let copy = look(root, path, maker, std::slice::from_ref(name), &mut HashMap::new()).filter(|f| f.inside.is_some())?;
         Some(Save { world: mods::face(&root.join("saves").join(name))?, here, copy: Some(copy) })
     };
-    let mut out: Vec<Save> = m.copies.iter().filter_map(save).collect();
+    let mut out: Vec<Save> = b.world_copies().iter().filter_map(save).collect();
     out.sort_by_key(|s| std::cmp::Reverse(s.here.time));
     out
 }

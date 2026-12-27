@@ -130,6 +130,7 @@ pub struct Task {
     pub after: Option<u64>,
     /// What each change is, for its batch's line in «Что менял Modivi» (`changes::Said`): worked out as it was asked.
     pub said: Vec<(Fix, crate::game::changes::Said)>,
+    pub removal: Vec<(PathBuf, Vec<String>)>, // each removed mod and its worlds, kept across retries
     pub agreed: Vec<String>, // the problems it brings that the player was asked about and took (`checks::key`)
     pub kept: Vec<crate::stage::Kept>, // what it left as it was, and why
     /// The problems the game had before it (`checks::key`), and since then those told of as new: what it brought is told once.
@@ -263,6 +264,7 @@ impl Queue {
             asked: Vec::new(),
             after: None,
             said: Vec::new(),
+            removal: Vec::new(),
             agreed: Vec::new(),
             kept: Vec::new(),
             before: None,

@@ -276,4 +276,4 @@ main-task-distance = Змінити дальність промальовува�
 main-task-move = Перехід на Minecraft { $mc }
 main-task-copy-world = Копія світу «{ $name }»
 main-task-world-back = Світ «{ $name }» із копії
-main-worlds-stopped = Світів із копій не повертав: спершу треба повернути саму гру
+main-worlds-stopped = Світів із копій не повертав: спершу треба повернути все інше

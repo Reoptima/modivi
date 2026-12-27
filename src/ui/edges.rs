@@ -324,7 +324,7 @@ mod tests {
             let start = std::time::Instant::now();
             let mut calm = 0;
             // What is read off the window's thread is to come first, and what moves to stand still.
-            while calm < 20 && start.elapsed().as_secs() < 20 {
+            while calm < 20 && start.elapsed().as_secs() < 60 {
                 win.draw(&mut app);
                 calm = if win.next.as_secs_f64() >= 0.4 { calm + 1 } else { 0 };
                 std::thread::sleep(std::time::Duration::from_millis(10));

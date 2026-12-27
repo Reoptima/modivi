@@ -30,3 +30,19 @@ copies_move-not-ready = { $n ->
     }
 copies_move-not-again = 再试一次
 copies_move-not-leave = 不换了
+
+copies_move-one = 我会先复制世界
+copies_move-mod-about = 如果你改变主意，可以用副本将世界恢复到现在的样子。
+copies_move-mod-back = { $n ->
+        [1] 这些世界已经在没有这个模组的情况下玩过了。副本里还是有这个模组时的样子。
+       *[other] 这些世界已经在没有这些模组的情况下玩过了。副本里还是有这些模组时的样子。
+    }
+copies_move-mod-lost = 从那以后在勾选的世界里做的一切都会消失。
+copies_move-mod-gone = 世界“{ $world }”会保持现在的样子：副本已经没有了。
+copies_move-mod-alone = 这样世界不会用副本恢复。想把世界也恢复，请单独撤回移除模组的改动。
+copies_move-mod-not = { $n ->
+        [1] 模组保持原样
+       *[other] 模组都保持原样
+    }
+copies_move-mod-leave = 保持现状
+copies_move-one-room = 副本最多占用 { $need }，磁盘还剩 { $free }

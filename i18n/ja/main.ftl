@@ -212,4 +212,4 @@ main-task-distance = 描画距離と演算距離を変更
 main-task-move = Minecraft { $mc }への切り替え
 main-task-copy-world = ワールド「{ $name }」のコピー
 main-task-world-back = コピーから戻すワールド「{ $name }」
-main-worlds-stopped = ワールドはコピーから戻していません。先にゲームそのものを戻す必要があります
+main-worlds-stopped = ワールドはコピーから戻していません。先にほかのものをすべて戻す必要があります

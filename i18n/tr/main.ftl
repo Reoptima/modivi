@@ -212,4 +212,4 @@ main-task-distance = Görüş ve simülasyon mesafesini değiştir
 main-task-move = Minecraft { $mc } sürümüne geçiş
 main-task-copy-world = “{ $name }” dünyasının kopyası
 main-task-world-back = Kopyadan “{ $name }” dünyası
-main-worlds-stopped = Dünyaları kopyalardan geri getirmedim: önce oyunun kendisi geri dönmeli
+main-worlds-stopped = Dünyaları kopyalardan geri getirmedim: önce diğer her şey geri dönmeli

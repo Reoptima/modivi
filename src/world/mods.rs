@@ -207,6 +207,13 @@ impl<'a> Owners<'a> {
 /// Mods about to go (`leaving`: files switched off or taken out) whose things are in worlds, with no other
 /// switched-on file bringing them: (the mod's name, the worlds).
 pub fn at_risk(r: &Report, leaving: &[usize]) -> Vec<(String, Vec<String>)> {
+    risks(r, leaving).into_iter().map(|(i, worlds)| {
+        (r.items[i].name().to_string(), worlds.iter().map(|w| w.shown().to_string()).collect())
+    }).collect()
+}
+
+/// Keep folder identities even when two worlds have the same title.
+pub(crate) fn risks<'a>(r: &'a Report, leaving: &[usize]) -> Vec<(usize, Vec<&'a World>)> {
     let owners = Owners::new(&r.items);
     let stays = |j: usize| r.items[j].enabled && r.profile.accepts(&r.items[j]) && !leaving.contains(&j);
     leaving
@@ -217,8 +224,8 @@ pub fn at_risk(r: &Report, leaving: &[usize]) -> Vec<(String, Vec<String>)> {
                 let o = owners.of(ns);
                 o.contains(&i) && !o.iter().any(|&j| stays(j))
             };
-            let worlds: Vec<String> = r.worlds.iter().filter(|w| w.mods.iter().any(lost)).map(|w| w.shown().to_string()).collect();
-            (!worlds.is_empty()).then(|| (r.items[i].name().to_string(), worlds))
+            let worlds: Vec<_> = r.worlds.iter().filter(|w| w.mods.iter().any(lost)).collect();
+            (!worlds.is_empty()).then_some((i, worlds))
         })
         .collect()
 }

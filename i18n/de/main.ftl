@@ -252,4 +252,4 @@ main-task-distance = Sicht- und Simulationsweite ändern
 main-task-move = Wechsel auf Minecraft { $mc }
 main-task-copy-world = Kopie der Welt „{ $name }“
 main-task-world-back = Welt „{ $name }“ aus der Kopie
-main-worlds-stopped = Ich habe die Welten nicht aus den Kopien zurückgeholt: Erst muss das Spiel selbst zurück
+main-worlds-stopped = Ich habe die Welten nicht aus den Kopien zurückgeholt: Erst muss alles andere zurück

@@ -46,3 +46,27 @@ copies_move-not-ready = { $n ->
     }
 copies_move-not-again = Попробовать ещё раз
 copies_move-not-leave = Не переходить
+
+## The worlds of the mods that go away: removed or switched off
+
+# Over the one world in that question (`copies_move-title` is over several).
+copies_move-one = Сначала скопирую мир
+copies_move-mod-about = Если передумаешь, мир можно будет вернуть из копии таким, как сейчас.
+# When the removal is undone, and the worlds were played since. $n: how many mods come back.
+copies_move-mod-back = { $n ->
+        [1] В эти миры уже играли без этого мода. В копиях они такие, какими были с ним.
+       *[other] В эти миры уже играли без этих модов. В копиях они такие, какими были с ними.
+    }
+copies_move-mod-lost = То, что сделано в отмеченных мирах с тех пор, из них пропадёт.
+# Its copy, made before the removal, is deleted.
+copies_move-mod-gone = Мир «{ $world }» останется таким, как сейчас: его копии уже нет.
+# Several entries of «Что менял Modivi» picked to undo at once, a removal among them.
+copies_move-mod-alone = Миры из копий отсюда не вернутся. Если нужны и они, верни убранный мод отдельно.
+# The title of the window when a world could not be copied. $n: how many mods were to go.
+copies_move-mod-not = { $n ->
+        [1] Мод остался как был
+       *[other] Моды остались как были
+    }
+copies_move-mod-leave = Оставить как есть
+# Under the one world to be copied (`copies_move-room` is under several).
+copies_move-one-room = Копия займёт до { $need }, на диске свободно { $free }

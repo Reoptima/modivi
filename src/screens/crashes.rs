@@ -105,7 +105,9 @@ impl App {
         if let Some(path) = &acts.trial
             && let Some(it) = r.items.iter().find(|it| &it.path == path && it.kind == Kind::Mod && it.enabled)
         {
-            self.ask.open = Some(crashflow::ask(r, it));
+            let (mut question, worlds) = crashflow::ask(r, it);
+            question.worlds = self.removal_worlds(worlds);
+            self.ask.open = Some(question);
         }
         if let Some(index) = acts.toggle && let Some(report) = &mut self.report {
             let g = &mut report.crashes[index];

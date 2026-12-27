@@ -23,6 +23,12 @@ the same way.
     `incompatibleResourcePacks` there as well, as the game itself does it: otherwise the game would switch it off when it
     starts;
   - a shader is chosen in Iris' settings.
+- **A copy of the world before a mod is removed.** If a world has blocks, items or creatures of a mod that is being
+  removed or turned off, Modivi offers to copy that world first:
+  - worlds that already have a copy newer than the last time they were played are not ticked;
+  - if a copy cannot be made, the mod stays where it is;
+  - undoing the removal in **What Modivi changed** can also bring back the worlds played since then from their copies.
+    After a mod is turned off, the copy is on the world's **Copies** tab.
 - **Updates**, one at a time, all at once or only the selected ones: the button above the list updates the mods selected
   in it, or all of them when none is selected:
   - the changelog of every version newer than yours is shown before updating;

@@ -30,3 +30,19 @@ copies_move-not-ready = { $n ->
     }
 copies_move-not-again = もう一度やってみる
 copies_move-not-leave = 切り替えない
+
+copies_move-one = 先にワールドをコピーします
+copies_move-mod-about = 気が変わったら、コピーからワールドを今の状態に戻せます。
+copies_move-mod-back = { $n ->
+        [1] これらのワールドはもうこのMODなしで遊んでいます。コピーにはこのMODがあったときの状態が残っています。
+       *[other] これらのワールドはもうこれらのMODなしで遊んでいます。コピーにはこれらのMODがあったときの状態が残っています。
+    }
+copies_move-mod-lost = それ以降にチェックしたワールドでしたことは、なくなります。
+copies_move-mod-gone = ワールド「{ $world }」は今のままになります。コピーがもうありません。
+copies_move-mod-alone = このやり方ではワールドはコピーから戻りません。ワールドも戻すには、外したMODだけを別に戻してください。
+copies_move-mod-not = { $n ->
+        [1] MODは元のままです
+       *[other] MODはどれも元のままです
+    }
+copies_move-mod-leave = そのままにする
+copies_move-one-room = コピーは最大で{ $need }使います。ディスクの空きは{ $free }です

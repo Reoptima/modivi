@@ -212,4 +212,4 @@ main-task-distance = 렌더 거리와 시뮬레이션 거리 변경
 main-task-move = Minecraft { $mc } 버전으로 넘어가기
 main-task-copy-world = 세계 ‘{ $name }’의 사본
 main-task-world-back = 사본으로 되돌리는 세계 ‘{ $name }’
-main-worlds-stopped = 세계는 사본으로 되돌리지 않았어요. 먼저 게임부터 되돌려야 해요
+main-worlds-stopped = 세계는 사본으로 되돌리지 않았어요. 먼저 나머지를 모두 되돌려야 해요

@@ -309,5 +309,5 @@ main-task-move = Переход на Minecraft { $mc }
 # Also the row of the copy there.
 main-task-copy-world = Копия мира «{ $name }»
 main-task-world-back = Мир «{ $name }» из копии
-# Log line: the undo of a move to another game version did not go, so the worlds stay as they are.
-main-worlds-stopped = Миры из копий не возвращал: сначала нужно вернуть саму игру
+# Log line: the rest of the undo failed, so the worlds stay as they are.
+main-worlds-stopped = Миры из копий не возвращал: сначала нужно вернуть всё остальное

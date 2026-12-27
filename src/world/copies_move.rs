@@ -1,6 +1,5 @@
-//! The worlds in a move of the game to another version. The newer game changes a world for good, so the worlds are
-//! copied before the move, and its undo offers them back from those copies. A copy that did not go stops the move
-//! before anything is changed: a window says why.
+//! A newer game changes a world for good. Playing without a mod loses its things from the world.
+//! Copy the worlds before the change so undo can bring them back. A failed copy stops the change.
 
 use super::copies::{self, Save};
 use super::copies_view::when;
@@ -17,11 +16,16 @@ use eframe::egui::{self, Color32, RichText, vec2};
 /// How many worlds are shown before «Показать ещё».
 const SHOWN: usize = 5;
 
-/// The worlds in the question before a move, or before it is undone.
+enum Reason {
+    Move { from: String, to: String },
+    Removal { worlds: usize },
+    RestoreMods { mods: usize },
+}
+
+/// The worlds in a question before a change or its undo.
 pub(crate) struct Worlds {
     id: u64, // the question's: worlds read for an older one are dropped
-    from: String, // the game's version before the move and after it
-    to: String,
+    reason: Reason,
     back: bool, // it is undone
     read: Option<Vec<Row>>, // none: not read yet
     free: Option<u64>,
@@ -48,6 +52,10 @@ pub struct Came {
 }
 
 impl Worlds {
+    pub(crate) fn removal(&self) -> bool {
+        !matches!(self.reason, Reason::Move { .. })
+    }
+
     /// What is done with the worlds ticked.
     pub(crate) fn fixes(self) -> Vec<Fix> {
         let fix = |s: Save| if self.back { Some(Fix::WorldBack { copy: s.copy?.path, world: s.world.name }) } else { Some(Fix::CopyWorld { world: s.world.name }) };
@@ -98,10 +106,19 @@ pub(crate) fn worlds_box(ui: &mut egui::Ui, w: &mut Worlds, warn: &[String]) {
         ui.spacing_mut().item_spacing.y = 5.0;
         ui.horizontal(|ui| {
             icons::show(ui, Icon::Map, 20.0, color);
-            let title = if w.back { t!("copies_move-back-title") } else { t!("copies_move-title") };
+            let title = match (&w.reason, w.back) {
+                (_, true) => t!("copies_move-back-title"),
+                (Reason::Removal { worlds: 1 }, _) => t!("copies_move-one"),
+                _ => t!("copies_move-title"),
+            };
             ui.label(RichText::new(title).strong().color(color));
         });
-        let about = if w.back { t!("copies_move-back-about", mc = &w.to) } else { t!("copies_move-about", mc = &w.to, from = &w.from) };
+        let about = match (&w.reason, w.back) {
+            (Reason::Move { to, .. }, true) => t!("copies_move-back-about", mc = to),
+            (Reason::Move { from, to }, false) => t!("copies_move-about", mc = to, from = from),
+            (Reason::Removal { .. }, _) => t!("copies_move-mod-about"),
+            (Reason::RestoreMods { mods }, _) => t!("copies_move-mod-back", n = *mods),
+        };
         ui.add(egui::Label::new(about).wrap());
         for line in warn {
             ui.add(egui::Label::new(line).wrap());
@@ -133,14 +150,20 @@ pub(crate) fn worlds_box(ui: &mut egui::Ui, w: &mut Worlds, warn: &[String]) {
             ui.horizontal(|ui| {
                 icons::show(ui, if short { Icon::Alert } else { Icon::Disk }, 16.0, color);
                 let (need, free) = (size_text(need), size_text(free));
-                let line = RichText::new(if back { t!("copies_view-ask-room", need = need, free = free) } else { t!("copies_move-room", need = need, free = free) });
+                let line = RichText::new(if back {
+                    t!("copies_view-ask-room", need = need, free = free)
+                } else if w.removal() && w.read.iter().flatten().filter(|r| r.on).count() == 1 {
+                    t!("copies_move-one-room", need = need, free = free)
+                } else {
+                    t!("copies_move-room", need = need, free = free)
+                });
                 ui.add(egui::Label::new(if short { line.color(color) } else { line.weak() }).wrap());
             });
         }
     });
     ui.add_space(4.0);
     if w.back && w.read.iter().flatten().any(|r| r.on) {
-        point(ui, *ORANGE, t!("copies_move-back-lost"));
+        point(ui, *ORANGE, if w.removal() { t!("copies_move-mod-lost") } else { t!("copies_move-back-lost") });
         point(ui, *GREEN, t!("copies_move-back-kept"));
         ui.add_space(4.0);
     }
@@ -209,10 +232,11 @@ pub(crate) fn short_line(ui: &mut egui::Ui, w: &Worlds) -> bool {
     space
 }
 
-/// A move that did not start, because a world could not be copied.
+/// A change stopped by a failed copy. Only a move has a target version.
 pub(crate) struct NotMoved {
     task: u64,
-    mc: String,
+    mc: Option<String>,
+    mods: usize,
     world: World,
     why: String,
     ready: Vec<String>, // the worlds whose copies are made
@@ -220,6 +244,9 @@ pub(crate) struct NotMoved {
 
 /// Said when several entries are undone at once: worlds come back from their copies only with a move undone alone.
 pub(crate) fn alone(chosen: &[&Batch]) -> Option<String> {
+    if chosen.len() > 1 && chosen.iter().any(|b| !b.removal.is_empty()) {
+        return Some(t!("copies_move-mod-alone"));
+    }
     let moved = chosen.iter().filter_map(|b| b.moved.as_ref()).find(|m| !m.copies.is_empty()).filter(|_| chosen.len() > 1)?;
     Some(t!("copies_move-back-alone", mc = &moved.to))
 }
@@ -231,7 +258,15 @@ impl crate::App {
         let r = self.report.as_ref().filter(|r| !r.worlds.is_empty())?;
         let (from, root) = (r.profile.mc.clone(), self.root.clone());
         let id = self.read_worlds(move || copies::before_move(&root));
-        Some(Worlds { id, from, to: mc.to_string(), back: false, read: None, free: None, all: false })
+        Some(Worlds { id, reason: Reason::Move { from, to: mc.to_string() }, back: false, read: None, free: None, all: false })
+    }
+
+    /// Only worlds that would lose something need a copy.
+    pub(crate) fn removal_worlds(&mut self, worlds: Vec<World>) -> Option<Worlds> {
+        if worlds.is_empty() { return None; }
+        let (root, reason) = (self.root.clone(), Reason::Removal { worlds: worlds.len() });
+        let id = self.read_worlds(move || copies::before_change(&root, worlds));
+        Some(Worlds { id, reason, back: false, read: None, free: None, all: false })
     }
 
     fn read_worlds(&mut self, read: impl FnOnce() -> Vec<Save> + Send + 'static) -> u64 {
@@ -252,7 +287,8 @@ impl crate::App {
     /// The worlds the undo asked about cannot put back, as their copies are deleted.
     pub(crate) fn move_lost_came(&mut self, id: u64, worlds: Vec<String>) {
         let Some(c) = self.ask.open.as_mut().filter(|c| c.worlds.as_ref().is_some_and(|w| w.id == id)) else { return };
-        c.warn.extend(worlds.into_iter().map(|w| t!("copies_move-back-gone", world = w)));
+        let removal = c.worlds.as_ref().is_some_and(Worlds::removal);
+        c.warn.extend(worlds.into_iter().map(|w| if removal { t!("copies_move-mod-gone", world = w) } else { t!("copies_move-back-gone", world = w) }));
     }
 
     /// Asks about an undo (`fixes`) in the folder of the game shown (`game`: where it goes; none: the one shown) that
@@ -268,47 +304,79 @@ impl crate::App {
         if game.is_some_and(|g| g.at.is_some() || g.root != self.root) {
             return false;
         }
-        let moved = |f: &Fix| if let Fix::Restore(p) = f { batch(p).filter(|b| b.moved.is_some()) } else { None };
-        let Some(b) = fixes.iter().find_map(moved) else { return false };
-        self.undo_move_question(&b, fixes.to_vec());
+        // A toast can undo a removal directly until a world has been played again.
+        let saved = |f: &Fix| {
+            let Fix::Restore(p) = f else { return None };
+            batch(p).filter(|b| b.moved.is_some() || b.removal.iter().any(|(name, _)| {
+                crate::time::mtime(&self.root.join("saves").join(name).join("level.dat")) > b.time
+            }))
+        };
+        let Some(b) = fixes.iter().find_map(saved) else { return false };
+        if b.moved.is_some() {
+            self.undo_move_question(&b, fixes.to_vec());
+        } else {
+            self.undo_question(b, None);
+            if let Some(c) = &mut self.ask.open { c.fixes = fixes.to_vec(); }
+        }
         true
     }
 
-    /// The same for one entry of «Что менял Modivi».
-    pub(crate) fn undo_move_question(&mut self, b: &Batch, fixes: Vec<Fix>) {
-        let Some(crate::game::changes::Move { from, to, .. }) = b.moved.clone() else { return };
+    /// Offer played worlds from their recorded copies and explain any missing ones.
+    pub(crate) fn undo_worlds(&mut self, b: &Batch) -> Worlds {
+        let reason = match &b.moved {
+            Some(m) => Reason::Move { from: m.from.clone(), to: m.to.clone() },
+            None => Reason::RestoreMods {
+                mods: b.steps.iter().filter(|s| s.dir == crate::Kind::Mod.dir() && s.old.is_some() && s.new.is_none()).count(),
+            },
+        };
         let (root, of) = (self.root.clone(), b.clone());
         let id = self.read_worlds(move || copies::after_move(&root, &of));
         let (root, of) = (self.root.clone(), b.clone());
         self.spawn(move || crate::Msg::MoveLost(id, crate::world::copies_all::lost(&root, &of)));
+        Worlds { id, reason, back: true, read: None, free: None, all: true }
+    }
+
+    /// The same for one entry of «Что менял Modivi».
+    pub(crate) fn undo_move_question(&mut self, b: &Batch, fixes: Vec<Fix>) {
+        let Some(m) = &b.moved else { return };
         let now = crate::time::now();
         let wall = |t: u64| t as i64 + crate::os::local_offset(t);
         let (days, time, day) = when(wall(b.time), wall(now));
         self.ask.open = Some(Confirm {
-            title: t!("copies_move-undo", mc = &to),
+            title: t!("copies_move-undo", mc = &m.to),
             ok: t!("windows-undo"),
             notes: vec![t!("copies_move-undo-as", days = days, time = time, when = day)],
             warn: self.undo_warnings(&[b]),
             files: b.steps.iter().map(crate::screens::history::step_text).collect(),
             fixes,
-            worlds: Some(Worlds { id, from, to, back: true, read: None, free: None, all: true }),
+            worlds: Some(self.undo_worlds(b)),
             ..Default::default()
         });
     }
 
-    /// Task `id` ended: when it was to move the game and a world's copy did not go, its window says so. True: it did
-    /// not start.
+    /// A failed copy gets its own window instead of a toast.
     pub(crate) fn move_not_started(&mut self, id: u64) -> bool {
         let Some(t) = self.queue.get(id) else { return false };
-        let Some(mc) = t.fixes.iter().find_map(|f| if let Fix::Loader { mc, .. } = f { Some(mc.clone()) } else { None }) else { return false };
+        let mc = t.fixes.iter().find_map(|f| if let Fix::Loader { mc, .. } = f { Some(mc.clone()) } else { None });
+        let mods = t.fixes.iter().filter(|f| match f {
+            Fix::Backup(path) => path.parent().is_some_and(|p| p.ends_with(crate::Kind::Mod.dir())),
+            Fix::Toggle { kind: crate::Kind::Mod, on: false, .. } => true,
+            _ => false,
+        }).count();
+        if mc.is_none() && mods == 0 {
+            return false;
+        }
         let Some(world) = t.done.iter().find_map(|(f, ok)| if let Fix::CopyWorld { world } = f && !ok { Some(world.clone()) } else { None }) else { return false };
         let copies = || t.files.iter().filter(|f| f.sort == Sort::Copy);
         let file = copies().find(|f| f.file == world);
-        let why = file.and_then(|f| f.why.as_ref()).map(|w| w.0.clone()).unwrap_or_default();
+        let why = file.and_then(|f| f.why.as_ref());
+        if mc.is_none() && why.is_none() { return false; } // stopped, or the journal failed before copying
+        let why = why.map_or("", |w| w.0.as_str());
         let mut first = why.chars();
         let not = NotMoved {
             task: id,
             mc,
+            mods,
             why: first.next().map_or(String::new(), |c| c.to_uppercase().chain(first).collect()), // it is its own sentence here
             ready: copies().filter(|f| f.whole()).map(|f| t!("common-quote", text = &f.name)).collect(),
             world: World { title: file.map(|f| f.name.clone()).unwrap_or_default(), name: world, ..Default::default() },
@@ -327,7 +395,11 @@ impl crate::App {
             None => return self.ask.not_moved = None,
         }
         let mut again = None;
-        let closed = dialog(ctx, "not-moved", 600.0, Some((Icon::Alert, *ORANGE)), &t!("copies_move-not", mc = &n.mc), |ui| {
+        let title = match &n.mc {
+            Some(mc) => t!("copies_move-not", mc = mc),
+            None => t!("copies_move-mod-not", n = n.mods),
+        };
+        let closed = dialog(ctx, "not-moved", 600.0, Some((Icon::Alert, *ORANGE)), &title, |ui| {
             ui.add_space(2.0);
             ui.horizontal(|ui| {
                 face(ui, &n.world, 40.0);
@@ -348,7 +420,9 @@ impl crate::App {
                 if primary(ui, true, &t!("copies_move-not-again"), ACCENT).clicked() {
                     again = Some(true);
                 }
-                if ui.button(t!("copies_move-not-leave")).clicked() {
+                let leave = ui.button(if n.mc.is_some() { t!("copies_move-not-leave") } else { t!("copies_move-mod-leave") });
+                if n.mc.is_none() { crate::ui::focus_first(ui, &leave); }
+                if leave.clicked() {
                     again = Some(false);
                 }
             });
@@ -412,6 +486,142 @@ mod tests {
     fn tick_of(t: &TreeUpdate, world: &str) -> Option<bool> {
         use eframe::egui::accesskit::{Role, Toggled};
         t.nodes.iter().find(|(_, n)| n.role() == Role::CheckBox && n.label() == Some(world)).map(|(_, n)| n.toggled() == Some(Toggled::True))
+    }
+
+    fn with_mods(root: &Path) -> (App, Window) {
+        let now = crate::time::now();
+        let mut worlds = ["Island", "Lake", "Other"].map(|w| world(root, w, "26.3", now - 60, 100));
+        worlds[0].mods = vec!["mill".into(), "boats".into()];
+        worlds[1].mods = vec!["boats".into()];
+        let (mut app, win) = app(root, worlds.to_vec());
+        std::fs::create_dir_all(root.join("mods")).unwrap();
+        for id in ["mill", "boats", "light", "sound"] {
+            let path = root.join("mods").join(format!("{id}.jar"));
+            std::fs::write(&path, id).unwrap();
+            app.report.as_mut().unwrap().items.push(crate::testkit::fabric_mod(path.to_str().unwrap(), id, "1", &[], &[]));
+        }
+        (app, win)
+    }
+
+    #[test]
+    fn only_worlds_of_the_leaving_mods() {
+        let _offline = crate::testkit::answers(|_, _| None);
+        let root = game_folder("removal-asked");
+        let (mut app, mut win) = with_mods(&root);
+        let remove = |id: &str| Fix::Backup(root.join("mods").join(format!("{id}.jar")));
+        app.request(vec![remove("light"), remove("sound")]);
+        assert!(app.ask.open.take().unwrap().worlds.is_none());
+        app.request(vec![remove("mill")]);
+        let t = wait(&mut app, &mut win);
+        assert!(node(&t, &t!("copies_move-one")).is_some());
+        assert_eq!(["Island", "Lake", "Other"].map(|w| tick_of(&t, w)), [Some(true), None, None]);
+        app.ask.open = None;
+        copies::keep(&root, &Default::default(), "Island", &()).unwrap();
+        app.request(vec![remove("mill"), remove("boats")]);
+        let t = wait(&mut app, &mut win);
+        assert_eq!(["Island", "Lake", "Other"].map(|w| tick_of(&t, w)), [Some(false), Some(true), None]);
+        let ws = app.ask.open.as_mut().unwrap().worlds.as_mut().unwrap();
+        assert_eq!(ws.read.as_ref().unwrap().len(), 2);
+        ws.free = Some(0);
+        assert!(off(&win.settle(&mut app), &t!("main-remove-files.ok")));
+        app.ask.open = None;
+        let disable = |id: &str| Fix::Toggle { kind: crate::Kind::Mod, path: root.join("mods").join(format!("{id}.jar")), on: false };
+        app.request(vec![disable("mill"), disable("boats")]);
+        let t = wait(&mut app, &mut win);
+        assert_eq!(tick_of(&t, "Lake"), Some(true));
+        app.ask.open.as_mut().unwrap().worlds.as_mut().unwrap().read.as_mut().unwrap().iter_mut().for_each(|r| r.on = false);
+        win.press(&mut app, &t!("main-off-files.ok"));
+        assert_eq!(app.queue.tasks[0].fixes, [disable("mill"), disable("boats")]);
+    }
+
+    #[test]
+    fn removing_and_restoring_with_worlds() {
+        use crate::apply::{Job, Shared, run};
+        let _offline = crate::testkit::answers(|_, _| None);
+        let root = game_folder("removal-undo");
+        let (mut app, mut win) = with_mods(&root);
+        let jar = root.join("mods/boats.jar");
+        for w in ["Island", "Other"] {
+            copies::keep(&root, &Default::default(), w, &()).unwrap();
+        }
+        app.request(vec![Fix::Backup(jar.clone())]);
+        wait(&mut app, &mut win);
+        win.press(&mut app, &t!("main-remove-files.ok"));
+        let task = &app.queue.tasks[0];
+        let job = Job { root: root.clone(), p: fabric_game(), stamp: "remove".into(), what: changes::What::Change, fixes: task.fixes.clone() };
+        assert_eq!(job.fixes, [Fix::Backup(jar.clone()), Fix::CopyWorld { world: "Lake".into() }]);
+        let logged = std::sync::Mutex::new(Vec::new());
+        let ran = run(&job, &Shared::default(), &|f, r| {
+            r.unwrap();
+            if crate::report_success(f, &job.fixes) { logged.lock().unwrap().push(f.clone()); }
+        });
+        assert_eq!(logged.into_inner().unwrap(), [Fix::Backup(jar.clone())]);
+        assert!(crate::report_success(&job.fixes[1], &job.fixes[1..]));
+        assert!(ran.changed && !jar.exists());
+        let dir = changes::backup_dir(&root).join("remove");
+        assert!(batch(&dir).unwrap().removal.is_empty(), "older journal");
+        copies::record_removal(&root, &dir, task.removal.clone(), &job.fixes);
+        let b = batch(&dir).unwrap();
+        assert_eq!(b.removal.iter().map(|c| c.0.as_str()).collect::<Vec<_>>(), ["Island", "Lake"]);
+        assert!(copies::after_move(&root, &b).is_empty());
+        app.queue.remove(task.id);
+        app.queue.pause();
+        let restore = Fix::Restore(dir);
+        app.undo_in(None, vec![restore.clone()]);
+        assert!(app.ask.open.is_none());
+        assert_eq!(app.queue.tasks[0].fixes, std::slice::from_ref(&restore));
+        app.queue.remove(app.queue.tasks[0].id);
+        app.queue.pause();
+        world(&root, "Lake", "26.3", b.time + 60, 200);
+        app.undo_in(None, vec![restore]);
+        assert!(app.ask.open.is_some());
+        let t = wait(&mut app, &mut win);
+        assert!(node(&t, &t!("copies_move-mod-back", n = 1)).is_some());
+        assert_eq!(["Island", "Lake", "Other"].map(|w| tick_of(&t, w)), [None, Some(true), None]);
+        win.press(&mut app, &t!("windows-undo"));
+        let undo = Job { stamp: "undo".into(), what: changes::What::Undo, fixes: app.queue.tasks[0].fixes.clone(), ..job };
+        assert!(matches!(&undo.fixes[..], [Fix::Restore(_), Fix::WorldBack { world, .. }] if world == "Lake"));
+        let ran = run(&undo, &Shared::default(), &|f, r| {
+            r.unwrap();
+            if matches!(f, Fix::Restore(_)) {
+                assert!(jar.is_file());
+                assert_eq!(std::fs::metadata(root.join("saves/Lake/region/r.0.0.mca")).unwrap().len(), 200);
+            }
+        });
+        assert_eq!(ran.failed, 0);
+        assert_eq!(std::fs::metadata(root.join("saves/Lake/region/r.0.0.mca")).unwrap().len(), 100);
+    }
+
+    #[test]
+    fn failed_copy_keeps_the_mod() {
+        use crate::apply::{Job, Shared, run};
+        let _offline = crate::testkit::answers(|_, _| None);
+        let root = game_folder("removal-failed");
+        let (mut app, mut win) = with_mods(&root);
+        let jar = root.join("mods/mill.jar");
+        app.request(vec![Fix::Backup(jar.clone())]);
+        wait(&mut app, &mut win);
+        win.press(&mut app, &t!("main-remove-files.ok"));
+        let task = &mut app.queue.tasks[0];
+        task.state = State::Runs;
+        let id = task.id;
+        let job = Job { root: root.clone(), p: fabric_game(), stamp: "failed".into(), what: changes::What::Change, fixes: task.fixes.clone() };
+        std::fs::write(root.join("backups"), b"blocked").unwrap();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let shared = Shared::default().watched(app.queue.watcher(id, move |e| tx.send(e).unwrap(), || false));
+        let ran = run(&job, &shared, &|_, _| {});
+        assert_eq!(ran.held, [Fix::Backup(jar.clone())]);
+        assert!(!ran.changed && jar.is_file());
+        for e in rx.try_iter() { app.queue.on(e); }
+        for f in job.fixes.into_iter().rev() { app.queue.on(Event::Tried(id, Box::new(f), false)); }
+        app.queue.on(Event::Applied(id, crate::queue::Applied { failed: ran.failed, ..Default::default() }));
+        app.task_applied(id, None, ran.failed, Vec::new(), 0);
+        app.queue.on(Event::Checked(id));
+        let t = win.settle(&mut app);
+        assert!(!app.ask.not_moved.as_ref().unwrap().why.is_empty());
+        for text in [t!("copies_move-mod-not", n = 1), t!("copies_move-not-copied", world = "Island"), t!("copies_move-mod-leave")] {
+            assert!(node(&t, &text).is_some(), "{text}");
+        }
     }
 
     /// The question before a move: the worlds with ticks, one with a fresh copy without; none of them is waited for once

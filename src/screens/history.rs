@@ -373,7 +373,7 @@ fn files_fold(ui: &mut egui::Ui, b: &Batch, mods: &[ModChange], state: &mut egui
 
 /// What the buttons of an entry asked for.
 enum Pick {
-    Undo(Batch),
+    Undo(usize),
     Delete(usize),
     Tick(usize, bool),
 }
@@ -603,7 +603,8 @@ impl App {
             self.open_space();
         }
         match pick {
-            Some(Pick::Undo(b)) => {
+            Some(Pick::Undo(k)) => {
+                let Some(b) = self.history.list.as_ref().and_then(|l| l.get(k)).map(|e| e.batch.clone()) else { return };
                 // A shortcut must not bypass the warning shown when ticking this entry.
                 if !self.undo_warnings(&[&b]).is_empty() && (self.history.picked.len() != 1 || !self.history.picked.contains(&b.path)) {
                     self.history.picked = [b.path].into();
@@ -780,6 +781,7 @@ impl App {
             ok: t!("windows-undo"),
             notes,
             files: b.steps.iter().map(step_text).collect(),
+            worlds: (at.is_none() && !b.removal.is_empty()).then(|| self.undo_worlds(&b)),
             fixes: vec![Fix::Restore(b.path)],
             at,
             ..Default::default()
@@ -903,7 +905,7 @@ fn entry(ui: &mut egui::Ui, row: Row<'_>, items: &[Item]) -> Option<Pick> {
             } else {
                 let undo = turning(ui, |ui, k| icon_button_with(ui, undo_icon(17.0, k))).tip(t!("history-undo"));
                 name_for_reader(&undo, || t!("history-undo-name", what = &what));
-                if undo.clicked() { pick = Some(Pick::Undo(b.clone())); }
+                if undo.clicked() { pick = Some(Pick::Undo(k)); }
             }
         });
         pick = ticked.or(pick.take());

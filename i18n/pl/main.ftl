@@ -273,4 +273,4 @@ main-task-distance = Zmień odległość renderowania i symulacji
 main-task-move = Przejście na Minecraft { $mc }
 main-task-copy-world = Kopia świata „{ $name }”
 main-task-world-back = Świat „{ $name }” z kopii
-main-worlds-stopped = Nie przywracałem światów z kopii: najpierw trzeba przywrócić samą grę
+main-worlds-stopped = Nie przywracałem światów z kopii: najpierw trzeba przywrócić całą resztę

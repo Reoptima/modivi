@@ -258,4 +258,4 @@ main-task-distance = Changer les distances d'affichage et de simulation
 main-task-move = Passage à Minecraft { $mc }
 main-task-copy-world = Copie du monde « { $name } »
 main-task-world-back = Monde « { $name } » depuis la copie
-main-worlds-stopped = Je n'ai pas restauré les mondes à partir de leurs copies : il faut d'abord que le jeu lui-même revienne
+main-worlds-stopped = Je n'ai pas restauré les mondes à partir de leurs copies : il faut d'abord que tout le reste revienne

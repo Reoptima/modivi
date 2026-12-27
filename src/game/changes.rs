@@ -94,6 +94,19 @@ pub struct Batch {
     pub name: Option<String>, // a batch of one file: its mod's name, as its file says it; read for the history only (`one_name`)
     pub said: Vec<Said>,      // what its changes were (`Said`); empty for older batches
     pub moved: Option<Move>,  // it moved the game to another version
+    pub removal: Vec<(String, PathBuf)>, // worlds saved before removing mods
+}
+
+#[derive(Default, Deserialize)]
+struct Removal {
+    #[serde(default)]
+    removal: Vec<(String, PathBuf)>,
+}
+
+impl Batch {
+    pub fn world_copies(&self) -> &[(String, PathBuf)] {
+        self.moved.as_ref().map_or(&self.removal, |m| &m.copies)
+    }
 }
 
 /// A move of the game to another version, kept in the journal of its batch. The newer game changes the worlds for good:
@@ -1050,7 +1063,8 @@ pub fn batch(path: &Path) -> Option<Batch> {
     let j = crate::game::scan::read_json::<serde_json::Value>(&journal_path(path)).unwrap_or_default();
     let said = serde_json::from_value(j["said"].clone()).unwrap_or_default();
     let moved = serde_json::from_value(j["move"].clone()).ok();
-    Some(Batch { path: path.to_path_buf(), time, age: now.saturating_sub(time), what, journal: journal_path(path).exists(), unfinished, steps, name: None, said, moved })
+    let Removal { removal } = serde_json::from_value(j).unwrap_or_default();
+    Some(Batch { removal, path: path.to_path_buf(), time, age: now.saturating_sub(time), what, journal: journal_path(path).exists(), unfinished, steps, name: None, said, moved })
 }
 
 /// The name of the one mod (or pack) a batch changed, from its own file: the copy kept in the batch, else the one in
@@ -1279,6 +1293,12 @@ pub(crate) fn add_said(batch: &Path, said: &[Said]) {
 /// The same for a move to another version of the game.
 pub(crate) fn add_move(batch: &Path, m: &Move) {
     add(batch, "move", serde_json::json!(m));
+}
+
+pub(crate) fn add_removal(batch: &Path, copies: &[(String, PathBuf)]) {
+    if !copies.is_empty() {
+        add(batch, "removal", serde_json::json!(copies));
+    }
 }
 
 fn add(batch: &Path, key: &str, value: serde_json::Value) {

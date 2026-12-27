@@ -73,10 +73,10 @@ pub(super) fn result(ui: &mut egui::Ui, k: &net::Known) {
     ui.add(egui::Label::new(RichText::new(format!("{} · {words}", k.repo)).small().weak()).wrap());
 }
 
-pub(super) fn ask(r: &Report, it: &Item) -> crate::screens::dialogs::Confirm {
+pub(super) fn ask(r: &Report, it: &Item) -> (crate::screens::dialogs::Confirm, Vec<crate::world::mods::World>) {
     let fixes = vec![Fix::Toggle { kind: it.kind, path: it.path.clone(), on: false }];
-    let (_, warn) = crate::warnings(r, &fixes);
-    crate::screens::dialogs::Confirm {
+    let (_, warn, worlds) = crate::warnings(r, &fixes);
+    (crate::screens::dialogs::Confirm {
         title: t!("crashflow-ask", name = it.name()),
         ok: t!("crashflow-off"),
         notes: vec![t!("crashflow-keep")],
@@ -85,7 +85,7 @@ pub(super) fn ask(r: &Report, it: &Item) -> crate::screens::dialogs::Confirm {
         faces: vec![(String::new(), face_of(&crate::game::model::Look::of(it, version_of(it).to_string())))],
         fixes,
         ..Default::default()
-    }
+    }, worlds)
 }
 
 pub(super) fn status(ui: &mut egui::Ui, it: &Item) {

@@ -27,7 +27,7 @@ pub(crate) struct Confirm {
     pub(crate) fixes: Vec<Fix>,
     pub(crate) agreed: Vec<String>, // the problems it tells of (`checks::key`): a yes takes them
     pub(crate) switch: Option<crate::screens::upgrade::Switch>, // a move to another game version: its own middle, no count on the button
-    pub(crate) worlds: Option<crate::world::copies_move::Worlds>, // the worlds to copy before that move, or to put back when it is undone
+    pub(crate) worlds: Option<crate::world::copies_move::Worlds>, // worlds to copy or put back on undo
     pub(crate) played: Option<(String, Vec<crate::world::mods::World>)>, // a game taken away: the worlds played there since it was put beside the one of this version
     pub(crate) lan: Option<crate::share::view::LanCtx>, // a pack from a friend over Wi-Fi: its files come first, then the fixes run
     pub(crate) at: Option<crate::own_server::Server>, // the fixes are for this server's folder («Свой сервер»), not the game
@@ -799,6 +799,13 @@ impl App {
                     Some(w) => way_own(ui, w, picked, c.choices.len(), &icons),
                     None => true,
                 };
+                let removal = c.worlds.as_ref().is_some_and(|w| w.removal());
+                if removal {
+                    for (_, face) in &c.faces {
+                        mod_face(ui, face, 28.0, |_| {});
+                        ui.add_space(4.0);
+                    }
+                }
                 for w in &c.warn {
                     banner(ui, ORANGE, &t!("windows-careful"), w);
                 }
@@ -873,7 +880,7 @@ impl App {
                             }
                         }
                         let mut heading = "";
-                        for (h, face) in &c.faces {
+                        for (h, face) in c.faces.iter().filter(|_| !removal) {
                             if h != heading {
                                 heading = h;
                                 ui.add_space(6.0);
@@ -909,7 +916,7 @@ impl App {
             let short = c.worlds.as_ref().filter(|w| w.short());
             let close = if short.is_some() {
                 String::new()
-            } else if plain || c.worlds.is_some() {
+            } else if plain || c.worlds.as_ref().is_some_and(|w| !w.removal()) {
                 t!("windows-close-launcher") // its list of installations changes
             } else if let Some(w) = c.way.as_ref().filter(|w| w.own && w.at.is_some()) {
                 // Modrinth App keeps its list in memory: closed, it reads the new one. Prism finds a new folder itself.
@@ -951,7 +958,10 @@ impl App {
                 if primary(ui, can, &ok, if c.danger { *RED } else { ACCENT }).clicked() {
                     answer = Some(true);
                 }
-                if ui.button(if can || !known { t!("common-cancel") } else { t!("common-close") }).clicked() {
+                let removal = c.worlds.as_ref().is_some_and(|w| w.removal());
+                let cancel = ui.button(if can || !known || removal { t!("common-cancel") } else { t!("common-close") });
+                if removal { focus_first(ui, &cancel); }
+                if cancel.clicked() {
                     answer = Some(false);
                 }
             });

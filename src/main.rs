@@ -462,25 +462,38 @@ fn said_of(r: &Report, root: &Path, f: &Fix, keys: Option<&crate::game::keys::Fo
     }
 }
 
-/// What the files going away (or switched off) take with them, in words: switched-on mods that need them, worlds that
-/// lose their things. With the places of those files in the report.
-fn warnings(r: &Report, fixes: &[Fix]) -> (Vec<usize>, Vec<String>) {
+/// A copy made for another change is not a change of its own in the toast.
+fn report_success(f: &Fix, fixes: &[Fix]) -> bool {
+    !matches!(f, Fix::CopyWorld { .. }) || fixes.iter().all(|f| matches!(f, Fix::CopyWorld { .. }))
+}
+
+/// Files that will no longer supply their mods to the game.
+fn leaving(r: &Report, fixes: &[Fix]) -> Vec<usize> {
     let find = |p: &PathBuf| r.items.iter().position(|it| &it.path == p);
-    let leaving: Vec<usize> = fixes
+    fixes
         .iter()
         .filter_map(|f| match f {
             Fix::Toggle { path, on: false, .. } | Fix::Backup(path) => find(path),
             _ => None,
         })
-        .collect();
+        .collect()
+}
+
+/// Files going away, what needs them, and the worlds to offer to copy.
+fn warnings(r: &Report, fixes: &[Fix]) -> (Vec<usize>, Vec<String>, Vec<world::mods::World>) {
+    let leaving = leaving(r, fixes);
     let mut warn: Vec<String> = queue::needed(r, fixes)
         .into_iter()
         .map(|(i, users)| t!("main-needed-by", name = r.items[i].name(), users = short_list(&users.iter().map(|&j| r.items[j].name()).collect::<Vec<_>>(), 6)))
         .collect();
-    for (name, worlds) in world::mods::at_risk(r, &leaving) {
-        warn.push(t!("main-worlds-risk", name = name, place = world::mods::place(&worlds)));
+    let mut names = HashSet::new();
+    for (i, worlds) in world::mods::risks(r, &leaving) {
+        names.extend(worlds.iter().map(|w| &w.name));
+        let shown: Vec<_> = worlds.iter().map(|w| w.shown().to_string()).collect();
+        warn.push(t!("main-worlds-risk", name = r.items[i].name(), place = world::mods::place(&shown)));
     }
-    (leaving, warn)
+    let worlds = r.worlds.iter().filter(|w| names.contains(&w.name)).cloned().collect();
+    (leaving, warn, worlds)
 }
 
 impl queue::Title {
@@ -844,12 +857,19 @@ impl App {
         let asked = r.map(|r| queue::needed_names(r, &fixes)).unwrap_or_default();
         let agreed = self.ask.agreed.iter().cloned().chain(r.map(|r| queue::needed_keys(r, &fixes)).unwrap_or_default()).collect();
         let said: Vec<(Fix, changes::Said)> = r.map(|r| fixes.iter().flat_map(|f| said_of(r, &game.root, f, self.opts.seen.as_ref().map(|s| &s.keys)).into_iter().map(|s| (f.clone(), s))).collect()).unwrap_or_default();
+        let removal = r.filter(|_| game.at.is_none() && fixes.iter().all(|f| matches!(f, Fix::Backup(_) | Fix::CopyWorld { .. })))
+            .map(|r| {
+                world::mods::risks(r, &leaving(r, &fixes)).into_iter().map(|(i, worlds)| {
+                    (r.items[i].path.clone(), worlds.iter().map(|w| w.name.clone()).collect())
+                }).collect()
+            }).unwrap_or_default();
         // It goes: the rows it changes are ticked no more (in the game's lists, among its notes and a server's plugins).
         lists::untick(&mut self.lists.checked, &fixes);
         lists::untick(&mut self.home.notes.ticked, &fixes);
         self.own.untick(&fixes);
         let id = self.queue.push(title, game, fixes, undo);
         if let Some(t) = self.queue.get(id) {
+            t.removal = removal;
             (t.asked, t.after, t.said, t.agreed) = (asked, after, said, agreed);
         }
         self.next_task();
@@ -904,6 +924,7 @@ impl App {
         }
         let Some(t) = self.queue.get(id) else { return };
         t.state = queue::State::Runs;
+        let removal = t.removal.clone();
         let (fixes, said, agreed) = (t.fixes.clone(), t.said.clone(), t.agreed.clone());
         let what = if t.undo.1 { changes::What::Undo } else if matches!(fixes.as_slice(), [Fix::Rollback(_)]) {
             changes::What::Rollback
@@ -955,6 +976,7 @@ impl App {
                 }
                 send(Msg::Queue(queue::Event::Tried(id, Box::new(f.clone()), r.is_ok())));
                 send(match r {
+                    Ok(_) if !report_success(f, &job.fixes) => return,
                     Ok(line) => Msg::Log(line),
                     Err(e) if matches!(f, Fix::Rollback(_)) => Msg::RollbackFailed(id, e),
                     Err(e) => Msg::Failed(t!("main-failed-error", error = crate::fault::told(&e)), e),
@@ -962,8 +984,11 @@ impl App {
             };
             let ran = crate::apply::run(&job, &shared, &told);
             if !ran.held.is_empty() {
-                let worlds = matches!(ran.held[..], [Fix::WorldBack { .. }, ..]);
-                send(Msg::Log(if worlds { t!("main-worlds-stopped") } else { t!("main-switch-stopped") }));
+                if matches!(ran.held[..], [Fix::WorldBack { .. }, ..]) {
+                    send(Msg::Log(t!("main-worlds-stopped")));
+                } else if loader.is_some() {
+                    send(Msg::Log(t!("main-switch-stopped")));
+                }
                 // Not done either: «Не получилось» counts them, and «Повторить» tries them again with the loader.
                 for f in &ran.held {
                     send(Msg::Queue(queue::Event::Tried(id, Box::new(f.clone()), false)));
@@ -987,6 +1012,8 @@ impl App {
                 }
                 if let Some(to) = went.iter().find_map(|f| if let Fix::Loader { mc, .. } = f { Some(mc).filter(|mc| **mc != job.p.mc) } else { None }) {
                     changes::add_move(b, &changes::Move { from: job.p.mc.clone(), to: to.clone(), copies: world::copies::as_now(&root) });
+                } else {
+                    world::copies::record_removal(&root, b, removal, &went);
                 }
             }
             if ran.journal_failed {
@@ -1150,7 +1177,7 @@ impl App {
             return;
         }
         let find = |p: &PathBuf| r.items.iter().position(|it| &it.path == p);
-        let (leaving, warn) = warnings(r, &fixes);
+        let (leaving, warn, risk) = warnings(r, &fixes);
         // Updates are shown one per line with what is new, and each can be unticked.
         let (ups, fixes): (Vec<Fix>, Vec<Fix>) = fixes.into_iter().partition(|f| matches!(f, Fix::Update { .. }));
         // An older version picked in the versions window: a way back, not an update (dated as the versions window
@@ -1226,7 +1253,12 @@ impl App {
         // Updates: what changed in them (always: a little text), and which of them go in (if the setting is on).
         let news = choices.iter().filter_map(|c| if let Fix::Update { kind, new, .. } = &c.fix { Some((new.project.clone(), *kind)) } else { None }).collect();
         self.want_news(news);
-        self.ask.open = Some(Confirm { title, counted: if several { Some(|n| t!("main-changes", n = n)) }
+        let worlds = if at.is_none() && !several && choices.is_empty() {
+            self.removal_worlds(risk)
+        } else {
+            None
+        };
+        self.ask.open = Some(Confirm { title, worlds, counted: if several { Some(|n| t!("main-changes", n = n)) }
             else if back { Some(|n| t!("main-back-files", n = n)) }
             else { None }, ok, danger, warn, notes, lines, faces, choices, updates, fixes, at, ..Default::default() });
         self.look_updates();

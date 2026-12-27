@@ -31,3 +31,19 @@ copies_move-not-ready = { $n ->
     }
 copies_move-not-again = Try again
 copies_move-not-leave = Don't switch
+
+copies_move-one = I'll copy the world first
+copies_move-mod-about = If you change your mind, you can bring the world back from its copy as it is now.
+copies_move-mod-back = { $n ->
+        [1] These worlds were already played without this mod. In the copies they are as they were with it.
+       *[other] These worlds were already played without these mods. In the copies they are as they were with them.
+    }
+copies_move-mod-lost = What was done in the ticked worlds since then will be gone from them.
+copies_move-mod-gone = The world “{ $world }” will stay as it is now: its copy is gone.
+copies_move-mod-alone = The worlds will not come back from their copies this way. To bring them back too, undo the mod's removal on its own.
+copies_move-mod-not = { $n ->
+        [1] The mod was left as it was
+       *[other] The mods were left as they were
+    }
+copies_move-mod-leave = Leave as is
+copies_move-one-room = The copy takes up to { $need }, the disk has { $free } free
