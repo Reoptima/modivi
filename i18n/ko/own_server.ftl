@@ -43,7 +43,7 @@ own_server-eula-none = 이 서버는 한 번도 켠 적이 없어요. 처음 켜
 own_server-eula-false = eula.txt에 eula=true라고 적혀 있지 않으면 서버가 켜지지 않아요. 그렇게 적는 것이 [EULA](term-eula)에 동의하는 거예요. 내용을 읽어 보고, 동의한다면 직접 바꾸세요. Modivi는 대신 동의하지 않아요.
 own_server-eula-read = EULA 읽기
 own_server-eula-open = eula.txt 열기
-    .tip = 파일이 글자 쓰는 프로그램에서 열려요. 거기서 false를 true로 바꾸고 저장하세요
+    .tip = 파일이 글자 쓰는 프로그램에서 열려요. 거기서 false를 true로 바꾸고 저장하세요.
 own_server-again = { common-check-again }
     .tip = 서버 폴더를 한 번 더 읽고, 서버가 실행 중인지 물어봐요
 own_server-world = 세계 열기

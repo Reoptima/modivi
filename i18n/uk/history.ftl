@@ -24,7 +24,7 @@ history-what-exactly = Що саме: { $n } { $n ->
 history-old = старий запис: повернуться прибрані файли, а нові версії залишаться — зайве потім підкаже сторінка «Моя гра»
 history-undo = Повернути як було
 
-history-delete-tip = Видалити копію назавжди. Скасувати цю зміну вже не можна буде
+history-delete-tip = Видалити копію назавжди. Скасувати цю зміну вже не можна буде.
 # For a screen reader: the two buttons of each entry, told apart by the entry's headline ($what).
 history-undo-name = { history-undo }: { $what }
 history-delete-name = Видалити копію назавжди: { $what }
@@ -189,7 +189,7 @@ history-bulk-undo = Повернути як було ({ $n })
     .tip = Скасувати позначені зміни по черзі, від нових до старих
 
 history-bulk-delete = Видалити копії ({ $n })
-    .tip = Видалити копії позначених змін назавжди. Скасувати ці зміни вже не можна буде
+    .tip = Видалити копії позначених змін назавжди. Скасувати ці зміни вже не можна буде.
 
 history-undo-many = Скасувати { $n } { $n ->
         [one] зміну

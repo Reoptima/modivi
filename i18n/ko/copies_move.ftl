@@ -16,7 +16,7 @@ copies_move-back-title = 세계도 사본으로 되돌리기
 copies_move-back-about = 이 세계들은 이미 { $mc }에서 열렸어요. 이전 게임에서는 제대로 열리지 않아요. 넘어가기 전에 사본을 만들어 두었어요.
 copies_move-of = { $when } 사본
 copies_move-back-short = { $lack } 모자라요. 세계 하나의 체크를 풀거나 공간을 비워 주세요.
-copies_move-back-lost = 넘어간 뒤에 체크한 세계에서 한 일은 사라져요.
+copies_move-back-lost = 넘어간 뒤에 한 일은 체크한 세계에서 사라져요.
 copies_move-back-kept = 지금 세계는 백업으로 가요. 그것도 ‘{ history-title }’에서 되돌릴 수 있어요.
 # Its copy, made before the move, is deleted.
 copies_move-back-gone = 세계 ‘{ $world }’은(는) 지금 그대로 남아요. 넘어가기 전에 만든 사본이 이제 없어요.
@@ -32,12 +32,12 @@ copies_move-not-again = 다시 해 보기
 copies_move-not-leave = 넘어가지 않기
 
 copies_move-one = 먼저 세계를 복사할게요
-copies_move-mod-about = 마음이 바뀌면 복사본으로 세계를 지금 상태로 되돌릴 수 있어요.
+copies_move-mod-about = 마음이 바뀌면 사본으로 세계를 지금 모습 그대로 되돌릴 수 있어요.
 copies_move-mod-back = { $n ->
         [1] 이 세계들에서는 이미 이 모드 없이 플레이했어요. 사본에는 이 모드가 있을 때의 모습이 남아 있어요.
        *[other] 이 세계들에서는 이미 이 모드들 없이 플레이했어요. 사본에는 이 모드들이 있을 때의 모습이 남아 있어요.
     }
-copies_move-mod-lost = 그 뒤에 체크한 세계에서 한 일은 사라져요.
+copies_move-mod-lost = 그 뒤에 한 일은 체크한 세계에서 사라져요.
 copies_move-mod-gone = 세계 ‘{ $world }’은(는) 지금 그대로 남아요. 사본이 이제 없어요.
 copies_move-mod-alone = 이렇게 하면 세계는 사본으로 돌아오지 않아요. 세계도 되돌리려면 뺀 모드만 따로 되돌리세요.
 copies_move-mod-not = { $n ->

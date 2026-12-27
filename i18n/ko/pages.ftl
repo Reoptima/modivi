@@ -12,7 +12,7 @@ pages-update = 업데이트{ $tag }
 
 pages-new-version-tip = 새 버전: { $version }
 
-pages-try-off-tip = 지우지 않고 꺼요. 튕김이 없어지면 그 모드 탓이에요. 버튼 하나로 다시 켤 수 있어요
+pages-try-off-tip = 지우지 않고 꺼요. 튕김이 없어지면 그 모드 탓이에요. 버튼 하나로 다시 켤 수 있어요.
 
 pages-pill-off = 꺼짐
 
@@ -118,7 +118,7 @@ pages-ups-held = 아직 맞지 않는 새 버전: { $n }개
     .tip = 어떤 모드 때문인지, 무엇을 할 수 있는지 보여 줄게요
 pages-ups-look = 보기
 pages-held = 새 버전이 아직 맞지 않아요
-    .tip = { $version } 버전은 다른 모드와 함께 작동하지 않아요. 누르면 이유를 보여 줄게요
+    .tip = { $version } 버전은 다른 모드와 함께 작동하지 않아요. 누르면 이유를 보여 줄게요.
 # The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
 pages-update-picked = 업데이트 { $all }개 중 { $n }개 선택
     .text = 업데이트하기 전에 새로운 점을 보여 줄게요.
@@ -217,7 +217,7 @@ pages-notes-gone = 게임에서 켜져 있는데 파일이 없어요. 게임이 
 
 pages-notes-similar-tip = 모드 페이지에서 비슷한 모드가 있는 곳을 열어요
 
-pages-remove-tip = 파일은 지워지지 않아요. ‘{ history-title }’에서 되돌릴 수 있어요
+pages-remove-tip = 파일은 지워지지 않아요. ‘{ history-title }’에서 되돌릴 수 있어요.
 
 pages-issue-mod-page = 모드 사이트
 
@@ -340,7 +340,7 @@ pages-row-unused = 지금은 필요한 모드가 없어요
 
 pages-row-needed = 필요한 모드: { $names }
 
-pages-row-remove-tip = 백업으로 옮겨요. ‘{ history-title }’에서 되돌릴 수 있어요
+pages-row-remove-tip = 백업으로 옮겨요. ‘{ history-title }’에서 되돌릴 수 있어요.
 # For a screen reader: a row of a list, said as the button that opens its page. $name; $version when $known is
 # yes; $on: no when it is switched off (then said with the grey mark of the row).
 pages-row-name = { $known ->
@@ -411,7 +411,7 @@ pages-crash-suspects = 관련 있는 모드
 
 pages-crash-pack = 리소스 팩: 게임이 고장 난 곳을 바꾸는 팩이고, 그때 켜져 있었어요
 
-pages-crash-pack-off-tip = 게임 설정에서 이 팩을 꺼요. 버튼 하나로 다시 켤 수 있어요
+pages-crash-pack-off-tip = 게임 설정에서 이 팩을 꺼요. 버튼 하나로 다시 켤 수 있어요.
 
 pages-crash-calm = 그 뒤로 { $n }번 더 플레이했는데 튕기지 않았어요.
 
@@ -469,7 +469,7 @@ pages-changed-more = 변경 { $n }개 더
 
 pages-tip-memory = { $gb } GB로 정하기
 
-pages-tip-memory-tip = 런처의 내 설치 설정에서 메모리를 바꿔요. ‘{ history-title }’에서 되돌릴 수 있어요
+pages-tip-memory-tip = 런처의 내 설치 설정에서 메모리를 바꿔요. ‘{ history-title }’에서 되돌릴 수 있어요.
 
 pages-tip-copy-path = 경로 복사
 
@@ -527,9 +527,9 @@ pages-authors-report = { $name } · #{ $number } · { $state ->
        *[closed] 고치지 않고 닫혔어요
     } · { $when }에 업데이트
 
-pages-settings-mod-tip = 이 모드의 설정이에요. 모드 자체에 있는 것과 같아요
+pages-settings-mod-tip = 이 모드의 설정이에요. 모드 자체에 있는 것과 같아요.
 
-pages-settings-shader-tip = 이 셰이더의 설정이에요. Iris에 있는 것과 같아요
+pages-settings-shader-tip = 이 셰이더의 설정이에요. Iris에 있는 것과 같아요.
 
 pages-one-shader = 셰이더를 하나만 선택하세요. 한 번에 하나만 쓸 수 있어요.
 

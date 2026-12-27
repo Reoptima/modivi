@@ -134,7 +134,7 @@ main-off-files = 关闭 { $n } 个文件？
 
 main-needed-by = 这些模组需要“{ $name }”：{ $users }。没有它，它们就不能用了。
 
-main-worlds-risk = 你在{ $place }里玩的时候装着“{ $name }”。如果没有它就进入那里，里面属于它的东西（建筑、物品、生物）会永久消失。只要你不进去，就什么都不会丢：可以把它重新启用。
+main-worlds-risk = 你在{ $place }里玩的时候装着“{ $name }”。如果没有它就进入那里，里面属于它的东西（建筑、物品、生物）会永久消失。只要你不进去，就什么都不会丢：模组还能恢复。
 
 main-update-line = { $name }：从 { $from } 升到 { $to }
 # Several kinds of change at once: each one is a ticked line under it. $n: how many changes.

@@ -52,7 +52,7 @@ versions-is-now = このバージョンが今入っています
 versions-update = { $version }にアップデート
 
 versions-back = { $version }に戻す…
-    .tip = 今入っているものはバックアップに入ります。「{ history-title }」で戻せます
+    .tip = 今入っているものはバックアップに入ります。「{ history-title }」で戻せます。
 
 versions-pin = 固定して、「{ pages-update-all }」で変わらないようにする
 

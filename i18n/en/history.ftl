@@ -23,7 +23,7 @@ history-what-exactly = What exactly: { $n } { $n ->
 history-old = an old entry: removed files come back, but new versions stay, and the “My game” page will point out anything extra later
 history-undo = Put it back as it was
 
-history-delete-tip = Delete the copy for good. This change can't be undone after that
+history-delete-tip = Delete the copy for good. This change can't be undone after that.
 # For a screen reader: the two buttons of each entry, told apart by the entry's headline ($what).
 history-undo-name = { history-undo }: { $what }
 history-delete-name = Delete the copy for good: { $what }
@@ -174,7 +174,7 @@ history-bulk-undo = Put back as it was ({ $n })
     .tip = Put the ticked changes back one by one, the newest first
 
 history-bulk-delete = Delete backups ({ $n })
-    .tip = Delete the backups of the ticked changes for good. These changes can't be undone after that
+    .tip = Delete the backups of the ticked changes for good. These changes can't be undone after that.
 
 history-undo-many = Put { $n } { $n ->
         [one] change

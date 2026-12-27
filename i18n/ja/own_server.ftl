@@ -43,7 +43,7 @@ own_server-eula-none = このサーバーは、まだ一度も起動されてい
 own_server-eula-false = eula.txtにeula=trueと書いていないと、サーバーは起動しません。こう書くのが[EULA](term-eula)への同意になります。内容を読んで、同意するなら自分で書き換えてください。Modiviは代わりに同意しません。
 own_server-eula-read = EULAを読む
 own_server-eula-open = eula.txtを開く
-    .tip = ファイルが文字を書くプログラムで開きます。そこでfalseをtrueに変えて、保存してください
+    .tip = ファイルが文字を書くプログラムで開きます。そこでfalseをtrueに変えて、保存してください。
 own_server-again = { common-check-again }
     .tip = サーバーのフォルダーをもう一度読んで、起動しているかを確かめます
 own_server-world = ワールドを開く

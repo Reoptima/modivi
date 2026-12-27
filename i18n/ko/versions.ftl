@@ -52,7 +52,7 @@ versions-is-now = 지금 이 버전이 설치되어 있어요
 versions-update = { $version }(으)로 업데이트
 
 versions-back = { $version } 버전으로 돌아가기…
-    .tip = 지금 설치된 버전은 백업으로 가요. ‘{ history-title }’에서 되돌릴 수 있어요
+    .tip = 지금 설치된 버전은 백업으로 가요. ‘{ history-title }’에서 되돌릴 수 있어요.
 
 versions-pin = 고정해서 ‘{ pages-update-all }’가 건드리지 않게 하기
 

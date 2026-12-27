@@ -12,7 +12,7 @@ pages-update = 更新{ $tag }
 
 pages-new-version-tip = 新版本：{ $version }
 
-pages-try-off-tip = 只关闭，不删除。如果不再崩溃，就是它的问题。想再启用，点一下按钮
+pages-try-off-tip = 只关闭，不删除。如果不再崩溃，就是它的问题。想再启用，点一下按钮。
 
 pages-pill-off = 已关闭
 
@@ -118,7 +118,7 @@ pages-ups-held = 暂时不合适的新版本：{ $n } 个
     .tip = 我会告诉你是哪些模组妨碍了，以及可以怎么办
 pages-ups-look = 看看
 pages-held = 新版本暂时不合适
-    .tip = { $version } 版不能和你的其他模组一起用。点一下，我告诉你为什么
+    .tip = { $version } 版不能和你的其他模组一起用。点一下，我告诉你为什么。
 # The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
 pages-update-picked = 已选 { $all } 个更新中的 { $n } 个
     .text = 更新前我会告诉你有什么新内容。
@@ -411,7 +411,7 @@ pages-crash-suspects = 有关的模组
 
 pages-crash-pack = 资源包：它改动了游戏出问题时正在处理的东西，当时是启用的
 
-pages-crash-pack-off-tip = 我会在游戏设置里关掉这个资源包。想再启用，点一下按钮
+pages-crash-pack-off-tip = 我会在游戏设置里关掉这个资源包。想再启用，点一下按钮。
 
 pages-crash-calm = 之后你又玩了 { $n } 次，没有再崩溃。
 
@@ -469,7 +469,7 @@ pages-changed-more = 还有 { $n } 项改动
 
 pages-tip-memory = 设置为 { $gb } GB
 
-pages-tip-memory-tip = 我会改你在启动器里那个配置的内存。可以在“{ history-title }”里恢复
+pages-tip-memory-tip = 我会改你在启动器里那个配置的内存。可以在“{ history-title }”里恢复。
 
 pages-tip-copy-path = 复制路径
 

@@ -20,7 +20,7 @@ windows-toast-troubles = { $what }
 
 windows-toast-cancel = 실행 취소
 
-windows-toast-undo-tip = 원래대로 되돌려요. 파일은 백업에서 기다리고 있어요
+windows-toast-undo-tip = 원래대로 되돌려요. 파일은 백업에서 기다리고 있어요.
 
 windows-toast-hide = 숨기기
 

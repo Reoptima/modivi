@@ -15,7 +15,7 @@ pages-update = Обновить{ $tag }
 # Hover text on the update button. $version: the new version.
 pages-new-version-tip = Новая версия: { $version }
 # Hover text on "Выключить" for a mod or pack that may cause a crash.
-pages-try-off-tip = Выключу, не удаляя. Пропал вылет — значит, дело в нём. Включить обратно — одной кнопкой
+pages-try-off-tip = Выключу, не удаляя. Пропал вылет — значит, дело в нём. Включить обратно — одной кнопкой.
 # Grey marks on the right of a row.
 pages-pill-off = выключен
 pages-pill-gone = убран с Modrinth
@@ -147,7 +147,7 @@ pages-ups-held = Новые версии пока не подходят: { $n }
 pages-ups-look = Посмотреть
 # In a mod's row and on its page, in place of «Обновить»; a click tells why. $version: the new version.
 pages-held = Новая версия пока не подходит
-    .tip = Версия { $version } не работает с другими твоими модами. Нажми — покажу, почему
+    .tip = Версия { $version } не работает с другими твоими модами. Нажми — покажу, почему.
 # The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
 pages-update-picked = Выбрано { $n } из { $all } { $all ->
         [one] обновления
@@ -489,7 +489,7 @@ pages-crash-where = Где сломалось: { $kind ->
 pages-crash-suspects = Кто замешан
 # Under a resource pack's name.
 pages-crash-pack = ресурспак: меняет то, на чём сломалась игра, и был тогда включён
-pages-crash-pack-off-tip = Выключу пак в настройках игры. Включить обратно — одной кнопкой
+pages-crash-pack-off-tip = Выключу пак в настройках игры. Включить обратно — одной кнопкой.
 # $n: how many games went fine since.
 pages-crash-calm = После этого ты играл ещё { $n } { $n ->
         [one] раз
@@ -549,7 +549,7 @@ pages-changed-more = и ещё { $n } { $n ->
 ## A crash card: things to try, with their buttons
 # $gb: how many gigabytes of memory to give the game.
 pages-tip-memory = Поставить { $gb } ГБ
-pages-tip-memory-tip = Поменяю память в твоей установке в лаунчере. Вернуть можно в окне «{ history-title }»
+pages-tip-memory-tip = Поменяю память в твоей установке в лаунчере. Вернуть можно в окне «{ history-title }».
 # Copies the path to the game's Java (shown on hover); then says it is done for a moment.
 pages-tip-copy-path = Скопировать путь
 pages-tip-copied = Скопировано

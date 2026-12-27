@@ -7,7 +7,7 @@ history-empty = 아직 되돌릴 수 있는 변경이 없어요.
 history-total = 사본 용량: { $size }
 
 history-free = 공간 비우기…
-    .tip = ‘디스크 공간’이 열려요. 한 달보다 오래된 사본을 한꺼번에 지울 수 있어요
+    .tip = ‘디스크 공간’이 열려요. 한 달보다 오래된 사본을 한꺼번에 지울 수 있어요.
 history-folder = 사본 폴더 열기
 
 
@@ -20,7 +20,7 @@ history-what-exactly = 자세히: 파일 { $n }개
 history-old = 오래된 기록이에요. 뺀 파일은 돌아오지만 새 버전은 그대로 남아요. 남는 것은 나중에 ‘내 게임’ 페이지가 알려 줘요
 history-undo = 원래대로 되돌리기
 
-history-delete-tip = 사본을 완전히 지워요. 그러면 이 변경은 더 이상 되돌릴 수 없어요
+history-delete-tip = 사본을 완전히 지워요. 그러면 이 변경은 더 이상 되돌릴 수 없어요.
 # For a screen reader: the two buttons of each entry, told apart by the entry's headline ($what).
 history-undo-name = { history-undo }: { $what }
 history-delete-name = 사본 완전히 지우기: { $what }
@@ -129,7 +129,7 @@ history-bulk-undo = 원래대로 되돌리기 ({ $n })
     .tip = 체크한 변경을 최신 것부터 하나씩 되돌려요
 
 history-bulk-delete = 사본 지우기 ({ $n })
-    .tip = 체크한 변경의 사본을 완전히 지워요. 그러면 이 변경들은 더 이상 되돌릴 수 없어요
+    .tip = 체크한 변경의 사본을 완전히 지워요. 그러면 이 변경들은 더 이상 되돌릴 수 없어요.
 
 history-undo-many = 변경 { $n }개를 원래대로 되돌릴까요?
     .note = 최신 것부터 하나씩 되돌려요. 하나라도 끝까지 되돌리지 못하면, 파일이 섞이지 않도록 나머지는 건드리지 않아요. 이 변경들 뒤에 생긴 파일도 지워지지 않아요. 그것도 사본에 들어가요.

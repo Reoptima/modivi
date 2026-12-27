@@ -156,7 +156,7 @@ main-off-files = { $n } { $n ->
 
 main-needed-by = Von „{ $name }“ hängen diese ab: { $users }. Ohne ihn funktionieren sie nicht mehr.
 
-main-worlds-risk = Mit „{ $name }“ wurde in { $place } gespielt. Wenn du ohne ihn dort hineingehst, ist alles, was von ihm stammt (Bauten, Gegenstände, Kreaturen), für immer weg. Solange du nicht hineingehst, ist nichts verloren: Du kannst ihn wieder einschalten.
+main-worlds-risk = Mit „{ $name }“ wurde in { $place } gespielt. Wenn du ohne ihn dort hineingehst, ist alles, was von ihm stammt (Bauten, Gegenstände, Kreaturen), für immer weg. Solange du nicht hineingehst, ist nichts verloren: Du kannst den Mod zurückholen.
 
 main-update-line = { $name }: von { $from } auf { $to }
 # Several kinds of change at once: each one is a ticked line under it. $n: how many changes.

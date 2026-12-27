@@ -12,7 +12,7 @@ pages-update = Update{ $tag }
 
 pages-new-version-tip = New version: { $version }
 
-pages-try-off-tip = I'll turn it off without deleting it. If the crash is gone, it was the reason. You can turn it back on with one button
+pages-try-off-tip = I'll turn it off without deleting it. If the crash is gone, it was the reason. You can turn it back on with one button.
 
 pages-pill-off = off
 
@@ -140,7 +140,7 @@ pages-ups-held = New versions that don't fit yet: { $n }
     .tip = I'll show which mods are in the way and what you can do
 pages-ups-look = View
 pages-held = The new version doesn't fit yet
-    .tip = Version { $version } doesn't work with your other mods. Click to see why
+    .tip = Version { $version } doesn't work with your other mods. Click to see why.
 # The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
 pages-update-picked = { $n } of { $all } { $all ->
         [one] update
@@ -470,7 +470,7 @@ pages-crash-suspects = Who is involved
 
 pages-crash-pack = resource pack: it changes the thing the game broke on, and it was turned on then
 
-pages-crash-pack-off-tip = I'll turn the pack off in the game's settings. You can turn it back on with one button
+pages-crash-pack-off-tip = I'll turn the pack off in the game's settings. You can turn it back on with one button.
 
 pages-crash-calm = After that you played { $n } more { $n ->
         [one] time
@@ -534,7 +534,7 @@ pages-changed-more = and { $n } more { $n ->
 
 pages-tip-memory = Set { $gb } GB
 
-pages-tip-memory-tip = I'll change the memory in your launcher installation. You can undo it in “{ history-title }”
+pages-tip-memory-tip = I'll change the memory in your launcher installation. You can undo it in “{ history-title }”.
 
 pages-tip-copy-path = Copy the path
 

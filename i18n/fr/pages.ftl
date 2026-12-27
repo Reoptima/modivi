@@ -12,7 +12,7 @@ pages-update = Mettre à jour{ $tag }
 
 pages-new-version-tip = Nouvelle version : { $version }
 
-pages-try-off-tip = Je le désactive sans le supprimer. Si le plantage disparaît, c'était lui. Un bouton permet de le réactiver
+pages-try-off-tip = Je le désactive sans le supprimer. Si le plantage disparaît, c'était lui. Un bouton permet de le réactiver.
 
 pages-pill-off = désactivé
 
@@ -140,7 +140,7 @@ pages-ups-held = Nouvelles versions qui ne vont pas encore : { $n }
     .tip = Je te montre quels mods bloquent et ce que tu peux faire
 pages-ups-look = Voir
 pages-held = La nouvelle version ne va pas encore
-    .tip = La version { $version } ne marche pas avec tes autres mods. Clique pour voir pourquoi
+    .tip = La version { $version } ne marche pas avec tes autres mods. Clique pour voir pourquoi.
 # The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
 pages-update-picked = { $n } sur { $all } { $all ->
         [one] mise à jour sélectionnée
@@ -463,7 +463,7 @@ pages-crash-suspects = Qui est concerné
 
 pages-crash-pack = pack de ressources : il change ce sur quoi le jeu a planté, et il était alors activé
 
-pages-crash-pack-off-tip = Je désactive le pack dans les options du jeu. Un bouton permet de le réactiver
+pages-crash-pack-off-tip = Je désactive le pack dans les options du jeu. Un bouton permet de le réactiver.
 
 pages-crash-calm = Après cela, tu as encore joué { $n } fois, et le plantage ne s'est pas répété.
 
@@ -524,7 +524,7 @@ pages-changed-more = et { $n } { $n ->
 
 pages-tip-memory = Mettre { $gb } Go
 
-pages-tip-memory-tip = Je change la mémoire dans ta configuration du launcher. Tu peux annuler dans « { history-title } »
+pages-tip-memory-tip = Je change la mémoire dans ta configuration du launcher. Tu peux annuler dans « { history-title } ».
 
 pages-tip-copy-path = Copier le chemin
 

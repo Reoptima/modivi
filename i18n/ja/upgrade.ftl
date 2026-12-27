@@ -12,7 +12,7 @@ upgrade-check = チェック
 
 upgrade-snapshots = テスト版も表示する
 
-upgrade-snapshots-tip = スナップショットとプレリリースです。本物のバージョンの前に出ます
+upgrade-snapshots-tip = スナップショットとプレリリースです。本物のバージョンの前に出ます。
 
 upgrade-ok = { $version }に切り替えられます
 

@@ -13,9 +13,9 @@ page-news-more = 더 옛날 버전 { $n }개는 Modrinth의 모드 페이지에�
 
 page-author = 만든 사람: { $name }
 
-page-remove-tip = 파일은 백업으로 가요. ‘{ history-title }’에서 되돌릴 수 있어요
+page-remove-tip = 파일은 백업으로 가요. ‘{ history-title }’에서 되돌릴 수 있어요.
 
-page-versions-tip = 다른 버전을 설치해요. 예를 들면 이전 버전으로 돌아갈 수 있어요
+page-versions-tip = 다른 버전을 설치해요. 예를 들면 이전 버전으로 돌아갈 수 있어요.
 page-versions-new-tip = 설치하기 전에 버전 고르기
 page-variant-gone = { $version }이(가) 나왔지만 ‘{ $variant }’ 종류가 없어서, 이건 저절로 업데이트되지 않아요
     .pick = 종류 고르기

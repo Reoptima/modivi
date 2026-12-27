@@ -7,7 +7,7 @@ history-empty = 元に戻せる変更はまだありません。
 history-total = コピーが使っている量：{ $size }
 
 history-free = 空きを増やす…
-    .tip = 「ディスクの空き」が開きます。1か月より古いコピーを、まとめて消せます
+    .tip = 「ディスクの空き」が開きます。1か月より古いコピーを、まとめて消せます。
 history-folder = コピーのフォルダーを開く
 
 
@@ -20,7 +20,7 @@ history-what-exactly = 詳しく：{ $n }個のファイル
 history-old = 古い記録です。外したファイルは戻りますが、新しいバージョンはそのまま残ります。いらないものは、あとで「自分のゲーム」のページが教えてくれます。
 history-undo = 元に戻す
 
-history-delete-tip = コピーを完全に消します。消すと、この変更はもう元に戻せません
+history-delete-tip = コピーを完全に消します。消すと、この変更はもう元に戻せません。
 # For a screen reader: the two buttons of each entry, told apart by the entry's headline ($what).
 history-undo-name = { history-undo }：{ $what }
 history-delete-name = コピーを完全に消す：{ $what }
@@ -129,7 +129,7 @@ history-bulk-undo = 元に戻す（{ $n }）
     .tip = チェックした変更を、新しいものから順に、ひとつずつ元に戻します
 
 history-bulk-delete = コピーを消す（{ $n }）
-    .tip = チェックした変更のコピーを完全に消します。消すと、これらの変更はもう元に戻せません
+    .tip = チェックした変更のコピーを完全に消します。消すと、これらの変更はもう元に戻せません。
 
 history-undo-many = { $n }個の変更を元に戻しますか？
     .note = 新しいものから順に、ひとつずつ戻します。ひとつでも最後まで戻せなかったら、ファイルがまざらないように、残りはさわりません。これらの変更のあとに増えたファイルも消えません。それもコピーに入ります。

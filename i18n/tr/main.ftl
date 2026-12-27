@@ -134,7 +134,7 @@ main-off-files = { $n } dosya kapatılsın mı?
 
 main-needed-by = “{ $name }” modunu şunlar kullanıyor: { $users }. O olmadan çalışmayı bırakırlar.
 
-main-worlds-risk = “{ $name }” modu ile şurada oynandı: { $place }. Mod olmadan oraya girersen, ondan gelen her şey (yapılar, eşyalar, canlılar) sonsuza dek kaybolur. Girmediğin sürece hiçbir şey kaybolmaz: modu geri açabilirsin.
+main-worlds-risk = “{ $name }” modu ile şurada oynandı: { $place }. Mod olmadan oraya girersen, ondan gelen her şey (yapılar, eşyalar, canlılar) sonsuza dek kaybolur. Girmediğin sürece hiçbir şey kaybolmaz: modu geri getirebilirsin.
 
 main-update-line = { $name }: { $from } yerine { $to }
 # Several kinds of change at once: each one is a ticked line under it. $n: how many changes.

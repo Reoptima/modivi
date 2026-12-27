@@ -20,7 +20,7 @@ windows-toast-troubles = { $what }
 
 windows-toast-cancel = 取り消す
 
-windows-toast-undo-tip = 元に戻します。ファイルはバックアップにあります
+windows-toast-undo-tip = 元に戻します。ファイルはバックアップにあります。
 
 windows-toast-hide = 隠す
 

@@ -12,7 +12,7 @@ pages-update = アップデート{ $tag }
 
 pages-new-version-tip = 新しいバージョン：{ $version }
 
-pages-try-off-tip = 消さずにオフにします。クラッシュがなくなったら、原因はこれです。ボタンひとつでまたオンにできます
+pages-try-off-tip = 消さずにオフにします。クラッシュがなくなったら、原因はこれです。ボタンひとつでまたオンにできます。
 
 pages-pill-off = オフ
 
@@ -118,7 +118,7 @@ pages-ups-held = まだ合わない新しいバージョン：{ $n }個
     .tip = どのModがじゃまをしているか、どうすればいいかを見せます
 pages-ups-look = 見る
 pages-held = 新しいバージョンはまだ合いません
-    .tip = バージョン{ $version }は、ほかのModと一緒に動きません。クリックすると理由を見せます
+    .tip = バージョン{ $version }は、ほかのModと一緒に動きません。クリックすると理由を見せます。
 # The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
 pages-update-picked = アップデート{ $all }個のうち{ $n }個を選びました
     .text = アップデートの前に、何が新しくなるか見せます。
@@ -217,7 +217,7 @@ pages-notes-gone = ゲームでオンになっていますが、ファイルが�
 
 pages-notes-similar-tip = Modのページの、似たModのところを開きます
 
-pages-remove-tip = ファイルは消えません。「{ history-title }」で戻せます
+pages-remove-tip = ファイルは消えません。「{ history-title }」で戻せます。
 
 pages-issue-mod-page = Modのサイト
 
@@ -340,7 +340,7 @@ pages-row-unused = 今は使っているModがありません
 
 pages-row-needed = 必要としているもの：{ $names }
 
-pages-row-remove-tip = バックアップに入れます。「{ history-title }」で戻せます
+pages-row-remove-tip = バックアップに入れます。「{ history-title }」で戻せます。
 # For a screen reader: a row of a list, said as the button that opens its page. $name; $version when $known is
 # yes; $on: no when it is switched off (then said with the grey mark of the row).
 pages-row-name = { $known ->
@@ -398,7 +398,7 @@ pages-crash-open-report = レポートを開く
 
 pages-crash-open-tip = メモ帳で開きます
 
-pages-crash-open-gz-tip = ファイルをフォルダーの中で見せます。圧縮されているからです
+pages-crash-open-gz-tip = ファイルをフォルダーの中で見せます。圧縮されているからです。
 
 pages-crash-where = 壊れた場所：{ $kind ->
         [block] ブロック
@@ -411,7 +411,7 @@ pages-crash-suspects = 関係しているMod
 
 pages-crash-pack = リソースパック：ゲームが壊れたところを変えていて、そのときオンでした
 
-pages-crash-pack-off-tip = ゲームの設定でパックをオフにします。ボタンひとつでまたオンにできます
+pages-crash-pack-off-tip = ゲームの設定でパックをオフにします。ボタンひとつでまたオンにできます。
 
 pages-crash-calm = そのあと{ $n }回遊びましたが、クラッシュはもう起きていません。
 
@@ -469,7 +469,7 @@ pages-changed-more = ほか{ $n }件の変更
 
 pages-tip-memory = { $gb } GBにする
 
-pages-tip-memory-tip = ランチャーの起動構成のメモリを変えます。「{ history-title }」で戻せます
+pages-tip-memory-tip = ランチャーの起動構成のメモリを変えます。「{ history-title }」で戻せます。
 
 pages-tip-copy-path = パスをコピー
 
@@ -527,9 +527,9 @@ pages-authors-report = { $name } · #{ $number } · { $state ->
        *[closed] 直さずに閉じられました
     } · { $when }に更新
 
-pages-settings-mod-tip = このModの設定です。Mod本体と同じものです
+pages-settings-mod-tip = このModの設定です。Mod本体と同じものです。
 
-pages-settings-shader-tip = このシェーダーの設定です。Irisと同じものです
+pages-settings-shader-tip = このシェーダーの設定です。Irisと同じものです。
 
 pages-one-shader = シェーダーを1つ選んでください。同時に使えるのは1つだけです。
 

@@ -13,9 +13,9 @@ page-news-more = さらに前のバージョンが{ $n }個あります。Modrin
 
 page-author = 作った人：{ $name }
 
-page-remove-tip = ファイルはバックアップに入ります。「{ history-title }」で戻せます
+page-remove-tip = ファイルはバックアップに入ります。「{ history-title }」で戻せます。
 
-page-versions-tip = ほかのバージョンを入れます。たとえば、前のものに戻せます
+page-versions-tip = ほかのバージョンを入れます。たとえば、前のものに戻せます。
 page-versions-new-tip = 入れる前にバージョンを選ぶ
 page-variant-gone = { $version }が出ましたが、「{ $variant }」がないので、これは自動ではアップデートされません
     .pick = 種類を選ぶ

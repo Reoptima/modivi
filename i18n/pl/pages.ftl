@@ -12,7 +12,7 @@ pages-update = Zaktualizuj{ $tag }
 
 pages-new-version-tip = Nowa wersja: { $version }
 
-pages-try-off-tip = Wyłączę, nie usuwając. Crash zniknął — to znaczy, że chodzi o niego. Włączyć z powrotem można jednym przyciskiem
+pages-try-off-tip = Wyłączę, nie usuwając. Crash zniknął — to znaczy, że chodzi o niego. Włączyć z powrotem można jednym przyciskiem.
 
 pages-pill-off = wyłączone
 
@@ -147,7 +147,7 @@ pages-ups-held = Nowe wersje, które na razie nie pasują: { $n }
     .tip = Pokażę, które mody przeszkadzają i co można zrobić
 pages-ups-look = Zobacz
 pages-held = Nowa wersja na razie nie pasuje
-    .tip = Wersja { $version } nie działa z innymi twoimi modami. Kliknij, a pokażę dlaczego
+    .tip = Wersja { $version } nie działa z innymi twoimi modami. Kliknij, a pokażę dlaczego.
 # The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
 pages-update-picked = Wybrano { $n } z { $all } aktualizacji
     .text = Przed aktualizacją pokażę, co nowego.
@@ -482,7 +482,7 @@ pages-crash-suspects = Zamieszane mody
 
 pages-crash-pack = paczka zasobów: zmienia to, na czym gra się zepsuła, i była wtedy włączona
 
-pages-crash-pack-off-tip = Wyłączę paczkę w ustawieniach gry. Włączyć z powrotem można jednym przyciskiem
+pages-crash-pack-off-tip = Wyłączę paczkę w ustawieniach gry. Włączyć z powrotem można jednym przyciskiem.
 
 pages-crash-calm = Po tym grano jeszcze { $n } { $n ->
         [one] raz
@@ -548,7 +548,7 @@ pages-changed-more = i jeszcze { $n } { $n ->
 
 pages-tip-memory = Ustaw { $gb } GB
 
-pages-tip-memory-tip = Zmienię pamięć w twojej instalacji w launcherze. Można to cofnąć w oknie „{ history-title }”
+pages-tip-memory-tip = Zmienię pamięć w twojej instalacji w launcherze. Można to cofnąć w oknie „{ history-title }”.
 
 pages-tip-copy-path = Skopiuj ścieżkę
 

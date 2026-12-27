@@ -23,7 +23,7 @@ history-what-exactly = Quoi exactement : { $n } { $n ->
 history-old = ancienne entrée : les fichiers retirés reviendront, les nouvelles versions resteront – ce qui est en trop, la page « Mon jeu » te le dira ensuite
 history-undo = Remettre comme avant
 
-history-delete-tip = Supprimer la copie pour de bon. Ce changement ne pourra plus être annulé
+history-delete-tip = Supprimer la copie pour de bon. Ce changement ne pourra plus être annulé.
 # For a screen reader: the two buttons of each entry, told apart by the entry's headline ($what).
 history-undo-name = { history-undo } : { $what }
 history-delete-name = Supprimer la copie pour de bon : { $what }
@@ -174,7 +174,7 @@ history-bulk-undo = Remettre comme avant ({ $n })
     .tip = Remettre comme avant les changements cochés, un par un, du plus récent au plus ancien
 
 history-bulk-delete = Supprimer les copies ({ $n })
-    .tip = Supprimer pour de bon les copies des changements cochés. Ces changements ne pourront plus être annulés
+    .tip = Supprimer pour de bon les copies des changements cochés. Ces changements ne pourront plus être annulés.
 
 history-undo-many = Remettre comme avant { $n } { $n ->
         [one] changement

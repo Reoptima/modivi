@@ -63,7 +63,7 @@ settings-text-bad = { $line }行目にエラー：{ $why }。
 settings-broken-title = このファイルは壊れています
 settings-broken-text = { $line }行目にエラー：{ $why }。このままだと、ゲームが起動しないことがあります。
 settings-back-good = 元に戻す
-    .tip = このファイルの最後の正常なコピーに戻します。コピーはModiviが自動で残しています
+    .tip = このファイルの最後の正常なコピーに戻します。コピーはModiviが自動で残しています。
 settings-reset = リセット
     .tip = ファイルをバックアップに移します。ゲームを起動すると、Modが本来の形で作り直します。
 settings-mend = 手で直す
@@ -80,7 +80,7 @@ settings-why-odd = 意味のわからない書き方があります
 settings-shader-none = このシェーダーには独自の設定がありません。
 settings-shader-main = メイン
 settings-shader-profile = プロファイル
-    .tip = シェーダーの作者が用意した設定のセットです。軽いものからきれいなものまであります
+    .tip = シェーダーの作者が用意した設定のセットです。軽いものからきれいなものまであります。
 settings-shader-own = カスタム
 
 # In place of the lists when there is nothing in them.

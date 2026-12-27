@@ -134,7 +134,7 @@ main-off-files = ¿Desactivar { $n } { $n ->
     }?
     .ok = Desactivar igualmente
 main-needed-by = De “{ $name }” dependen: { $users }. Sin él dejarán de funcionar.
-main-worlds-risk = Se jugó con “{ $name }” en { $place }. Si entras ahí sin él, todo lo que viene de él (construcciones, objetos, criaturas) se perderá para siempre. Mientras no entres, no se ha perdido nada: puedes volver a activarlo.
+main-worlds-risk = Se jugó con “{ $name }” en { $place }. Si entras ahí sin él, todo lo que viene de él (construcciones, objetos, criaturas) se perderá para siempre. Mientras no entres, no se ha perdido nada: puedes recuperar el mod.
 main-update-line = { $name }: de { $from } a { $to }
 # Several kinds of change at once: each one is a ticked line under it. $n: how many changes.
 main-changes = ¿Hacer { $n } { $n ->

@@ -6,7 +6,7 @@ pages-switch-off = Desativar
 pages-other-versions = Outras versões
 pages-update = Atualizar{ $tag }
 pages-new-version-tip = Versão nova: { $version }
-pages-try-off-tip = Desativo sem apagar. Se o crash sumir, a culpa é dele. Para ativar de volta, é só um botão
+pages-try-off-tip = Desativo sem apagar. Se o crash sumir, a culpa é dele. Para ativar de volta, é só um botão.
 pages-pill-off = desativado
 pages-pill-gone = tirado do Modrinth
 pages-pill-unknown = não é do Modrinth
@@ -105,7 +105,7 @@ pages-ups-held = Versões novas que ainda não servem: { $n }
     .tip = Mostro quais mods atrapalham e o que dá para fazer
 pages-ups-look = Ver
 pages-held = A versão nova ainda não serve
-    .tip = A versão { $version } não funciona com seus outros mods. Clique e eu mostro por quê
+    .tip = A versão { $version } não funciona com seus outros mods. Clique e eu mostro por quê.
 # The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
 pages-update-picked = { $n } de { $all } { $all ->
         [1] atualização selecionada
@@ -362,7 +362,7 @@ pages-crash-where = Onde quebrou: { $kind ->
     } “{ $name }”
 pages-crash-suspects = Quem está envolvido
 pages-crash-pack = pacote de recursos: muda justamente aquilo em que o jogo quebrou, e estava ativado na hora
-pages-crash-pack-off-tip = Vou desativar o pacote nas opções do jogo. Para ativar de volta, é só um botão
+pages-crash-pack-off-tip = Vou desativar o pacote nas opções do jogo. Para ativar de volta, é só um botão.
 pages-crash-calm = Depois disso você jogou mais { $n } { $n ->
         [1] vez
        *[other] vezes
@@ -402,7 +402,7 @@ pages-changed-more = e mais { $n } { $n ->
     }
 
 pages-tip-memory = Colocar { $gb } GB
-pages-tip-memory-tip = Vou mudar a memória na sua instalação do launcher. Dá para desfazer em “{ history-title }”
+pages-tip-memory-tip = Vou mudar a memória na sua instalação do launcher. Dá para desfazer em “{ history-title }”.
 pages-tip-copy-path = Copiar o caminho
 pages-tip-copied = Copiado
 pages-tip-graphics = Configurações de gráficos

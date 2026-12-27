@@ -32,7 +32,7 @@ history-what-exactly = Что именно: { $n } { $n ->
 history-old = старая запись: вернутся убранные файлы, а новые версии останутся — лишнее потом подскажет страница «Моя игра»
 history-undo = Вернуть как было
 # Hover text of the button with a bin.
-history-delete-tip = Удалить копию навсегда. Вернуть это изменение будет нельзя
+history-delete-tip = Удалить копию навсегда. Вернуть это изменение будет нельзя.
 # For a screen reader: the two buttons of each entry, told apart by the entry's headline ($what).
 history-undo-name = { history-undo }: { $what }
 history-delete-name = Удалить копию навсегда: { $what }
@@ -202,7 +202,7 @@ history-bulk-hint = — отметь галочками, чтобы вернут
 history-bulk-undo = Вернуть как было ({ $n })
     .tip = Вернуть отмеченные изменения по очереди, от новых к старым
 history-bulk-delete = Удалить копии ({ $n })
-    .tip = Удалить копии отмеченных изменений навсегда. Вернуть эти изменения будет уже нельзя
+    .tip = Удалить копии отмеченных изменений навсегда. Вернуть эти изменения будет уже нельзя.
 # The question before several changes are undone (its button is windows-undo). $n: how many.
 history-undo-many = Вернуть как было { $n } { $n ->
         [one] изменение

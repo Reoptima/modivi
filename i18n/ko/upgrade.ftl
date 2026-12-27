@@ -12,7 +12,7 @@ upgrade-check = 확인
 
 upgrade-snapshots = 시험용 버전도 보기
 
-upgrade-snapshots-tip = 스냅샷과 사전 출시 버전이에요. 정식 버전 전에 나와요
+upgrade-snapshots-tip = 스냅샷과 사전 출시 버전이에요. 정식 버전 전에 나와요.
 
 upgrade-ok = { $version } 버전으로 넘어가도 돼요
 
@@ -47,7 +47,7 @@ upgrade-go-prism = 이 인스턴스의 버전은 { $launcher }에서 직접 바�
 upgrade-go-beside = { beside-way }…
 upgrade-go = { $version } 버전으로 넘어가기…
 
-upgrade-bar-tip = 초록색은 이미 나왔고, 파란색은 아마 실행돼요. 주황색은 아직 안 되고, 회색은 몰라요
+upgrade-bar-tip = 초록색은 이미 나왔고, 파란색은 아마 실행돼요. 주황색은 아직 안 되고, 회색은 몰라요.
 
 upgrade-library = 라이브러리
 upgrade-held = 필요한 { $library }: 아직 안 나왔어요

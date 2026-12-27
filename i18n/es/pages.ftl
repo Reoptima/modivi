@@ -6,7 +6,7 @@ pages-switch-off = Desactivar
 pages-other-versions = Otras versiones
 pages-update = Actualizar{ $tag }
 pages-new-version-tip = Versión nueva: { $version }
-pages-try-off-tip = Lo desactivo sin borrarlo. Si el crasheo desaparece, la culpa es suya. Para volver a activarlo, un botón
+pages-try-off-tip = Lo desactivo sin borrarlo. Si el crasheo desaparece, la culpa es suya. Para volver a activarlo, un botón.
 pages-pill-off = desactivado
 pages-pill-gone = quitado de Modrinth
 pages-pill-unknown = no es de Modrinth
@@ -105,7 +105,7 @@ pages-ups-held = Versiones nuevas que todavía no encajan: { $n }
     .tip = Te mostraré qué mods lo impiden y qué puedes hacer
 pages-ups-look = Ver
 pages-held = La versión nueva todavía no encaja
-    .tip = La versión { $version } no funciona con tus otros mods. Haz clic y te muestro por qué
+    .tip = La versión { $version } no funciona con tus otros mods. Haz clic y te muestro por qué.
 # The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
 pages-update-picked = { $n } de { $all } { $all ->
         [one] actualización seleccionada
@@ -362,7 +362,7 @@ pages-crash-where = Dónde falló: { $kind ->
     } “{ $name }”
 pages-crash-suspects = Quién tiene que ver
 pages-crash-pack = paquete de recursos: cambia justo lo que hizo fallar el juego y estaba activado entonces
-pages-crash-pack-off-tip = Desactivaré el paquete en las opciones del juego. Para volver a activarlo, un botón
+pages-crash-pack-off-tip = Desactivaré el paquete en las opciones del juego. Para volver a activarlo, un botón.
 pages-crash-calm = Después de esto jugaste { $n } { $n ->
         [one] vez
        *[other] veces
@@ -402,7 +402,7 @@ pages-changed-more = y { $n } { $n ->
     }
 
 pages-tip-memory = Poner { $gb } GB
-pages-tip-memory-tip = Cambiaré la memoria en tu instalación del launcher. Puedes dejarlo como estaba en “{ history-title }”
+pages-tip-memory-tip = Cambiaré la memoria en tu instalación del launcher. Puedes dejarlo como estaba en “{ history-title }”.
 pages-tip-copy-path = Copiar la ruta
 pages-tip-copied = Copiada
 pages-tip-graphics = Ajustes de gráficos

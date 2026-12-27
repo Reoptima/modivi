@@ -20,7 +20,7 @@ history-what-exactly = 具体内容：{ $n } 个文件
 history-old = 旧记录：被移除的文件会回来，但新版本会保留——多出来的东西之后“我的游戏”页面会提醒你
 history-undo = 恢复原样
 
-history-delete-tip = 永久删除这个副本。删掉后，这次改动就再也无法恢复
+history-delete-tip = 永久删除这个副本。删掉后，这次改动就再也无法恢复。
 # For a screen reader: the two buttons of each entry, told apart by the entry's headline ($what).
 history-undo-name = { history-undo }：{ $what }
 history-delete-name = 永久删除副本：{ $what }
@@ -129,7 +129,7 @@ history-bulk-undo = 恢复原样（{ $n }）
     .tip = 把勾选的改动从新到旧逐条恢复
 
 history-bulk-delete = 删除副本（{ $n }）
-    .tip = 永久删除勾选改动的副本。删掉后，这些改动就再也无法恢复
+    .tip = 永久删除勾选改动的副本。删掉后，这些改动就再也无法恢复。
 
 history-undo-many = 把 { $n } 次改动恢复原样？
     .note = 会从新到旧逐条恢复。只要有一条没能完整恢复，其余的我就不碰，免得文件混在一起。这些改动之后出现的文件也不会被删除：它们也会放进副本。

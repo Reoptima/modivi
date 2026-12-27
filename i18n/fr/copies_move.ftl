@@ -32,11 +32,11 @@ copies_move-not-ready = { $n ->
 copies_move-not-again = Réessayer
 copies_move-not-leave = Ne pas passer
 
-copies_move-one = Je vais d’abord copier le monde
-copies_move-mod-about = Si tu changes d’avis, la copie te permettra de retrouver le monde tel qu’il est maintenant.
+copies_move-one = Je copie d'abord le monde
+copies_move-mod-about = Si tu changes d'avis, tu pourras retrouver le monde tel qu'il est maintenant à partir de la copie.
 copies_move-mod-back = { $n ->
-        [1] On a déjà joué dans ces mondes sans ce mod. Dans les copies, ils sont comme ils étaient avec lui.
-       *[other] On a déjà joué dans ces mondes sans ces mods. Dans les copies, ils sont comme ils étaient avec eux.
+        [1] On a déjà joué dans ces mondes sans ce mod. Dans les copies, ils sont tels qu'ils étaient avec lui.
+       *[other] On a déjà joué dans ces mondes sans ces mods. Dans les copies, ils sont tels qu'ils étaient avec eux.
     }
 copies_move-mod-lost = Ce qui a été fait depuis dans les mondes cochés en disparaîtra.
 copies_move-mod-gone = Le monde « { $world } » restera comme il est maintenant : sa copie n'existe plus.

@@ -162,7 +162,7 @@ main-off-files = Turn off { $n } { $n ->
 
 main-needed-by = These need “{ $name }”: { $users }. Without it they will stop working.
 
-main-worlds-risk = You played with “{ $name }” in { $place }. If you go in without it, everything from it there (buildings, items, creatures) will be gone forever. As long as you don't go in, nothing is lost, and you can turn it back on.
+main-worlds-risk = You played with “{ $name }” in { $place }. If you go in without it, everything from it there (buildings, items, creatures) will be gone forever. As long as you don't go in, nothing is lost, and you can bring the mod back.
 
 main-update-line = { $name }: from { $from } to { $to }
 # Several kinds of change at once ("Fix everything"): each one is a ticked line under it. $n: how many changes.

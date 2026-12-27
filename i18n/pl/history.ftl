@@ -24,7 +24,7 @@ history-what-exactly = Co dokładnie: { $n } { $n ->
 history-old = stary wpis: wrócą schowane pliki, a nowe wersje zostaną — resztę potem podpowie strona „Moja gra”
 history-undo = Przywróć jak było
 
-history-delete-tip = Usuń kopię na zawsze. Tej zmiany nie da się już wtedy cofnąć
+history-delete-tip = Usuń kopię na zawsze. Tej zmiany nie da się już wtedy cofnąć.
 # For a screen reader: the two buttons of each entry, told apart by the entry's headline ($what).
 history-undo-name = { history-undo }: { $what }
 history-delete-name = Usuń kopię na zawsze: { $what }
@@ -189,7 +189,7 @@ history-bulk-undo = Przywróć jak było ({ $n })
     .tip = Cofnąć zaznaczone zmiany po kolei, od najnowszej do najstarszej
 
 history-bulk-delete = Usuń kopie ({ $n })
-    .tip = Usunąć na zawsze kopie zaznaczonych zmian. Tych zmian nie da się już wtedy cofnąć
+    .tip = Usunąć na zawsze kopie zaznaczonych zmian. Tych zmian nie da się już wtedy cofnąć.
 
 history-undo-many = Cofnąć { $n } { $n ->
         [one] zmianę

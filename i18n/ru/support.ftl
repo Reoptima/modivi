@@ -12,7 +12,7 @@ support-title = Поддержать Modivi
 support-about = Все функции бесплатны.
 # Opens Modivi's page on GitHub. «Star» is GitHub's own button there: keep its name as GitHub shows it.
 support-star = Звезда на GitHub
-    .tip = Откроется страница Modivi на GitHub. Чтобы поставить звезду, войди в GitHub и нажми «Star»
+    .tip = Откроется страница Modivi на GitHub. Чтобы поставить звезду, войди в GitHub и нажми «Star».
 support-copy = Скопировать ссылку
     .tip = Ссылка на страницу Modivi — её можно отправить другим
 # The same button for a moment after the link was copied.

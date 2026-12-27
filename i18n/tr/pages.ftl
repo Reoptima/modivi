@@ -12,7 +12,7 @@ pages-update = Güncelle{ $tag }
 
 pages-new-version-tip = Yeni sürüm: { $version }
 
-pages-try-off-tip = Silmeden kapatırım. Çökme kaybolursa sorun ondadır. Tek düğmeyle geri açılır
+pages-try-off-tip = Silmeden kapatırım. Çökme kaybolursa sorun ondadır. Tek düğmeyle geri açılır.
 
 pages-pill-off = kapalı
 
@@ -121,7 +121,7 @@ pages-ups-held = Şimdilik uymayan yeni sürümler: { $n }
     .tip = Hangi modların engel olduğunu ve ne yapabileceğini gösteririm
 pages-ups-look = Bak
 pages-held = Yeni sürüm şimdilik uymuyor
-    .tip = { $version } sürümü diğer modlarınla çalışmıyor. Tıkla, nedenini göstereyim
+    .tip = { $version } sürümü diğer modlarınla çalışmıyor. Tıkla, nedenini göstereyim.
 # The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
 pages-update-picked = { $all } güncellemeden { $n } tanesi seçili
     .text = Güncellemeden önce neyin yenilendiğini gösteririm.
@@ -420,7 +420,7 @@ pages-crash-suspects = Kim karıştı
 
 pages-crash-pack = kaynak paketi: oyunun bozulduğu şeyi değiştiriyor ve o sırada açıktı
 
-pages-crash-pack-off-tip = Paketi oyun ayarlarında kapatırım. Tek düğmeyle geri açılır
+pages-crash-pack-off-tip = Paketi oyun ayarlarında kapatırım. Tek düğmeyle geri açılır.
 
 pages-crash-calm = Bundan sonra { $n } kez daha oynadın ve çökme tekrarlanmadı.
 
@@ -478,7 +478,7 @@ pages-changed-more = ve { $n } değişiklik daha
 
 pages-tip-memory = { $gb } GB ver
 
-pages-tip-memory-tip = Başlatıcıdaki yüklemenin belleğini değiştiririm. “{ history-title }”nden geri alabilirsin
+pages-tip-memory-tip = Başlatıcıdaki yüklemenin belleğini değiştiririm. “{ history-title }”nden geri alabilirsin.
 
 pages-tip-copy-path = Yolu kopyala
 

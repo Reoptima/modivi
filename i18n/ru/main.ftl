@@ -193,7 +193,7 @@ main-off-files = Выключить { $n } { $n ->
 # A warning in red. $name: the mod; $users: the mods that need it, joined (and "и ещё 3").
 main-needed-by = От «{ $name }» зависят: { $users }. Без него они перестанут работать.
 # A warning in red. $name: the mod; $place: which worlds, as the worlds file gives it ("мире «Остров»").
-main-worlds-risk = С «{ $name }» играли в { $place }. Если зайти туда без него, всё, что из него там есть (постройки, вещи, существа), пропадёт навсегда. Пока не заходишь — ничего не потеряно: его можно включить обратно.
+main-worlds-risk = С «{ $name }» играли в { $place }. Если зайти туда без него, всё, что из него там есть (постройки, вещи, существа), пропадёт навсегда. Пока не заходишь — ничего не потеряно: мод можно вернуть.
 # One update in a list. $name: the mod; $from and $to: versions ($to may end with a mark like " (бета)").
 main-update-line = { $name }: с { $from } до { $to }
 # Several kinds of change at once («Исправить всё»): each one is a ticked line under it. $n: how many changes.

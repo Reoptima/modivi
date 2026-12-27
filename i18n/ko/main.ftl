@@ -1,4 +1,4 @@
-main-logo-tip = Modivi는 라틴어 modus vivendi, ‘함께 어울려 사는 방법’에서 왔어요. 모드끼리 사이좋게 지내게 해 줘요
+main-logo-tip = Modivi는 라틴어 modus vivendi, ‘함께 어울려 사는 방법’에서 왔어요. 모드끼리 사이좋게 지내게 해 줘요.
 
 main-help-tip = 사용법: 짧은 안내
 
@@ -134,7 +134,7 @@ main-off-files = 파일 { $n }개를 끌까요?
 
 main-needed-by = ‘{ $name }’ 모드가 필요한 모드: { $users }. 이 모드가 없으면 그것들은 작동하지 않아요.
 
-main-worlds-risk = ‘{ $name }’ 모드로 { $place }에서 플레이했어요. 이 모드 없이 들어가면 거기에 있는 이 모드의 것들(건물, 물건, 생물)이 영영 사라져요. 아직 들어가지만 않으면 잃은 건 없어요. 모드를 다시 켤 수 있어요.
+main-worlds-risk = ‘{ $name }’ 모드로 { $place }에서 플레이했어요. 이 모드 없이 들어가면 거기에 있는 이 모드의 것들(건물, 물건, 생물)이 영영 사라져요. 아직 들어가지만 않으면 잃은 건 없어요. 모드는 되돌릴 수 있어요.
 
 main-update-line = { $name }: 지금 { $from }, 새 버전 { $to }
 # Several kinds of change at once: each one is a ticked line under it. $n: how many changes.

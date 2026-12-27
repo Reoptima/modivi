@@ -16,12 +16,12 @@ place-add = Добавить в меню «Пуск»
 place-mend = Исправить ярлык
 place-move = Переложить в постоянное место
 place-remove = Убрать из меню «Пуск»
-    .tip = Уйдёт только ярлык. Сам Modivi останется на месте
+    .tip = Уйдёт только ярлык. Сам Modivi останется на месте.
 
 ## The offer on the first page, once ever. $page, $part: «Настройки», «Игра и Modivi».
 place-offer = Modivi можно открывать из меню «Пуск», как другие программы.
 place-offer-no = Не надо
-    .tip = Больше не предложу. Кнопка останется в «{ $page }» → «{ $part }»
+    .tip = Больше не предложу. Кнопка останется в «{ $page }» → «{ $part }».
 
 ## The question before the file moves. place-moves stands in place of the tick when there is nothing to choose.
 ## $folder: a path.

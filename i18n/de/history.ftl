@@ -23,7 +23,7 @@ history-what-exactly = Was genau: { $n } { $n ->
 history-old = alter Eintrag: Entfernte Dateien kommen zurück, neue Versionen bleiben – was dann übrig ist, zeigt dir die Seite „Mein Spiel“
 history-undo = Rückgängig machen
 
-history-delete-tip = Kopie endgültig löschen. Diese Änderung lässt sich danach nicht mehr rückgängig machen
+history-delete-tip = Kopie endgültig löschen. Diese Änderung lässt sich danach nicht mehr rückgängig machen.
 # For a screen reader: the two buttons of each entry, told apart by the entry's headline ($what).
 history-undo-name = { history-undo }: { $what }
 history-delete-name = Kopie endgültig löschen: { $what }
@@ -174,7 +174,7 @@ history-bulk-undo = Rückgängig machen ({ $n })
     .tip = Die angehakten Änderungen nacheinander rückgängig machen, die neueste zuerst
 
 history-bulk-delete = Kopien löschen ({ $n })
-    .tip = Die Kopien der angehakten Änderungen endgültig löschen. Diese Änderungen lassen sich danach nicht mehr rückgängig machen
+    .tip = Die Kopien der angehakten Änderungen endgültig löschen. Diese Änderungen lassen sich danach nicht mehr rückgängig machen.
 
 history-undo-many = { $n } { $n ->
         [one] Änderung

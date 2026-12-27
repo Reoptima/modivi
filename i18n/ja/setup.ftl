@@ -56,12 +56,12 @@ setup-memory-now-pc = 今、ゲームは最大{ $now }まで使えます。パ�
 setup-memory-too-much = これはパソコンのメモリの半分より多いです。ゲームもほかのものも重くなったら、少なくしてください。
 setup-memory-gb = { $gb } GB
 setup-memory-set = { $gb } GBにする
-    .tip = ランチャーの起動構成のメモリだけを変えます。「{ history-title }」で戻せます
+    .tip = ランチャーの起動構成のメモリだけを変えます。「{ history-title }」で戻せます。
 setup-memory-is = もう{ $gb } GBです
 setup-memory-hint = ふつうは4–6 GBで足ります。大きなModパックやシェーダーなら6–8 GBです。[パソコンのメモリ](term-ram)の半分より多いものはすすめません。パソコン自身もメモリが必要だからです。
 setup-tour-title = ガイド
 setup-tour-again = ガイドをもう一度見る
-    .tip = ウィンドウを短く案内します。どこに何があるかがわかります
+    .tip = ウィンドウを短く案内します。どこに何があるかがわかります。
 
 setup-wait-title = 消す前に待つ
 

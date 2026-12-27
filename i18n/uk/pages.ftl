@@ -12,7 +12,7 @@ pages-update = Оновити{ $tag }
 
 pages-new-version-tip = Нова версія: { $version }
 
-pages-try-off-tip = Вимкну, не видаляючи. Зник виліт — отже, річ у ньому. Увімкнути назад — однією кнопкою
+pages-try-off-tip = Вимкну, не видаляючи. Зник виліт — отже, річ у ньому. Увімкнути назад — однією кнопкою.
 
 pages-pill-off = вимкнено
 
@@ -147,7 +147,7 @@ pages-ups-held = Нові версії поки не підходять: { $n }
     .tip = Покажу, які моди заважають і що можна зробити
 pages-ups-look = Подивитися
 pages-held = Нова версія поки не підходить
-    .tip = Версія { $version } не працює з іншими твоїми модами. Натисни — покажу, чому
+    .tip = Версія { $version } не працює з іншими твоїми модами. Натисни — покажу, чому.
 # The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
 pages-update-picked = Вибрано { $n } з { $all } { $all ->
         [one] оновлення
@@ -486,7 +486,7 @@ pages-crash-suspects = Хто причетний
 
 pages-crash-pack = пакет ресурсів: змінює те, на чому зламалася гра, і тоді був увімкнений
 
-pages-crash-pack-off-tip = Вимкну пакет у налаштуваннях гри. Увімкнути назад — однією кнопкою
+pages-crash-pack-off-tip = Вимкну пакет у налаштуваннях гри. Увімкнути назад — однією кнопкою.
 
 pages-crash-calm = Після цього в гру грали ще { $n } { $n ->
         [one] раз
@@ -552,7 +552,7 @@ pages-changed-more = і ще { $n } { $n ->
 
 pages-tip-memory = Поставити { $gb } ГБ
 
-pages-tip-memory-tip = Зміню пам’ять у твоїй інсталяції в лаунчері. Повернути можна у вікні «{ history-title }»
+pages-tip-memory-tip = Зміню пам’ять у твоїй інсталяції в лаунчері. Повернути можна у вікні «{ history-title }».
 
 pages-tip-copy-path = Скопіювати шлях
 

@@ -23,7 +23,7 @@ history-what-exactly = O que exatamente: { $n } { $n ->
 history-old = registro antigo: os arquivos tirados voltam, mas as versões novas ficam — o que sobrar, a página “Meu jogo” avisa depois
 history-undo = Voltar como estava
 
-history-delete-tip = Apagar a cópia para sempre. Depois não dá mais para desfazer esta mudança
+history-delete-tip = Apagar a cópia para sempre. Depois não dá mais para desfazer esta mudança.
 # For a screen reader: the two buttons of each entry, told apart by the entry's headline ($what).
 history-undo-name = { history-undo }: { $what }
 history-delete-name = Apagar a cópia para sempre: { $what }
@@ -174,7 +174,7 @@ history-bulk-undo = Voltar como estava ({ $n })
     .tip = Voltar as mudanças marcadas uma por uma, da mais nova para a mais antiga
 
 history-bulk-delete = Apagar cópias ({ $n })
-    .tip = Apagar para sempre as cópias das mudanças marcadas. Depois não dá mais para desfazer essas mudanças
+    .tip = Apagar para sempre as cópias das mudanças marcadas. Depois não dá mais para desfazer essas mudanças.
 
 history-undo-many = Desfazer { $n } { $n ->
         [one] mudança

@@ -63,7 +63,7 @@ settings-text-bad = { $line }번째 줄 오류: { $why }.
 settings-broken-title = 이 파일은 망가졌어요
 settings-broken-text = { $line }번째 줄 오류: { $why }. 파일이 이대로면 게임이 시작되지 않을 수 있어요.
 settings-back-good = 원래대로 되돌리기
-    .tip = 이 파일의 마지막 정상 사본을 다시 넣어요. 사본은 Modivi가 알아서 남겨 둬요
+    .tip = 이 파일의 마지막 정상 사본을 다시 넣어요. 사본은 Modivi가 알아서 남겨 둬요.
 settings-reset = 초기화
     .tip = 파일을 백업으로 옮겨요. 게임을 시작하면 모드가 원래 모양으로 다시 써요.
 settings-mend = 직접 고치기
@@ -80,7 +80,7 @@ settings-why-odd = 알 수 없는 내용이 있음
 settings-shader-none = 이 셰이더에는 자체 설정이 없어요.
 settings-shader-main = 메인
 settings-shader-profile = 프로필
-    .tip = 셰이더 제작자가 준비한 설정 묶음이에요. 가장 빠른 것부터 가장 예쁜 것까지 있어요
+    .tip = 셰이더 제작자가 준비한 설정 묶음이에요. 가장 빠른 것부터 가장 예쁜 것까지 있어요.
 settings-shader-own = 사용자 지정
 
 # In place of the lists when there is nothing in them.

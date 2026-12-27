@@ -20,7 +20,7 @@ history-what-exactly = Ayrıntı: { $n } dosya
 history-old = eski kayıt: kaldırılan dosyalar geri gelir, yeni sürümler kalır — fazlalığı sonra “Oyunum” sayfası söyler
 history-undo = Eski haline döndür
 
-history-delete-tip = Kopyayı kalıcı olarak sil. Bu değişiklik artık geri alınamaz
+history-delete-tip = Kopyayı kalıcı olarak sil. Bu değişiklik artık geri alınamaz.
 # For a screen reader: the two buttons of each entry, told apart by the entry's headline ($what).
 history-undo-name = { history-undo }: { $what }
 history-delete-name = Kopyayı kalıcı olarak sil: { $what }
@@ -129,7 +129,7 @@ history-bulk-undo = Eski haline döndür ({ $n })
     .tip = İşaretli değişiklikleri sırayla, en yeniden en eskiye eski haline döndür
 
 history-bulk-delete = Kopyaları sil ({ $n })
-    .tip = İşaretli değişikliklerin kopyalarını kalıcı olarak sil. Bu değişiklikler artık geri alınamaz
+    .tip = İşaretli değişikliklerin kopyalarını kalıcı olarak sil. Bu değişiklikler artık geri alınamaz.
 
 history-undo-many = { $n } değişiklik eski haline döndürülsün mü?
     .note = Sırayla, en yeniden en eskiye geri alınacaklar. Biri sonuna kadar geri alınamazsa, dosyalar karışmasın diye diğerlerine dokunmam. Bu değişikliklerden sonra gelen dosyalar silinmez: onlar da kopyalara gider.

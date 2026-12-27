@@ -56,12 +56,12 @@ setup-memory-now-pc = 지금 게임은 메모리를 최대 { $now }까지 쓸 �
 setup-memory-too-much = 컴퓨터 메모리의 절반이 넘어요. 게임도 다른 것도 느려지면 더 적게 정하세요.
 setup-memory-gb = { $gb } GB
 setup-memory-set = { $gb } GB로 정하기
-    .tip = 런처의 내 설치 설정에서 메모리만 바꿔요. ‘{ history-title }’에서 되돌릴 수 있어요
+    .tip = 런처의 내 설치 설정에서 메모리만 바꿔요. ‘{ history-title }’에서 되돌릴 수 있어요.
 setup-memory-is = 이미 { $gb } GB예요
 setup-memory-hint = 보통 4–6 GB면 충분하고, 큰 모드팩과 셰이더에는 6–8 GB가 좋아요. [컴퓨터 메모리](term-ram)의 절반보다 많이는 권하지 않아요. 컴퓨터도 메모리가 필요하니까요.
 setup-tour-title = 안내
 setup-tour-again = 안내 다시 보기
-    .tip = 창을 짧게 둘러봐요. 어디에 뭐가 있는지 알려 줘요
+    .tip = 창을 짧게 둘러봐요. 어디에 뭐가 있는지 알려 줘요.
 
 setup-wait-title = 지우기 전에 기다리기
 

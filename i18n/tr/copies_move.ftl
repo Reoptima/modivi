@@ -33,10 +33,10 @@ copies_move-not-again = Bir daha dene
 copies_move-not-leave = Geçme
 
 copies_move-one = Önce dünyayı kopyalayacağım
-copies_move-mod-about = Fikrini değiştirirsen kopyayı kullanarak dünyayı şimdiki hâline döndürebilirsin.
+copies_move-mod-about = Fikrini değiştirirsen dünyayı kopyasından şimdiki haliyle geri getirebilirsin.
 copies_move-mod-back = { $n ->
-        [1] Bu dünyalarda bu mod olmadan oynandı. Kopyalarda dünyalar bu mod varken nasılsa öyle.
-       *[other] Bu dünyalarda bu modlar olmadan oynandı. Kopyalarda dünyalar bu modlar varken nasılsa öyle.
+        [1] Bu dünyalarda bu mod olmadan zaten oynandı. Kopyalarda dünyalar bu mod varken nasılsa öyle.
+       *[other] Bu dünyalarda bu modlar olmadan zaten oynandı. Kopyalarda dünyalar bu modlar varken nasılsa öyle.
     }
 copies_move-mod-lost = O zamandan beri işaretli dünyalarda yapılanlar kaybolur.
 copies_move-mod-gone = “{ $world }” dünyası şimdiki gibi kalır: kopyası artık yok.

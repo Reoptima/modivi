@@ -12,7 +12,7 @@ pages-update = Aktualisieren{ $tag }
 
 pages-new-version-tip = Neue Version: { $version }
 
-pages-try-off-tip = Ich schalte ihn aus, ohne ihn zu löschen. Ist der Absturz weg, lag es an ihm. Mit einem Klick schaltest du ihn wieder ein
+pages-try-off-tip = Ich schalte ihn aus, ohne ihn zu löschen. Ist der Absturz weg, lag es an ihm. Mit einem Klick schaltest du ihn wieder ein.
 
 pages-pill-off = ausgeschaltet
 
@@ -140,7 +140,7 @@ pages-ups-held = Neue Versionen, die noch nicht passen: { $n }
     .tip = Ich zeige dir, welche Mods im Weg sind und was du tun kannst
 pages-ups-look = Ansehen
 pages-held = Die neue Version passt noch nicht
-    .tip = Version { $version } funktioniert nicht mit deinen anderen Mods. Klick, und ich zeige dir, warum
+    .tip = Version { $version } funktioniert nicht mit deinen anderen Mods. Klick, und ich zeige dir, warum.
 # The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
 pages-update-picked = { $n } von { $all } { $all ->
         [one] Aktualisierung
@@ -463,7 +463,7 @@ pages-crash-suspects = Wer beteiligt ist
 
 pages-crash-pack = Ressourcenpaket: Es ändert das, woran das Spiel kaputtgegangen ist, und war damals eingeschaltet
 
-pages-crash-pack-off-tip = Ich schalte das Paket in den Spieleinstellungen aus. Mit einem Klick schaltest du es wieder ein
+pages-crash-pack-off-tip = Ich schalte das Paket in den Spieleinstellungen aus. Mit einem Klick schaltest du es wieder ein.
 
 pages-crash-calm = Danach hast du noch { $n } Mal gespielt, und der Absturz kam nicht wieder.
 
@@ -524,7 +524,7 @@ pages-changed-more = und { $n } weitere { $n ->
 
 pages-tip-memory = { $gb } GB einstellen
 
-pages-tip-memory-tip = Ich ändere den Speicher in deiner Installation im Launcher. Du kannst es unter „{ history-title }“ rückgängig machen
+pages-tip-memory-tip = Ich ändere den Speicher in deiner Installation im Launcher. Du kannst es unter „{ history-title }“ rückgängig machen.
 
 pages-tip-copy-path = Pfad kopieren
 

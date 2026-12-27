@@ -1,4 +1,4 @@
-main-logo-tip = Modiviは、ラテン語のmodus vivendi（「なかよくやっていく方法」）から。Modどうしがなかよくできるように、という意味です
+main-logo-tip = Modiviは、ラテン語のmodus vivendi（「なかよくやっていく方法」）から。Modどうしがなかよくできるように、という意味です。
 
 main-help-tip = 使い方を見る（短いガイド）
 
@@ -134,7 +134,7 @@ main-off-files = { $n }個のファイルをオフにしますか？
 
 main-needed-by = 「{ $name }」を使っているModがあります：{ $users }。これがないと、それらは動かなくなります。
 
-main-worlds-risk = 「{ $name }」を使って{ $place }で遊びました。それなしでそこに入ると、そのModのもの（建物、アイテム、生き物）が永久になくなってしまいます。入らなければ、何もなくなりません。Modはまたオンにできます。
+main-worlds-risk = 「{ $name }」を使って{ $place }で遊びました。それなしでそこに入ると、そのModのもの（建物、アイテム、生き物）が永久になくなってしまいます。入らなければ、何もなくなりません。Modは戻せます。
 
 main-update-line = { $name }：{ $from }から{ $to }へ
 # Several kinds of change at once: each one is a ticked line under it. $n: how many changes.
