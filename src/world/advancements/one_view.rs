@@ -371,7 +371,8 @@ fn lack(ui: &mut egui::Ui, w: &Win, s: &State, kit: &Kit, cards: &[Vec<&Part>]) 
             resp.widget_info(|| egui::WidgetInfo::labeled(accesskit::Role::Label, true, if note.is_empty() { title.clone() } else { format!("{title}: {note}") }));
             if let Some(spot) = spot {
                 let at = Rect::from_center_size(pos2(r.right() - 8.0 - button / 2.0, r.center().y), vec2(button, 28.0));
-                let resp = ui.put(at, egui::Button::new(RichText::new(t!("advancements-show")).size(TEXT)).corner_radius(8.0));
+                // `put` would set the next row by the button, not by the card.
+                let resp = ui.place(at, egui::Button::new(RichText::new(t!("advancements-show")).size(TEXT)).corner_radius(8.0));
                 resp.ctx.accesskit_node_builder(resp.id, |n| n.set_description(title));
                 if resp.clicked() {
                     out = Some(spot);
@@ -493,4 +494,65 @@ fn to_map(w: &mut Win, s: &mut State, spot: Spot) {
     let (x, z) = land::middle(spot.at);
     w.go = Some((spot.dim, Some(View { x, z, scale: 1.0 })));
     s.light = Some(Light { dim: spot.dim, biome: spot.biome, from, at: spot.at });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testkit::{node, temp};
+    use crate::world::draw::Dim;
+    use crate::world::marks::OVERWORLD;
+    use egui::{Event, Key, Modifiers, RawInput};
+
+    /// Under a row with «Показать» the next one stands as far as under any other, and so do the words after the last; the
+    /// buttons are gone through with Tab, each telling of its biome.
+    #[test]
+    fn rows_with_a_button() {
+        crate::i18n::set("ru");
+        let root = temp("adv-rows");
+        let world = root.join("saves/W");
+        std::fs::create_dir_all(&world).unwrap();
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let mut app = crate::App::before_check(&ctx, root.clone());
+        app.open_world(&world);
+        app.world.win.as_mut().unwrap().dims = Some(vec![Dim { id: OVERWORLD.into(), dir: world.clone(), regions: Vec::new(), bytes: 0 }]);
+        app.world_show_dim(0, None);
+        let w = app.world.win.as_mut().unwrap();
+        w.fair.on = true;
+        // The first and the last are on the land: a button in each of the two rows.
+        let parts: Vec<Part> = ["One", "Two", "Three", "Four"].map(|n| Part { key: n.into(), about: About::Biome(n.into()), name: n.into(), deed: Deed::Other }).into();
+        let cards: Vec<Vec<&Part>> = parts.iter().map(|p| vec![p]).collect();
+        let mut s = State::default();
+        for n in ["One", "Four"] {
+            let k = w.colors.biomes.lock().unwrap().id(n);
+            s.land.here.insert(k as u8 + 1, (0, 0));
+        }
+        let set = Set::default();
+        let kit = Kit { set: &set, icons: &w.things.icons, pics: &s.pics };
+        let draw = |events: Vec<Event>| {
+            let screen = Rect::from_min_size(egui::Pos2::ZERO, vec2(560.0, 400.0));
+            let mut out = ctx.run_ui(RawInput { screen_rect: Some(screen), events, ..Default::default() }, |ui| {
+                ui.spacing_mut().item_spacing.y = 6.0;
+                lack(ui, w, &s, &kit, &cards);
+            });
+            out.textures_delta.clear();
+            out.platform_output.accesskit_update.take().unwrap()
+        };
+        draw(Vec::new());
+        let t = draw(Vec::new());
+        let card = |name: &str| t.nodes.iter().find(|(_, n)| n.label().or(n.value()).is_some_and(|l| l.starts_with(&format!("{name}: ")))).and_then(|(_, n)| n.bounds()).unwrap_or_else(|| panic!("no «{name}»"));
+        assert_eq!(card("One").y0, card("Two").y0, "two in a row");
+        assert!((card("Three").y0 - card("One").y1 - 6.0).abs() < 1.0, "{:?} under {:?}", card("Three"), card("One"));
+        let words = node(&t, &t!("advancements-fair")).and_then(|n| n.bounds()).unwrap();
+        assert!(words.y0 >= card("Four").y1 + 6.0, "{words:?} under {:?}", card("Four"));
+        for name in ["One", "Four"] {
+            draw(vec![Event::Key { key: Key::Tab, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE }]);
+            let t = draw(Vec::new());
+            let on = &t.nodes.iter().find(|(id, _)| *id == t.focus).unwrap().1;
+            assert_eq!((on.role(), on.label(), on.description()), (accesskit::Role::Button, Some(t!("advancements-show").as_str()), Some(name)));
+        }
+        drop(app);
+        let _ = std::fs::remove_dir_all(root);
+    }
 }
