@@ -241,7 +241,7 @@ pub fn empty(ui: &mut egui::Ui, tab: Tab, show: Show, typed: &str, total: usize,
 pub fn bulk_bar(ui: &mut egui::Ui, r: &Report, visible: &[usize], fixes: &mut Vec<Fix>, checked: &mut HashSet<PathBuf>, update: bool) {
     let picked: Vec<&Item> = visible.iter().map(|&i| &r.items[i]).filter(|it| checked.contains(&it.path)).collect();
     let (mut all, mut flip, mut clear) = (!visible.is_empty() && picked.len() == visible.len(), false, false);
-    egui::Frame::new().fill(ui.visuals().faint_bg_color).corner_radius(10.0).inner_margin(egui::Margin::symmetric(10, 6)).show(ui, |ui| {
+    egui::Frame::new().fill(ui.visuals().faint_bg_color).corner_radius(10.0).inner_margin(egui::Margin::symmetric(16, 6)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         // As high as it was at its highest in a window this wide: the list under it does not move as rows are ticked.
         let key = ui.scope_id().with(("bulk-tall", ui.available_width() as i32));
@@ -612,9 +612,14 @@ fn row(ui: &mut egui::Ui, id: egui::Id, r: &Report, i: usize, addon: bool, libra
                 let was = ui.data(|d| d.get_temp::<f32>(key));
                 let unknown = unknown.filter(|_| was.is_some_and(|w| whole - w - gap - pill_width >= NAME_ROOM));
                 let pill_width = if unknown.is_some() { pill_width } else { 0.0 };
-                let width = sides_in_order(
+                // Every row is as tall as another: the tick and the buttons stand in the middle of the name and its line.
+                let high = egui::Id::unique("list-row-high");
+                let tall = ui.data(|d| d.get_temp::<f32>(high)).unwrap_or(38.0);
+                let mut named = 0.0f32;
+                let width = sides_of(
                     ui,
                     was.unwrap_or(0.0) + pill_width,
+                    tall,
                     |ui| {
                         let mut on = checked.contains(&it.path);
                         let ticked = ui.add_enabled_ui(!rows.contains_key(&it.path), |ui| tick(ui, &mut on, "")).inner;
@@ -643,6 +648,7 @@ fn row(ui: &mut egui::Ui, id: egui::Id, r: &Report, i: usize, addon: bool, libra
                                 None => weak,
                             };
                             ui.add(egui::Label::new(RichText::new(&sub).small().color(color)).truncate().selectable(false));
+                            named = ui.min_rect().height();
                         });
                     },
                     |ui| {
@@ -678,8 +684,7 @@ fn row(ui: &mut egui::Ui, id: egui::Id, r: &Report, i: usize, addon: bool, libra
                         } else if let (Some(fix), Some(u), true) = (update_fix(it), &it.update, r.held(it)) {
                             // It does not go in as things are: no button that would do nothing, but it says why.
                             let words = t!("pages-held");
-                            let b = if whole < 700.0 { Button::new(crate::ui::icons::atom(Icon::Up, 15.0)) } else { Button::new(RichText::new(words.as_str()).color(weak)) };
-                            let b = ui.add(b.frame(false));
+                            let b = if whole < 700.0 { crate::ui::bare_icon(ui, Icon::Up) } else { ui.add(Button::new(RichText::new(words.as_str()).color(weak)).frame(false)) };
                             name_for_reader(&b, || t!("pages-row-button", button = words.as_str(), name = it.name()));
                             if b.tip(t!("pages-held.tip", version = &u.version)).clicked() {
                                 fixes.push(fix);
@@ -696,7 +701,7 @@ fn row(ui: &mut egui::Ui, id: egui::Id, r: &Report, i: usize, addon: bool, libra
                         ui.allocate_ui_with_layout(egui::vec2(most, ui.available_height()), egui::Layout::left_to_right(egui::Align::Center), |ui| version(ui, it, weak));
                         if crate::screens::settings::has(r, i) {
                             let tip = if it.kind == Kind::Shader { t!("pages-settings-shader-tip") } else { t!("pages-settings-mod-tip") };
-                            let b = ui.add(Button::new(crate::ui::icons::atom(Icon::Sliders, 16.0)).frame(false));
+                            let b = crate::ui::bare_icon(ui, Icon::Sliders);
                             name_for_reader(&b, || t!("pages-row-button", button = t!("page-settings"), name = it.name()));
                             if b.tip(tip).clicked() {
                                 crate::screens::settings::ask(ui, it.path.clone());
@@ -713,6 +718,10 @@ fn row(ui: &mut egui::Ui, id: egui::Id, r: &Report, i: usize, addon: bool, libra
                     },
                 );
                 let width = width - pill_width;
+                if (tall - named.max(38.0)).abs() > 0.5 {
+                    ui.data_mut(|d| d.insert_temp(high, named.max(38.0)));
+                    ui.ctx().request_discard("the height of a list's row");
+                }
                 if was.is_none_or(|w| (w - width).abs() > 0.5) {
                     ui.data_mut(|d| d.insert_temp(key, width));
                     ui.ctx().request_discard("the right side of a list's row");

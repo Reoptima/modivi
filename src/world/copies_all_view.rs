@@ -8,7 +8,7 @@ use crate::apply::Fix;
 use crate::game::space::GIB;
 use crate::screens::space::{Event as Space, text_width};
 use crate::ui::icons::{self, Icon};
-use crate::ui::{GREEN, ORANGE, RED, Tip, Waiting, ago, hint, in_order, link_button, name_for_reader, pill, size_text, soft_button, tick, tinted, turning, undo_icon};
+use crate::ui::{GREEN, ORANGE, RED, Tip, Waiting, ago, hint, link_button, name_for_reader, pill, size_text, soft_button, tick, tinted, turning, undo_icon};
 use eframe::egui::{self, Button, RichText};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -226,7 +226,7 @@ fn solid(bytes: u64) -> String {
 /// under `left`, `indent` points in.
 fn sides(ui: &mut egui::Ui, need: f32, indent: f32, left: impl FnOnce(&mut egui::Ui), right: impl FnOnce(&mut egui::Ui)) {
     if ui.available_width() >= need {
-        egui::Sides::new().shrink_left().show(ui, left, |ui| in_order(ui, right));
+        crate::ui::sides(ui, left, right);
         return;
     }
     ui.horizontal(left);
@@ -373,7 +373,7 @@ fn row(ui: &mut egui::Ui, g: &Group, c: &Kept, now: i64, picked: &mut HashSet<Pa
             },
             |ui| {
                 ui.label(RichText::new(size).monospace());
-                let folder = ui.add(Button::new(icons::atom(Icon::Folder, 15.0)).frame(false)).tip(t!("copies_view-folder"));
+                let folder = crate::ui::bare_icon(ui, Icon::Folder).tip(t!("copies_view-folder"));
                 name_for_reader(&folder, || t!("copies_all_view-folder-name", world = &g.name, when = &title));
                 if folder.clicked() {
                     crate::os::reveal(&c.found.path);
@@ -643,6 +643,8 @@ mod tests {
         press(&mut w, &mut app, &tick);
         assert!(app.space.copies.picked.is_empty());
         press(&mut w, &mut app, &t!("copies_all_view-extra"));
+
+        crate::testkit::read_in_order(&mut w, &mut app, &t!("copies_all_view-delete"));
 
         // While the game is open the question does not let it go.
         app.play.running = true;

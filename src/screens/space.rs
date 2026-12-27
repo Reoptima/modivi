@@ -352,7 +352,7 @@ fn copies_row(ui: &mut egui::Ui, p: &Part, open: bool, act: &mut RowAct) -> egui
     let mark = words.as_ref().map_or(0.0, |(t, ..)| text_width(ui, t, small.clone()) + 14.0 + gap);
     let button = text_width(ui, &crate::world::copies_all_view::fold_words(open), body) + 2.0 * ui.spacing().button_padding.x + 13.0 + gap;
     let size = text_width(ui, &size_text(p.size.bytes), egui::TextStyle::Monospace.resolve(ui.style()));
-    let end = size + gap + button + gap + 24.0;
+    let end = size + gap + button + gap + 33.0;
     let room = ui.available_width() - end;
     let head = |ui: &mut egui::Ui, room: f32, marked: bool| {
         dot(ui, group_color(p.what.group()));
@@ -362,13 +362,15 @@ fn copies_row(ui: &mut egui::Ui, p: &Part, open: bool, act: &mut RowAct) -> egui
         }
     };
     let mut tail = |ui: &mut egui::Ui| {
+        ui.label(RichText::new(size_text(p.size.bytes)).monospace()).tip(files(p.size.files as usize));
         let b = crate::world::copies_all_view::fold(ui, open);
         act.copies |= b.clicked();
-        ui.label(RichText::new(size_text(p.size.bytes)).monospace()).tip(files(p.size.files as usize));
         b
     };
     let mut reveal = |ui: &mut egui::Ui| {
-        if ui.add(Button::new(crate::ui::icons::atom(Icon::Folder, 15.0)).frame(false)).tip(t!("space-reveal")).clicked() {
+        let b = crate::ui::bare_icon(ui, Icon::Folder).tip(t!("space-reveal"));
+        whose_for_reader(&b, &t!("space-reveal"), &title(p));
+        if b.clicked() {
             act.reveal = Some(p.path.clone());
         }
     };
@@ -385,17 +387,19 @@ fn copies_row(ui: &mut egui::Ui, p: &Part, open: bool, act: &mut RowAct) -> egui
         }).inner;
     }
     let marked = room >= name + mark;
-    egui::Sides::new().shrink_left().show(ui, |ui| head(ui, room, marked), |ui| {
+    let mut fold = None;
+    crate::ui::sides(ui, |ui| head(ui, room, marked), |ui| {
+        fold = Some(tail(ui));
         reveal(ui);
-        tail(ui)
-    }).1
+    });
+    fold.expect("drawn")
 }
 
 /// One part in a list: a dot of its group, its name (and its world, unless the list is the world's own), its mark,
 /// its size, and buttons. `tick`: it is in «Можно освободить», ticked or not.
 fn part_row(ui: &mut egui::Ui, p: &Part, tick: Option<bool>, world_button: bool, in_world: bool, act: &mut RowAct) {
     ui.push_id((&p.path, p.what as u8, &p.dim), |ui| {
-        egui::Sides::new().shrink_left().show(
+        crate::ui::sides(
             ui,
             |ui| {
                 if let Some(on) = tick {
@@ -426,13 +430,19 @@ fn part_row(ui: &mut egui::Ui, p: &Part, tick: Option<bool>, world_button: bool,
                 label_pill(ui, words);
             },
             |ui| {
-                if ui.add(Button::new(crate::ui::icons::atom(Icon::Folder, 15.0)).frame(false)).tip(t!("space-reveal")).clicked() {
+                ui.label(RichText::new(size_text(p.size.bytes)).monospace()).tip(files(p.size.files as usize));
+                if world_button {
+                    let b = ui.button(t!("space-world-open")).tip(t!("space-world-open.tip"));
+                    whose_for_reader(&b, &t!("space-world-open"), &title(p));
+                    if b.clicked() {
+                        act.world = Some(p.path.clone());
+                    }
+                }
+                let b = crate::ui::bare_icon(ui, Icon::Folder).tip(t!("space-reveal"));
+                whose_for_reader(&b, &t!("space-reveal"), &title(p));
+                if b.clicked() {
                     act.reveal = Some(p.path.clone());
                 }
-                if world_button && ui.button(t!("space-world-open")).tip(t!("space-world-open.tip")).clicked() {
-                    act.world = Some(p.path.clone());
-                }
-                ui.label(RichText::new(size_text(p.size.bytes)).monospace()).tip(files(p.size.files as usize));
             },
         );
     });
@@ -786,12 +796,11 @@ impl App {
         ui.add_space(14.0);
         egui::Frame::new().fill(ui.visuals().faint_bg_color).corner_radius(12.0).inner_margin(egui::Margin::symmetric(14, 8)).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            egui::Sides::new().shrink_left().show(
+            level_row(
                 ui,
-                |ui| {
-                    crate::ui::icons::show(ui, Icon::Disk, 18.0, ui.visuals().weak_text_color());
-                    ui.add(egui::Label::new(t!("space-home", size = size_text(free))).truncate());
-                },
+                30.0,
+                |ui| _ = crate::ui::icons::show(ui, Icon::Disk, 18.0, ui.visuals().weak_text_color()),
+                |ui| _ = ui.add(egui::Label::new(t!("space-home", size = size_text(free))).wrap()),
                 |ui| open = ui.add(Button::new(RichText::new(t!("space-title")).color(GREEN)).frame(false)).clicked(),
             );
         });
@@ -1113,7 +1122,9 @@ impl App {
                             ui.add(egui::Label::new(RichText::new(&o.title).strong()).truncate());
                         },
                         |ui| {
-                            if ui.add(Button::new(crate::ui::icons::atom(Icon::Folder, 15.0)).frame(false)).tip(t!("space-reveal")).clicked() {
+                            let b = crate::ui::bare_icon(ui, Icon::Folder).tip(t!("space-reveal"));
+                            whose_for_reader(&b, &t!("space-reveal"), &o.title);
+                            if b.clicked() {
                                 reveal = Some(o.dir.clone());
                             }
                             ui.label(RichText::new(size_text(o.total)).monospace().strong());
@@ -1129,8 +1140,12 @@ impl App {
                                 name_line(ui, name, &note, room);
                             },
                             |ui| {
-                                if !*shown && ui.small_button(t!("space-others-open")).tip(t!("space-others-open.tip")).clicked() {
-                                    switch = Some(dir.clone());
+                                if !*shown {
+                                    let b = crate::ui::small_button(ui, t!("space-others-open")).tip(t!("space-others-open.tip"));
+                                    whose_for_reader(&b, &t!("space-others-open"), name);
+                                    if b.clicked() {
+                                        switch = Some(dir.clone());
+                                    }
                                 }
                                 ui.label(RichText::new(size_text(*bytes)).monospace());
                             },
@@ -1280,11 +1295,14 @@ impl App {
                     ui.horizontal_top(|ui| {
                         bullet(ui, color);
                         ui.vertical(|ui| {
-                            ui.horizontal(|ui| {
-                                ui.add(egui::Label::new(RichText::new(what).strong()).wrap());
-                                if *bytes > 0 {
-                                    ui.label(RichText::new(size_text(*bytes)).weak());
-                                }
+                            ui.scope(|ui| {
+                                ui.spacing_mut().interact_size.y = 0.0; // by its dot, not in the middle of a button's height
+                                ui.horizontal_wrapped(|ui| {
+                                    ui.label(RichText::new(what).strong());
+                                    if *bytes > 0 {
+                                        ui.label(RichText::new(size_text(*bytes)).weak());
+                                    }
+                                });
                             });
                             if !then.is_empty() {
                                 ui.add(egui::Label::new(RichText::new(then).weak()).wrap());
@@ -1316,7 +1334,6 @@ impl App {
         }
     }
 }
-
 
 #[cfg(test)]
 impl App {

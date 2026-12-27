@@ -292,6 +292,7 @@ impl App {
                     let motion = t!("access-calm");
                     ui.horizontal_wrapped(|ui| {
                         use crate::access::Follow;
+                        ui.set_row_height(34.0); // a chip's: the words stand in its middle
                         ui.label(&motion);
                         for (mode, label) in [(Follow::System, t!("common-as-system")), (Follow::On, t!("access-always")), (Follow::Off, t!("access-never"))] {
                             let active = self.access.wish.calm == mode;
@@ -406,7 +407,8 @@ impl App {
             self.waits.set(k, on);
         }
         // Under the words, not the box.
-        egui::Frame::new().inner_margin(egui::Margin { left: 26, ..Default::default() }).show(ui, |ui| hint(ui, text));
+        let box_ = ui.spacing().icon_width + ui.spacing().icon_spacing;
+        egui::Frame::new().inner_margin(egui::Margin { left: box_ as i8, ..Default::default() }).show(ui, |ui| hint(ui, text));
         ui.add_space(4.0);
         t.changed()
     }
@@ -534,6 +536,37 @@ mod tests {
         app.memory_came(Some(4096), 16384);
         app.setup.cards = Some((Vec::new(), None, None));
         app
+    }
+
+    /// The line under a tick starts under the tick's words.
+    #[test]
+    fn a_ticks_line_is_under_its_words() {
+        crate::i18n::set("ru");
+        let root = testkit::game_folder("setupflow-under");
+        let ctx = egui::Context::default();
+        let mut app = app_at(&ctx, &root);
+        app.open_settings_at(Part::Safety);
+        let page = Window::new(&ctx, 1280.0, 1400.0).settle(&mut app);
+        let line = node(&page, &t!("setup-hint-wait.text")).and_then(|n| n.bounds()).unwrap();
+        let name = t!("setup-wait-name", card = t!("setup-hint-wait-title"), what = t!("setup-hint-wait"));
+        let tick = node(&page, &name).and_then(|n| n.bounds()).unwrap();
+        assert!((line.x0 - tick.x0 - 18.0).abs() < 1.0, "{line:?} under {tick:?}"); // the box, and the gap after it
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// The choices in a row are level with the words before them.
+    #[test]
+    fn the_choices_are_level_with_their_words() {
+        crate::i18n::set("ru");
+        let root = testkit::game_folder("setupflow-level");
+        let ctx = egui::Context::default();
+        let mut app = app_at(&ctx, &root);
+        app.open_settings_at(Part::Look);
+        let page = Window::new(&ctx, 1280.0, 2400.0).settle(&mut app);
+        let motion = t!("access-calm");
+        let chip = page.nodes.iter().filter_map(|(_, n)| n.label()).find(|l| l.contains(&motion) && l.contains(&t!("access-always"))).unwrap().to_string();
+        assert!(testkit::level(&page, &motion, &chip));
+        let _ = std::fs::remove_dir_all(root);
     }
 
     #[test]

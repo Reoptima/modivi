@@ -180,21 +180,28 @@ impl App {
             ui.label(RichText::new(p.label()).weak()).tip(t!("server-about"));
             self.learning.inline(ui, super::tour::Advice::Server);
             ui.add_space(6.0);
-            ui.horizontal(|ui| {
-                let field = egui::TextEdit::singleline(&mut typed)
-                    .id(typed_id.with("field"))
-                    .hint_text(t!("server-address.hint"))
-                    .desired_width(ui.available_width() - 150.0)
-                    .min_size(egui::vec2(0.0, 32.0));
-                let r = ui.add(field).tip(t!("server-address"));
-                name_for_reader(&r, || t!("server-address"));
-                let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                let b = ui.add_enabled(
-                    !typed.trim().is_empty() && s.getting.is_none(),
-                    egui::Button::new((icons::atom(Icon::Wifi, 15.), t!("server-address.check"))).min_size(egui::vec2(0.0, 32.0)),
-                );
-                typed_go = (b.clicked() || enter) && !typed.trim().is_empty() && s.getting.is_none();
-            });
+            let (ready, enter) = (std::cell::Cell::new(false), std::cell::Cell::new(false));
+            crate::ui::level_row(
+                ui,
+                32.0,
+                |_| (),
+                |ui| {
+                    let field = egui::TextEdit::singleline(&mut typed)
+                        .id(typed_id.with("field"))
+                        .hint_text(t!("server-address.hint"))
+                        .desired_width(f32::INFINITY)
+                        .min_size(egui::vec2(0.0, 32.0));
+                    let r = ui.add(field).tip(t!("server-address"));
+                    name_for_reader(&r, || t!("server-address"));
+                    enter.set(r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)));
+                    ready.set(!typed.trim().is_empty() && s.getting.is_none());
+                },
+                |ui| {
+                    let b = egui::Button::new((icons::atom(Icon::Wifi, 15.), t!("server-address.check"))).min_size(egui::vec2(0.0, 32.0));
+                    let b = ui.add_enabled(ready.get(), b);
+                    typed_go = ready.get() && (b.clicked() || enter.get());
+                },
+            );
             ui.add_space(6.0);
             if s.list.is_empty() {
                 card(ui, |ui| {
@@ -381,7 +388,7 @@ fn server_card(ui: &mut egui::Ui, s: &Servers, k: usize, p: &Profile) -> Acts {
             if s.getting == Some(k) {
                 waiting(ui, &t!("server-get-looking"));
             } else {
-                acts.refused = ui.add_enabled(s.getting.is_none(), egui::Button::new(t!("server-refused-get")).small()).tip(t!("server-refused-get.tip")).clicked();
+                acts.refused = ui.add_enabled(s.getting.is_none(), crate::ui::small(egui::Button::new(t!("server-refused-get")))).tip(t!("server-refused-get.tip")).clicked();
             }
         });
     }
@@ -442,7 +449,7 @@ fn answer_ui(ui: &mut egui::Ui, st: &Status, check: Option<&Check>, mine: Option
                 ui.horizontal(|ui| {
                     bullet(ui, ORANGE);
                     ui.add(egui::Label::new(t!("server-mod-other", name = &o.name, theirs = &o.theirs, ours = &o.ours)).wrap());
-                    if ui.small_button(t!("server-mod-versions")).tip(t!("server-mod-versions.tip")).clicked() {
+                    if crate::ui::small_button(ui, t!("server-mod-versions")).tip(t!("server-mod-versions.tip")).clicked() {
                         acts.versions = Some(o.path.clone());
                     }
                 });
@@ -507,6 +514,24 @@ fn line(ui: &mut egui::Ui, color: Color32, text: &str) {
 
 #[cfg(test)]
 mod tests {
+    /// The address typed in takes the room up to its button, and the button ends where the window's content does.
+    #[test]
+    fn the_address_goes_to_the_edge() {
+        use super::*;
+        crate::i18n::set("ru");
+        let root = crate::testkit::game_folder("server-edge");
+        let ctx = egui::Context::default();
+        let mut app = App::before_check(&ctx, root.clone());
+        app.friends.servers = Some(Servers { selected:0, scroll:false, requests:vec![], game:(app.root.clone(),Profile::default()), stopped: Default::default(), pending: None, list: vec![], answers: vec![], mine: None,
+            getting: None, checks: None, refused: vec![], lacks: None });
+        app.report = Some(Default::default());
+        let t = crate::testkit::Window::new(&ctx, 900.0, 560.0).settle(&mut app);
+        let at = |name: String| crate::testkit::place(&t, &name).unwrap_or_else(|| panic!("no «{name}»"));
+        let (field, go) = (at(t!("server-address")), at(t!("server-address.check")));
+        assert!((900.0 - go.x1 - field.x0).abs() < 1.0 && (go.x0 - field.x1 - 8.0).abs() < 3.0, "{field:?} {go:?}");
+        let _ = std::fs::remove_dir_all(root);
+    }
+
     /// A server's words lose only the signs no font has: the system's emoji stay (not asked for here), as letters do.
     #[test]
     fn stale_server_lookups_do_not_replace_questions() {

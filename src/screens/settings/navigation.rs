@@ -84,7 +84,7 @@ impl Tune {
             for (i, f) in files.iter().enumerate() {
                 ui.push_id(&f.path, |ui| {
                     let file = all::file_name(&f.path);
-                    let name = if f.dirty() { format!("● {file}") } else { file };
+                    let name = if f.dirty() { format!("●\u{a0}{file}") } else { file };
                     let icon = if f.stale || !f.readable() || f.entries.is_err() || f.invalid.is_some() || f.bad_value.is_some() { Icon::Alert } else { Icon::Folder };
                     let title = Button::selectable(nav.file == i, (icons::atom(icon, 15.0), RichText::new(name).strong())).wrap().min_size(vec2(ui.available_width(), 32.0));
                     let b = ui.add(title).tip(f.rel.as_str());

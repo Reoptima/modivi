@@ -27,7 +27,8 @@ impl App {
     /// The thin line above the page: what Modivi is doing and how far, the button that unfolds «Ход работы».
     pub(crate) fn queue_line(&mut self, ui: &mut egui::Ui) {
         // Always one line tall, busy or not: when it grew while busy, the whole page jumped down and back.
-        let tall = ui.text_style_height(&egui::TextStyle::Body) + 4.0;
+        // As high as its small buttons are at the least.
+        let tall = (ui.text_style_height(&egui::TextStyle::Body) + 4.0).max(24.0);
         let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), tall), egui::Sense::hover());
         let mut ui = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(Layout::right_to_left(Align::Center)));
         ui.spacing_mut().interact_size.y = tall; // the spinner, as tall as the line
@@ -48,26 +49,28 @@ impl App {
         if line.fades {
             ui.ctx().request_repaint_after(std::time::Duration::from_secs(DONE_SHOWN));
         }
-        let more = ui.add(Button::new((if self.queue.open { queueflow::fold() } else { t!("queue-more") }, icons::atom(if self.queue.open { Icon::Up } else { Icon::Down }, 12.0))).small().selected(self.queue.open));
-        more.ctx.accesskit_node_builder(more.id, |n| n.set_expanded(self.queue.open));
-        // «Пауза» while at work, «Продолжить» while paused: one place, its words and sign swapped (as Windows does).
-        // A small grey button, as «Подробнее»: pressed by chance, nothing is lost. In a narrow line, its sign alone.
         let mut pause = None;
-        if line.pause.is_some() && !self.queue.open {
-            let paused = line.pause == Some(true);
-            let (sign, words) = if paused { (Icon::Play, t!("queue-go-on")) } else { (Icon::Pause, t!("common-pause")) };
-            let narrow = rect.width() < 760.0;
-            let b = if narrow { Button::new(icons::atom(sign, 12.0)) } else { Button::new((icons::atom(sign, 12.0), words.as_str())) };
-            let tip = if paused { t!("queue-go-on.tip") } else { pause_tip(self.queue.running()) };
-            let r = ui.add(b.small()).tip(tip.as_str());
-            r.ctx.accesskit_node_builder(r.id, |n| {
-                n.set_label(words.as_str());
-                n.set_description(tip.clone());
-            });
-            if r.clicked() {
-                pause = Some(!paused);
+        let more = in_order(&mut ui, |ui| {
+            // «Пауза» while at work, «Продолжить» while paused: one place, its words and sign swapped (as Windows does).
+            // A small grey button, as «Подробнее»: pressed by chance, nothing is lost. In a narrow line, its sign alone.
+            if line.pause.is_some() && !self.queue.open {
+                let paused = line.pause == Some(true);
+                let (sign, words) = if paused { (Icon::Play, t!("queue-go-on")) } else { (Icon::Pause, t!("common-pause")) };
+                let narrow = rect.width() < 760.0;
+                let b = if narrow { Button::new(icons::atom(sign, 12.0)) } else { Button::new((icons::atom(sign, 12.0), words.as_str())) };
+                let tip = if paused { t!("queue-go-on.tip") } else { pause_tip(self.queue.running()) };
+                let r = ui.add(b.small().min_size(vec2(0.0, tall))).tip(tip.as_str());
+                r.ctx.accesskit_node_builder(r.id, |n| {
+                    n.set_label(words.as_str());
+                    n.set_description(tip.clone());
+                });
+                if r.clicked() {
+                    pause = Some(!paused);
+                }
             }
-        }
+            ui.add(Button::new((if self.queue.open { queueflow::fold() } else { t!("queue-more") }, icons::atom(if self.queue.open { Icon::Up } else { Icon::Down }, 12.0))).small().min_size(vec2(0.0, tall)).selected(self.queue.open))
+        });
+        more.ctx.accesskit_node_builder(more.id, |n| n.set_expanded(self.queue.open));
         // Keep room for the status, its mark and the bar. Extra details still go in the tip and to the reader.
         let gap = ui.spacing().item_spacing.x;
         let reserve = 110.0 + if line.part.is_some() { 70.0 + gap } else { 0.0 };
@@ -99,7 +102,8 @@ impl App {
         }
         let width = (ui.available_width() - tall - gap).max(0.0);
         let words = ui.allocate_ui(vec2(width, tall), |ui| {
-            ui.add(egui::Label::new(&line.words).truncate().sense(egui::Sense::click())).tip(full.as_str())
+            // For the pointer alone: with the keys «Подробнее» does the same.
+            ui.add(egui::Label::new(&line.words).truncate().sense(egui::Sense::CLICK)).tip(full.as_str())
         }).inner;
         words.ctx.accesskit_node_builder(words.id, |n| {
             // The progress indicator exposes the changing number. The live
@@ -769,7 +773,7 @@ fn row(ui: &mut egui::Ui, mark: Icon, color: Color32, words: &str, status: &str,
             ui.add(egui::Label::new(words).truncate());
         }, |ui| {
             if let Some(b) = button {
-                let r = ui.add(Button::new(b).small());
+                let r = small_button(ui, b);
                 // A screen reader hears which task the button is for: «Не ставить» alone does not say.
                 r.ctx.accesskit_node_builder(r.id, |n| n.set_label(t!("queue-button-named", button = b, task = words)));
                 pressed = r.clicked();
@@ -795,13 +799,15 @@ fn row_why(ui: &mut egui::Ui, words: &str, why: &str, buttons: &[String]) -> Opt
         icons::show(ui, Icon::Alert, 15.0, *ORANGE);
         ui.add(egui::Label::new(words).truncate());
     }, |ui| {
-        for (i, b) in buttons.iter().enumerate().rev() {
-            let r = ui.add(Button::new(b).small());
-            r.ctx.accesskit_node_builder(r.id, |n| n.set_label(t!("queue-button-named", button = b, task = words)));
-            if r.clicked() {
-                pressed = Some(i);
+        in_order(ui, |ui| {
+            for (i, b) in buttons.iter().enumerate() {
+                let r = small_button(ui, b.as_str());
+                r.ctx.accesskit_node_builder(r.id, |n| n.set_label(t!("queue-button-named", button = b, task = words)));
+                if r.clicked() {
+                    pressed = Some(i);
+                }
             }
-        }
+        });
     });
     ui.horizontal_top(|ui| {
         ui.add_space(27.0);
@@ -822,17 +828,19 @@ fn pause_tip(t: Option<&Task>) -> String {
 }
 
 fn controls(ui: &mut egui::Ui, t: &Task, paused: bool) -> Option<Act> {
-    let width = |text: &str| ui.painter().layout_no_wrap(text.into(), egui::TextStyle::Body.resolve(ui.style()), Color32::WHITE).size().x + 36.0;
+    // As wide as the buttons come out, so the last one ends where the card does.
+    let gap = ui.spacing().item_spacing.x;
+    let width = |text: &str| ui.painter().layout_no_wrap(text.into(), egui::TextStyle::Button.resolve(ui.style()), Color32::WHITE).size().x + 2.0 * ui.spacing().button_padding.x;
     let retry = queueflow::retry_label(t);
     let parts = retry.is_some() && t.files.iter().any(|f| matches!(f.why, Some((_, crate::apply::Help::Parts))));
     let need = if t.state == State::Waits && paused {
-        width(&t!("queue-cancel-rest")) + width(&t!("queue-go-on"))
+        width(&t!("queue-cancel-rest")) + gap + width(&t!("queue-go-on"))
     } else if t.state == State::Runs && !paused {
-        width(&t!("common-pause")) + 18.0
+        width(&t!("common-pause")) + 14.0 + ui.spacing().icon_spacing
     } else if let Some(label) = &retry {
-        width(label) + if parts { width(&t!("queue-parts")) } else { 0.0 }
+        width(label) + if parts { width(&t!("queue-parts")) + gap } else { 0.0 }
     } else { return None };
-    let pad = (ui.available_size_before_wrap().x - need - 14.0).max(0.0);
+    let pad = (ui.available_size_before_wrap().x - need - 1.0).max(0.0);
     if pad > 0.0 { ui.add_space(pad); }
     if let Some(label) = retry {
         let key = panel_key().with(("parts", t.id));
@@ -950,7 +958,6 @@ mod tests {
             assert!(win.settle(&mut app).nodes.iter().any(|(_, n)| n.live().is_some() && n.label() == Some(&words)));
         }
     }
-
 
     #[test]
     fn retry_targets_only_failed_operations_and_keeps_the_game() {
@@ -1253,6 +1260,32 @@ mod tests {
         }
     }
 
+    /// The panel's last button ends where its cards do, whatever the words: the room for it was a guess.
+    #[test]
+    fn the_foot_ends_with_the_cards() {
+        crate::i18n::set("ru");
+        let root = crate::testkit::game_folder("queue-foot");
+        let ctx = egui::Context::default();
+        let mut app = App::before_check(&ctx, root.clone());
+        app.queue.pause();
+        app.queue.open = true;
+        let game = queue::Game { root: root.clone(), p: crate::testkit::fabric_game(), at: None, name: "Test profile".into() };
+        app.queue.push("Demo".to_string().into(), game, vec![crate::apply::Fix::Backup(root.join("mods/a.jar"))], (vec![], false));
+        let tree = crate::testkit::Window::new(&ctx, 900., 560.).settle(&mut app);
+        let right = |name: &str| crate::testkit::node(&tree, name).and_then(|n| n.bounds()).unwrap_or_else(|| panic!("«{name}»")).x1;
+        let (go, close) = (right(&t!("queue-go-on")), right(&t!("common-close")));
+        assert!((close - go).abs() < 9.0, "{go}, {close}");
+        // Folded, its buttons in the line at the top are as easy to hit as any.
+        app.queue.open = false;
+        let tree = crate::testkit::Window::new(&ctx, 900., 560.).settle(&mut app);
+        for name in [t!("queue-more"), t!("queue-go-on")] {
+            let b = crate::testkit::place(&tree, &name).unwrap_or_else(|| panic!("«{name}»"));
+            assert!(b.y1 - b.y0 >= 24.0, "«{name}» {b:?}");
+        }
+        crate::testkit::read_in_order(&mut crate::testkit::Window::new(&ctx, 900., 560.), &mut app, &t!("queue-more"));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
     #[test]
     fn long_downloads_fit() {
         check_downloads("queue-fit");
@@ -1299,7 +1332,8 @@ mod tests {
                     row_state(ui, Row::Coming(0.99));
                 });
                 assert!(state.response.rect.width() <= 161.0, "{}: {:?}", crate::i18n::current(), state.response.rect);
-                assert!(ui.min_rect().right() <= width.max(PANEL) + 1.0, "{} {width}: {:?}", crate::i18n::current(), ui.min_rect());
+                // Drawn a second time where a row of buttons was not measured yet (`in_order`).
+                assert!(ui.ctx().will_discard() || ui.min_rect().right() <= width.max(PANEL) + 1.0, "{} {width}: {:?}", crate::i18n::current(), ui.min_rect());
             });
             out.textures_delta.clear();
             let mut seen = Vec::new();

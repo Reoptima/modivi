@@ -846,19 +846,19 @@ pub(super) fn panel(ui: &mut egui::Ui, w: &mut Win) {
     let solid = super::view3d::ready(w);
     ui.horizontal(|ui| {
         caption(ui, &if solid { t!("world_layers-layers") } else { t!("world_layers-colors") });
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            // The map as a picture, in the colours shown.
-            let save = egui::Button::new(crate::ui::icons::atom(Icon::Picture, 16.0)).min_size(vec2(30.0, 24.0));
-            if !solid && ui.add(save).tip(format!("{}\n\n{}", t!("world_layers-picture"), t!("world_layers-picture.tip"))).clicked() {
-                ask_picture(w);
-            }
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| crate::ui::in_order(ui, |ui| {
             // The map alone, as the game's F1 hides its screen (the key's button).
             let bare = ui.add(egui::Button::new(crate::ui::icons::atom(Icon::Bare, 16.0)).min_size(vec2(30.0, 24.0)));
             crate::ui::name_for_reader(&bare, || t!("world_layers-bare"));
             if bare.tip(format!("{}\n\n{}", t!("world_layers-bare"), t!("world_layers-bare.tip"))).clicked() {
                 (w.bare, w.panel) = (true, false);
             }
-        });
+            // The map as a picture, in the colours shown.
+            let save = egui::Button::new(crate::ui::icons::atom(Icon::Picture, 16.0)).min_size(vec2(30.0, 24.0));
+            if !solid && ui.add(save).tip(format!("{}\n\n{}", t!("world_layers-picture"), t!("world_layers-picture.tip"))).clicked() {
+                ask_picture(w);
+            }
+        }));
     });
     if !solid {
         colors(ui, w, ui.available_width() - 30.0); // the list's own arrow is beside

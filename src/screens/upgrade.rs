@@ -638,7 +638,7 @@ pub(crate) fn switch_body(ui: &mut egui::Ui, c: &mut Confirm, now: f64) -> bool 
     if size[k] > 1 {
         ui.horizontal(|ui| {
             for (label, on) in [(t!("upgrade-window-tick-all"), true), (t!("upgrade-window-untick-all"), false)] {
-                if ui.small_button(label).clicked() {
+                if crate::ui::small_button(ui, label).clicked() {
                     choices.iter_mut().filter(|ch| ch.group == name).for_each(|ch| ch.on = on);
                 }
             }

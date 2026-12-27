@@ -231,13 +231,13 @@ impl App {
         let picked = self.quiz_answers().loader.clone();
         let mut next = false;
         bottom_bar(ui, "quiz-bar-loader", PAGE_MAX, |ui| {
-            egui::Sides::new().shrink_left().show(
+            egui::Sides::new().height(BAR).shrink_left().show(
                 ui,
                 |ui| {
                     icons::show(ui, Icon::Cube, 20.0, GREEN);
                     ui.add(egui::Label::new(RichText::new(t!("quiz-loader-bar", loader = loader_name(&picked))).strong()).truncate());
                 },
-                |ui| next = ui.add(green_button(Icon::Next, 16.0, t!("quiz-next")).min_size(vec2(0.0, 36.0)).corner_radius(10.0)).clicked(),
+                |ui| next = ui.add(green_button(Icon::Next, 16.0, t!("quiz-next")).min_size(vec2(0.0, BAR)).corner_radius(10.0)).clicked(),
             );
         });
         let facts = self.quiz.facts.as_ref().and_then(|f| f.as_ref().ok()).cloned();
@@ -327,7 +327,7 @@ impl App {
         let mut act = Act::default();
 
         bottom_bar(ui, "quiz-bar", width, |ui| {
-            egui::Sides::new().shrink_left().show(
+            egui::Sides::new().height(BAR).shrink_left().show(
                 ui,
                 |ui| {
                     icons::show(ui, Icon::Choose, 20.0, GREEN);
@@ -345,11 +345,11 @@ impl App {
                         }
                         if by_hand {
                             act.fabric = ui.button(t!("quiz-pick-fabric")).clicked();
-                            act.site = ui.add(green_button(Icon::Out, 15.0, t!("quiz-site", site = loader_name(&loader))).min_size(vec2(0.0, 36.0)).corner_radius(10.0)).clicked();
+                            act.site = ui.add(green_button(Icon::Out, 15.0, t!("quiz-site", site = loader_name(&loader))).min_size(vec2(0.0, BAR)).corner_radius(10.0)).clicked();
                         } else {
                             let ok = matches!(found, Some(Ok(_))) && n > 0 && !busy;
                             let label = if n > 0 { t!("quiz-install", n = n) } else { t!("quiz-ok") };
-                            let b = green_button(Icon::Down, 16.0, label).min_size(vec2(0.0, 36.0)).corner_radius(10.0);
+                            let b = green_button(Icon::Down, 16.0, label).min_size(vec2(0.0, BAR)).corner_radius(10.0);
                             act.install = ui.add_enabled(ok, b).tip(t!("quiz-install.tip")).clicked();
                         }
                     });
@@ -610,6 +610,9 @@ fn rows(f: &Found, here: &Here, a: &Answers) -> Vec<Row> {
     }
     rows
 }
+
+/// How high the button in the bar at the page's foot is: the words beside it stand in its middle.
+const BAR: f32 = 36.0;
 
 /// A bar at the page's foot that stays there however far the page is scrolled, as the settings' «Сохранить»; as
 /// wide as the page above it (`width` at most).
@@ -980,6 +983,8 @@ mod tests {
         assert_eq!(faster.1, Some(Toggled::True), "ticked at first");
         // Lithium, FerriteCore and Mod Menu (Sodium is here), and Fabric API.
         assert!(find(&page, Role::Button, "Поставить 4 мода").is_some(), "the button says how many");
+        let bar = t!("quiz-bar", n = 4, loader = "Fabric", mc = app.report.as_ref().unwrap().profile.mc.as_str());
+        assert!(crate::testkit::level(&page, &bar, "Поставить 4 мода"), "the words are in the button's middle");
         let handier = find(&page, Role::CheckBox, "Удобнее").unwrap().0;
         draw(&mut app, vec![click(handier)]);
         draw(&mut app, Vec::new());

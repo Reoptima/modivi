@@ -223,7 +223,7 @@ impl App {
             if let Some(w) = worlds.first() {
                 ui.add_space(16.0);
                 ui.heading(t!("pages-home-worlds"));
-                world_card(ui, w, crate::time::now());
+                world_card(ui, w, crate::time::now(), false);
             }
             return;
         }
@@ -329,13 +329,15 @@ impl App {
             });
             ui.add_space(2.0);
             let unix = crate::time::now();
-            // As many as fit in one row: four, or two in a narrow window (a name needs room).
-            let n = if ui.available_width() < 760.0 { 2 } else { 4 };
+            // As many as fit in one row, from two to four: each keeps room for when it was played and how its mods are.
+            let n = columns(ui.available_width(), 8.0, 230.0, 4).max(2);
+            // A world Modivi knows nothing of the mods of is as tall as the others in its row.
+            let lines = worlds.iter().take(n).any(|w| w.world.known);
             let (mut open, mut first) = (None, None);
             ui.columns(n, |cols| {
                 for (col, w) in cols.iter_mut().zip(&worlds) {
                     arrive(col, base, &mut k);
-                    let card = world_card(col, w, unix);
+                    let card = world_card(col, w, unix, lines);
                     first = first.or(Some(card.rect)); // the tour's tips light up the first world
                     if card.clicked() {
                         open = Some(w.world.name.clone());
@@ -405,8 +407,19 @@ impl App {
         ui.set_opacity(base);
     }
 
-    /// «Мои моды»: the four lists behind one switch, with search and filters; under the mods, the helpers.
+    /// «Мои моды»: its list scrolls under its head. In a low window (big text, or a banner over the page) the head took
+    /// all the height and left a part of one row: there the head scrolls away with the list.
     pub(crate) fn build(&mut self, ui: &mut egui::Ui, fixes: &mut Vec<Fix>) {
+        if ui.available_height() < LIST_LOW {
+            page_scroll(ui, ("list-page", self.tab as u32), |ui| self.lists_page(ui, fixes, true));
+        } else {
+            self.lists_page(ui, fixes, false);
+        }
+    }
+
+    /// The four lists behind one switch, with search and filters; under the mods, the helpers. `whole`: the page around
+    /// it scrolls, not the list alone.
+    fn lists_page(&mut self, ui: &mut egui::Ui, fixes: &mut Vec<Fix>, whole: bool) {
         let Some(r) = self.report.as_ref() else { return };
         let mut tab = if self.tab == Tab::Libraries { Tab::Mods } else { self.tab };
         let (mut go_catalog, mut pick) = (false, None);
@@ -563,7 +576,7 @@ impl App {
         // them fit the search and the filter, with how many.
         let lit = q.words();
         let (mut opened, mut flip) = (None, false);
-        page_scroll(ui, ("list", tab as u32), |ui| {
+        let mut rows = |ui: &mut egui::Ui| {
             opened = list(ui, r, &ids, tab, self.lists.view, &lit, &rows, fixes, &mut self.lists.checked).map(|i| (i, tab));
             if !libs.is_empty() {
                 ui.add_space(8.0);
@@ -576,7 +589,12 @@ impl App {
                     }
                 }
             }
-        });
+        };
+        if whole {
+            rows(ui);
+        } else {
+            page_scroll(ui, ("list", tab as u32), rows);
+        }
         if flip {
             ui.ctx().data_mut(|d| d.insert_temp(open_id, !open));
         }
@@ -604,6 +622,9 @@ impl App {
         }
     }
 }
+
+/// Under this height «Мои моды» scrolls whole: its head takes about 330 points, a row 50.
+const LIST_LOW: f32 = 480.0;
 
 /// The next part of the first page (`k`) fades in a little after the one before it, once the page opens (see
 /// `App::content`, which notes when). `base`: the page's own opacity while it comes in.
@@ -795,26 +816,23 @@ fn cause_card(ui: &mut egui::Ui, c: &Card, said: &Said, queued: &[Fix], fixes: &
     let color = level_color(c.level());
     let left: Vec<&Fix> = c.fixes().into_iter().filter(|f| !queued.contains(f)).collect();
     tinted(ui, color, |ui| {
-        egui::Sides::new().shrink_left().show(
+        level_row(
             ui,
+            32.0,
+            |ui| _ = crate::ui::icons::show(ui, Icon::Alert, 22.0, color),
+            |ui| said.show(ui),
             |ui| {
-                crate::ui::icons::show(ui, Icon::Alert, 22.0, color);
-                said.show(ui);
-            },
-            |ui| {
-                in_order(ui, |ui| {
-                    if let Some((label, tip, url)) = site(c.of[0])
-                        && ui.button(label).tip(tip).clicked()
-                    {
-                        open(url);
+                if let Some((label, tip, url)) = site(c.of[0])
+                    && ui.button(label).tip(tip).clicked()
+                {
+                    open(url);
+                }
+                if let Some(label) = &said.button {
+                    let tip = matches!(left[..], [Fix::Backup(_), ..]).then(|| t!("pages-remove-tip", n = left.len()));
+                    if fix_button(ui, Button::new(label).min_size(vec2(0.0, 32.0)), !left.is_empty(), tip, &said.whole) {
+                        fixes.extend(left.iter().map(|f| (*f).clone()));
                     }
-                    if let Some(label) = &said.button {
-                        let tip = matches!(left[..], [Fix::Backup(_), ..]).then(|| t!("pages-remove-tip", n = left.len()));
-                        if fix_button(ui, Button::new(label).min_size(vec2(0.0, 32.0)), !left.is_empty(), tip, &said.whole) {
-                            fixes.extend(left.iter().map(|f| (*f).clone()));
-                        }
-                    }
-                });
+                }
             },
         );
     });
@@ -824,31 +842,28 @@ fn cause_card(ui: &mut egui::Ui, c: &Card, said: &Said, queued: &[Fix], fixes: &
 pub(crate) fn problem_card(ui: &mut egui::Ui, i: &Issue, button: Option<Icon>, queued: bool, fixes: &mut Vec<Fix>) {
     let color = level_color(i.level);
     tinted(ui, color, |ui| {
-        egui::Sides::new().shrink_left().show(
+        level_row(
             ui,
-            |ui| {
-                crate::ui::icons::show(ui, Icon::Alert, 22.0, color);
-                ui.add(egui::Label::new(&i.text).wrap());
-            },
+            32.0,
+            |ui| _ = crate::ui::icons::show(ui, Icon::Alert, 22.0, color),
+            |ui| _ = ui.add(egui::Label::new(&i.text).wrap()),
             |ui| {
                 // Left to right, as Tab goes: the page to look at, then the fix.
-                in_order(ui, |ui| {
-                    if let Some((label, tip, url)) = site(i)
-                        && ui.button(label).tip(tip).clicked()
-                    {
-                        open(url);
+                if let Some((label, tip, url)) = site(i)
+                    && ui.button(label).tip(tip).clicked()
+                {
+                    open(url);
+                }
+                if let Some((label, fix)) = &i.fix {
+                    let b = match button {
+                        Some(icon) => Button::new((crate::ui::icons::atom(icon, 15.0), label.as_str())),
+                        None => Button::new(label),
+                    };
+                    let tip = remove_tip(fix).or_else(|| i.off.then(|| t!("pages-off-tip")));
+                    if fix_button(ui, b.min_size(vec2(0.0, 32.0)), !queued, tip, &i.text) {
+                        fixes.push(fix.clone());
                     }
-                    if let Some((label, fix)) = &i.fix {
-                        let b = match button {
-                            Some(icon) => Button::new((crate::ui::icons::atom(icon, 15.0), label.as_str())),
-                            None => Button::new(label),
-                        };
-                        let tip = remove_tip(fix).or_else(|| i.off.then(|| t!("pages-off-tip")));
-                        if fix_button(ui, b.min_size(vec2(0.0, 32.0)), !queued, tip, &i.text) {
-                            fixes.push(fix.clone());
-                        }
-                    }
-                });
+                }
             },
         );
     });
@@ -915,16 +930,15 @@ fn picked_card(ui: &mut egui::Ui, title: &str, text: &str, button: &str) -> egui
 fn card_with(ui: &mut egui::Ui, icon: Icon, color: Color32, title: &str, text: &str, button: Button, enabled: bool, wrap: bool) -> egui::Response {
     let mut b = None;
     tinted(ui, color, |ui| {
-        egui::Sides::new().shrink_left().show(
+        level_row(
             ui,
+            34.0,
+            |ui| _ = crate::ui::icons::show(ui, icon, 22.0, color),
             |ui| {
-                crate::ui::icons::show(ui, icon, 22.0, color);
-                ui.vertical(|ui| {
-                    ui.spacing_mut().item_spacing.y = 2.0;
-                    ui.add(egui::Label::new(RichText::new(title).strong()).wrap());
-                    let text = egui::Label::new(RichText::new(text).small().weak());
-                    ui.add(if wrap { text.wrap() } else { text.truncate() });
-                });
+                ui.spacing_mut().item_spacing.y = 2.0;
+                ui.add(egui::Label::new(RichText::new(title).strong()).wrap());
+                let text = egui::Label::new(RichText::new(text).small().weak());
+                ui.add(if wrap { text.wrap() } else { text.truncate() });
             },
             |ui| {
                 b = Some(ui.add_enabled(enabled, button.min_size(vec2(0.0, 34.0))));
@@ -936,8 +950,9 @@ fn card_with(ui: &mut egui::Ui, icon: Icon, color: Color32, title: &str, text: &
 }
 
 /// A world: its own picture (or a drawn one), its name, when it was played, and whether its mods are here. Under
-/// the pointer a gear and «Настроить / проверить» show that a click opens the world's window.
-fn world_card(ui: &mut egui::Ui, card: &WorldCard, unix: u64) -> egui::Response {
+/// the pointer a gear and «Настроить / проверить» show that a click opens the world's window. `whole`: as tall as with the
+/// line about its mods, though there is nothing to say of them.
+fn world_card(ui: &mut egui::Ui, card: &WorldCard, unix: u64, whole: bool) -> egui::Response {
     let w = &card.world;
     // Under the pointer the card lights up softly, its border in the colour of its state; playful, its picture lifts.
     let was_over = ui.ctx().data(|d| d.get_temp::<bool>(egui::Id::unique(("world-over", &w.name)))).unwrap_or(false);
@@ -976,8 +991,11 @@ fn world_card(ui: &mut egui::Ui, card: &WorldCard, unix: u64) -> egui::Response 
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 4.0;
                             bullet(ui, color);
-                            ui.add(egui::Label::new(RichText::new(text).small().color(color)).truncate().selectable(false));
+                            // Two lines of it are as high as the one with the room around it.
+                            ui.add(egui::Label::new(RichText::new(text).small().color(color)).wrap().selectable(false));
                         });
+                    } else if whole {
+                        ui.add_space(ui.spacing().interact_size.y);
                     }
                 });
             });
@@ -1049,15 +1067,14 @@ fn libraries_card(ui: &mut egui::Ui, n: usize, open: bool) -> bool {
     let mut flip = false;
     egui::Frame::new().fill(ui.visuals().faint_bg_color).stroke(egui::Stroke::new(1.0, ui.visuals().widgets.inactive.weak_bg_fill)).corner_radius(14.0).inner_margin(egui::Margin::symmetric(14, 10)).show(ui, |ui| {
         ui.set_width(ui.available_width());
-        egui::Sides::new().shrink_left().show(
+        level_row(
             ui,
+            30.0,
+            |ui| _ = crate::ui::icons::show(ui, Icon::Books, 22.0, ui.visuals().weak_text_color()),
             |ui| {
-                crate::ui::icons::show(ui, Icon::Books, 22.0, ui.visuals().weak_text_color());
-                ui.vertical(|ui| {
-                    ui.spacing_mut().item_spacing.y = 2.0;
-                    ui.label(RichText::new(t!("pages-libraries-fold", n = n)).strong());
-                    ui.add(egui::Label::new(RichText::new(intro(Tab::Libraries).1).small().weak()).wrap());
-                });
+                ui.spacing_mut().item_spacing.y = 2.0;
+                ui.label(RichText::new(t!("pages-libraries-fold", n = n)).strong());
+                ui.add(egui::Label::new(RichText::new(intro(Tab::Libraries).1).small().weak()).wrap());
             },
             |ui| flip = ui.button(if open { t!("pages-libraries-fold.hide") } else { t!("pages-libraries-fold.show") }).clicked(),
         );
@@ -1346,6 +1363,35 @@ mod tests {
             assert_eq!(asked.fixes.len() + ticked, if fabric > 0 { fabric } else { users }, "{:?}", asked.fixes);
         }
         let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// The smallest window shows three worlds in a row, as tall as each other though nothing is known of the mods of
+    /// one, and with text at 200 % «Мои моды» scrolls whole: its head took all the height, and no mod could be seen.
+    #[test]
+    fn a_small_window_has_room_for_worlds_and_mods() {
+        use egui::accesskit::{Role, TreeUpdate};
+        crate::i18n::set("ru");
+        let root = testkit::game_folder("home-small");
+        let ctx = egui::Context::default();
+        let mut app = App::before_check(&ctx, root.clone());
+        let world = |k: u64| crate::world::mods::World { name: format!("World {k}"), known: k != 1, played: 1000 - k, ..Default::default() };
+        let items: Vec<Item> = (0..6).map(|k| testkit::item(&format!("mods/m{k}.jar"), testkit::fabric(&format!("m{k}"), "1.0"))).collect();
+        app.report = Some(crate::game::model::Report { profile: testkit::fabric_game(), copy_of: vec![None; 6], items, worlds: (0..3).map(world).collect(), online: Some(String::new()), ..Default::default() });
+        let tops = |t: &TreeUpdate, start: &str| -> Vec<(f64, f64)> {
+            t.nodes.iter().map(|(_, n)| n).filter(|n| n.role() == Role::Button && n.label().is_some_and(|l| l.starts_with(start))).filter_map(|n| n.bounds()).map(|b| (b.y0, b.y1)).collect()
+        };
+        let cards = tops(&testkit::Window::new(&ctx, 900.0, 560.0).settle(&mut app), "World ");
+        assert!(cards.len() == 3 && cards.iter().all(|c| (c.0 - cards[0].0).abs() < 0.5 && (c.1 - cards[0].1).abs() < 0.5), "{cards:?}");
+
+        (app.tab, app.lists.tab) = (Tab::Mods, Tab::Mods);
+        let mut w = testkit::Window::new(&ctx, 813.0, 418.0);
+        w.settle(&mut app);
+        let turn = egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: vec2(0.0, -300.0), phase: egui::TouchPhase::Move, source: egui::MouseWheelSource::Wheel, modifiers: Default::default() };
+        w.draw_with(&mut app, vec![egui::Event::PointerMoved(egui::pos2(500.0, 380.0)), turn]);
+        for _ in 0..3 { w.settle(&mut app); }
+        let rows = tops(&w.settle(&mut app), "m");
+        assert!(rows.iter().filter(|r| r.0 >= 0.0 && r.1 <= 418.0).count() >= 4, "{rows:?}");
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     /// Only the home cards stop growing. The list uses the space up to the scrollbar.

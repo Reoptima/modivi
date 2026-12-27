@@ -180,6 +180,49 @@ pub fn node<'a>(t: &'a eframe::egui::accesskit::TreeUpdate, name: &str) -> Optio
     t.nodes.iter().map(|(_, n)| n).find(|n| n.label() == Some(name) || n.value() == Some(name))
 }
 
+/// Where what is called so is drawn (a window's own node has its title's name, but no place).
+pub fn place(t: &eframe::egui::accesskit::TreeUpdate, name: &str) -> Option<eframe::egui::accesskit::Rect> {
+    t.nodes.iter().map(|(_, n)| n).filter(|n| n.label() == Some(name) || n.value() == Some(name)).find_map(|n| n.bounds())
+}
+
+/// Whether the words and the button of a row are at one height (their middles).
+pub fn level(t: &eframe::egui::accesskit::TreeUpdate, words: &str, button: &str) -> bool {
+    let mid = |name: &str| place(t, name).map(|r| (r.y0 + r.y1) / 2.0).unwrap_or_else(|| panic!("no «{name}»"));
+    (mid(words) - mid(button)).abs() < 1.5
+}
+
+/// Whether all these are drawn whole in a window this high.
+pub fn on_screen(t: &eframe::egui::accesskit::TreeUpdate, tall: f32, names: &[String]) {
+    for name in names {
+        let b = t.nodes.iter().rev().map(|(_, n)| n).filter(|n| n.label() == Some(name) || n.value() == Some(name)).find_map(|n| n.bounds()).unwrap_or_else(|| panic!("no «{name}»"));
+        assert!(b.y0 >= 0.0 && b.y1 <= f64::from(tall), "«{name}» at {b:?} in {tall}");
+    }
+}
+
+/// Goes round the window with Tab: along a line it never steps to the left, but from the last place to the first. `there`
+/// is among what it passes.
+pub fn read_in_order(w: &mut Window, app: &mut crate::App, there: &str) {
+    use eframe::egui::{Event, Key, Modifiers, accesskit::Rect};
+    let mut seen: Vec<(eframe::egui::accesskit::NodeId, String, Rect)> = Vec::new();
+    w.settle(app);
+    for _ in 0..200 {
+        w.draw_with(app, vec![Event::Key { key: Key::Tab, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE }]);
+        let t = w.settle(app); // the page may have scrolled
+        let Some((id, n)) = t.nodes.iter().find(|(id, _)| *id == t.focus) else { continue };
+        if seen.first().is_some_and(|s| s.0 == *id) {
+            break;
+        }
+        seen.push((*id, n.label().or(n.value()).unwrap_or_default().into(), n.bounds().unwrap_or_default()));
+    }
+    assert!(seen.iter().any(|s| s.1 == there), "no «{there}» among {:?}", seen.iter().map(|s| &s.1).collect::<Vec<_>>());
+    let mid = |r: &Rect| ((r.x0 + r.x1) / 2.0, (r.y0 + r.y1) / 2.0);
+    let first = seen.iter().min_by(|a, b| (mid(&a.2).1 / 10.0).round().total_cmp(&(mid(&b.2).1 / 10.0).round()).then(a.2.x0.total_cmp(&b.2.x0))).map(|s| s.0);
+    for s in seen.windows(2).filter(|s| Some(s[1].0) != first) {
+        let (a, b) = (mid(&s[0].2), mid(&s[1].2));
+        assert!((a.1 - b.1).abs() > 8.0 || b.0 > a.0 - 5.0, "«{}» {:?}, then «{}» {:?}", s[0].1, s[0].2, s[1].1, s[1].2);
+    }
+}
+
 /// A world of `game_folder`, last played in game `version` at `played` (seconds), with a region of `size` bytes.
 pub fn world(root: &Path, name: &str, version: &str, played: u64, size: usize) -> crate::world::mods::World {
     use crate::world::nbt::write::{V, file, gzip};

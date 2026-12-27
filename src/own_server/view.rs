@@ -313,7 +313,7 @@ impl App {
             if ui.add_enabled(!picking, Button::new((crate::ui::icons::atom(Icon::Plus, 14.0), t!("own_server-add")))).tip(t!("own_server-add.tip")).clicked() {
                 go = Some(Go::Add);
             }
-            if self.own.shown.is_some() && ui.small_button(t!("own_server-forget")).tip(t!("own_server-forget.tip")).clicked() {
+            if self.own.shown.is_some() && crate::ui::small_button(ui, t!("own_server-forget")).tip(t!("own_server-forget.tip")).clicked() {
                 go = Some(Go::Forget);
             }
         });

@@ -187,8 +187,11 @@ pub(super) fn over_view(ui: &mut egui::Ui, w: &mut Win, area: Rect, now: f64) {
     let of_sign = if on { sign.clone() } else { hud.last.clone() };
     let (left, right) = (area.left() + map::plate_size(ui, "find").x + 8.0, area.right() - map::plate_size(ui, "dims").x - 8.0);
     let under = area.top() + map::plate_size(ui, "find").y + 8.0;
+    let (pad, row) = (map::plate_size(ui, "3d-buttons"), map::plate_size(ui, "height-row").x);
     let place = |s: egui::Vec2| {
         let x = area.center().x - s.x / 2.0;
+        // In a low view «Кнопки движения» reach up to here.
+        let x = if under + s.y > area.bottom() - pad.y { x.min(area.right() - pad.x - row - 16.0 - s.x) } else { x };
         if s.x <= right - left { pos2(x.clamp(left, right - s.x), area.top()) } else { pos2(x.max(area.left()), under) }
     };
     let ((), _) = map::plate(ui, "3d-hud", place, |ui| {

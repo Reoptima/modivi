@@ -245,10 +245,13 @@ impl App {
         let modal = egui::Modal::new(egui::Id::unique("access-welcome")).area(modal_area(ctx, "access-welcome", &title)).frame(frame).show(ctx, |ui| {
             ui.set_width(440.0);
             ui.vertical_centered(|ui| {
-                let (r, _) = ui.allocate_exact_size(vec2(68.0, 68.0), Sense::hover());
-                ui.painter().circle_filled(r.center(), 34.0, ACCENT.gamma_multiply(0.18));
-                icons::paint(ui.painter(), Rect::from_center_size(r.center(), vec2(40.0, 40.0)), Icon::Access, GREEN);
-                ui.add_space(6.0);
+                // Its room goes to the items in a low window.
+                if ctx.content_rect().height() >= 500.0 {
+                    let (r, _) = ui.allocate_exact_size(vec2(68.0, 68.0), Sense::hover());
+                    ui.painter().circle_filled(r.center(), 34.0, ACCENT.gamma_multiply(0.18));
+                    icons::paint(ui.painter(), Rect::from_center_size(r.center(), vec2(40.0, 40.0)), Icon::Access, GREEN);
+                    ui.add_space(6.0);
+                }
                 ui.label(RichText::new(title.as_str()).size(22.0).strong());
             });
             ui.add_space(10.0);
@@ -257,7 +260,7 @@ impl App {
                 ui.add_space(4.0);
             }
             // The items scroll when the window is low (big text, many of them): the title and «Продолжить» stay in view.
-            let list = egui::ScrollArea::vertical().max_height((ctx.content_rect().height() - 330.0).max(140.0)).roomy(ui, |ui| {
+            let list = giving_way(ui, f32::INFINITY, |ui, room| egui::ScrollArea::vertical().max_height(room).roomy(ui, |ui| {
                 for (found, on) in &mut w.found {
                     let (icon, name, about) = described(*found);
                     item(ui, icon, &name, &about, |ui| {
@@ -269,7 +272,7 @@ impl App {
                 if w.reader {
                     item(ui, Icon::Access, &t!("access-welcome-reader"), &readers(), |_| {});
                 }
-            });
+            }));
             fade_below(ui, &list);
             ui.add_space(4.0);
             more = ui.link(t!("access-welcome-later")).clicked();
@@ -282,6 +285,7 @@ impl App {
             }
             done = go.clicked();
         });
+        crate::ui::fit::drawn(ctx, modal.response.layer_id, modal.response.rect.height());
         done |= modal.should_close();
         if !(ticked || done || more) {
             return;
@@ -315,6 +319,29 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The first window of whoever has big text and more switched on in the system, in as low a window as that makes:
+    /// its title and its button are on screen.
+    #[test]
+    fn the_welcome_fits_a_low_window() {
+        use crate::testkit::{self, Window, place};
+        crate::i18n::set("ru");
+        let root = testkit::game_folder("access-low");
+        let ctx = egui::Context::default();
+        let mut app = App::before_check(&ctx, root.clone());
+        app.report = Some(crate::game::model::Report { profile: testkit::fabric_game(), online: Some(String::new()), ..Default::default() });
+        app.access.system = System { contrast: true, text: 1.25, calm: true, notice: Some(30), ..Default::default() };
+        (app.access.wish.welcomed, app.access.welcome) = (false, None);
+        app.access.welcome_if_due(None);
+        for (wide, tall) in [(900.0, 560.0), (813.0, 418.0)] {
+            let t = Window::new(&ctx, wide, tall).settle(&mut app);
+            for name in [t!("access-title"), t!("access-welcome-go")] {
+                let b = place(&t, &name).unwrap_or_else(|| panic!("«{name}»"));
+                assert!(b.y0 >= 0.0 && b.y1 <= f64::from(tall), "{tall}: «{name}» at {b:?}");
+            }
+        }
+        let _ = std::fs::remove_dir_all(root);
+    }
 
     /// The buttons that move a world's map are for whoever the system or the section says may need help to get about:
     /// not for a plain start, nor for what is only switched off.

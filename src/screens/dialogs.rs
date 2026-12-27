@@ -252,7 +252,7 @@ pub(crate) fn name_rows(ui: &mut egui::Ui, w: &mut Way) {
         icons::show(ui, Icon::Folder, 14.0, ui.visuals().weak_text_color());
         ui.add(egui::Label::new(RichText::new(w.shown_folder()).weak()).truncate());
         if w.at.is_none() {
-            w.pick |= ui.small_button(t!("windows-way-other-folder")).clicked();
+            w.pick |= crate::ui::small_button(ui, t!("windows-way-other-folder")).clicked();
         }
     });
     ui.end_row();
@@ -451,7 +451,6 @@ pub(crate) fn switch_back(f: &Fix, items: &[Item]) -> Option<Fix> {
     })
 }
 
-
 impl App {
     /// Saves the chosen language (None: as the game and the system say) and says everything again in it.
     pub(crate) fn set_language(&mut self, ctx: &egui::Context, code: Option<&'static str>) {
@@ -466,7 +465,6 @@ impl App {
             self.run(Vec::new());
         }
     }
-
 
     /// A task is done: say what it did and offer to undo it, in the game (or server's folder) it ran in. `total`: its
     /// fixes; `undo`: what switches back what it switched, and whether it was itself an undo; `freed`: the bytes a
@@ -604,9 +602,10 @@ impl App {
             ctx.request_repaint();
         }
         let (mut undo, mut close, mut go, mut fix) = (false, false, false, false);
+        let menu = self.menu_width;
         let area = egui::Area::new(area_id)
             .order(egui::Order::Foreground)
-            .anchor(egui::Align2::CENTER_BOTTOM, vec2(132.0, -22.0 + (1.0 - place) * 12.0)) // the middle of the page, not of the window
+            .anchor(egui::Align2::CENTER_BOTTOM, vec2(menu / 2.0, -22.0 + (1.0 - place) * 12.0)) // the middle of the page, not of the window
             .show(ctx, |ui| {
                 ui.set_opacity(shown);
                 egui::Frame::new()
@@ -617,7 +616,7 @@ impl App {
                     .inner_margin(egui::Margin::symmetric(16, 10))
                     .show(ui, |ui| {
                         // Not wider than the page, and a failure's words leave its buttons their room.
-                        let most = (ui.ctx().content_rect().width() - crate::ui::MENU_WIDE - 48.0).clamp(280.0, 840.0);
+                        let most = (ui.ctx().content_rect().width() - menu - 48.0).clamp(280.0, 840.0);
                         ui.set_max_width(most);
                         let pad = 2.0 * ui.spacing().button_padding.x + ui.spacing().item_spacing.x;
                         let wide = |s: &str, more: f32| egui::WidgetText::from(s).into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Button).size().x + pad + more;
@@ -625,7 +624,31 @@ impl App {
                             + if t.undo.is_empty() { 0.0 } else { wide(t.label, 24.0) }
                             + if there.is_some() { wide(&t!("windows-toast-show"), 0.0) } else { 0.0 }
                             + wide(&t!("windows-toast-hide"), 0.0);
-                        let words_most = (most - 18.0 - ui.spacing().item_spacing.x - buttons).max(160.0);
+                        let whole = most - 18.0 - ui.spacing().item_spacing.x;
+                        // Beside its buttons a long failure went down in a column of two words: they go under it there.
+                        let words = ui.painter().layout_no_wrap(text.clone(), egui::TextStyle::Body.resolve(ui.style()), egui::Color32::WHITE).size().x;
+                        let under = t.warn && whole - buttons < words.min(260.0);
+                        let words_most = if under { whole } else { (whole - buttons).max(160.0) };
+                        let mut answers = |ui: &mut egui::Ui| {
+                            if let Some((label, _)) = &t.fix {
+                                fix = primary(ui, true, label, ACCENT).clicked();
+                            }
+                            if !t.undo.is_empty() {
+                                let tip = t!("windows-toast-undo-tip");
+                                // «Вернуть» with its arrow; «Отменить» (after a way back) without.
+                                let back = t.label == ts!("windows-undo");
+                                let add = |ui: &mut egui::Ui, k| {
+                                    let words = RichText::new(t.label).strong();
+                                    ui.add(if back { Button::new((undo_icon(15.0, k), words)) } else { Button::new(words) })
+                                };
+                                let b = turning(ui, add).tip(tip.as_str());
+                                undo = b.clicked();
+                            }
+                            if there.is_some() {
+                                go = ui.button(t!("windows-toast-show")).clicked();
+                            }
+                            close = ui.add(Button::new(RichText::new(t!("windows-toast-hide")).small().weak()).frame(false)).clicked();
+                        };
                         ui.horizontal(|ui| {
                             if !t.warn && !going && springy && arrived < 1.0 {
                                 let (r, _) = ui.allocate_exact_size(vec2(18.0, 18.0), egui::Sense::hover());
@@ -654,25 +677,16 @@ impl App {
                             if t.lines.len() > 1 {
                                 label.tip(t.lines.join("\n"));
                             }
-                            if let Some((label, _)) = &t.fix {
-                                fix = primary(ui, true, label, ACCENT).clicked();
+                            if !under {
+                                answers(ui);
                             }
-                            if !t.undo.is_empty() {
-                                let tip = t!("windows-toast-undo-tip");
-                                // «Вернуть» with its arrow; «Отменить» (after a way back) without.
-                                let back = t.label == ts!("windows-undo");
-                                let add = |ui: &mut egui::Ui, k| {
-                                    let words = RichText::new(t.label).strong();
-                                    ui.add(if back { Button::new((undo_icon(15.0, k), words)) } else { Button::new(words) })
-                                };
-                                let b = turning(ui, add).tip(tip.as_str());
-                                undo = b.clicked();
-                            }
-                            if there.is_some() {
-                                go = ui.button(t!("windows-toast-show")).clicked();
-                            }
-                            close = ui.add(Button::new(RichText::new(t!("windows-toast-hide")).small().weak()).frame(false)).clicked();
                         });
+                        if under {
+                            ui.horizontal(|ui| {
+                                ui.add_space(18.0 + ui.spacing().item_spacing.x);
+                                answers(ui);
+                            });
+                        }
                         crate::ui::details(ui, &t.lines.join("\n"), &t.raw);
                     });
             });
@@ -760,17 +774,13 @@ impl App {
             return self.updates_window(ctx);
         }
         let plain = c.switch.is_some();
-        let screen = ctx.content_rect().height();
         let (mut answer, mut space, mut beside) = (None, false, false);
         let head = c.counted.map_or_else(|| c.title.clone(), |title| title(Some(c.choices.iter().filter(|ch| ch.on).count()).filter(|n| *n > 0).unwrap_or(c.choices.len()))); // the body borrows all of `c`
         let closed = dialog(ctx, "confirm", if plain { 760.0 } else { 640.0 }, None, &head, |ui| {
-            let top = ui.min_rect().top(); // above the title
             if let Some(s) = c.switch.as_ref().filter(|s| !s.sub.is_empty()) {
                 ui.add(egui::Label::new(RichText::new(s.sub.as_str()).color(ORANGE)).wrap());
             }
             let now = ctx.input(|i| i.time);
-            let line = ui.text_style_height(&egui::TextStyle::Body);
-            let short = if c.worlds.as_ref().is_some_and(|w| w.short()) { 1.5 * line + 8.0 } else { 0.0 }; // `short_line` may take two rows
             let middle = |ui: &mut egui::Ui| {
                 if plain {
                     beside = crate::screens::upgrade::switch_body(ui, c, now);
@@ -806,17 +816,17 @@ impl App {
                 }
                 if listed && c.choices.len() > 1 {
                     ui.horizontal(|ui| {
-                        if ui.small_button(t!("windows-tick-all")).clicked() {
+                        if crate::ui::small_button(ui, t!("windows-tick-all")).clicked() {
                             c.choices.iter_mut().for_each(|ch| ch.on = true);
                         }
-                        if ui.small_button(t!("windows-untick-all")).clicked() {
+                        if crate::ui::small_button(ui, t!("windows-untick-all")).clicked() {
                             c.choices.iter_mut().for_each(|ch| ch.on = false);
                         }
                     });
                 }
                 if !c.files.is_empty() {
                     egui::CollapsingHeader::new(RichText::new(t!("history-what-exactly", n = c.files.len())).weak()).id_salt("files").show(ui, |ui| {
-                        egui::ScrollArea::vertical().max_height(220.0).roomy(ui, |ui| {
+                        egui::ScrollArea::vertical().auto_shrink([false, true]).max_height(220.0).roomy(ui, |ui| {
                             for f in &c.files {
                                 ui.add(egui::Label::new(RichText::new(f).small()).wrap());
                             }
@@ -890,9 +900,8 @@ impl App {
                 }
             };
             // The whole middle scrolls, so the title and the buttons always fit: with big text, in a small window, with a
-            // long list. It has the screen less the title above and, below, the buttons, their hint and the margins.
-            let room = screen - (ui.cursor().top() - top) - (4.0 * line + 90.0).max(150.0) - short;
-            let out = egui::ScrollArea::vertical().id_salt("whole").max_height(room.max(120.0)).roomy(ui, middle);
+            // long list.
+            let out = giving_way(ui, f32::INFINITY, |ui, room| egui::ScrollArea::vertical().id_salt("whole").max_height(room).roomy(ui, middle));
             fade_below(ui, &out);
             ui.add_space(6.0);
             let own = c.way.as_ref().is_some_and(|w| w.own);
@@ -1127,7 +1136,7 @@ impl App {
         let answer = wait_ask(ctx, &mut ask, |ui| {
             ui.add(egui::Label::new(t!("windows-strange.text", n = names.len())).wrap());
             ui.add_space(6.0);
-            egui::ScrollArea::vertical().max_height(160.0).roomy(ui, |ui| {
+            egui::ScrollArea::vertical().auto_shrink([false, true]).max_height(160.0).roomy(ui, |ui| {
                 for n in &names {
                     point(ui, ORANGE, *n);
                 }
@@ -1178,7 +1187,17 @@ impl App {
         let max = ctx.content_rect().size() * 0.85;
         let (url, caption) = &shots[n];
         let resp = egui::Modal::new(egui::Id::unique("viewer")).area(modal_area(ctx, "viewer", caption)).show(ctx, |ui| {
-            ui.add(egui::Image::new(url.as_str()).max_size(vec2(max.x, max.y - 80.0)).corner_radius(10.0));
+            ui.set_max_width(max.x);
+            let size = vec2(max.x, max.y - 80.0);
+            let shot = egui::Image::new(url.as_str()).max_size(size).corner_radius(10.0);
+            match shot.load_for_size(ctx, size) {
+                Ok(_) => _ = ui.add(shot),
+                // In words: egui's own sign for it is one no window here has.
+                Err(e) => {
+                    let why = if let egui::load::LoadError::Loading(why) = e { why } else { t!("images-error") };
+                    ui.add(egui::Label::new(t!("main-failed-error", error = why)).wrap());
+                }
+            }
             ui.horizontal(|ui| {
                 if ui.add_enabled(n > 0, Button::new(t!("common-back"))).clicked() {
                     step = -1;
@@ -1188,7 +1207,13 @@ impl App {
                     step = 1;
                 }
                 if !caption.is_empty() {
-                    ui.label(caption);
+                    // A long one is cut short, not «Закрыть» pushed out of the window.
+                    let button = ui.painter().layout_no_wrap(t!("common-close"), egui::TextStyle::Button.resolve(ui.style()), egui::Color32::WHITE).size().x;
+                    let room = ui.available_width() - button - 2.0 * ui.spacing().button_padding.x - ui.spacing().item_spacing.x;
+                    ui.scope(|ui| {
+                        ui.set_max_width(room.max(60.0));
+                        ui.add(egui::Label::new(caption).truncate());
+                    });
                 }
                 close = ui.button(t!("common-close")).clicked();
             });
@@ -1251,10 +1276,36 @@ mod tests {
             let tree = small.settle(&mut app);
             for b in [t!("windows-undo"), t!("windows-toast-hide")] {
                 let b = testkit::node(&tree, &b).unwrap().bounds().unwrap();
-                assert!(b.x0 >= crate::ui::MENU_WIDE.into() && b.x1 <= 900.0, "{b:?}");
+                assert!(b.x0 >= app.menu_width.into() && b.x1 <= 900.0, "{b:?}");
             }
         }
         let _ = std::fs::remove_dir_all(home);
+    }
+
+    /// A long failure with buttons, in a narrow window: the words take the whole width, the buttons are under them. They
+    /// went down beside the buttons, two words a line. And a screenshot's long caption does not push «Закрыть» away.
+    #[test]
+    fn long_words_leave_the_buttons_in_place() {
+        use crate::testkit::{Window, game_folder, node};
+        crate::i18n::set("ru");
+        let root = game_folder("toast-long");
+        let ctx = egui::Context::default();
+        let mut app = App::before_check(&ctx, root.clone());
+        let long = "Не получилось скачать мод: Modrinth сейчас не отвечает, попробуй ещё раз через несколько минут или поставь мод из файла.";
+        let gone = Fix::Backup("a.jar".into());
+        app.toast.now = Some(Toast { fix: Some((t!("sharing-import.ok"), gone.clone())), ..Toast::new(true, vec![long.into()], vec![gone], ts!("windows-undo")) });
+        let mut w = Window::new(&ctx, 813.0, 418.0);
+        let t = w.settle(&mut app);
+        let at = |t: &egui::accesskit::TreeUpdate, name: &str| node(t, name).and_then(|n| n.bounds()).unwrap_or_else(|| panic!("«{name}»"));
+        let (words, hide) = (at(&t, long), at(&t, &t!("windows-toast-hide")));
+        assert!(words.x1 - words.x0 > 350.0 && hide.x1 <= 813.0 && hide.y1 <= 418.0, "{words:?}, {hide:?}");
+        app.toast.now = None;
+        app.viewer = Some((vec![("file://none.png".into(), "A caption longer than the window is wide. ".repeat(12))], 0));
+        let t = w.settle(&mut app);
+        let close = at(&t, &t!("common-close"));
+        at(&t, &t!("main-failed-error", error = t!("images-error"))); // no such picture
+        assert!(close.x0 >= 0.0 && close.x1 <= 813.0, "{close:?}");
+        let _ = std::fs::remove_dir_all(root);
     }
 
     #[test]
@@ -1299,7 +1350,6 @@ mod tests {
             assert_eq!(node(&win.draw(&mut app), "third").is_some(), hold == "stay");
         }
     }
-
 
     /// «Отмена» leaves all as it was: the mods ticked in «Мои моды» keep their ticks, so more can be ticked and asked
     /// again; a change that goes unticks only the rows it changes. The window or the message a question was asked

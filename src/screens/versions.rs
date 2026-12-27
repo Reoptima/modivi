@@ -524,13 +524,13 @@ impl App {
                     if rollback {
                         choose = true;
                         ui.separator();
-                        ui.allocate_ui_with_layout(vec2(ui.available_width(), 34.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.allocate_ui_with_layout(vec2(ui.available_width(), 34.0), egui::Layout::right_to_left(egui::Align::Center), |ui| crate::ui::in_order(ui, |ui| {
+                            close = ui.button(t!("common-cancel")).clicked();
                             let label = t!("versions-choose", version = &side.vs[side.pick.unwrap_or(side.group[0])].version);
                             if ui.add_enabled(can && pick.is_some(), green_button(Icon::Right,15.0,label)).clicked() {
                                 pressed = Some(Press::Go);
                             }
-                            close = ui.button(t!("common-cancel")).clicked();
-                        });
+                        }));
                     }
                     if ctx.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::ArrowDown)) {
                         clicked = Some((at+1).min(groups.len()-1));
@@ -638,6 +638,7 @@ mod tests {
         };
         visible(&tree, &label);
         visible(&tree, &t!("common-cancel"));
+        testkit::read_in_order(&mut window, &mut app, &label);
         let id = tree.nodes.iter().find(|(_, n)| n.role() == Role::Button && n.label() == Some(&label)).unwrap().0;
         window.draw_with(&mut app, vec![egui::Event::AccessKitActionRequest(ActionRequest { action: Action::Click, target_tree: TreeId::ROOT, target_node: id, data: None })]);
         let ask = app.ask.open.as_ref().unwrap();

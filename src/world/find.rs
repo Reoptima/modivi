@@ -138,6 +138,7 @@ pub(super) struct Find {
     moved: bool,            // the arrows moved it: the list scrolls to it
     by_hand: bool,          // the arrows chose it: it is not chosen anew as more is found
     scroll: (f32, f32),     // the list's scroll and how high its part in sight is (the frame before)
+    below: f32,             // how high the lines under the list are, with the plate's frame (the frame before)
     width: f32,             // the field's row: the list is as wide
     rows: Vec<Row>,         // the list, made again when what it shows changes (`rows_for`)
     folds: HashSet<String>, // the list's sections and kinds opened or closed by hand (against how they start)
@@ -447,8 +448,8 @@ pub(super) fn results(ui: &mut egui::Ui, w: &mut Win) {
         // Only the lines in sight are laid out: a line's words are kept by egui as long as they are drawn.
         // No lower than the map's line at the bottom (`map::controls` says where): on a low map it ran over it.
         let floor = ui.ctx().data(|d| d.get_temp::<f32>(egui::Id::unique("world-find-floor"))).unwrap_or(f32::INFINITY);
-        let height = (ui.ctx().content_rect().height() * 0.55).clamp(200.0, 560.0).min((floor - ui.cursor().top() - 48.0).max(60.0));
-        let mut scroll = egui::ScrollArea::vertical().id_salt("world-find-list").max_height(height);
+        let height = (ui.ctx().content_rect().height() * 0.55).clamp(200.0, 560.0).min((floor - ui.cursor().top() - w.find.below).max(LINE));
+        let mut scroll = egui::ScrollArea::vertical().id_salt("world-find-list").max_height(height).min_scrolled_height(LINE);
         if w.find.moved {
             // The line the arrows chose stays in sight.
             let (top, (offset, seen)) = (w.find.row as f32 * LINE, w.find.scroll);
@@ -479,6 +480,7 @@ pub(super) fn results(ui: &mut egui::Ui, w: &mut Win) {
             .inner;
         w.find.scroll = (out.state.clamped_offset().y, out.inner_rect.height());
     }
+    let foot = ui.min_rect().bottom();
     let (go, stops) = tick_bar(ui, w);
     w.find.stops.extend(stops);
     if focused {
@@ -496,6 +498,11 @@ pub(super) fn results(ui: &mut egui::Ui, w: &mut Win) {
         hint(ui, &t!("world_find-things-full"));
     } else if w.map.as_ref().is_some_and(|m| m.areas.len() < m.present.len()) {
         hint(ui, &t!("world_find-reading"));
+    }
+    let below = ui.min_rect().bottom() - foot + 6.0;
+    if (below - w.find.below).abs() > 0.5 {
+        w.find.below = below;
+        ui.ctx().request_repaint();
     }
     // What the pointer is on, else the arrows, is told beside the list.
     let on = hovered.or(chosen_row(&w.find)).and_then(|k| w.find.rows.get(k)).and_then(|r| match r.pick {
@@ -548,12 +555,16 @@ fn tick_bar(ui: &mut egui::Ui, w: &mut Win) -> (bool, Vec<egui::Id>) {
     ui.add_space(2.0);
     ui.painter().hline(ui.min_rect().x_range(), ui.cursor().top(), ui.visuals().widgets.noninteractive.bg_stroke);
     ui.add_space(4.0);
+    // In a low window (big text) the list has no line to spare for what the ticks are for: it is in the tick's tip.
+    let low = ui.ctx().content_rect().height() < 480.0;
+    let hint = t!("world_find-blocks-hint", keys = shortcut(egui::Modifiers::COMMAND, Key::Enter));
     // Wraps in a narrow window and a long language, as over the lists of mods.
     ui.horizontal_wrapped(|ui| {
         ui.set_max_width(w.find.width.max(360.0));
         if with_all {
             let mut all = shown.iter().all(|id| w.hunt.is_ticked(id));
             let t = crate::ui::tick(ui, &mut all, t!("common-bulk-all"));
+            let t = if low { t.tip(hint.as_str()) } else { t };
             stops.push(t.id);
             if t.changed() {
                 super::blocks_view::tick_all(w, &shown, all);
@@ -562,7 +573,9 @@ fn tick_bar(ui: &mut egui::Ui, w: &mut Win) -> (bool, Vec<egui::Id>) {
         }
         let n = w.hunt.ticked.len();
         if n == 0 {
-            ui.add(egui::Label::new(egui::RichText::new(t!("world_find-blocks-hint", keys = shortcut(egui::Modifiers::COMMAND, Key::Enter))).weak()).wrap());
+            if !low || !with_all {
+                ui.add(egui::Label::new(egui::RichText::new(&hint).weak()).wrap());
+            }
             return;
         }
         let names = w.hunt.ticked_names().join("\n");

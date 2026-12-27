@@ -253,31 +253,37 @@ fn setting(ui: &mut egui::Ui, f: &File, i: usize, enabled: bool, lit: Option<&st
     let open = ui.data(|d| d.get_temp::<bool>(details)).unwrap_or(false);
     if open { annotations.push(if r.translated { t!("settings-source-mod") } else { t!("settings-source-key") }); }
     let row = setting_row(ui, changed || wrong, picked, &r.name, Some(&annotations.join("\n")), &tip, |ui| {
-        let help = icon_button(ui, Icon::Help).tip(t!("settings-source"));
-        name_for_reader(&help, || format!("{} · {}", t!("settings-source"), r.name));
-        help.ctx.accesskit_node_builder(help.id, |n| n.set_expanded(open));
-        if help.clicked() {
-            ui.data_mut(|d| d.insert_temp(details, !open));
-        }
-        // Every control named by its setting, for a screen reader: a slider or a box alone says nothing.
-        if let Val::Num(n) = &e.val && r.hints.allowed.is_empty() && r.hints.range.is_some() {
-            let mut input = if wrong { invalid.as_ref().unwrap().1.clone() } else { n.clone() };
-            let edit = egui::TextEdit::singleline(&mut input).desired_width(62.0);
-            let edit = ui.add_enabled(enabled, edit);
-            name_for_reader(&edit, || r.name.clone());
-            if wrong { edit.ctx.accesskit_node_builder(edit.id, |n| n.set_description(t!("settings-invalid"))); }
-            if edit.changed() {
-                let v = Val::Num(input.trim().to_string());
-                if super::fits_value(&e.val, &v, &r.hints) {
-                    *change = Some((i, v));
-                } else {
-                    *invalid = Some((e.path.clone(), input));
+        let gap = ui.spacing().item_spacing.x;
+        let field = matches!(e.val, Val::Num(_)) && r.hints.allowed.is_empty() && r.hints.range.is_some();
+        // What the field and «?» leave to the control.
+        let room = ui.available_width() - 32.0 - gap - if field { FIELD + 8.0 + gap } else { 0.0 };
+        in_order(ui, |ui| {
+            // Every control named by its setting, for a screen reader: a slider or a box alone says nothing.
+            if let Some(v) = ui.name_inputs(r.name.as_str(), |ui| control(ui, room, &e.val, &r.hints, enabled, &r.name)) {
+                *change = Some((i, v));
+            }
+            if let (Val::Num(n), true) = (&e.val, field) {
+                let mut input = if wrong { invalid.as_ref().unwrap().1.clone() } else { n.clone() };
+                let edit = egui::TextEdit::singleline(&mut input).desired_width(FIELD);
+                let edit = ui.add_enabled(enabled, edit);
+                name_for_reader(&edit, || r.name.clone());
+                if wrong { edit.ctx.accesskit_node_builder(edit.id, |n| n.set_description(t!("settings-invalid"))); }
+                if edit.changed() {
+                    let v = Val::Num(input.trim().to_string());
+                    if super::fits_value(&e.val, &v, &r.hints) {
+                        *change = Some((i, v));
+                    } else {
+                        *invalid = Some((e.path.clone(), input));
+                    }
                 }
             }
-        }
-        if let Some(v) = ui.name_inputs(r.name.as_str(), |ui| control(ui, &e.val, &r.hints, enabled, &r.name)) {
-            *change = Some((i, v));
-        }
+            let help = icon_button(ui, Icon::Help).tip(t!("settings-source"));
+            name_for_reader(&help, || format!("{} · {}", t!("settings-source"), r.name));
+            help.ctx.accesskit_node_builder(help.id, |n| n.set_expanded(open));
+            if help.clicked() {
+                ui.data_mut(|d| d.insert_temp(details, !open));
+            }
+        });
         if let Some(d) = default.clone().filter(|d| wrong || !same(d, &e.val)) {
             let b = ui.add_enabled(enabled, Button::new((icons::atom(Icon::Refresh, 13.0), RichText::new(t!("settings-default")).small())).frame(false));
             if b.tip(t!("settings-default.tip", value = text_of(&d))).clicked() {
@@ -310,17 +316,26 @@ fn setting_row(ui: &mut egui::Ui, changed: bool, picked: bool, name: &str, about
                     ui.add(egui::Label::new(RichText::new(a).small().weak()).wrap().selectable(false));
                 }
             });
+            // In the middle of the words, a switch level with the button beside it.
+            let tall = words.response.rect.height().max(ui.spacing().interact_size.y);
             words.response.on_hover_ui(tip);
-            ui.allocate_ui_with_layout(vec2(right, 0.0), egui::Layout::right_to_left(egui::Align::Min).with_main_wrap(true), control);
+            ui.allocate_ui_with_layout(vec2(right, 0.0), egui::Layout::right_to_left(egui::Align::Center).with_main_wrap(true), |ui| {
+                ui.set_row_height(tall);
+                control(ui);
+            });
         });
     });
     ui.add_space(3.0);
     row
 }
 
-fn control(ui: &mut egui::Ui, val: &Val, h: &Hints, enabled: bool, name: &str) -> Option<Val> {
+/// How wide the field for a number is, beside its slider.
+const FIELD: f32 = 62.0;
+
+/// `room`: how wide it may be at most.
+fn control(ui: &mut egui::Ui, room: f32, val: &Val, h: &Hints, enabled: bool, name: &str) -> Option<Val> {
     let mut out = None;
-    ui.spacing_mut().slider_width = (ui.available_width() - 75.0).clamp(55.0, 150.0);
+    ui.spacing_mut().slider_width = (room - 75.0).clamp(55.0, 150.0);
     ui.add_enabled_ui(enabled, |ui| match val {
         Val::Bool(b) => {
             if switch(ui, *b, enabled, name).clicked() {
@@ -328,7 +343,7 @@ fn control(ui: &mut egui::Ui, val: &Val, h: &Hints, enabled: bool, name: &str) -
             }
         }
         Val::Text(s) | Val::Num(s) if !h.allowed.is_empty() => {
-            egui::ComboBox::from_id_salt("pick").selected_text(s.as_str()).width(ui.available_width().min(190.0)).roomy(ui, |ui| {
+            egui::ComboBox::from_id_salt("pick").selected_text(s.as_str()).width(room.min(190.0)).roomy(ui, |ui| {
                 for a in &h.allowed {
                     if ui.selectable_label(a == s, a).clicked() {
                         out = Some(if matches!(val, Val::Num(_)) { Val::Num(a.clone()) } else { Val::Text(a.clone()) });
@@ -339,7 +354,7 @@ fn control(ui: &mut egui::Ui, val: &Val, h: &Hints, enabled: bool, name: &str) -
         Val::Num(n) => out = number(ui, n, h.range).map(Val::Num),
         Val::Text(s) => {
             let mut t = s.clone();
-            if ui.add(egui::TextEdit::singleline(&mut t).desired_width(ui.available_width().min(230.0))).changed() {
+            if ui.add(egui::TextEdit::singleline(&mut t).desired_width((room - 8.0).min(230.0))).changed() {
                 out = Some(Val::Text(t));
             }
         }

@@ -832,7 +832,9 @@ pub(super) fn square(ui: &mut egui::Ui, icon: Option<Icon>, sign: &str, tip: &st
         Some(i) => egui::Button::new(crate::ui::icons::atom(i, 18.0)),
         None => egui::Button::new(RichText::new(sign).size(18.0).strong()), // the size the zoom buttons always had: no new letters in the font texture
     };
-    let pad = std::mem::replace(&mut ui.spacing_mut().button_padding, Vec2::splat((SQUARE - 18.0) / 2.0));
+    // A sign's line is higher than its 18 points: with room over and under it «+» came out taller than the arrows.
+    let beside = (SQUARE - 18.0) / 2.0;
+    let pad = std::mem::replace(&mut ui.spacing_mut().button_padding, vec2(beside, if icon.is_some() { beside } else { 0.0 }));
     let resp = ui.add(b.min_size(Vec2::splat(SQUARE)));
     ui.spacing_mut().button_padding = pad;
     let resp = resp.tip(tip);
@@ -952,7 +954,10 @@ fn controls(ui: &mut egui::Ui, w: &mut Win, rect: Rect, line: Option<Vec<Part>>)
     let area = rect.shrink(EDGE);
     top_left(ui, w, area);
     // Where the finding's list ends, over the line at the bottom as it was the frame before (`find::results`).
-    let floor = area.bottom() - plate_size(ui, "status").y - 8.0;
+    // Over the buttons at the right too where it reaches them (a narrow window with «Кнопки движения»).
+    let (find, pad) = (plate_size(ui, "find"), plate_size(ui, "buttons"));
+    let reaches = area.left() + find.x + 8.0 > area.right() - pad.x;
+    let floor = area.bottom() - if reaches { pad.y.max(plate_size(ui, "status").y) } else { plate_size(ui, "status").y } - 8.0;
     ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique("world-find-floor"), floor));
     let at = top_right(ui, w, area);
     // The plates at the bottom right as they were the frame before: the height's column ends over them.
@@ -975,7 +980,7 @@ fn controls(ui: &mut egui::Ui, w: &mut Win, rect: Rect, line: Option<Vec<Part>>)
     let hints = w.hint_shown;
     // While the planner is open a click on the map sets its place (on the trim's tab it marks chunks).
     let hint = put_view::click_hint(w, false).filter(|_| w.tab == Tab::Map).unwrap_or_else(|| t!("world_map-hint"));
-    let low = area.height() < LOW || (w.tab == Tab::Map && area.top() + plate_size(ui, "find").y + 6.0 + plate_size(ui, "status").y > area.bottom());
+    let low = area.height() < LOW || (w.tab == Tab::Map && w.find.is_open());
     let mut flip = false;
     let ((), status) = plate(
         ui,
@@ -1004,8 +1009,8 @@ fn controls(ui: &mut egui::Ui, w: &mut Win, rect: Rect, line: Option<Vec<Part>>)
                         });
                     }
                     // How to use the map is read whole, on two lines with big text; what is under the pointer keeps to one.
-                    // One line where it does not fit whole: a narrow trim's tab, a low map, or one too low for it under
-                    // the finding (big text in a small window). The rest in its tip.
+                    // One line where it does not fit whole: a narrow trim's tab, a low map, or under the finding's list (it
+                    // reaches down to this line: by its height the two went up and down in turns). The rest in its tip.
                     None if hints && ((w.tab == Tab::Trim && room < 340.0) || low) => {
                         ui.add(egui::Label::new(RichText::new(&hint).weak()).truncate()).tip(hint);
                     }
@@ -1353,7 +1358,11 @@ pub(super) fn height(ui: &mut egui::Ui, w: &mut Win, area: Rect, at: &Right, bot
     // Fair play has no cut under the land: no slider, but in the Nether (no land's top there), as map mods have it. In
     // 3D nothing is hidden.
     let fair = w.fair.on && w.solid.open.is_none();
-    let Some(map) = w.map.as_mut().filter(|m| !fair || m.dim.id == crate::world::marks::NETHER) else { return Rect::from_min_max(pos2(right, area.top()), pos2(right, area.top())) };
+    // A low view has no room for it beside the plate of `recap::own`.
+    let away = area.height() < LOW && w.recap.as_ref().is_some_and(|r| r.seeks());
+    // In 3D the buttons may reach up to the lists: the row is beside them then.
+    let pad = if w.solid.open.is_some() { plate_size(ui, "3d-buttons").x + 8.0 } else { 0.0 };
+    let Some(map) = w.map.as_mut().filter(|m| !away && (!fair || m.dim.id == crate::world::marks::NETHER)) else { return Rect::from_min_max(pos2(right, area.top()), pos2(right, area.top())) };
     let feet = w.layer.players.iter().find(|p| p.dim == map.dim.id).map(|p| p.pos[1].floor() as i32 + 1);
     // In 3D the Nether is whole, till one cuts it there: the map's own cut, always there, is another thing.
     let roof = w.solid.open.is_some() && map.dim.id == crate::world::marks::NETHER;
@@ -1444,7 +1453,9 @@ pub(super) fn height(ui: &mut egui::Ui, w: &mut Win, area: Rect, at: &Right, bot
             // The dimensions gone to a row of their own: the first row's right end is free.
             (Some(_), _) if first + s.x <= area.right() => pos2(area.right() - s.x, area.top()),
             (Some(d), _) => pos2(d.left() - 8.0 - s.x, d.top()),
+            (None, Some(l)) if l.bottom() + 6.0 + s.y > bottom => pos2(area.right() - pad - s.x, l.bottom() + 6.0),
             (None, Some(l)) => pos2(area.right() - s.x, l.bottom() + 6.0),
+            _ if under(s.x) + s.y > bottom => pos2(right - pad - s.x, under(s.x)),
             _ => pos2(right - s.x, under(s.x)),
         };
         // As narrow as it goes: beside the trim's legend on its narrow map.
@@ -1467,7 +1478,7 @@ pub(super) fn height(ui: &mut egui::Ui, w: &mut Win, area: Rect, at: &Right, bot
 }
 
 /// A map lower than this (points) has the arrows of «Кнопки движения» in one row, not a cross.
-const LOW: f32 = 300.0;
+pub(super) const LOW: f32 = 300.0;
 
 /// The shortest slider the height's column has; lower, its row.
 const SHORTEST: f32 = 48.0;
@@ -1688,6 +1699,39 @@ mod tests {
         assert!(t.anchor.is_none());
     }
 
+    /// The map is where it stays from the window's first frame, and from the first one of the trim's tab: a click there puts
+    /// or marks what is under the pointer.
+    #[test]
+    fn the_map_stands_still_from_the_first_frame() {
+        crate::i18n::set("ru");
+        for (width, height) in [(1600.0, 900.0), (900.0, 560.0), (813.0, 418.0)] {
+            let (root, mut app, _, _) = opened(&format!("map-still-{width}"));
+            for tab in [Tab::Map, Tab::Trim] {
+                app.ctx = egui::Context::default(); // nothing measured yet
+                app.world.win.as_mut().unwrap().tab = tab;
+                let ctx = app.ctx.clone();
+                let mut win = crate::testkit::Window::new(&ctx, width, height);
+                let mut at = || crate::testkit::place(&win.draw(&mut app), &t!("world_map-map")).unwrap();
+                let first = at();
+                for frame in 1..6 {
+                    let now = at();
+                    assert!((now.x0 - first.x0).abs() < 1.0 && (now.y0 - first.y0).abs() < 1.0, "{width}×{height}, frame {frame}: {first:?}, then {now:?}");
+                }
+            }
+            let _ = std::fs::remove_dir_all(root);
+        }
+    }
+
+    /// Tab goes through the head of the world's window as it is read.
+    #[test]
+    fn the_window_is_read_in_order() {
+        crate::i18n::set("ru");
+        let (root, mut app, mut win, _) = opened("map-tab-order");
+        app.world.win.as_mut().unwrap().tab = Tab::Copies;
+        crate::testkit::read_in_order(&mut win, &mut app, &t!("common-close"));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
     #[test]
     fn a_trim_in_two_dimensions_runs_once_and_is_undone() {
         let (root, mut app, mut shown, _) = opened("trim-worker");
@@ -1733,6 +1777,21 @@ mod tests {
         }
         assert_eq!(std::fs::read(land).unwrap(), original);
         assert_eq!(std::fs::read(other).unwrap(), nether);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// The squares over the map are of one height, whether an icon is in them or a sign.
+    #[test]
+    fn squares_of_one_height() {
+        crate::i18n::set("ru");
+        let (root, mut app, _, _) = opened("map-squares");
+        app.world.win.as_mut().unwrap().moves = Some(true);
+        let tree = crate::testkit::Window::new(&app.ctx, 1280.0, 820.0).settle(&mut app);
+        for name in [t!("world_map-nearer"), t!("world_map-farther"), t!("world_map-up"), t!("world_map-moves")] {
+            let b = tree.nodes.iter().filter(|(_, n)| n.label().is_some_and(|l| l.starts_with(&name))).find_map(|(_, n)| n.bounds()).unwrap_or_else(|| panic!("no «{name}»"));
+            assert!((b.y1 - b.y0 - f64::from(SQUARE)).abs() < 0.5, "«{name}» {b:?}");
+        }
+        drop(app);
         let _ = std::fs::remove_dir_all(root);
     }
 
@@ -1809,6 +1868,14 @@ mod tests {
                         find::focus(&ctx);
                         shown.draw(&mut app);
                         shown.draw_with(&mut app, vec![egui::Event::Text("дерев".into())]);
+                        // Blocks among what is found: the line of ticks under them. Once the jars (none) are read.
+                        while app.world.win.as_ref().unwrap().hunt.made == 0 {
+                            std::thread::sleep(std::time::Duration::from_millis(5));
+                            shown.draw(&mut app);
+                        }
+                        let hunt = &mut app.world.win.as_mut().unwrap().hunt;
+                        hunt.list = (0..9).map(|k| super::super::blocks::Block { id: format!("minecraft:door_{k}"), ids: vec![format!("minecraft:door_{k}")], name: format!("Деревянная дверь {k}"), with: None }).collect();
+                        hunt.made += 1;
                     }
                     shown.settle(&mut app);
                     ctx.data_mut(|d| d.remove::<Vec<(u64, String, Rect)>>(id));
@@ -1901,7 +1968,7 @@ mod tests {
         w.panel = true;
         w.map.as_mut().unwrap().picked = Some((0, 0));
         let tree = shown.settle(&mut app);
-        let list = tree.nodes.iter().find(|(_, n)| n.label() == Some(t!("world_layers-colors").as_str())).map(|(id, _)| *id).expect("the colours' list");
+        let list = tree.nodes.iter().find(|(_, n)| n.role() == egui::accesskit::Role::ComboBox && n.label() == Some(t!("world_layers-colors").as_str())).map(|(id, _)| *id).expect("the colours' list");
         let open = egui::Event::AccessKitActionRequest(egui::accesskit::ActionRequest { action: egui::accesskit::Action::Click, target_node: list, target_tree: egui::accesskit::TreeId::ROOT, data: None });
         shown.draw_with(&mut app, vec![open]);
         shown.settle(&mut app);

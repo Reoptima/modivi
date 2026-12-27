@@ -140,6 +140,7 @@ impl Tune {
             let mut done = false;
             let close = dialog(ctx, "tune-discard", 440.0, Some((Icon::Undo, *ORANGE)), &t!("settings-undo"), |ui| {
                 ui.label(t!("settings-undo.tip"));
+                ui.add_space(8.0);
                 ui.horizontal_wrapped(|ui| {
                     if ui.button(t!("common-cancel")).clicked() { self.nav.discard = false; }
                     done = ui.button(t!("settings-undo")).clicked();
@@ -157,8 +158,9 @@ impl Tune {
                 ui.label(&f.rel);
                 ui.label(if good { t!("settings-old-copy") } else { t!("settings-reset.tip") });
                 if let Some(copy) = f.good.as_ref().filter(|_| good) {
-                    egui::ScrollArea::vertical().max_height(175.0).roomy(ui, |ui| { snapshot(ui, &t!("settings-back-good"), copy); });
+                    egui::ScrollArea::vertical().auto_shrink([false, true]).max_height(175.0).roomy(ui, |ui| { snapshot(ui, &t!("settings-back-good"), copy); });
                 }
+                ui.add_space(8.0);
                 ui.horizontal_wrapped(|ui| {
                     done = primary(ui, can && !f.dirty() && !f.stale && f.readable(), &title, ACCENT).clicked();
                     if ui.button(t!("common-cancel")).clicked() { self.nav.repair = None; }
@@ -178,32 +180,34 @@ impl Tune {
         let (mut disk, mut mine, mut cancel) = (false, false, false);
         let mut merge = false;
         let close = dialog(ctx, "tune-conflict", 610.0, Some((Icon::Alert, *ORANGE)), &t!("settings-compare"), |ui| {
-            egui::ScrollArea::vertical().max_height((ctx.content_rect().height() - 220.0).clamp(90.0, 380.0)).roomy(ui, |ui| {
-                match &self.state {
-                    Some(Loaded::Mod(files, _)) => {
-                        let f = &files[i];
-                        let Some(new) = f.external.as_ref() else { return };
-                        ui.label(&f.rel);
-                        if let Some(msg) = new.problem() { hint(ui, &msg); }
-                        merge = f.merge(new).is_some();
-                        for e in f.entries.iter().flatten().filter(|e| f.before.get(&e.path) != Some(&e.val)) {
-                            let get = |file: &File| file.before.get(&e.path).map_or_else(|| "—".into(), text_of);
-                            versions(ui, &e.path.join("."), &get(f), &get(new), &text_of(&e.val));
+            crate::ui::giving_way(ui, 380.0, |ui, room| {
+                egui::ScrollArea::vertical().max_height(room).roomy(ui, |ui| {
+                    match &self.state {
+                        Some(Loaded::Mod(files, _)) => {
+                            let f = &files[i];
+                            let Some(new) = f.external.as_ref() else { return };
+                            ui.label(&f.rel);
+                            if let Some(msg) = new.problem() { hint(ui, &msg); }
+                            merge = f.merge(new).is_some();
+                            for e in f.entries.iter().flatten().filter(|e| f.before.get(&e.path) != Some(&e.val)) {
+                                let get = |file: &File| file.before.get(&e.path).map_or_else(|| "—".into(), text_of);
+                                versions(ui, &e.path.join("."), &get(f), &get(new), &text_of(&e.val));
+                            }
+                            snapshot(ui, &t!("settings-initial"), &f.saved);
+                            if new.readable() { snapshot(ui, &t!("settings-on-disk"), &new.saved); }
+                            snapshot(ui, &t!("settings-draft"), &f.text);
                         }
-                        snapshot(ui, &t!("settings-initial"), &f.saved);
-                        if new.readable() { snapshot(ui, &t!("settings-on-disk"), &new.saved); }
-                        snapshot(ui, &t!("settings-draft"), &f.text);
-                    }
-                    Some(Loaded::Shader(s)) => {
-                        let Some(new) = s.external.as_ref() else { return };
-                        if let Some(msg) = &new.error { hint(ui, msg); }
-                        merge = s.merge(new).is_some();
-                        for (k, v) in s.values.iter().filter(|(k, v)| s.before.get(*k) != Some(*v)) {
-                            versions(ui, k, &s.before[k], new.before.get(k).map_or("—", String::as_str), v);
+                        Some(Loaded::Shader(s)) => {
+                            let Some(new) = s.external.as_ref() else { return };
+                            if let Some(msg) = &new.error { hint(ui, msg); }
+                            merge = s.merge(new).is_some();
+                            for (k, v) in s.values.iter().filter(|(k, v)| s.before.get(*k) != Some(*v)) {
+                                versions(ui, k, &s.before[k], new.before.get(k).map_or("—", String::as_str), v);
+                            }
                         }
+                        _ => {}
                     }
-                    _ => {}
-                }
+                });
             });
             if !merge { hint(ui, &t!("settings-no-merge")); }
             ui.horizontal_wrapped(|ui| {

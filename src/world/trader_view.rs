@@ -131,18 +131,18 @@ fn head(ui: &mut egui::Ui, w: &Win, mob: &Mob, t: &Trader, s: &Shown) -> (bool, 
             more.push(told_where(w, &s.spot));
             ui.add(egui::Label::new(RichText::new(more.join(" · ")).weak()).truncate());
         });
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| crate::ui::in_order(ui, |ui| {
+            for (icon, text, solid) in [(Icon::Target, t!("world_things-to-map"), false), (Icon::Cube, t!("world_things-to-3d"), true)] {
+                if ui.add(egui::Button::new((crate::ui::icons::atom(icon, 15.0), text)).min_size(vec2(0.0, 32.0))).clicked() {
+                    go = Some(solid);
+                }
+            }
             let b = map::square(ui, Some(Icon::Close), "", &t!("common-close"));
             if s.focus {
                 b.request_focus();
             }
             shut = b.clicked();
-            for (icon, text, solid) in [(Icon::Cube, t!("world_things-to-3d"), true), (Icon::Target, t!("world_things-to-map"), false)] {
-                if ui.add(egui::Button::new((crate::ui::icons::atom(icon, 15.0), text)).min_size(vec2(0.0, 32.0))).clicked() {
-                    go = Some(solid);
-                }
-            }
-        });
+        }));
     });
     (shut, go)
 }

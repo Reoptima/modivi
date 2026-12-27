@@ -918,6 +918,11 @@ impl App {
         let resp = egui::Modal::new(egui::Id::unique("world")).area(crate::ui::modal_area(ctx, "world", &w.name)).frame(frame).show(ctx, |ui| {
             ui.set_width(size.x - 36.0);
             ui.set_height(size.y - 36.0);
+            // The window's size is known: what is in it does not change it. A part taller than it was the frame before (the
+            // trim's summary) made the window stand aside of its place for a frame, and a click then went past what it was over.
+            let inside = egui::Rect::from_min_size(ui.max_rect().min, size - vec2(36.0, 36.0));
+            ui.advance_cursor_after_rect(inside);
+            let ui = &mut ui.new_child(egui::UiBuilder::new().max_rect(inside));
             close = head(ui, &w);
             ui.add_space(6.0);
             // One row, in a narrow window as many as it takes.
@@ -1003,7 +1008,11 @@ impl App {
                             if trim::foot(ui, &mut w, running, self.queue.busy()) {
                                 w.trim.asking = Some(now);
                             }
-                            w.trim.foot = ui.cursor().top() - top + 4.0;
+                            let foot = ui.cursor().top() - top + 4.0;
+                            if (foot - w.trim.foot).abs() > 0.5 {
+                                ui.ctx().request_discard("the trim's summary measured");
+                            }
+                            w.trim.foot = foot;
                         });
                     });
                 }
@@ -1264,7 +1273,7 @@ fn forget_tiles(map: &mut Map) {
 /// The window's head: the world's name, its folder, closing. True: close.
 fn head(ui: &mut egui::Ui, w: &Win) -> bool {
     let mut close = false;
-    egui::Sides::new().shrink_left().show(
+    crate::ui::sides(
         ui,
         |ui| {
             crate::ui::icons::show(ui, Icon::Map, 26.0, *crate::ui::GREEN);
@@ -1281,10 +1290,10 @@ fn head(ui: &mut egui::Ui, w: &Win) -> bool {
             });
         },
         |ui| {
-            close = ui.button(t!("common-close")).clicked();
             if ui.add(egui::Button::new((crate::ui::icons::atom(Icon::Folder, 16.0), t!("world-open-folder")))).clicked() {
                 crate::os::open(&w.dir);
             }
+            close = ui.button(t!("common-close")).clicked();
         },
     );
     close

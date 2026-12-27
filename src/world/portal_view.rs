@@ -948,8 +948,10 @@ pub(super) fn plan_card(ui: &mut egui::Ui, w: &mut Win, area: Rect, right: f32, 
     // Down to the plates at the bottom, however low the map: else it ran under them. No room over the buttons at the
     // right (a low map with «Кнопки движения»): at the left, over the line at the bottom.
     let room = bottom - top - 16.0;
-    let left = room < 48.0;
-    let room = if left { area.bottom() - map::plate_size(ui, "status").y - 8.0 - top - 16.0 } else { room }.max(48.0);
+    // No list that scrolls is lower than this (egui's own least).
+    const LEAST: f32 = 64.0;
+    let left = room < LEAST;
+    let room = if left { area.bottom() - map::plate_size(ui, "status").y - 8.0 - top - 16.0 } else { room }.max(LEAST);
     let x = |s: egui::Vec2| if left { area.left() } else { right - s.x };
     let size = map::plate_size(ui, "portal-plan");
     put_view::put_plate(ui, w, area, Rect::from_min_size(pos2(x(size), top), size), bottom);
@@ -982,7 +984,7 @@ fn copy(ui: &mut egui::Ui, at: [i32; 3], copied: &mut Option<(f64, [i32; 3])>) {
     let now = ui.input(|i| i.time);
     let just = copied.is_some_and(|(t, was)| was == at && now - t < 2.0);
     let words = if just { t!("world_portal-copied") } else { t!("world_portal-copy") };
-    let b = ui.small_button(&words);
+    let b = crate::ui::small_button(ui, &words);
     // The card has two: a screen reader tells them apart by what each copies.
     crate::ui::name_for_reader(&b, || t!("world_portal-copy-named", button = words, x = at[0], y = at[1], z = at[2]));
     if b.clicked() {

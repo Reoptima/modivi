@@ -585,11 +585,11 @@ fn pack_face(ui: &mut egui::Ui, mc: &str, counts: [usize; 3], icons: &[String]) 
     }
 }
 
-/// The code as it will be in the picture, made small enough for the window.
-fn code_preview(ui: &mut egui::Ui, g: &picture::Grid) {
+/// The code as it will be in the picture, made small enough for the window: `most` high at the most.
+fn code_preview(ui: &mut egui::Ui, g: &picture::Grid, most: f32) {
     let (tw, th) = g.size();
     let width = ui.available_width();
-    let cell = (width / (tw + 2) as f32).min(330.0 / (th + 2) as f32);
+    let cell = (width / (tw + 2) as f32).min(most / (th + 2) as f32);
     let (rect, _) = ui.allocate_exact_size(vec2(width, (th + 2) as f32 * cell), egui::Sense::hover());
     let (left, top) = (rect.center().x - tw as f32 * cell / 2.0, rect.top() + cell);
     let p = ui.painter();
@@ -941,13 +941,15 @@ impl App {
         let (mut cancel, mut start) = (false, false);
         let closed = dismissible(ctx, "wifi-review", (ctx.content_rect().width() - 72.).min(620.), &packflow::confirm_title(), |ui| {
             hint(ui, &packflow::review());
-            egui::ScrollArea::vertical().max_height((ctx.content_rect().height() - 245.).clamp(96., 380.)).roomy(ui, |ui| {
-                for it in r.items.iter().filter(|it| preview.sent.contains(&it.path)) {
-                    ui.horizontal_top(|ui| {
-                        icon(ui, icon_of(it), it.name(), 24.);
-                        ui.add(egui::Label::new(format!("{} · {}", it.name(), it.file)).wrap());
-                    });
-                }
+            crate::ui::giving_way(ui, 380.0, |ui, room| {
+                egui::ScrollArea::vertical().auto_shrink([false, true]).max_height(room).roomy(ui, |ui| {
+                    for it in r.items.iter().filter(|it| preview.sent.contains(&it.path)) {
+                        ui.horizontal_top(|ui| {
+                            icon(ui, icon_of(it), it.name(), 24.);
+                            ui.add(egui::Label::new(format!("{} · {}", it.name(), it.file)).wrap());
+                        });
+                    }
+                });
             });
             ui.separator();
             ui.horizontal_wrapped(|ui| {
@@ -1316,7 +1318,7 @@ impl App {
                 }
             } else {
                 hint(ui, &t!("sharing-take-found"));
-                egui::ScrollArea::vertical().max_height(420.0).roomy(ui, |ui| {
+                let list = giving_way(ui, 420.0, |ui, room| egui::ScrollArea::vertical().max_height(room).roomy(ui, |ui| {
                     for (addr, o) in &k.found {
                         card(ui, |ui| {
                             egui::Sides::new().show(
@@ -1346,7 +1348,8 @@ impl App {
                             );
                         });
                     }
-                });
+                }));
+                fade_below(ui, &list);
             }
             ui.add_space(6.0);
             close = ui.button(t!("common-close")).clicked();
@@ -1442,7 +1445,8 @@ impl App {
                 });
                 p.head = head.response.rect.expand(8.0);
                 ui.add_space(10.0);
-                code_preview(ui, &p.grid);
+                // Only the code can be smaller: the words are cut out of the window's own picture, so they stay whole in sight.
+                giving_way(ui, 330.0, |ui, room| code_preview(ui, &p.grid, room));
                 ui.add_space(10.0);
                 let foot = ui.scope(|ui| ui.label(RichText::new(t!("sharing-picture-how", keys = paste_keys())).small().color(QUIET)));
                 p.foot = foot.response.rect.expand(8.0);
@@ -1529,10 +1533,10 @@ impl App {
                 name_for_reader(&field, || t!("sharing-pick-find")); // the grey words go once one types
                 let find = self.sharing.export_filter.to_lowercase();
                 let visible = || r.items.iter().filter(|it| self.sharing.flow.all.contains(&it.path) && it.name().to_lowercase().contains(&find));
-                if ui.small_button(t!("windows-tick-all")).clicked() {
+                if crate::ui::small_button(ui, t!("windows-tick-all")).clicked() {
                     pick.extend(visible().map(|it| it.path.clone()));
                 }
-                if ui.small_button(t!("windows-untick-all")).clicked() {
+                if crate::ui::small_button(ui, t!("windows-untick-all")).clicked() {
                     for it in visible() {
                         pick.remove(&it.path);
                     }
@@ -1540,53 +1544,54 @@ impl App {
             });
             let find = self.sharing.export_filter.to_lowercase();
             // The list takes what the screen leaves, so the buttons below always fit.
-            let room = (ctx.content_rect().height() - 310.0).clamp(95.0, 410.0);
-            egui::ScrollArea::vertical().max_height(room).auto_shrink([false, true]).roomy(ui, |ui| {
-                for tab in [Tab::Mods, Tab::Libraries, Tab::Packs, Tab::Shaders] {
-                    let mut list: Vec<&Item> = r
-                        .items
-                        .iter()
-                        .filter(|it| in_tab(tab, it) && self.sharing.flow.all.contains(&it.path) && it.name().to_lowercase().contains(&find))
-                        .collect();
-                    if list.is_empty() {
-                        continue;
-                    }
-                    list.sort_by_key(|it| it.name().to_lowercase());
-                    ui.add_space(6.0);
-                    let head = match tab {
-                        Tab::Mods => t!("sharing-pick-mods", n = list.len()),
-                        Tab::Libraries => t!("sharing-pick-libraries", n = list.len()),
-                        Tab::Packs => t!("sharing-pick-packs", n = list.len()),
-                        _ => t!("sharing-pick-shaders", n = list.len()),
-                    };
-                    ui.label(RichText::new(head).strong());
-                    for it in list {
-                        let by = extra.get(&it.path);
-                        let mut on = by.is_some() || pick.contains(&it.path);
-                        let note = if what == PickFor::Picture && pack::picture_key(it).is_none() {
-                            if r.online.as_deref() == Some("") && pack::stranger(r, it) {
-                                t!("sharing-pick-strange-picture")
-                            } else {
-                                packflow::not_in_picture()
-                            }
-                        } else if r.online.as_deref() == Some("") && pack::stranger(r, it) {
-                            t!("sharing-pick-strange")
-                        } else if it.current.is_some() {
-                            "Modrinth".to_string()
-                        } else {
-                            String::new()
+            crate::ui::giving_way(ui, 410.0, |ui, room| {
+                egui::ScrollArea::vertical().max_height(room).auto_shrink([false, true]).roomy(ui, |ui| {
+                    for tab in [Tab::Mods, Tab::Libraries, Tab::Packs, Tab::Shaders] {
+                        let mut list: Vec<&Item> = r
+                            .items
+                            .iter()
+                            .filter(|it| in_tab(tab, it) && self.sharing.flow.all.contains(&it.path) && it.name().to_lowercase().contains(&find))
+                            .collect();
+                        if list.is_empty() {
+                            continue;
+                        }
+                        list.sort_by_key(|it| it.name().to_lowercase());
+                        ui.add_space(6.0);
+                        let head = match tab {
+                            Tab::Mods => t!("sharing-pick-mods", n = list.len()),
+                            Tab::Libraries => t!("sharing-pick-libraries", n = list.len()),
+                            Tab::Packs => t!("sharing-pick-packs", n = list.len()),
+                            _ => t!("sharing-pick-shaders", n = list.len()),
                         };
-                        let needed = by.map(|name| t!("sharing-pick-needed", name = name));
-                        let changed = packflow::pick_row(ui, it, &mut on, &note, needed.as_deref());
-                        if changed {
-                            if on {
-                                pick.insert(it.path.clone());
+                        ui.label(RichText::new(head).strong());
+                        for it in list {
+                            let by = extra.get(&it.path);
+                            let mut on = by.is_some() || pick.contains(&it.path);
+                            let note = if what == PickFor::Picture && pack::picture_key(it).is_none() {
+                                if r.online.as_deref() == Some("") && pack::stranger(r, it) {
+                                    t!("sharing-pick-strange-picture")
+                                } else {
+                                    packflow::not_in_picture()
+                                }
+                            } else if r.online.as_deref() == Some("") && pack::stranger(r, it) {
+                                t!("sharing-pick-strange")
+                            } else if it.current.is_some() {
+                                "Modrinth".to_string()
                             } else {
-                                pick.remove(&it.path);
+                                String::new()
+                            };
+                            let needed = by.map(|name| t!("sharing-pick-needed", name = name));
+                            let changed = packflow::pick_row(ui, it, &mut on, &note, needed.as_deref());
+                            if changed {
+                                if on {
+                                    pick.insert(it.path.clone());
+                                } else {
+                                    pick.remove(&it.path);
+                                }
                             }
                         }
                     }
-                }
+                });
             });
             ui.add_space(6.0);
             ui.separator();
@@ -1639,6 +1644,69 @@ fn picture_file(path: &Path) -> Result<(usize, usize, Vec<u8>), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The pack's picture in the smallest window, and with text at 200 % in a usual one: the title and the buttons are on
+    /// screen (the code gives way); they were cut off at both edges.
+    #[test]
+    fn the_pack_picture_fits_a_low_window() {
+        use crate::testkit::{self, Window};
+        let (root, ctx, mut app) = packed("picture-low");
+        let keep = app.report.as_ref().unwrap().items.iter().map(|it| it.path.clone()).collect();
+        app.make_picture(keep);
+        assert!(app.sharing.picture.is_some(), "{:?}", app.log);
+        for (wide, tall) in [(900.0, 560.0), (813.0, 418.0)] {
+            let t = Window::new(&ctx, wide, tall).settle(&mut app);
+            testkit::on_screen(&t, tall, &[t!("sharing-picture"), t!("common-close")]);
+        }
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// The three ways to send are cards of one height. What goes in (to pick, or to look over before Wi-Fi) in the
+    /// lowest window: the title and the buttons are on screen, and the list's bar is at the window's edge.
+    #[test]
+    fn the_pack_windows_fit_a_low_window() {
+        use crate::testkit::{self, Window};
+        let (root, ctx, mut app) = packed("pick-low");
+        app.sub_page(Tab::Share);
+        let mut w = Window::new(&ctx, 900.0, 560.0);
+        let t = w.until(&mut app, 20.0, |t| t.nodes.iter().any(|(_, n)| n.label() == Some(&t!("sharing-pick")) && !n.is_disabled()));
+        let ways: Vec<_> = t.nodes.iter().filter(|(_, n)| n.role() == egui::accesskit::Role::RadioButton).filter_map(|(_, n)| n.bounds()).map(|b| (b.y0, b.y1)).collect();
+        assert!(ways.len() == 3 && ways.iter().all(|w| (w.0 - ways[0].0).abs() < 1.0 && (w.1 - ways[0].1).abs() < 1.0), "{ways:?}");
+        app.sharing.pick_for = PickFor::Wifi;
+        let mut w = Window::new(&ctx, 813.0, 418.0);
+        w.until(&mut app, 20.0, |_| false);
+        app.sharing.export_pick = Some(Default::default());
+        testkit::on_screen(&w.settle(&mut app), 418.0, &[t!("sharing-pick-title"), t!("common-cancel"), packflow::apply_label()]);
+        app.sharing.export_pick = None;
+        app.sharing.review_wifi = true;
+        let t = w.settle(&mut app);
+        testkit::on_screen(&t, 418.0, &[packflow::confirm_title(), t!("common-cancel"), t!("sharing-wifi-start")]);
+        let edge = testkit::place(&t, &t!("common-close")).unwrap().x1 as f32;
+        let bar = |s: &egui::Shape| matches!(s, egui::Shape::Rect(r) if r.rect.width() < 10.0 && r.rect.height() > 40.0 && (r.rect.right() - edge).abs() < 4.0);
+        assert!(w.shapes.iter().any(|s| bar(&s.shape)), "the list's bar is not at {edge}");
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// A game with fifteen mods that Modrinth knows.
+    fn packed(name: &str) -> (PathBuf, egui::Context, App) {
+        use crate::testkit;
+        crate::i18n::set("ru");
+        let root = testkit::game_folder(name);
+        let ctx = egui::Context::default();
+        let mut app = App::before_check(&ctx, root.clone());
+        let items: Vec<_> = (0..15)
+            .map(|k| {
+                let mut it = testkit::item(&format!("mods/m{k}.jar"), testkit::fabric(&format!("m{k}"), "1"));
+                it.current = Some(model::Remote { version_id: format!("abcd12{k:02}"), ..Default::default() });
+                it.local.sha1 = format!("{k:040x}");
+                it.path = root.join("mods").join(&it.file);
+                testkit::zip(&it.path, &[("fabric.mod.json", "{}")]);
+                it
+            })
+            .collect();
+        app.report = Some(model::Report { profile: testkit::fabric_game(), copy_of: vec![None; 15], items, online: Some(String::new()), ..Default::default() });
+        (root, ctx, app)
+    }
 
     /// A world alone (a map from a site) is asked about without "with its mods"; a world with mods, with them.
     #[test]

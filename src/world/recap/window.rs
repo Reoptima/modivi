@@ -143,9 +143,10 @@ fn preview(ui: &mut egui::Ui, r: &mut Recap, size: egui::Vec2) {
     let drawing = r.chosen().is_some_and(|b| b.look != b.has);
     let text = if r.looking && r.chosen.is_none() { t!("recap-looking") } else if drawing { t!("recap-drawing") } else { return };
     let g = p.layout_no_wrap(text.clone(), FontId::proportional(15.0), Color32::WHITE);
-    let plate = Rect::from_center_size(pos2(rect.center().x, rect.top() + rect.height() * 0.46), vec2(g.size().x + 62.0, 44.0));
+    let mark = ui.spacing().interact_size.y + ui.spacing().item_spacing.x;
+    let plate = Rect::from_center_size(pos2(rect.center().x, rect.top() + rect.height() * 0.46), vec2((g.size().x + mark).ceil() + 32.0, 44.0));
     p.rect_filled(plate, 12.0, Color32::from_black_alpha(190));
-    let mut inner = ui.new_child(egui::UiBuilder::new().max_rect(plate.shrink2(vec2(14.0, 10.0))).layout(egui::Layout::left_to_right(egui::Align::Center)));
+    let mut inner = ui.new_child(egui::UiBuilder::new().max_rect(plate.shrink2(vec2(16.0, 10.0))).layout(egui::Layout::left_to_right(egui::Align::Center)));
     inner.visuals_mut().override_text_color = Some(Color32::WHITE);
     spinner(&mut inner);
     let l = inner.label(RichText::new(text).size(15.0));
@@ -405,9 +406,11 @@ fn foot(ui: &mut egui::Ui, r: &mut Recap) {
     let place = r.chosen().filter(|b| matches!(b.what, What::Place(_)) && b.left == 0).map(|b| b.what);
     let (mut other, mut hour) = (false, None);
     let said = r.said.is_some();
-    r.look.right = crate::ui::sides_in_order(
+    let tall = ui.spacing().interact_size.y;
+    r.look.right = crate::ui::sides_of(
         ui,
         before,
+        tall,
         |ui| {
             ui.spacing_mut().item_spacing.x = 10.0;
             if let Some(b) = place.and_then(|p| r.back(p)) {

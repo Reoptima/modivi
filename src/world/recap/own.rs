@@ -5,7 +5,7 @@ use super::jobs::Job;
 use super::places::Kind;
 use super::{Recap, What};
 use crate::ui::icons::Icon;
-use crate::ui::green_button;
+use crate::ui::{Tip, green_button, in_order};
 use crate::world::{Tab, View, Win, map, view3d};
 use eframe::egui::{self, Color32, Rect, pos2, vec2};
 
@@ -86,23 +86,30 @@ pub fn frame(ui: &egui::Ui, w: &Win, rect: Rect) {
     p.rect_stroke(r.shrink(1.0), 0.0, egui::Stroke::new(1.0, Color32::WHITE), egui::StrokeKind::Inside);
 }
 
-/// What to do here and its buttons, in the middle of the top of `area`, `down` under what the map has there.
+/// What to do here and its buttons, in the middle of the top of `area`, `down` under what the map has there. In a low view
+/// the buttons alone, at the left: the middle is taken by «Кнопки движения». What to do is their tip there.
 pub fn plate(ui: &mut egui::Ui, w: &mut Win, area: Rect, down: f32) {
     let Some(own) = w.recap.as_mut().and_then(|r| r.own.as_mut()) else { return };
     let wide = (area.width() - 40.0).min(420.0);
     let (ready, mut shoot) = (w.solid.open.is_some(), false);
     let top = area.top() + map::plate_size(ui, "dims").y + 8.0 + down;
+    let low = area.height() < map::LOW;
     map::plate(
         ui,
         "recap-own",
-        |s| pos2(area.center().x - s.x / 2.0, top),
+        |s| pos2(if low { area.left() } else { area.center().x - s.x / 2.0 }, top),
         |ui| {
             ui.set_max_width(wide);
-            ui.vertical_centered(|ui| {
-                ui.add(egui::Label::new(t!("recap-own-hint")).wrap());
-                ui.add_space(4.0);
-                ui.horizontal(|ui| {
-                    if ui.add_enabled(ready && !own.taken, green_button(Icon::Picture, 16.0, t!("recap-own-take"))).clicked() {
+            // Centred, it would be as wide as it may.
+            ui.with_layout(egui::Layout::top_down(if low { egui::Align::Min } else { egui::Align::Center }), |ui| {
+                if !low {
+                    ui.add(egui::Label::new(t!("recap-own-hint")).wrap());
+                    ui.add_space(4.0);
+                }
+                in_order(ui, |ui| {
+                    let take = ui.add_enabled(ready && !own.taken, green_button(Icon::Picture, 16.0, t!("recap-own-take")));
+                    let take = if low { take.tip(t!("recap-own-hint")) } else { take };
+                    if take.clicked() {
                         (own.taken, shoot) = (true, true);
                     }
                     if ui.button(t!("recap-own-leave")).clicked() {

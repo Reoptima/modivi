@@ -132,17 +132,18 @@ pub fn wait_ask(ctx: &egui::Context, a: &mut WaitAsk, body: impl FnOnce(&mut egu
     })));
     let modal = egui::Modal::new(egui::Id::unique(a.id)).area(modal_area(ctx, a.id, a.title)).frame(egui::Frame::NONE);
     let resp = modal.show(ctx, |ui| {
-        risen(ui, egui::Frame::popup(ui.style()), |ui| {
+        risen(ui, egui::Frame::popup(ui.style()).inner_margin(WINDOW_MARGIN), |ui| {
             ui.set_width(520.0);
             // Keep both answers and the optional checkbox outside the scrolling
             // content even when the title or the explanation wraps.
-            let room = (ctx.content_rect().height() - if a.skip.is_some() { 150.0 } else { 110.0 }).max(80.0);
-            egui::ScrollArea::vertical().id_salt("question-body").max_height(room).auto_shrink([false, true]).roomy(ui, |ui| {
-                ui.horizontal(|ui| {
-                    icons::show(ui, a.icon.0, 22.0, a.icon.1);
-                    ui.add(egui::Label::new(RichText::new(a.title).size(19.0).strong()).wrap());
+            crate::ui::giving_way(ui, f32::INFINITY, |ui, room| {
+                egui::ScrollArea::vertical().id_salt("question-body").max_height(room).auto_shrink([false, true]).roomy(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        icons::show(ui, a.icon.0, 22.0, a.icon.1);
+                        ui.add(egui::Label::new(RichText::new(a.title).size(19.0).strong()).wrap());
+                    });
+                    body(ui);
                 });
-                body(ui);
             });
             ui.add_space(10.0);
             ui.horizontal(|ui| {
@@ -176,6 +177,7 @@ pub fn wait_ask(ctx: &egui::Context, a: &mut WaitAsk, body: impl FnOnce(&mut egu
             }
         })
     });
+    super::fit::drawn(ctx, resp.response.layer_id, resp.response.rect.height());
     if left > 0.0 {
         ctx.request_repaint_after(std::time::Duration::from_millis(50)); // the seconds and the line on the button
     }
@@ -189,6 +191,29 @@ pub fn wait_ask(ctx: &egui::Context, a: &mut WaitAsk, body: impl FnOnce(&mut egu
 mod tests {
     use super::*;
     use egui::accesskit::{Action, ActionRequest, Role, Toggled, TreeId, TreeUpdate};
+
+    /// A question with a long list in the lowest window: its title, its buttons and «Больше не ждать» are on screen.
+    #[test]
+    fn a_long_question_fits_a_low_window() {
+        let ctx = egui::Context::default();
+        setup(&ctx);
+        ctx.enable_accesskit();
+        let mut last = None;
+        for _ in 0..8 {
+            let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(813.0, 418.0))), ..Default::default() };
+            let mut out = ctx.run_ui(input, |ui| {
+                let mut ask = WaitAsk {
+                    id: "low", icon: (Icon::Trash, Color32::RED), title: "Confirm?",
+                    go: (Icon::Trash, "Go", Color32::RED), can: true, left: 0., wait: 3.,
+                    why: "", back: ("Cancel", None), skip: Some((Waiting::Hints, Waits::default())),
+                };
+                wait_ask(ui.ctx(), &mut ask, |ui| (0..40).for_each(|k| _ = ui.label(format!("line {k}"))));
+            });
+            out.textures_delta.clear();
+            last = out.platform_output.accesskit_update.take();
+        }
+        crate::testkit::on_screen(&last.unwrap(), 418.0, &["Confirm?".into(), "Go".into(), "Cancel".into()]);
+    }
 
     #[test]
     fn destructive_answers_require_a_fresh_key_even_without_the_delay() {

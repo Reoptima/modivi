@@ -188,42 +188,41 @@ fn words(ui: &mut egui::Ui, text: impl Into<egui::WidgetText>) {
 fn draw(ui: &mut egui::Ui, l: &Line, mc: &str) -> Option<Act> {
     let mut act = None;
     let mut add = |ui: &mut egui::Ui| {
-        egui::Sides::new().shrink_left().show(
+        level_row(
             ui,
+            30.0,
             |ui| {
                 ring(ui, l.part, if l.go { *GREEN } else { *BLUE }, l.icon.unwrap_or(Icon::Clock));
                 ui.add_space(4.0);
-                ui.vertical(|ui| {
-                    ui.spacing_mut().item_spacing.y = 2.0;
-                    words(ui, RichText::new(&l.title).strong());
-                    words(ui, RichText::new(&l.text).small().weak());
-                });
             },
             |ui| {
-                in_order(ui, |ui| {
-                    if let Some(v) = &l.newer
-                        && ui.button(t!("wait-newer", version = v)).clicked()
-                    {
-                        act = Some(Act::Newer(v.clone()));
+                ui.spacing_mut().item_spacing.y = 2.0;
+                words(ui, RichText::new(&l.title).strong());
+                words(ui, RichText::new(&l.text).small().weak());
+            },
+            |ui| {
+                if let Some(v) = &l.newer
+                    && ui.button(t!("wait-newer", version = v)).clicked()
+                {
+                    act = Some(Act::Newer(v.clone()));
+                }
+                if l.put {
+                    if ui.button(t!("common-more")).clicked() {
+                        act = Some(Act::Missing);
                     }
-                    if l.put {
-                        if ui.button(t!("common-more")).clicked() {
-                            act = Some(Act::Missing);
-                        }
-                        if l.go && primary(ui, true, &t!("wait-put.ok"), ACCENT).clicked() {
-                            act = Some(Act::Put);
-                        }
-                        return;
+                    if l.go && primary(ui, true, &t!("wait-put.ok"), ACCENT).clicked() {
+                        act = Some(Act::Put);
                     }
-                    let open = if l.go {
-                        primary(ui, true, &if l.how { t!("wait-how") } else { t!("upgrade-go", version = mc) }, ACCENT)
-                    } else {
-                        ui.button(t!("common-more"))
-                    };
-                    if open.clicked() {
-                        act = Some(Act::Open);
-                    }
-                })
+                    return;
+                }
+                let open = if l.go {
+                    primary(ui, true, &if l.how { t!("wait-how") } else { t!("upgrade-go", version = mc) }, ACCENT)
+                } else {
+                    ui.button(t!("common-more"))
+                };
+                if open.clicked() {
+                    act = Some(Act::Open);
+                }
             },
         );
     };
@@ -330,7 +329,6 @@ impl Choose {
     fn draw(&mut self, ctx: &egui::Context, loader: &str) -> Option<bool> {
         let mut done = None;
         let mc = &self.answer.mc;
-        let room = (ctx.content_rect().height() - 430.0).max(120.0);
         let closed = dialog(ctx, "wait-choose", 640.0, None, &t!("wait-choose", version = mc), |ui| {
             words(ui, t!("wait-choose.about", version = mc));
             ui.add_space(6.0);
@@ -346,7 +344,7 @@ impl Choose {
                     |ui| {
                         in_order(ui, |ui| {
                             for (label, on) in [(t!("windows-tick-all"), true), (t!("windows-untick-all"), false)] {
-                                if ui.small_button(label).clicked() {
+                                if crate::ui::small_button(ui, label).clicked() {
                                     self.rows.iter_mut().for_each(|r| r.on = on);
                                 }
                             }
@@ -354,7 +352,9 @@ impl Choose {
                     },
                 );
                 ui.add_space(2.0);
-                let out = egui::ScrollArea::vertical().id_salt("wait-mods").max_height(room).roomy(ui, |ui| self.rows.iter_mut().for_each(|r| r.draw(ui)));
+                let out = giving_way(ui, f32::INFINITY, |ui, room| {
+                    egui::ScrollArea::vertical().id_salt("wait-mods").max_height(room).roomy(ui, |ui| self.rows.iter_mut().for_each(|r| r.draw(ui)))
+                });
                 fade_below(ui, &out);
                 ui.add_space(6.0);
                 point(ui, *GRAY, t!("wait-choose-libraries"));
@@ -408,17 +408,18 @@ fn missing(ctx: &egui::Context, w: &Wait, s: &State) -> Option<Act> {
     let closed = dialog(ctx, "wait-missing", 560.0, None, &title, |ui| {
         words(ui, t!("wait-missing", version = &w.mc));
         ui.add_space(6.0);
-        let room = (ctx.content_rect().height() - 330.0).max(100.0);
-        let out = egui::ScrollArea::vertical().id_salt("wait-missing").max_height(room).roomy(ui, |ui| {
-            for name in &s.came {
-                point(ui, *GREEN, t!("wait-missing-out", name = name));
-            }
-            for (name, held) in &s.waits {
-                match held {
-                    Some(held) => point(ui, *ORANGE, left(name, held)),
-                    None => point(ui, *GRAY, name.as_str()),
+        let out = giving_way(ui, f32::INFINITY, |ui, room| {
+            egui::ScrollArea::vertical().id_salt("wait-missing").auto_shrink([false, true]).max_height(room).roomy(ui, |ui| {
+                for name in &s.came {
+                    point(ui, *GREEN, t!("wait-missing-out", name = name));
                 }
-            }
+                for (name, held) in &s.waits {
+                    match held {
+                        Some(held) => point(ui, *ORANGE, left(name, held)),
+                        None => point(ui, *GRAY, name.as_str()),
+                    }
+                }
+            })
         });
         fade_below(ui, &out);
         ui.add_space(6.0);

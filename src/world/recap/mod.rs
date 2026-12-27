@@ -356,6 +356,11 @@ impl Recap {
         }
     }
 
+    /// The player is looking for a view in the 3D map.
+    pub(super) fn seeks(&self) -> bool {
+        self.own.is_some()
+    }
+
     pub(super) fn id(&self) -> u64 {
         self.id
     }

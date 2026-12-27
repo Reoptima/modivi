@@ -323,14 +323,14 @@ impl crate::App {
             if r.worlds.is_empty() {
                 ui.label(t!("world_share-none"));
             }
-            egui::ScrollArea::vertical().max_height(220.0).roomy(ui, |ui| {
+            giving_way(ui, 220.0, |ui, room| egui::ScrollArea::vertical().max_height(room).roomy(ui, |ui| {
                 for world in &r.worlds {
                     let size = w.sizes.get(&world.name).map_or_else(|| t!("world_share-measuring"), |(b, _)| size_text(*b));
                     if world_row(ui, world, &size, w.pick.as_ref() == Some(&world.name)).clicked() {
                         w.pick = Some(world.name.clone());
                     }
                 }
-            });
+            }));
             let Some(pick) = w.pick.clone() else {
                 close = ui.button(t!("common-close")).clicked();
                 return;

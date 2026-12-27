@@ -162,63 +162,64 @@ impl App {
         let header = if waiting && self.queue.paused { t!("trimflow-paused") } else { title(phase, stopping) };
         let width = (ctx.content_rect().width() - 76.0).clamp(270.0, 654.0);
         let close = dismissible(ctx, if restoring { "trim-restore" } else { "trim-progress" }, width, &header, |ui| {
-            let height = (ctx.content_rect().height() - 190.0).max(100.0);
-            egui::ScrollArea::vertical().id_salt("trim-state").max_height(height).auto_shrink([false, true]).roomy(ui, |ui| {
-                let place = if f.dim.is_empty() { w.name.clone() } else { format!("{} · {}", w.name, dim_name(&f.dim)) };
-                ui.add(egui::Label::new(RichText::new(place).weak()).wrap());
-                ui.add_space(10.0);
-                if f.total > 0 && !restoring && !waiting {
-                    egui::Frame::new().fill(ui.visuals().extreme_bg_color).corner_radius(12).inner_margin(15).show(ui, |ui| {
-                        ui.set_width(ui.available_width());
-                        ui.horizontal_wrapped(|ui| {
-                            ui.label(RichText::new(t!("trimflow-regions", n = f.processed, all = f.total)).size(22.0).strong()).tip(super::progress_label(f.processed, f.total));
-                            if running && f.processed < f.total {
-                                let color = if stopping { *ORANGE } else { *BLUE };
-                                pill(ui, &t!("trimflow-region", n = f.processed + 1), color.gamma_multiply(0.16), color);
-                            }
-                        });
-                        ui.add_space(7.0);
-                        chart(ui, f, stopping);
-                    });
-                    ui.add_space(6.0);
-                }
-                match phase {
-                    Phase::Writing | Phase::Reading if stopping => note(ui, Icon::Clock, *ORANGE, &t!("trimflow-wait")),
-                    Phase::Reading => note(ui, Icon::Clock, *BLUE, &t!("trimflow-reading")),
-                    Phase::Writing => note(ui, Icon::Clock, *BLUE, &t!("trimflow-safe")),
-                    Phase::Confirm => note(ui, Icon::Undo, *ORANGE, &super::undo_note()),
-                    Phase::Restoring => note(ui, Icon::Clock, *BLUE, &header),
-                    Phase::Restored => note(ui, Icon::Check, *GREEN, &header),
-                    Phase::Failed => note(ui, Icon::Alert, *ORANGE, &header),
-                    _ => {
-                        let error = phase == Phase::Error;
-                        if let Some((message, _)) = &w.trim.result {
-                            note(ui, if error { Icon::Alert } else { Icon::Check }, if error { *ORANGE } else { *GREEN }, message);
-                        }
-                        if !f.files.is_empty() {
-                            egui::CollapsingHeader::new(t!("trimflow-skipped", n = f.files.len())).id_salt("trim-skipped").show(ui, |ui| {
-                                for file in &f.files { ui.add(egui::Label::new(file).wrap()); }
+            crate::ui::giving_way(ui, f32::INFINITY, |ui, room| {
+                egui::ScrollArea::vertical().id_salt("trim-state").max_height(room).auto_shrink([false, true]).roomy(ui, |ui| {
+                    let place = if f.dim.is_empty() { w.name.clone() } else { format!("{} · {}", w.name, dim_name(&f.dim)) };
+                    ui.add(egui::Label::new(RichText::new(place).weak()).wrap());
+                    ui.add_space(10.0);
+                    if f.total > 0 && !restoring && !waiting {
+                        egui::Frame::new().fill(ui.visuals().extreme_bg_color).corner_radius(12).inner_margin(15).show(ui, |ui| {
+                            ui.set_width(ui.available_width());
+                            ui.horizontal_wrapped(|ui| {
+                                ui.label(RichText::new(t!("trimflow-regions", n = f.processed, all = f.total)).size(22.0).strong()).tip(super::progress_label(f.processed, f.total));
+                                if running && f.processed < f.total {
+                                    let color = if stopping { *ORANGE } else { *BLUE };
+                                    pill(ui, &t!("trimflow-region", n = f.processed + 1), color.gamma_multiply(0.16), color);
+                                }
                             });
-                        }
-                    }
-                }
-                if restoring && self.play.running { ui.label(t!("common-close-game-first")); }
-                if running || !f.backups.is_empty() && !matches!(phase, Phase::Failed | Phase::Restored | Phase::Restoring) {
-                    ui.add_space(5.0);
-                    let text = if self.world.after_stop { t!("trimflow-leaving") } else if running { t!("trimflow-closed") } else { t!("trimflow-backups", n = f.backups.len()) };
-                    egui::Frame::new().corner_radius(10).inner_margin(14).fill(mix(ui.visuals().window_fill(), ui.visuals().text_color(), 0.045)).show(ui, |ui| {
-                        ui.set_width(ui.available_width());
-                        ui.horizontal(|ui| {
-                            icons::show(ui, Icon::Folder, 20.0, GREEN);
-                            ui.add(egui::Label::new(text).wrap());
+                            ui.add_space(7.0);
+                            chart(ui, f, stopping);
                         });
-                    });
-                    if restoring {
-                        for path in f.backups.iter().rev() {
-                            ui.label(changes::name(path));
+                        ui.add_space(6.0);
+                    }
+                    match phase {
+                        Phase::Writing | Phase::Reading if stopping => note(ui, Icon::Clock, *ORANGE, &t!("trimflow-wait")),
+                        Phase::Reading => note(ui, Icon::Clock, *BLUE, &t!("trimflow-reading")),
+                        Phase::Writing => note(ui, Icon::Clock, *BLUE, &t!("trimflow-safe")),
+                        Phase::Confirm => note(ui, Icon::Undo, *ORANGE, &super::undo_note()),
+                        Phase::Restoring => note(ui, Icon::Clock, *BLUE, &header),
+                        Phase::Restored => note(ui, Icon::Check, *GREEN, &header),
+                        Phase::Failed => note(ui, Icon::Alert, *ORANGE, &header),
+                        _ => {
+                            let error = phase == Phase::Error;
+                            if let Some((message, _)) = &w.trim.result {
+                                note(ui, if error { Icon::Alert } else { Icon::Check }, if error { *ORANGE } else { *GREEN }, message);
+                            }
+                            if !f.files.is_empty() {
+                                egui::CollapsingHeader::new(t!("trimflow-skipped", n = f.files.len())).id_salt("trim-skipped").show(ui, |ui| {
+                                    for file in &f.files { ui.add(egui::Label::new(file).wrap()); }
+                                });
+                            }
                         }
                     }
-                }
+                    if restoring && self.play.running { ui.label(t!("common-close-game-first")); }
+                    if running || !f.backups.is_empty() && !matches!(phase, Phase::Failed | Phase::Restored | Phase::Restoring) {
+                        ui.add_space(5.0);
+                        let text = if self.world.after_stop { t!("trimflow-leaving") } else if running { t!("trimflow-closed") } else { t!("trimflow-backups", n = f.backups.len()) };
+                        egui::Frame::new().corner_radius(10).inner_margin(14).fill(mix(ui.visuals().window_fill(), ui.visuals().text_color(), 0.045)).show(ui, |ui| {
+                            ui.set_width(ui.available_width());
+                            ui.horizontal(|ui| {
+                                icons::show(ui, Icon::Folder, 20.0, GREEN);
+                                ui.add(egui::Label::new(text).wrap());
+                            });
+                        });
+                        if restoring {
+                            for path in f.backups.iter().rev() {
+                                ui.label(changes::name(path));
+                            }
+                        }
+                    }
+                });
             });
             ui.add_space(10.0);
             ui.separator();
@@ -326,6 +327,37 @@ mod tests {
         assert_eq!(app.queue.tasks[1].after, Some(ids[0]));
         assert_eq!(app.queue.tasks[0].state, State::Waits);
         app.queue.tasks.clear();
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// How a trim went, in the lowest window, with thirty files passed by: its title and its buttons are on screen.
+    #[test]
+    fn the_result_fits_a_low_window() {
+        crate::i18n::set("ru");
+        let root = crate::testkit::game_folder("trim-result-low");
+        let world = root.join("saves/W");
+        std::fs::create_dir_all(world.join("region")).unwrap();
+        std::fs::write(world.join("level.dat"), "").unwrap();
+        let ctx = egui::Context::default();
+        let mut app = App::before_check(&ctx, root.clone());
+        app.open_world(&world);
+        for phase in [Phase::Error, Phase::Confirm] {
+            let w = app.world.win.as_mut().unwrap();
+            w.trim.reading("minecraft:overworld".into());
+            w.trim.progress_step(12, 40);
+            app.world.worker = None;
+            let w = app.world.win.as_mut().unwrap();
+            w.trim.result = Some(("30".into(), false));
+            let f = &mut w.trim.flow;
+            f.phase = phase;
+            f.backups = (0..30).map(|k| PathBuf::from(format!("b{k}"))).collect();
+            f.files = (0..30).map(|k| format!("r.{k}.0.mca")).collect();
+            w.trim.trimming = None;
+            let t = crate::testkit::Window::new(&ctx, 813.0, 418.0).settle(&mut app);
+            let names = if phase == Phase::Confirm { [title(phase, false), t!("common-cancel"), t!("windows-undo")] } else { [title(phase, false), t!("common-close"), t!("trimflow-restore")] };
+            crate::testkit::on_screen(&t, 418.0, &names);
+        }
+        drop(app);
         let _ = std::fs::remove_dir_all(root);
     }
 

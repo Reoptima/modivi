@@ -519,7 +519,8 @@ fn drop_card(ui: &mut egui::Ui, d: &mut Dropped, game: &str) -> bool {
                         How::Modrinth => t!("dropped-how-modrinth", version = d.alt.as_ref().map_or("", |(v, _)| v.as_str())),
                         How::Skip => t!("dropped-how-skip"),
                     };
-                    ui.radio_value(&mut d.how, h, label);
+                    let r = ui.radio_value(&mut d.how, h, &label);
+                    whose_for_reader(&r, &label, d.item.name());
                     ui.add_space(8.0);
                 }
             });
@@ -557,7 +558,6 @@ impl App {
 
     pub(crate) fn drop_window(&mut self, ctx: &egui::Context) {
         let Some(drop) = &mut self.care.drop else { return };
-        let screen = ctx.content_rect().height();
         let game = self.report.as_ref().map(|r| r.profile.label()).unwrap_or_default();
         let mut answer: Option<bool> = None;
         let n = match &*drop {
@@ -587,13 +587,14 @@ impl App {
                     if let Some(why) = &plan.unchecked {
                         hint(ui, why);
                     }
-                    let room = (screen - 260.0).max(160.0);
-                    egui::ScrollArea::vertical().max_height(room).roomy(ui, |ui| {
-                        for k in 0..plan.files.len() {
-                            if drop_card(ui, &mut plan.files[k], &game) {
-                                tie(&mut plan.files, k);
+                    crate::ui::giving_way(ui, f32::INFINITY, |ui, room| {
+                        egui::ScrollArea::vertical().max_height(room).roomy(ui, |ui| {
+                            for k in 0..plan.files.len() {
+                                if drop_card(ui, &mut plan.files[k], &game) {
+                                    tie(&mut plan.files, k);
+                                }
                             }
-                        }
+                        });
                     });
                     ui.add_space(6.0);
                     hint(ui, &t!("dropped-copy"));

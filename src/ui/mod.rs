@@ -6,6 +6,7 @@ pub mod edges;
 pub mod emoji;
 pub mod festive;
 pub mod find_box;
+pub mod fit;
 pub mod icons;
 pub mod images;
 pub mod markdown;
@@ -17,6 +18,7 @@ pub mod term;
 pub mod wait;
 
 pub use edges::{Roomy, room};
+pub use fit::giving_way;
 pub use icons::Icon;
 pub use wait::{WaitAsk, Waiting, Waits, wait_ask};
 pub use motion::{CHEER, NUDGE, POP, RISE, SPRING, TAP, along, changed, kick, kicked, lifted, play, playful, roll, slide, snap, spring, turning};
@@ -512,6 +514,10 @@ fn visuals(theme: Theme, hc: bool) -> egui::Visuals {
             v.widgets.inactive.weak_bg_fill = rgb(226, 229, 235);
             // The box of a checkbox and the circle of a choice (buttons take `weak_bg_fill`): seen on a grey card too.
             v.widgets.inactive.bg_fill = rgb(204, 209, 218);
+            // Pressed, or with the focus (the first button of each window just opened): egui's own dark grey (165) looked
+            // like a button that is off.
+            v.widgets.active.weak_bg_fill = rgb(206, 211, 220);
+            v.widgets.active.bg_fill = rgb(186, 192, 203);
             // Text fields a shade darker than the page and the windows: white on a white window, one would not see
             // them.
             v.text_edit_bg_color = Some(rgb(232, 235, 240));
@@ -538,6 +544,8 @@ fn visuals(theme: Theme, hc: bool) -> egui::Visuals {
             v.extreme_bg_color = rgb(250, 250, 250);
             v.widgets.inactive.weak_bg_fill = rgb(226, 229, 234);
             v.widgets.hovered.weak_bg_fill = rgb(212, 216, 223);
+            v.widgets.active.weak_bg_fill = rgb(200, 205, 214);
+            v.widgets.active.bg_fill = Color32::WHITE;
             v.widgets.inactive.bg_fill = Color32::WHITE;
             v.text_edit_bg_color = Some(Color32::WHITE);
             v.selection.bg_fill = rgb(196, 232, 208);
@@ -647,48 +655,70 @@ pub fn green_button_with<'a>(icon: egui::Atom<'a>, text: impl Into<RichText>) ->
     filled(Button::new((icon, text.into().strong().color(Color32::WHITE))), ACCENT)
 }
 
+/// A small button for the side of a line («Убрать из очереди», «Отметить всё»). egui's own leaves its words no room over
+/// and under them (17 points: the frame touched the letters); this one is as high as WCAG 2.2 asks of what is clicked.
+pub fn small_button<'a>(ui: &mut egui::Ui, words: impl egui::IntoAtoms<'a>) -> egui::Response {
+    ui.add(small(Button::new(words)))
+}
+
+/// `button` as a small one (`small_button`).
+pub fn small(button: Button<'_>) -> Button<'_> {
+    button.small().min_size(vec2(0.0, 24.0))
+}
+
+/// An icon at the side of a row that is a button («Показать в папке»): no frame, but 24 points wide, as wide as WCAG 2.2
+/// asks. An icon alone is 15: hard to hit.
+pub fn bare_icon(ui: &mut egui::Ui, icon: Icon) -> egui::Response {
+    ui.add(Button::new(icons::atom(icon, 15.0)).frame(false).min_size(vec2(24.0, 24.0)))
+}
+
 /// A quiet card across the page: an icon and words on the left, buttons on the right (the rows at the bottom of
 /// «Ещё»).
 pub fn row_card(ui: &mut egui::Ui, icon: Icon, text: &str, buttons: impl FnOnce(&mut egui::Ui)) {
     egui::Frame::new().fill(ui.visuals().faint_bg_color).corner_radius(14.0).inner_margin(egui::Margin::symmetric(16, 12)).show(ui, |ui| {
         ui.set_width(ui.available_width());
-        egui::Sides::new().shrink_left().show(
+        level_row(
             ui,
-            |ui| {
-                crate::ui::icons::show(ui, icon, 20.0, ui.visuals().weak_text_color());
-                ui.add(egui::Label::new(text).wrap());
-            },
+            ui.spacing().interact_size.y,
+            |ui| _ = crate::ui::icons::show(ui, icon, 20.0, ui.visuals().weak_text_color()),
+            |ui| _ = ui.add(egui::Label::new(text).wrap()),
             buttons,
         );
     });
 }
 
 /// Buttons on the right of `egui::Sides`, added from left to right, so Tab reaches them in the order they are seen:
-/// egui adds that side from its right end. The row takes the width it had the pass before; when that changes (the
-/// first pass, another language), the pass is drawn again (egui's discard), so the guess is never seen.
+/// egui adds that side from its right end. The row takes the size it had the pass before (as high as its highest
+/// button: a link beside a big one is in its middle); when that changes (the first pass, another language), the pass is
+/// drawn again (egui's discard), so the guess is never seen.
 pub fn in_order<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
     let id = ui.next_auto_id().with("in-order");
-    let was = ui.ctx().data(|d| d.get_temp::<f32>(id));
-    let size = vec2(was.unwrap_or(0.0), ui.spacing().interact_size.y);
-    let row = ui.allocate_ui_with_layout(size, egui::Layout::left_to_right(egui::Align::Center), add);
-    let width = row.response.rect.width();
-    if was.is_none_or(|w| (w - width).abs() > 0.5) {
-        ui.ctx().data_mut(|d| d.insert_temp(id, width));
-        ui.ctx().request_discard("in_order: the row's width");
+    let was = ui.ctx().data(|d| d.get_temp::<egui::Vec2>(id));
+    let size = was.unwrap_or(vec2(0.0, ui.spacing().interact_size.y));
+    let layout = egui::Layout::left_to_right(egui::Align::Center);
+    let (inner, used) = ui
+        .allocate_ui_with_layout(size, layout, |room| {
+            let mut row = room.new_child(egui::UiBuilder::new().max_rect(room.max_rect()).layout(layout));
+            let inner = add(&mut row);
+            let used = row.min_rect();
+            // Wider than the guess: not told to the window. It would be as wide, and in this frame stand aside of its place.
+            room.advance_cursor_after_rect(used.with_max_x(used.right().min(room.max_rect().right())));
+            (inner, used.size())
+        })
+        .inner;
+    let now = used.max(vec2(0.0, ui.spacing().interact_size.y));
+    if was.is_none_or(|w| (w - now).abs().max_elem() > 0.5) {
+        ui.ctx().data_mut(|d| d.insert_temp(id, now));
+        ui.ctx().request_discard("in_order: the row's size");
     }
-    row.inner
+    inner
 }
 
 /// `egui::Sides::shrink_left` with both sides added as they are read: the left one first, then the right one from left
 /// to right, so Tab and a screen reader go through the row in that order (`Sides` adds its right side first, and that
-/// from its right end). `right_width`: the room kept for the right side, as wide as it was the pass before. Returns how
-/// wide it came out: told apart from what it was, the caller has the pass drawn again (as `in_order` does).
-pub fn sides_in_order(ui: &mut egui::Ui, right_width: f32, left: impl FnOnce(&mut egui::Ui), right: impl FnOnce(&mut egui::Ui)) -> f32 {
-    sides_of(ui, right_width, ui.spacing().interact_size.y, left, right)
-}
-
-/// `sides_in_order` for a row `tall` high (as it was the pass before): both sides are in its middle, also when the words
-/// on the left take several lines.
+/// from its right end). `right_width`: the room kept for the right side, as wide as it was the pass before; `tall`: how
+/// high the row is (as it was the pass before): both sides are in its middle. Returns how wide the right side came out:
+/// told apart from what it was, the caller has the pass drawn again (as `in_order` does).
 pub fn sides_of(ui: &mut egui::Ui, right_width: f32, tall: f32, left: impl FnOnce(&mut egui::Ui), right: impl FnOnce(&mut egui::Ui)) -> f32 {
     let mut row = ui.available_rect_before_wrap();
     row.max.y = row.min.y + tall;
@@ -699,8 +729,63 @@ pub fn sides_of(ui: &mut egui::Ui, right_width: f32, tall: f32, left: impl FnOnc
     left(&mut l);
     let mut r = side(ui, row.with_min_x(edge));
     right(&mut r);
-    ui.advance_cursor_after_rect(l.min_rect() | r.min_rect());
-    r.min_rect().width()
+    // Wider than the guess: not past the row's edge, or the window grows by it and in this frame stands aside of its place.
+    let used = r.min_rect();
+    ui.advance_cursor_after_rect(l.min_rect() | used.with_max_x(used.right().min(row.right())));
+    used.width()
+}
+
+/// `egui::Sides::shrink_left` read from left to right (`sides_of`): the sides as wide and the row as high as they were the
+/// pass before.
+pub fn sides(ui: &mut egui::Ui, left: impl FnOnce(&mut egui::Ui), right: impl FnOnce(&mut egui::Ui)) {
+    let id = ui.next_auto_id().with("sides");
+    let was = ui.data(|d| d.get_temp::<egui::Vec2>(id));
+    let least = ui.spacing().interact_size.y;
+    let kept = was.unwrap_or(vec2(0.0, least));
+    let mut tall = least;
+    let left = |ui: &mut egui::Ui| {
+        left(ui);
+        tall = tall.max(ui.min_rect().height());
+    };
+    let mut other = least;
+    let right = |ui: &mut egui::Ui| {
+        right(ui);
+        other = ui.min_rect().height();
+    };
+    let wide = sides_of(ui, kept.x, kept.y, left, right);
+    let now = vec2(wide, tall.max(other));
+    if was.is_none() || (kept - now).abs().max_elem() > 0.5 {
+        ui.data_mut(|d| d.insert_temp(id, now));
+        ui.ctx().request_discard("a row's sides");
+        ui.ctx().request_repaint();
+    }
+}
+
+/// A row with everything in its middle, however many lines its words take: egui puts a side in the middle of a line, so a
+/// tick or a button beside two lines of words was too high. `lead`: what stands before the words (a tick, an icon);
+/// `right`: the buttons, added as they are read (`sides_of`). The words are as tall, and the buttons as wide, as
+/// they were the pass before; `least`: how tall the row is at the least.
+pub fn level_row(ui: &mut egui::Ui, least: f32, lead: impl FnOnce(&mut egui::Ui), words: impl FnOnce(&mut egui::Ui), right: impl FnOnce(&mut egui::Ui)) {
+    let id = ui.next_auto_id().with("level-row");
+    let was = ui.data(|d| d.get_temp::<egui::Vec2>(id));
+    let kept = was.unwrap_or(vec2(0.0, least));
+    let tall = kept.y.max(least);
+    let mut own = 0.0;
+    let left = |ui: &mut egui::Ui| {
+        lead(ui);
+        own = ui
+            .vertical(|ui| {
+                ui.add_space((tall - kept.y) / 2.0);
+                ui.vertical(words).response.rect.height()
+            })
+            .inner;
+    };
+    let now = vec2(sides_of(ui, kept.x, tall, left, right), own);
+    if was.is_none() || (kept - now).abs().max_elem() > 0.5 {
+        ui.data_mut(|d| d.insert_temp(id, now));
+        ui.ctx().request_discard("a row's sides");
+        ui.ctx().request_repaint(); // the words may wrap anew beside the buttons: one pass more than egui gives
+    }
 }
 
 /// How wide the side menu is when it has room for its words, and when it has not (`compact`).
@@ -943,6 +1028,12 @@ pub fn choice_name(resp: &egui::Response, group: &str, choice: &str) {
 /// row, a button that is the same in every row. Worked out only while a reader listens.
 pub fn name_for_reader(resp: &egui::Response, name: impl FnOnce() -> String) {
     resp.ctx.accesskit_node_builder(resp.id, |n| n.set_label(name()));
+}
+
+/// The same for one of a row of buttons with the same words («Подробнее», a folder's icon), a line each: a screen reader
+/// goes from button to button, so each says whose it is.
+pub fn whose_for_reader(resp: &egui::Response, words: &str, whose: &str) {
+    name_for_reader(resp, || format!("{words} · {whose}"));
 }
 
 fn switch_track(dark: bool, high: bool, t: f32) -> Color32 {
@@ -1361,7 +1452,7 @@ pub fn details(ui: &mut egui::Ui, words: &str, raw: &str) {
     if !raw.is_empty() && !words.contains(raw) {
         egui::CollapsingHeader::new(RichText::new(t!("ui-details")).small().weak()).id_salt(("failure", raw)).show(ui, |ui| {
             ui.add(egui::Label::new(RichText::new(raw).small()).wrap());
-            if ui.small_button(t!("ui-copy")).clicked() {
+            if crate::ui::small_button(ui, t!("ui-copy")).clicked() {
                 ui.ctx().copy_text(raw.to_string());
             }
         });
@@ -1463,6 +1554,10 @@ pub fn title(ui: &mut egui::Ui, text: &str) {
     ui.add_space(4.0);
 }
 
+/// Between a window's edge and what is in it. Roomier than egui's 6 points: the cards inside keep 14–16 from their own
+/// edges, the window as much from its.
+pub const WINDOW_MARGIN: f32 = 20.0;
+
 /// A window over the page (`egui::Modal`), `width` wide: its title, with an icon in the title's line when given, and
 /// then what `body` draws. True when it was closed by Esc or a click outside it: a question takes that as «no».
 pub fn dialog(ctx: &egui::Context, id: &str, width: f32, icon: Option<(Icon, Color32)>, text: &str, body: impl FnOnce(&mut egui::Ui)) -> bool {
@@ -1476,9 +1571,8 @@ pub fn dismissible(ctx: &egui::Context, id: &str, width: f32, text: &str, body: 
 
 fn popup_dialog(ctx: &egui::Context, id: &str, width: f32, icon: Option<(Icon, Color32)>, text: &str, dismiss: bool, body: impl FnOnce(&mut egui::Ui)) -> bool {
     let mut close = false;
-    // Roomier than egui's 6 points: the cards inside keep 14–16 from their own edges, the window as much from its.
-    let frame = egui::Frame::popup(&ctx.global_style()).inner_margin(20);
-    let closed = egui::Modal::new(egui::Id::unique(id))
+    let frame = egui::Frame::popup(&ctx.global_style()).inner_margin(WINDOW_MARGIN);
+    let shown = egui::Modal::new(egui::Id::unique(id))
         .area(modal_area(ctx, id, text))
         .frame(egui::Frame::NONE)
         .show(ctx, |ui| {
@@ -1502,11 +1596,11 @@ fn popup_dialog(ctx: &egui::Context, id: &str, width: f32, icon: Option<(Icon, C
                     }
                     None => title(ui, text),
                 }
-                body(ui);
+                fit::under_title(ui, WINDOW_MARGIN, body);
             })
-        })
-        .should_close();
-    close || closed
+        });
+    fit::drawn(ctx, shown.response.layer_id, shown.response.rect.height());
+    close || shown.should_close()
 }
 
 /// A question's window (`frame` around what `add` draws) rising into place as it opens, while egui fades it in: from 6
@@ -1609,7 +1703,7 @@ pub fn focus_back(ctx: &egui::Context) {
 pub fn waiting(ui: &mut egui::Ui, text: &str) {
     ui.horizontal(|ui| {
         spinner(ui);
-        ui.label(RichText::new(text).weak());
+        ui.add(egui::Label::new(RichText::new(text).weak()).wrap());
     });
 }
 
@@ -1950,6 +2044,153 @@ pub fn files(n: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A window stands in its place from its first frame, and when its buttons change: their width, not known yet, does not
+    /// push it aside (a click then went past what it was over).
+    #[test]
+    fn a_window_stands_still_while_its_buttons_are_measured() {
+        for kind in 0..3 {
+            let ctx = egui::Context::default();
+            let frame = |words: &str| {
+                let mut at = Rect::NOTHING;
+                let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(1000.0, 700.0))), ..Default::default() };
+                ctx.run_ui(input, |ui| {
+                    let right = |ui: &mut egui::Ui| _ = ui.button(words);
+                    at = egui::Modal::new(egui::Id::unique("w")).show(ui.ctx(), |ui| {
+                        ui.set_width(600.0);
+                        match kind {
+                            0 => sides(ui, |ui| _ = ui.label("a"), right),
+                            1 => level_row(ui, 24.0, |_| {}, |ui| _ = ui.label("a"), right),
+                            _ => _ = egui::Sides::new().shrink_left().show(ui, |ui| _ = ui.label("a"), |ui| in_order(ui, right)),
+                        }
+                    }).response.rect;
+                }).textures_delta.clear();
+                at
+            };
+            let first = frame("Open the folder of this world");
+            for words in ["Open the folder of this world", "Open the folder of this world, the longer words"] {
+                let next = frame(words);
+                assert_eq!((first.left(), first.right()), (next.left(), next.right()), "{kind}: «{words}»");
+            }
+            assert!((first.center().x - 500.0).abs() < 1.0, "{kind}: {first:?}");
+        }
+    }
+
+    /// The tick, the words and the button of a row share one middle line, with one line of words and with four, and a
+    /// row whose words became fewer is low again. A small button is no lower than the 24 points a pointer needs.
+    #[test]
+    fn a_row_stands_in_its_middle() {
+        let ctx = egui::Context::default();
+        let row = |lines: usize| {
+            let mut at = [Rect::NOTHING; 4];
+            for _ in 0..4 {
+                let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(600.0, 400.0))), ..Default::default() };
+                ctx.run_ui(input, |ui| {
+                    let (mut on, mut lead, mut words, mut button) = (false, Rect::NOTHING, Rect::NOTHING, Rect::NOTHING);
+                    let whole = ui.vertical(|ui| {
+                        level_row(
+                            ui,
+                            30.0,
+                            |ui| {
+                                tick(ui, &mut on, "");
+                                lead = Rect::from_center_size(ui.max_rect().center(), egui::Vec2::splat(18.0));
+                            },
+                            |ui| words = ui.vertical(|ui| for k in 0..lines { ui.label(format!("line {k}")); }).response.rect,
+                            |ui| button = small_button(ui, "Undo").rect,
+                        );
+                    });
+                    at = [lead, words, button, whole.response.rect];
+                }).textures_delta.clear();
+            }
+            at
+        };
+        for lines in [1, 4, 1] {
+            let [lead, words, button, whole] = row(lines);
+            let mid = whole.center().y;
+            assert!([lead, words, button].iter().all(|r| (r.center().y - mid).abs() < 1.0), "{lines}: {lead:?} {words:?} {button:?} in {whole:?}");
+            assert!(button.height() >= 24.0 && (lines > 1) == (whole.height() > 60.0), "{button:?} in {whole:?}");
+        }
+    }
+
+    /// The words of a wait go on the next line in a narrow window, not past its edge.
+    #[test]
+    fn a_waits_words_stay_in_the_window() {
+        let ctx = egui::Context::default();
+        let mut over = 0.0;
+        ctx.run_ui(Default::default(), |ui| {
+            ui.set_max_width(200.0);
+            let edge = ui.max_rect().right();
+            waiting(ui, "Checking which of these updates work together with your mods");
+            over = ui.min_rect().right() - edge;
+        }).textures_delta.clear();
+        assert!(over <= 0.5, "{over} points too wide");
+    }
+
+    /// Tab goes through a row with two sides from left to right, and the sides are in its middle.
+    #[test]
+    fn sides_are_read_from_the_left() {
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let frame = |keys: Vec<egui::Event>| {
+            let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(400.0, 200.0))), events: keys, ..Default::default() };
+            let mut out = ctx.run_ui(input, |ui| {
+                sides(ui, |ui| _ = ui.button("a"), |ui| {
+                    ui.add(Button::new("b").min_size(vec2(0.0, 50.0)));
+                    _ = ui.button("c");
+                });
+            });
+            out.textures_delta.clear();
+            out.platform_output.accesskit_update.take().unwrap()
+        };
+        let t = frame(vec![]);
+        assert!(crate::testkit::level(&t, "a", "b") && crate::testkit::level(&t, "b", "c"));
+        assert_eq!(crate::testkit::place(&t, "c").unwrap().x1.round(), 400.0);
+        let mut order = Vec::new();
+        for _ in 0..3 {
+            frame(vec![egui::Event::Key { key: egui::Key::Tab, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() }]);
+            let t = frame(vec![]);
+            order.push(t.nodes.iter().find(|(id, _)| *id == t.focus).and_then(|(_, n)| n.label().map(String::from)).unwrap());
+        }
+        assert_eq!(order, ["a", "b", "c"]);
+    }
+
+    /// Buttons with the same words in rows one under another are told apart by a screen reader.
+    #[test]
+    fn a_rows_button_says_whose_it_is() {
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let mut out = ctx.run_ui(Default::default(), |ui| {
+            for name in ["Fox", "Owl"] {
+                whose_for_reader(&small_button(ui, "Open"), "Open", name);
+            }
+        });
+        out.textures_delta.clear();
+        let t = out.platform_output.accesskit_update.take().unwrap();
+        let named: Vec<_> = t.nodes.iter().filter(|(_, n)| n.role() == accesskit::Role::Button).filter_map(|(_, n)| n.label()).collect();
+        assert_eq!(named, ["Open · Fox", "Open · Owl"]);
+    }
+
+    /// The light theme's button with the focus is a little deeper than one at rest, not as grey as one that is off.
+    #[test]
+    fn a_focused_button_looks_live() {
+        for hc in [false, true] {
+            let w = visuals(Theme::Light, hc).widgets;
+            let step = crate::testkit::contrast(w.active.weak_bg_fill, w.inactive.weak_bg_fill);
+            assert!((1.1..1.4).contains(&step), "{step}");
+            assert!(crate::testkit::contrast(w.active.text_color(), w.active.weak_bg_fill) > 7.0);
+        }
+    }
+
+    /// Small buttons, and icons that are buttons, are at least 24 points each way: the least that is easy to hit.
+    #[test]
+    fn small_buttons_are_easy_to_hit() {
+        let ctx = egui::Context::default();
+        let mut sizes = Vec::new();
+        ctx.run_ui(Default::default(), |ui| {
+            sizes = ui.horizontal(|ui| vec![small_button(ui, "I").rect.height(), ui.add(small(Button::new("I"))).rect.height(), bare_icon(ui, Icon::Folder).rect.size().min_elem()]).inner;
+        }).textures_delta.clear();
+        assert!(sizes.iter().all(|&s| s >= 24.0), "{sizes:?}");
+    }
 
     /// egui names a block that unfolds by its heading. With a number in it, a new number is a new block, closed again
     /// (as «Просто к сведению» was after every change), so such a block has a name of its own.

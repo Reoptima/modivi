@@ -272,7 +272,7 @@ fn files_ui(ui: &mut egui::Ui, r: &Report, list: &[usize], all_id: egui::Id) -> 
     if list.len() > FEW {
         ui.add_space(4.0);
         let label = if all { t!("page-fewer") } else { t!("page-all", n = list.len()) };
-        if ui.small_button(label).clicked() {
+        if crate::ui::small_button(ui, label).clicked() {
             ui.data_mut(|d| d.insert_temp(all_id, !all));
         }
     }

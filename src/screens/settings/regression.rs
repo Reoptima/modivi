@@ -167,6 +167,40 @@ fn app_for(root: PathBuf, t: Tune) -> (App, tk::Window) {
     (app, tk::Window::new(&ctx, 900.0, 560.0))
 }
 
+/// The questions of the settings in the lowest window: the title and the buttons are on screen, and the buttons are not
+/// pressed against the words over them. The bar under the settings and a setting's row are level with their buttons.
+#[test]
+fn the_questions_fit_a_low_window() {
+    crate::i18n::set("ru");
+    let (root, mut t) = example("editor-low");
+    let path = root.join("config/sky.toml");
+    let many: String = (0..30).map(|k| format!("k{k} = {k}\n")).collect();
+    fs::write(&path, &many).unwrap();
+    t.state = load(&root, &t.target);
+    files(&mut t).0[0].text = many.replace(" = ", " = 1");
+    let (fs_, words) = files(&mut t);
+    fs_[0].reparse(words);
+    let mut new = read_file(&root, &path, &Words::default());
+    new.saved.push('\n');
+    fs_[0].external = Some(Box::new(new));
+    let (mut app, _) = app_for(root.clone(), t);
+    let mut w = tk::Window::new(&app.ctx, 813.0, 418.0);
+    let t = w.settle(&mut app);
+    assert!(tk::level(&t, &t!("settings-changed", n = 30), &t!("settings-save")));
+    tk::read_in_order(&mut w, &mut app, &t!("settings-save"));
+    app.tune.as_mut().unwrap().nav.conflict = Some(0);
+    tk::on_screen(&w.settle(&mut app), 418.0, &[t!("settings-compare"), t!("common-cancel"), t!("settings-take-disk"), t!("settings-keep-mine")]);
+    let tune = app.tune.as_mut().unwrap();
+    (tune.nav.conflict, tune.nav.discard) = (None, true);
+    let t = w.settle(&mut app);
+    let (words, no) = (tk::place(&t, &t!("settings-undo.tip")).unwrap(), t.nodes.iter().rev().filter(|(_, n)| n.label() == Some(&t!("common-cancel"))).find_map(|(_, n)| n.bounds()).unwrap());
+    assert!(no.y0 - words.y1 >= 8.0, "{words:?} {no:?}");
+    let tune = app.tune.as_mut().unwrap();
+    (tune.nav.discard, tune.leaving) = (false, true);
+    tk::on_screen(&w.settle(&mut app), 418.0, &[t!("settings-leave"), t!("settings-leave-drop"), t!("settings-leave-stay")]);
+    let _ = fs::remove_dir_all(root);
+}
+
 #[test]
 fn selective_queue_keeps_unsubmitted_and_failed_drafts() {
     let (root, mut t) = example("editor-queue");

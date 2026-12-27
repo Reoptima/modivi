@@ -131,6 +131,10 @@ pub fn methods(ui: &mut egui::Ui, method: &mut PickFor, tips: [String; 3]) -> bo
     let mut ids = Vec::new();
     let columns = if ui.available_width() >= 570.0 { 3 } else { 1 };
     for (row, items) in options.chunks(columns).enumerate() {
+        // As tall as the tallest of the row was the pass before.
+        let key = egui::Id::unique(("send-methods", row, columns));
+        let tall = ui.data(|d| d.get_temp::<f32>(key)).unwrap_or(0.0);
+        let mut most = 0.0f32;
         ui.columns(columns, |cols| {
             for (col, (way, mark, label, about)) in cols.iter_mut().zip(items) {
                 let index = ids.len();
@@ -153,13 +157,15 @@ pub fn methods(ui: &mut egui::Ui, method: &mut PickFor, tips: [String; 3]) -> bo
                             .inner_margin(12)
                             .show(ui, |ui| {
                                 ui.set_width(ui.available_width());
-                                ui.horizontal(|ui| {
+                                ui.set_min_height(tall);
+                                let own = ui.horizontal(|ui| {
                                     icons::show(ui, *mark, 21., ink);
                                     ui.vertical(|ui| {
                                         ui.add(egui::Label::new(RichText::new(label).strong()).wrap().selectable(false));
                                         ui.add(egui::Label::new(RichText::new(about).weak().small()).wrap().selectable(false));
                                     });
                                 });
+                                most = most.max(own.response.rect.height());
                             });
                     })
                     .response
@@ -181,6 +187,10 @@ pub fn methods(ui: &mut egui::Ui, method: &mut PickFor, tips: [String; 3]) -> bo
                 }
             }
         });
+        if (most - tall).abs() > 0.5 {
+            ui.data_mut(|d| d.insert_temp(key, most));
+            ui.ctx().request_discard("the ways to send: their height");
+        }
     }
     if let Some(i) = focus {
         chosen = options[i].0;

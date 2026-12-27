@@ -262,7 +262,7 @@ fn authors(ui: &mut egui::Ui, r: &Report, g: &Group, known: &Known, acts: &mut C
         Some(Ok(list)) if list.is_empty() => {
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(t!("pages-authors-none")).color(weak));
-                if ui.small_button(t!("pages-authors-open")).tip(t!("pages-authors-open-tip")).clicked() {
+                if crate::ui::small_button(ui, t!("pages-authors-open")).tip(t!("pages-authors-open-tip")).clicked() {
                     acts.visit = Some(look.page);
                 }
             });
@@ -554,7 +554,11 @@ fn tip_row(ui: &mut egui::Ui, r: &Report, t: &crash::Tip, over: bool, fixes: &mu
                 fixes.push(Fix::Memory { version: r.profile.id.clone(), gb: *gb });
             }
         }
-        crash::Help::Graphics(java) => {
+        crash::Help::Graphics(java) => in_order(ui, |ui| {
+            // Windows' own graphics settings; Linux and macOS have no such page (the advice says what to do there).
+            if cfg!(windows) && ui.button(t!("pages-tip-graphics")).tip(t!("pages-tip-graphics-tip")).clicked() {
+                open("ms-settings:display-advancedgraphics");
+            }
             if let Some(j) = java {
                 let path = j.display().to_string();
                 let id = egui::Id::unique(("copied", &path));
@@ -568,11 +572,7 @@ fn tip_row(ui: &mut egui::Ui, r: &Report, t: &crash::Tip, over: bool, fixes: &mu
                     ui.data_mut(|d| d.insert_temp(id, now));
                 }
             }
-            // Windows' own graphics settings; Linux and macOS have no such page (the advice says what to do there).
-            if cfg!(windows) && ui.button(t!("pages-tip-graphics")).tip(t!("pages-tip-graphics-tip")).clicked() {
-                open("ms-settings:display-advancedgraphics");
-            }
-        }
+        }),
         crash::Help::Versions(path) => {
             if ui.add(Button::new(t!("pages-other-versions"))).tip(t!("pages-tip-versions-tip")).clicked() {
                 acts.versions = Some(path.clone());

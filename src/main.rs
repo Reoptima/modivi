@@ -153,6 +153,7 @@ struct App {
     history: history::History,      // «Что менял Modivi»: the batches, with their sizes
     viewer: Option<(Vec<(String, String)>, usize)>, // screenshots at full size
     toast: dialogs::Toasts,         // "done, undo" at the bottom
+    menu_width: f32,              // how wide the side menu is now: a message is in the middle of what is left
     care: care::Care,               // dropped mods, pins, similar mods
     incoming: incoming::Incoming,   // files picked in the system's window, a picture pasted by the button
     sharing: share::view::Sharing,  // «Поделиться»: a pack as a file, a picture or over Wi-Fi, and taking one
@@ -674,6 +675,7 @@ impl App {
             learning,
             window: None,
             toast: Default::default(),
+            menu_width: ui::MENU_WIDE,
             update,
             look,
             waits,
@@ -1991,6 +1993,7 @@ impl App {
         // window there is room for wrapped controls and the menu labels again.
         let compact = (ui.available_width() <= 940.0 && ui.available_height() <= 620.0) || menu + card > ui.available_height();
         let (width, pad) = if compact { (ui::MENU_COMPACT, 12) } else { (ui::MENU_WIDE, 14) };
+        self.menu_width = width;
         let side = egui::Frame::new().fill(side_fill(ui)).inner_margin(egui::Margin::symmetric(pad, 0));
         egui::Panel::left("nav").exact_size(width).resizable(false).frame(side).show(ui, |ui| {
             let mut card_now = card;
@@ -2021,9 +2024,9 @@ impl App {
             egui::CentralPanel::default().frame(body).show(ui, |ui| self.learning_page(ui));
             return;
         }
-        let top = egui::Frame::new().fill(ui.visuals().panel_fill).inner_margin(egui::Margin::symmetric(28, 0));
+        let top = egui::Frame::new().fill(ui.visuals().panel_fill).inner_margin(egui::Margin::symmetric(28, 2));
         egui::Panel::top("top").frame(top).show_separator_line(false).show(ui, |ui| self.queue_line(ui));
-        let body = egui::Frame::new().fill(ui.visuals().panel_fill).inner_margin(egui::Margin { left: 28, right: 28, top: 4, bottom: 12 });
+        let body = egui::Frame::new().fill(ui.visuals().panel_fill).inner_margin(egui::Margin { left: 28, right: 28, top: 2, bottom: 12 });
         egui::CentralPanel::default().frame(body).show(ui, |ui| self.content(ui, fixes));
     }
 }

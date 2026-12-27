@@ -56,7 +56,7 @@ fn card(ui: &mut egui::Ui, icon: Icon, color: impl Into<Color32>, title: &str, t
             ui.horizontal_top(|ui| {
                 head(ui);
                 // The buttons' column at the card's right edge, under the headline's «Играть».
-                ui.add_space((ui.available_width() - side).max(gap));
+                ui.add_space((ui.available_width() - side).max(0.0)); // `words` leaves the gap already
                 ui.allocate_ui_with_layout(vec2(side, 0.0), Layout::top_down(Align::Center), right);
             });
         }
@@ -396,6 +396,22 @@ mod tests {
             }
             let _ = fs::remove_dir_all(root);
         }
+    }
+
+    /// The card stops at the page's edge, its button too: it stood a few points past it.
+    #[test]
+    fn the_card_ends_with_the_page() {
+        crate::i18n::set("ru");
+        let root = crate::testkit::game_folder("no-game-edge");
+        let ctx = egui::Context::default();
+        let mut app = App::before_check(&ctx, root.clone());
+        app.report = Some(Report::default());
+        (app.play.probed, app.play.launcher) = (f64::MAX, Some(("x".into(), Vec::new())));
+        app.tab = Tab::Catalog;
+        let t = Window::new(&ctx, 900.0, 560.0).settle(&mut app);
+        let b = node(&t, &t!("starter-first.open")).unwrap().bounds().unwrap();
+        assert!((b.x1 - (872.0 - 19.0)).abs() < 1.0, "{b:?}"); // the card's own margin and line
+        let _ = fs::remove_dir_all(root);
     }
 
     /// A game without a loader or mods is not left without a next step either: mods for speed come through «Подобрать

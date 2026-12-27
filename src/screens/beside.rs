@@ -193,14 +193,14 @@ impl Open {
             if n > SHOWN {
                 ui.horizontal(|ui| {
                     for (label, on) in [(t!("windows-tick-all"), true), (t!("windows-untick-all"), false)] {
-                        if ui.small_button(label).clicked() {
+                        if crate::ui::small_button(ui, label).clicked() {
                             rows.iter_mut().filter(|r| r.size.is_ok()).for_each(|r| r.on = on);
                         }
                     }
                 });
             }
             rows.iter_mut().take(if self.all { n } else { SHOWN }).for_each(|r| r.draw(ui));
-            if n > SHOWN && !self.all && ui.small_button(t!("copies_move-more", n = n - SHOWN)).clicked() {
+            if n > SHOWN && !self.all && crate::ui::small_button(ui, t!("copies_move-more", n = n - SHOWN)).clicked() {
                 self.all = true;
             }
             if let Some(lost) = lost {
@@ -288,10 +288,9 @@ impl Open {
         if self.free.0 != place {
             self.free = (place.to_path_buf(), beside::room(&folder));
         }
-        let (screen, mut press) = (ctx.content_rect().height(), None);
+        let mut press = None;
         let title = t!("beside-title", to = &self.way.game.mc);
         let closed = dialog(ctx, "beside", 760.0, None, &title, |ui| {
-            let line = ui.text_style_height(&egui::TextStyle::Body);
             let middle = |ui: &mut egui::Ui| {
                 if self.back.is_some() {
                     if ways(ui, true, &self.from, &self.way.game.mc) {
@@ -305,8 +304,7 @@ impl Open {
                 self.takes(ui);
                 self.mods(ui);
             };
-            let room = screen - (7.0 * line + 130.0).max(230.0);
-            let out = egui::ScrollArea::vertical().id_salt("whole").max_height(room.max(120.0)).roomy(ui, middle);
+            let out = giving_way(ui, f32::INFINITY, |ui, room| egui::ScrollArea::vertical().id_salt("whole").max_height(room).roomy(ui, middle));
             fade_below(ui, &out);
             ui.add_space(6.0);
             let need = self.need();

@@ -275,7 +275,12 @@ impl Catalog {
             return false;
         }
         let label = format!("{}…", t!("catalog-install"));
-        ui.add_enabled(!self.installing.busy(), filled(egui::Button::new((icons::atom(Icon::Down, 15.0), RichText::new(label).strong().color(Color32::WHITE))), ACCENT)).clicked()
+        let b = filled(egui::Button::new((icons::atom_white(Icon::Down, 15.0), RichText::new(&label).strong().color(Color32::WHITE))), ACCENT);
+        let b = ui.add_enabled(!self.installing.busy(), b);
+        if let Some(name) = self.name_of(project) {
+            crate::ui::whose_for_reader(&b, &label, &name);
+        }
+        b.clicked()
     }
 
     /// A new installation needs its own results, even if the old search or check is still in flight.
@@ -335,7 +340,7 @@ impl App {
             }
             let label = t!("catalog-quiz.link");
             let text = ui.painter().layout_no_wrap(label.clone(), egui::TextStyle::Body.resolve(ui.style()), Color32::WHITE);
-            let room = ui.available_size_before_wrap().x - text.size().x - 20.0;
+            let room = ui.available_size_before_wrap().x - text.size().x - 5.0; // the link's own edges and a point to spare
             if room > 0.0 { ui.add_space(room); }
             quiz = link_button(ui, label).tip(t!("catalog-quiz")).clicked();
         });
@@ -542,7 +547,7 @@ impl App {
             }
             Tags::Failed(e) => {
                 ui.label(RichText::new(t!("catalog-tags-failed")).weak()).tip(e.as_str());
-                if ui.small_button(t!("catalog-tags-again")).clicked() {
+                if crate::ui::small_button(ui, t!("catalog-tags-again")).clicked() {
                     c.tags = Tags::Unasked;
                 }
             }
@@ -755,6 +760,27 @@ fn made(t: net::modrinth::Tag) -> Tag {
 mod tests {
     use super::*;
     use crate::game::model::Profile;
+
+    /// The icon of «Поставить» is as white as its words: in the light theme it was dark on the green.
+    #[test]
+    fn the_icon_is_as_white_as_the_words() {
+        use egui::Shape;
+        let ctx = egui::Context::default();
+        ctx.set_theme(egui::Theme::Light);
+        let mut out = ctx.run_ui(Default::default(), |ui| _ = Catalog::default().install_button(ui, None, "fox"));
+        out.textures_delta.clear();
+        fn dark(s: &Shape) -> bool {
+            let deep = |c: Color32| c.a() > 0 && c.r() < 100 && c.g() < 90;
+            match s {
+                Shape::Vec(all) => all.iter().any(dark),
+                Shape::LineSegment { stroke, .. } => deep(stroke.color),
+                Shape::Path(p) => matches!(p.stroke.color, egui::epaint::ColorMode::Solid(c) if deep(c)),
+                _ => false,
+            }
+        }
+        let lines = out.shapes.iter().filter(|c| matches!(c.shape, Shape::Vec(_) | Shape::LineSegment { .. } | Shape::Path(_))).count();
+        assert!(lines > 0 && !out.shapes.iter().any(|c| dark(&c.shape)), "{:?}", out.shapes);
+    }
 
     /// A filter drawn by hand (where it works, a category) says its name and whether it is on to a screen reader, as a
     /// chip does: Tab reached it, and the reader said nothing.

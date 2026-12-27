@@ -32,7 +32,6 @@ enum Tab {
 /// What the card's inside is made of: the frame, the ore, the box, the card's scene.
 type Made = (Frame, Option<String>, [i32; 3], (usize, usize));
 
-
 /// What «Изучить» has: on or off, the ruler or the frame, their points, what the frame holds.
 #[derive(Default)]
 pub(in crate::world) struct Study {
@@ -566,11 +565,11 @@ fn sides(ui: &mut egui::Ui, s: &mut Study, f: Frame, room: Option<(Frame, Option
             ui.label(name.clone());
             let v = if high { &mut g.hi[axis] } else { &mut g.lo[axis] };
             ui.horizontal(|ui| {
-                if ui.small_button("−").tip(t!("study_view-less", side = name.clone())).clicked() {
+                if crate::ui::small_button(ui, "−").tip(t!("study_view-less", side = name.clone())).clicked() {
                     *v -= 1;
                 }
                 ui.add(egui::DragValue::new(v).speed(0.2)).widget_info(|| egui::WidgetInfo::labeled(egui::Role::SpinButton, true, name.clone()));
-                if ui.small_button("+").tip(t!("study_view-more", side = name.clone())).clicked() {
+                if crate::ui::small_button(ui, "+").tip(t!("study_view-more", side = name.clone())).clicked() {
                     *v += 1;
                 }
             });

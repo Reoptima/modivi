@@ -85,7 +85,6 @@ pub struct Tune {
 /// Seconds before "Сохранить" can be pressed in the look at the changes: a slip of the hand is seen first.
 const WAIT: f64 = 3.0;
 
-
 /// A setting with another value than on disk, for the look before saving.
 struct Change {
     file: usize,      // which of the mod's files (0 for a shader pack)
@@ -394,7 +393,6 @@ impl Tune {
         Tune { nav: Default::default(), target, from, state: None, filter: String::new(), screen: Vec::new(), raw: None, leaving: false, checking: None, close_after: false, at: None, pick: None }
     }
 
-
     /// How many settings have another value than on disk.
     fn changes(&self) -> usize {
         match &self.state {
@@ -482,9 +480,7 @@ impl Tune {
     /// "Назад" with changes not saved: save them (after the look at them), drop them, or stay. True to close.
     fn leave_window(&mut self, ctx: &egui::Context, can: bool, _now: f64) -> bool {
         let mut close = false;
-        let resp = egui::Modal::new(egui::Id::unique("tune-leave")).area(crate::ui::modal_area(ctx, "tune-leave", &t!("settings-leave"))).show(ctx, |ui| {
-            ui.set_width(460.0);
-            ui.label(RichText::new(t!("settings-leave")).size(18.0).strong());
+        let closed = crate::ui::dialog(ctx, "tune-leave", 460.0, None, &t!("settings-leave"), |ui| {
             ui.add(egui::Label::new(t!("settings-leave.text")).wrap());
             ui.add_space(10.0);
             ui.horizontal_wrapped(|ui| {
@@ -501,7 +497,7 @@ impl Tune {
                 }
             });
         });
-        if resp.should_close() {
+        if closed {
             self.leaving = false;
         }
         if !close && !self.leaving && !self.close_after { self.cancel_intent(); }
@@ -871,14 +867,16 @@ fn save_bar(ui: &mut egui::Ui, dirty: bool, reason: Option<String>, n: usize, sa
             .inner_margin(egui::Margin::symmetric(16, 10))
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                egui::Sides::new().shrink_left().show(
+                // As high as its buttons: the words stand in their middle.
+                egui::Sides::new().height(36.0).shrink_left().show(
                     ui,
                     |ui| {
                         icons::show(ui, Icon::Sliders, 20.0, GREEN);
                         let text = if n > 0 { t!("settings-changed", n = n) } else { t!("settings-changed-some") };
                         ui.add(egui::Label::new(RichText::new(text).strong()).truncate());
                     },
-                    |ui| {
+                    |ui| in_order(ui, |ui| {
+                        *undo = ui.add(Button::new(t!("settings-undo")).min_size(vec2(0.0, 36.0))).tip(t!("settings-undo.tip")).clicked();
                         let b = green_button(Icon::Check, 16.0, t!("settings-save")).min_size(vec2(0.0, 36.0)).corner_radius(10.0);
                         let b = ui.add_enabled(reason.is_none(), b).tip(t!("settings-save.tip"));
                         // While the game is open: why it waits, also for a screen reader.
@@ -887,13 +885,11 @@ fn save_bar(ui: &mut egui::Ui, dirty: bool, reason: Option<String>, n: usize, sa
                             b.ctx.accesskit_node_builder(b.id, |n| n.set_description(why.clone()));
                             b.on_disabled_hover_text(why);
                         }
-                        *undo = ui.add(Button::new(t!("settings-undo")).min_size(vec2(0.0, 36.0))).tip(t!("settings-undo.tip")).clicked();
-                    },
+                    }),
                 );
             });
     });
 }
-
 
 /// How lit a part of the page is under the pointer: 0..1, coming and going softly. Inside a `scope_builder`
 /// that senses the pointer.
@@ -959,7 +955,6 @@ mod tests {
         assert_eq!(ids[0], ids[1], "the bar came up");
         assert_eq!(ids[1], ids[2]);
     }
-
 
     /// A mod's file as the view reads it: nested parts, names from the mod, a change, and a broken file with its
     /// good copy.

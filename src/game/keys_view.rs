@@ -210,6 +210,7 @@ fn clash_card(ui: &mut egui::Ui, f: &Found, c: &Clash, can: bool, change: &mut O
                     |ui| {
                         let tip = if can { t!("keys-change-button.tip") } else { t!("common-close-game-first") };
                         let b = ui.add_enabled(can, Button::new((icons::atom(Icon::Keyboard, 15.0), t!("keys-change-button")))).tip(&tip).on_disabled_hover_text(tip);
+                        whose_for_reader(&b, &t!("keys-change-button"), &f.name(a));
                         if b.clicked() {
                             *change = Some(a.clone());
                         }
@@ -310,9 +311,7 @@ fn change_window(ctx: &egui::Context, ch: &mut Changing, f: &Found, can: bool, f
     let mut out = Out::Keep;
     let whose = whose_text(&f.whose(&ch.action));
     let title = if whose.is_empty() { t!("keys-change", action = f.name(&ch.action)) } else { t!("keys-change.of", action = f.name(&ch.action), whose = whose) };
-    let resp = egui::Modal::new(egui::Id::unique("keys-change")).area(crate::ui::modal_area(ctx, "keys-change", &title)).show(ctx, |ui| {
-        ui.set_width(460.0);
-        ui.add(egui::Label::new(RichText::new(title).size(18.0).strong()).wrap());
+    let closed = dialog(ctx, "keys-change", 460.0, None, &title, |ui| {
         ui.add(egui::Label::new(t!("keys-change.text")).wrap());
         ui.add_space(10.0);
         ui.vertical_centered(|ui| {
@@ -379,7 +378,7 @@ fn change_window(ctx: &egui::Context, ch: &mut Changing, f: &Found, can: bool, f
             }
         });
     });
-    if matches!(out, Out::Keep) && (ch.cancel || resp.should_close()) {
+    if matches!(out, Out::Keep) && (ch.cancel || closed) {
         out = Out::Close;
     }
     out

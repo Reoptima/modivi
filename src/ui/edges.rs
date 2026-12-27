@@ -176,8 +176,9 @@ mod tests {
     }
 
     /// Points the pointer at each button in turn; says what is cut and what moves. `edges`: only at those with no room to
-    /// grow, which is quick; the rest cannot be cut.
-    fn look(win: &mut Window, app: &mut App, edges: bool) -> Vec<String> {
+    /// grow, which is quick; the rest cannot be cut. `scrolled`: the page's top is out of sight, and what the edge of the
+    /// view goes through there is not held against it.
+    fn look(win: &mut Window, app: &mut App, edges: bool, scrolled: bool) -> Vec<String> {
         let mut found = Vec::new();
         let away = || vec![Event::PointerMoved(Pos2::new(-50.0, -50.0))];
         win.draw_with(app, away());
@@ -198,6 +199,7 @@ mod tests {
             let now = flat(&win.shapes);
             for (clip, s) in &now {
                 let p = place(s);
+                let clip = if scrolled { clip.with_min_y(f32::NEG_INFINITY) } else { *clip };
                 if near(p, r, 4.5) && p.contains_rect(r.shrink(0.5)) && !clip.expand(0.02).contains_rect(p) {
                     found.push(format!("CUT {name} at {r:?}: {p:?} by {clip:?}"));
                     break;
@@ -237,14 +239,14 @@ mod tests {
     /// The page at its top and at its end, and the lists of its drop-downs.
     fn all(win: &mut Window, app: &mut App, edges: bool) -> Vec<String> {
         let mut found = under_bars(&win.settle(app), win);
-        found.extend(look(win, app, edges));
+        found.extend(look(win, app, edges, false));
         let mid = pos2(630.0, 400.0);
         let wheel = |y: f32| Event::MouseWheel { unit: eframe::egui::MouseWheelUnit::Point, delta: eframe::egui::vec2(0.0, y), phase: eframe::egui::TouchPhase::Move, source: eframe::egui::MouseWheelSource::Wheel, modifiers: Default::default() };
         win.draw_with(app, vec![Event::PointerMoved(mid)]);
         win.draw_with(app, vec![wheel(-9000.0)]);
         win.later(2.0);
         let t = win.settle(app);
-        found.extend(under_bars(&t, win).into_iter().chain(look(win, app, edges)).map(|f| format!("end: {f}")));
+        found.extend(under_bars(&t, win).into_iter().chain(look(win, app, edges, true)).map(|f| format!("end: {f}")));
         win.draw_with(app, vec![Event::PointerMoved(mid)]);
         win.draw_with(app, vec![wheel(9000.0)]);
         win.later(2.0);
@@ -255,7 +257,7 @@ mod tests {
             let now = win.settle(app);
             let new = buttons(&now).iter().filter(|b| !before.contains(&b.0)).count();
             assert!(new > 0, "{:?} opens its list", n.label());
-            found.extend(under_bars(&now, win).into_iter().chain(look(win, app, edges)).map(|f| format!("list: {f}")));
+            found.extend(under_bars(&now, win).into_iter().chain(look(win, app, edges, false)).map(|f| format!("list: {f}")));
             Popup::close_all(win.ctx());
         }
         found
@@ -314,6 +316,11 @@ mod tests {
         found.contains("Image «Карта мира»")
     }
 
+    /// The icons of «Ещё» are lifted under the pointer on purpose.
+    fn lifted(found: &str) -> bool {
+        found.contains(" more: ") && found.contains("MOVED in")
+    }
+
     /// Under the pointer a button at the edge of what scrolls keeps its whole frame: «Назад» at the top of a page had
     /// lost the upper side of it. And no words go under a scroll bar, or are cut before it. On every screen, at its top and at its end, and in the lists of the drop-downs.
     #[test]
@@ -322,7 +329,7 @@ mod tests {
             let looks: Vec<_> = screens().into_iter().map(|(name, open)| sc.spawn(move || [(1.0, 0), (1.25, 0), (1.0, 3)].map(|(scale, text)| at(name, open, scale, text, true)).concat())).collect();
             looks.into_iter().flat_map(|l| l.join().unwrap()).collect()
         });
-        let found: Vec<String> = found.into_iter().filter(|f| !map(f)).collect();
+        let found: Vec<String> = found.into_iter().filter(|f| !map(f) && !lifted(f)).collect();
         assert!(found.is_empty(), "{}", found.join("\n"));
     }
 
@@ -338,7 +345,7 @@ mod tests {
             let all: Vec<_> = some.map(|(name, open)| sc.spawn(move || looks.map(|(scale, text)| at(name, open, scale, text, false)).concat())).collect();
             all.into_iter().flat_map(|l| l.join().unwrap()).collect()
         });
-        let found: Vec<String> = found.into_iter().filter(|f| !map(f) && !(f.contains(" more: ") && f.contains("MOVED in"))).collect();
+        let found: Vec<String> = found.into_iter().filter(|f| !map(f) && !lifted(f)).collect();
         assert!(found.is_empty(), "{}", found.join("\n"));
     }
 }

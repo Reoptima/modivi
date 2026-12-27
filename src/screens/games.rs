@@ -343,7 +343,8 @@ fn card(ui: &mut egui::Ui, r: &Row) -> bool {
             });
         });
     });
-    let whole = framed.response.interact(egui::Sense::click());
+    // Its own id: under the frame's, which is only hovered, egui takes the keyboard's focus off it with every frame.
+    let whole = ui.interact(framed.response.rect, framed.response.id.with("row"), egui::Sense::click());
     if whole.hovered() || whole.has_focus() {
         ui.painter().rect_stroke(whole.rect, 10.0, ui.visuals().widgets.hovered.bg_stroke, egui::StrokeKind::Inside);
     }
@@ -351,4 +352,27 @@ fn card(ui: &mut egui::Ui, r: &Row) -> bool {
     whole.ctx.accesskit_node_builder(whole.id, |n| n.set_description(r.work.as_ref().map_or_else(|| r.about.clone(), |w| t!("games-about-work", about = &r.about, work = &w.0))));
     ui.add_space(4.0);
     whole.clicked() && !r.shown
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::testkit::{Window, fabric_game, game_folder, read_in_order};
+    use crate::game::model::Profile;
+
+    /// The window is gone through with the keyboard: the focus stays on a game's row until Tab takes it further.
+    #[test]
+    fn the_games_are_reached_with_the_keyboard() {
+        crate::i18n::set("ru");
+        let root = game_folder("games-keyboard");
+        let ctx = eframe::egui::Context::default();
+        let mut app = crate::App::before_check(&ctx, root.clone());
+        app.play.probed = f64::MAX;
+        app.profiles = vec![fabric_game(), Profile { id: "other".into(), ..fabric_game() }];
+        app.picker.open = true;
+        let mut w = Window::new(&ctx, 900.0, 560.0);
+        w.settle(&mut app);
+        assert!(ctx.memory(|m| m.focused()).is_some(), "the first row");
+        read_in_order(&mut w, &mut app, &t!("common-close"));
+        let _ = std::fs::remove_dir_all(root);
+    }
 }

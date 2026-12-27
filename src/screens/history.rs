@@ -483,7 +483,7 @@ impl App {
         let title = if manage { historyflow::title() } else { t!("history-title") };
         let closed = dismissible(ctx, "history", (ctx.content_rect().width() - 76.0).clamp(270.0, 808.0), &title, |ui| {
             if !manage {
-                ui.horizontal_top(|ui| {
+                ui.horizontal(|ui| {
                     if self.history.at.is_none() && let Some(p) = self.profile().filter(|p| !p.unconfirmed) {
                         hint(ui, &p.label());
                     }
@@ -510,15 +510,18 @@ impl App {
                         }
                         if let Some(room) = room {
                             let total = t!("history-total", size = size_text(room.total()));
-                            let measure = |s| ui.painter().layout_no_wrap(s, egui::TextStyle::Button.resolve(ui.style()), *GREEN).size().x;
-                            let gap = ui.available_size_before_wrap().x - measure(total.clone()) - measure(t!("history-free")) - 26.0;
+                            let measure = |s, style: egui::TextStyle| ui.painter().layout_no_wrap(s, style.resolve(ui.style()), *GREEN).size().x;
+                            let button = if self.history.at.is_none() { measure(t!("history-free"), egui::TextStyle::Button) + ui.spacing().item_spacing.x } else { 0.0 };
+                            let gap = ui.available_size_before_wrap().x - measure(total.clone(), egui::TextStyle::Small) - button - 1.0;
                             if gap > 0.0 { ui.add_space(gap); }
                             ui.label(RichText::new(total).small().weak());
                             free = self.history.at.is_none() && ui.add(Button::new(RichText::new(t!("history-free")).color(GREEN)).frame(false)).tip(t!("history-free.tip")).clicked();
                         }
                     });
                     ui.add_space(6.0);
-                    let reserve = ui.cursor().top() - ui.min_rect().top() + if warnings.is_empty() { 195.0 } else { 225.0 };
+                    // In a low window only a warning stands under the list: with the hint there one row of it was left.
+                    let noted = !warnings.is_empty() || manage || screen > 480.0;
+                    let reserve = ui.cursor().top() - ui.min_rect().top() + if !warnings.is_empty() { 225.0 } else if noted { 195.0 } else { 120.0 };
                     egui::ScrollArea::vertical().id_salt("history-list").max_height((screen - reserve).clamp(90.0, 500.0)).min_scrolled_height(60.0).roomy(ui, |ui| {
                         let origin = ui.cursor().top();
                         for (k, e) in list.iter().enumerate() {
@@ -543,14 +546,16 @@ impl App {
                     } else {
                         historyflow::order()
                     };
-                    historyflow::notice(ui, &t!("history-hint"), &note, warning);
-                    ui.add_space(6.0);
+                    if noted {
+                        historyflow::notice(ui, &t!("history-hint"), &note, warning);
+                        ui.add_space(6.0);
+                    }
                     ui.separator();
                 }
             }
             let n = picked.len();
             let mut clear = false;
-            egui::Sides::new().shrink_left().show(ui, |ui| {
+            crate::ui::sides(ui, |ui| {
                 ui.horizontal_wrapped(|ui| {
                     if let Some(list) = self.history.list.as_ref().filter(|l| !l.is_empty()) {
                         let room = self.history.room.as_ref();
@@ -568,7 +573,7 @@ impl App {
                         }
                     }
                 });
-            }, |ui| in_order(ui, |ui| {
+            }, |ui| {
                 let folder = icon_button(ui, Icon::Folder).tip(t!("history-folder"));
                 name_for_reader(&folder, || t!("history-folder"));
                 if folder.clicked() {
@@ -587,7 +592,7 @@ impl App {
                 } else if primary(ui, n > 0, &t!("history-bulk-undo", n = n), ACCENT).tip(t!("history-bulk-undo.tip")).clicked() {
                     bulk = Some(Bulk::Undo);
                 }
-            }));
+            });
             if clear { bulk = Some(Bulk::Clear); }
         });
         if closed || close {
@@ -843,68 +848,65 @@ fn entry(ui: &mut egui::Ui, row: Row<'_>, items: &[Item]) -> Option<Pick> {
     let stroke = egui::Stroke::new(1.0, if picked { color } else { edge });
     egui::Frame::new().inner_margin(10).corner_radius(10).fill(bg).stroke(stroke).show(ui, |ui| {
         ui.set_width(ui.available_width());
-        ui.horizontal_top(|ui| {
+        let mut ticked = None;
+        level_row(ui, 38.0, |ui| {
             let mut v = picked;
-            let t = ui.vertical(|ui| { ui.add_space(4.0); tick(ui, &mut v, "") }).inner;
+            let t = tick(ui, &mut v, "");
             name_for_reader(&t, || format!("{what}, {}", historyflow::detail(&e.when, versions.filter(|_| !manage))));
             if t.changed() {
-                pick = Some(Pick::Tick(k, v));
+                ticked = Some(Pick::Tick(k, v));
             }
             if image.is_empty() {
-                egui::Frame::new().fill(color.gamma_multiply(0.12)).inner_margin(8).corner_radius(8).show(ui, |ui| {
-                    icons::show(ui, icon(b), 22.0, color);
-                });
+                let (r, _) = ui.allocate_exact_size(vec2(38.0, 38.0), egui::Sense::hover());
+                ui.painter().rect_filled(r, 8.0, color.gamma_multiply(0.12));
+                icons::paint(ui.painter(), r.shrink(8.0), icon(b), color);
             } else if ui.is_rect_visible(egui::Rect::from_min_size(ui.cursor().min, vec2(38., 38.))) {
                 crate::ui::icon(ui, image, &title, 38.0);
             } else {
                 ui.allocate_space(vec2(38., 38.));
             }
-            egui::Sides::new().shrink_left().show(ui, |ui| {
-                ui.vertical(|ui| {
-                    ui.add(egui::Label::new(RichText::new(&title).strong()).wrap()).tip(&what);
-                    if let Some(why) = why(b) {
-                        ui.add(egui::Label::new(RichText::new(why).small()).wrap());
-                    }
-                    let ago = ago(now.saturating_sub(b.time));
-                    let meta = match e.size {
-                        Some(size) => t!("history-meta-size", when = &e.when, ago = ago, size = size_text(size)),
-                        None => t!("history-meta", when = &e.when, ago = ago),
-                    };
-                    let short = e.size.map_or_else(|| e.when.clone(), |s| format!("{} · {}", e.when, size_text(s)));
-                    ui.add(egui::Label::new(RichText::new(short).small().weak()).wrap()).tip(meta);
-                    if let Some(when) = with {
-                        ui.add(egui::Label::new(RichText::new(t!("history-shared", when = when)).small().weak()).wrap());
-                    }
-                    if !b.journal {
-                        ui.add(egui::Label::new(RichText::new(t!("history-old")).small().weak()).wrap());
-                    }
-                    if b.unfinished {
-                        ui.add(egui::Label::new(RichText::new(t!("history-unfinished")).small().color(*ORANGE)).wrap());
-                    }
-                });
-            }, |ui| {
-                in_order(ui, |ui| {
-                    if let Some((from, to)) = versions {
-                        historyflow::transition(ui, from, to, manage);
-                    }
-                    let details = t!("history-what-exactly", n = b.steps.len());
-                    let button = icon_button(ui, if files.is_open() { Icon::Down } else { Icon::Folder }).tip(&details);
-                    name_for_reader(&button, || format!("{details} · {what}, {}", e.when));
-                    button.ctx.accesskit_node_builder(button.id, |n| n.set_expanded(files.is_open()));
-                    if button.clicked() { files.toggle(ui); }
-                    if manage {
-                        let tip = if e.size.is_some() { t!("history-delete-tip") } else { t!("space-counting") };
-                        let bin = ui.add_enabled(e.size.is_some(), Button::new(icons::atom(Icon::Trash, 16.0)).min_size(vec2(34.0, 30.0))).tip(tip);
-                        name_for_reader(&bin, || t!("history-delete-name", what = &what));
-                        if bin.clicked() { pick = Some(Pick::Delete(k)); }
-                    } else {
-                        let undo = turning(ui, |ui, k| icon_button_with(ui, undo_icon(17.0, k))).tip(t!("history-undo"));
-                        name_for_reader(&undo, || t!("history-undo-name", what = &what));
-                        if undo.clicked() { pick = Some(Pick::Undo(b.clone())); }
-                    }
-                });
-            });
+        }, |ui| {
+            ui.add(egui::Label::new(RichText::new(&title).strong()).wrap()).tip(&what);
+            if let Some(why) = why(b) {
+                ui.add(egui::Label::new(RichText::new(why).small()).wrap());
+            }
+            let ago = ago(now.saturating_sub(b.time));
+            let meta = match e.size {
+                Some(size) => t!("history-meta-size", when = &e.when, ago = ago, size = size_text(size)),
+                None => t!("history-meta", when = &e.when, ago = ago),
+            };
+            let short = e.size.map_or_else(|| e.when.clone(), |s| format!("{} · {}", e.when, size_text(s)));
+            ui.add(egui::Label::new(RichText::new(short).small().weak()).wrap()).tip(meta);
+            if let Some(when) = with {
+                ui.add(egui::Label::new(RichText::new(t!("history-shared", when = when)).small().weak()).wrap());
+            }
+            if !b.journal {
+                ui.add(egui::Label::new(RichText::new(t!("history-old")).small().weak()).wrap());
+            }
+            if b.unfinished {
+                ui.add(egui::Label::new(RichText::new(t!("history-unfinished")).small().color(*ORANGE)).wrap());
+            }
+        }, |ui| {
+            if let Some((from, to)) = versions {
+                historyflow::transition(ui, from, to, manage);
+            }
+            let details = t!("history-what-exactly", n = b.steps.len());
+            let button = icon_button(ui, if files.is_open() { Icon::Down } else { Icon::Folder }).tip(&details);
+            name_for_reader(&button, || format!("{details} · {what}, {}", e.when));
+            button.ctx.accesskit_node_builder(button.id, |n| n.set_expanded(files.is_open()));
+            if button.clicked() { files.toggle(ui); }
+            if manage {
+                let tip = if e.size.is_some() { t!("history-delete-tip") } else { t!("space-counting") };
+                let bin = ui.add_enabled(e.size.is_some(), Button::new(icons::atom(Icon::Trash, 16.0)).min_size(vec2(34.0, 30.0))).tip(tip);
+                name_for_reader(&bin, || t!("history-delete-name", what = &what));
+                if bin.clicked() { pick = Some(Pick::Delete(k)); }
+            } else {
+                let undo = turning(ui, |ui, k| icon_button_with(ui, undo_icon(17.0, k))).tip(t!("history-undo"));
+                name_for_reader(&undo, || t!("history-undo-name", what = &what));
+                if undo.clicked() { pick = Some(Pick::Undo(b.clone())); }
+            }
         });
+        pick = ticked.or(pick.take());
         files_fold(ui, b, mods, &mut files);
     });
     historyflow::move_row(ui, id, start, y, k);
@@ -948,6 +950,40 @@ mod tests {
             let _ = std::fs::remove_dir_all(root);
         }
         crate::i18n::set("ru");
+    }
+
+    /// An entry's tick and buttons are in the middle of its words, with one line of them and with several; the head's
+    /// link is level with the game's name; and with text at 200 % two entries are in sight, not one.
+    #[test]
+    fn an_entry_is_level() {
+        crate::i18n::set("ru");
+        let root = game_folder("history-level");
+        three(&root);
+        let ctx = egui::Context::default();
+        let mut app = App::before_check(&ctx, root.clone());
+        (app.profiles, app.sel) = (vec![crate::testkit::fabric_game()], 0);
+        app.history.open = true;
+        let mut list = changes::batches(&root);
+        list[0].steps[0].old = Some("a file with a name so long that it takes several lines ".repeat(4) + ".jar");
+        app.history_msg(Read::List(0, list.into_iter().map(|b| (b, 0)).collect()));
+        let mid = |n: &egui::accesskit::Node| n.bounds().map(|b| (b.y0 + b.y1) / 2.0).unwrap();
+        for (wide, tall) in [(900.0, 560.0), (813.0, 418.0)] {
+            let t = Window::new(&ctx, wide, tall).settle(&mut app);
+            let of = |role: Role, start: &str| t.nodes.iter().map(|(_, n)| n).filter(|n| n.role() == role && n.label().is_some_and(|l| l.starts_with(start))).map(mid).collect::<Vec<_>>();
+            let sorted = |mut v: Vec<f64>| { v.sort_by(f64::total_cmp); v };
+            let undo = t!("history-undo-name", what = "|");
+            let undo = sorted(of(Role::Button, undo.split('|').next().unwrap()));
+            let ticks = sorted(of(Role::CheckBox, ""));
+            let ticks = &ticks[1..]; // under «Выбрать все»
+            assert_eq!((undo.len(), ticks.len()), (3, 3));
+            assert!(undo.iter().zip(ticks).all(|(a, b)| (a - b).abs() < 1.0), "{undo:?}, {ticks:?}");
+            // A label, not a line of it: each line of its words is a node too.
+            let name = |start: &str| t.nodes.iter().map(|(_, n)| n).find(|n| n.role() == Role::Label && n.value().is_some_and(|l| l.contains(start))).map(mid);
+            assert!((name("a file with a name").unwrap() - undo[0]).abs() < 14.0, "the words and their size under them");
+            let (game, help) = (name(&crate::testkit::fabric_game().label()), of(Role::Button, &t!("common-more")));
+            assert!((help[0] - game.unwrap()).abs() < 2.0, "{help:?}, {game:?}");
+        }
+        let _ = std::fs::remove_dir_all(root);
     }
 
     /// Several mods changed at once say which, not only how many: the first ones by the names the game knows them by
@@ -1260,6 +1296,7 @@ mod tests {
         let t = win.draw(&mut app);
         assert_eq!(app.picked(), vec![0, 2]);
         assert!(crate::testkit::node(&t, &t!("common-bulk-picked", n = 2)).is_some());
+        crate::testkit::read_in_order(&mut win, &mut app, &t!("history-bulk-undo", n = 2));
         let switch = |app: &mut App, win: &mut Window, mode| {
             let tree = win.settle(app);
             win.draw_with(app, press(find(&tree, Role::Button, &historyflow::mode(mode)).unwrap().0));

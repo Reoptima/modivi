@@ -274,12 +274,11 @@ pub fn home_row(ui: &mut egui::Ui) -> bool {
     let mut go = false;
     egui::Frame::new().fill(ui.visuals().faint_bg_color).corner_radius(12.0).inner_margin(egui::Margin::symmetric(14, 8)).show(ui, |ui| {
         ui.set_width(ui.available_width());
-        egui::Sides::new().shrink_left().show(
+        level_row(
             ui,
-            |ui| {
-                icons::show(ui, Icon::Gauge, 18.0, ui.visuals().weak_text_color());
-                ui.add(egui::Label::new(t!("speed-home")).truncate());
-            },
+            30.0,
+            |ui| _ = icons::show(ui, Icon::Gauge, 18.0, ui.visuals().weak_text_color()),
+            |ui| _ = ui.add(egui::Label::new(t!("speed-home")).wrap()),
             |ui| go = ui.button(t!("speed-home.button")).clicked(),
         );
     });
@@ -415,7 +414,7 @@ impl App {
             };
             // The caption, and "install all" next to it: seen before the list, however long it is.
             let all: Vec<_> = offered.iter().filter(|o| with_all(KNOWN[o.0].project)).collect();
-            egui::Sides::new().shrink_left().show(
+            egui::Sides::new().height(32.0).shrink_left().show(
                 ui,
                 |ui| caption(ui, &t!("speed-mods")),
                 |ui| {
@@ -505,15 +504,17 @@ fn offer_row(ui: &mut egui::Ui, k: &Known, v: &Remote, off: bool, queued: bool, 
                 mod_face(ui, &face, 34.0, |_| {});
             },
             |ui| {
-                let (label, tip) = if off { (t!("speed-turn-on"), t!("speed-turn-on.tip")) } else { (t!("speed-install"), t!("speed-install.tip")) };
-                let b = if lead { primary(ui, !queued, &label, ACCENT) } else { soft_button(ui, !queued, Some(Icon::Down), &label, ACCENT) };
-                choice_name(&b, k.title, &label);
-                go = b.tip(tip).clicked();
-                let more = ui.button(t!("common-more"));
-                choice_name(&more, k.title, &t!("common-more"));
-                if more.clicked() {
-                    *page = Some(k.project.to_string());
-                }
+                crate::ui::in_order(ui, |ui| {
+                    let more = ui.button(t!("common-more"));
+                    choice_name(&more, k.title, &t!("common-more"));
+                    if more.clicked() {
+                        *page = Some(k.project.to_string());
+                    }
+                    let (label, tip) = if off { (t!("speed-turn-on"), t!("speed-turn-on.tip")) } else { (t!("speed-install"), t!("speed-install.tip")) };
+                    let b = if lead { primary(ui, !queued, &label, ACCENT) } else { soft_button(ui, !queued, Some(Icon::Down), &label, ACCENT) };
+                    choice_name(&b, k.title, &label);
+                    go = b.tip(tip).clicked();
+                });
             },
         );
     });
@@ -613,6 +614,7 @@ mod tests {
         let button = |t: &TreeUpdate, label: &str| t.nodes.iter().find(|(_, n)| n.supports_action(Action::Click) && n.label() == Some(label)).map(|(id, _)| *id);
         let t = w.settle(&mut app);
         let all = button(&t, &t!("speed-install-all", n = 2)).expect("«Поставить все»");
+        crate::testkit::read_in_order(&mut w, &mut app, &t!("speed-install-all", n = 2));
         let t = w.draw_with(&mut app, vec![egui::Event::AccessKitActionRequest(ActionRequest { action: Action::Click, target_tree: TreeId::ROOT, target_node: all, data: None })]);
         assert!(app.checking() && app.queue.tasks.is_empty());
         drop(t);

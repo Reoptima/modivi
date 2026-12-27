@@ -5,7 +5,7 @@ use crate::apply::Fix;
 use crate::game::changes;
 use crate::queue::{Sort, State, Task, Wait};
 use crate::ui::icons::{self, Icon};
-use crate::ui::{ACCENT, BLUE, GRAY, GREEN, ORANGE, Tip, card, dialog, green_button, hint, icon_button, in_order, link_button, name_for_reader, pill, point, primary, size_text, tinted, turning, undo_icon};
+use crate::ui::{ACCENT, BLUE, GRAY, GREEN, ORANGE, Tip, card, dialog, green_button, hint, icon_button, level_row, link_button, name_for_reader, pill, point, primary, size_text, tinted, turning, undo_icon};
 use crate::world::copies::{self, Found, Here, Inside};
 use crate::world::copies_all::{self, Group};
 use eframe::egui::{self, Button, Color32, RichText, vec2};
@@ -307,57 +307,55 @@ fn row(ui: &mut egui::Ui, f: &Found, read: &Read, free: bool) -> Option<Act> {
     let title = t!("copies_view-when", days = days, time = time, when = &date);
     egui::Frame::new().fill(ui.visuals().faint_bg_color).corner_radius(12.0).inner_margin(egui::Margin::symmetric(14, 9)).show(ui, |ui| {
         ui.set_width(ui.available_width());
-        egui::Sides::new().shrink_left().show(
+        let (icon, color) = if f.inside.is_some() { (Icon::Clock, ui.visuals().weak_text_color()) } else { (Icon::Alert, *ORANGE) };
+        level_row(
             ui,
+            32.0,
             |ui| {
-                let weak = ui.visuals().weak_text_color();
-                let (icon, color) = if f.inside.is_some() { (Icon::Clock, weak) } else { (Icon::Alert, *ORANGE) };
                 icons::show(ui, icon, 19.0, color);
                 ui.add_space(4.0);
-                ui.vertical(|ui| {
-                    ui.spacing_mut().item_spacing.y = 1.0;
-                    ui.horizontal_wrapped(|ui| {
-                        ui.label(RichText::new(&title).strong());
-                        if let Some(by) = f.maker.name() {
-                            pill(ui, by, ui.visuals().widgets.inactive.weak_bg_fill, ui.visuals().text_color());
-                        }
-                    });
-                    let mut sub = match &f.inside {
-                        Some(i) => facts(i.version.as_deref(), Some(f.size)),
-                        None => t!("copies_view-broken"),
-                    };
-                    if days > 300 {
-                        // The date is said without its year.
-                        sub = format!("{sub} · {}", crate::ui::ago((days * DAY) as u64));
-                    }
-                    ui.add(egui::Label::new(RichText::new(sub).small().color(color)).wrap());
-                });
             },
             |ui| {
-                in_order(ui, |ui| {
-                    let folder = icon_button(ui, Icon::Folder).tip(t!("copies_view-folder"));
-                    name_for_reader(&folder, || t!("copies_view-folder-name", when = &date));
-                    if folder.clicked() {
-                        crate::os::reveal(&f.path);
-                    }
-                    // A zip the player keeps there under a name of its own is not deleted here.
-                    if let Some((g, c)) = read.kept.as_ref().and_then(|g| Some((g, g.copies.iter().find(|c| c.found.path == f.path)?))) {
-                        let can = g.may_go(c, &Default::default());
-                        let bin = ui.add_enabled_ui(can, |ui| icon_button(ui, Icon::Trash)).inner;
-                        name_for_reader(&bin, || t!("copies_view-drop-name", when = &date));
-                        let bin = if can { bin.tip(t!("copies_view-drop")) } else { bin.on_disabled_hover_text(if g.stuck(c) { t!("copies_all_view-sealed") } else { t!("copies_all_view-grows") }) };
-                        if bin.clicked() {
-                            act = Some(Act::Drop(g.clone(), c.goes.clone(), read.now));
-                        }
-                    }
-                    if f.inside.is_some() {
-                        let b = turning(ui, |ui, k| ui.add_enabled(free, Button::new((undo_icon(15.0, k), t!("copies_view-back"))).min_size(vec2(0.0, 32.0))));
-                        name_for_reader(&b, || t!("copies_view-back-name", when = &date));
-                        if b.clicked() {
-                            act = Some(Act::Back(f.path.clone()));
-                        }
+                ui.spacing_mut().item_spacing.y = 1.0;
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new(&title).strong());
+                    if let Some(by) = f.maker.name() {
+                        pill(ui, by, ui.visuals().widgets.inactive.weak_bg_fill, ui.visuals().text_color());
                     }
                 });
+                let mut sub = match &f.inside {
+                    Some(i) => facts(i.version.as_deref(), Some(f.size)),
+                    None => t!("copies_view-broken"),
+                };
+                if days > 300 {
+                    // The date is said without its year.
+                    sub = format!("{sub} · {}", crate::ui::ago((days * DAY) as u64));
+                }
+                ui.add(egui::Label::new(RichText::new(sub).small().color(color)).wrap());
+            },
+            |ui| {
+                let folder = icon_button(ui, Icon::Folder).tip(t!("copies_view-folder"));
+                name_for_reader(&folder, || t!("copies_view-folder-name", when = &date));
+                if folder.clicked() {
+                    crate::os::reveal(&f.path);
+                }
+                // A zip the player keeps there under a name of its own is not deleted here.
+                if let Some((g, c)) = read.kept.as_ref().and_then(|g| Some((g, g.copies.iter().find(|c| c.found.path == f.path)?))) {
+                    let can = g.may_go(c, &Default::default());
+                    let bin = ui.add_enabled_ui(can, |ui| icon_button(ui, Icon::Trash)).inner;
+                    name_for_reader(&bin, || t!("copies_view-drop-name", when = &date));
+                    let bin = if can { bin.tip(t!("copies_view-drop")) } else { bin.on_disabled_hover_text(if g.stuck(c) { t!("copies_all_view-sealed") } else { t!("copies_all_view-grows") }) };
+                    if bin.clicked() {
+                        act = Some(Act::Drop(g.clone(), c.goes.clone(), read.now));
+                    }
+                }
+                if f.inside.is_some() {
+                    let b = turning(ui, |ui, k| ui.add_enabled(free, Button::new((undo_icon(15.0, k), t!("copies_view-back"))).min_size(vec2(0.0, 32.0))));
+                    name_for_reader(&b, || t!("copies_view-back-name", when = &date));
+                    if b.clicked() {
+                        act = Some(Act::Back(f.path.clone()));
+                    }
+                }
             },
         );
     });

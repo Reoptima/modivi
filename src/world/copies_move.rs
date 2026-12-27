@@ -12,7 +12,7 @@ use crate::screens::dialogs::Confirm;
 use crate::screens::home::{blocks, landscape};
 use crate::ui::icons::{self, Icon};
 use crate::ui::{ACCENT, BLUE, GREEN, ORANGE, ago, dialog, point, primary, size_text, tick, waiting};
-use eframe::egui::{self, Button, Color32, RichText, vec2};
+use eframe::egui::{self, Color32, RichText, vec2};
 
 /// How many worlds are shown before «Показать ещё».
 const SHOWN: usize = 5;
@@ -115,7 +115,7 @@ pub(crate) fn worlds_box(ui: &mut egui::Ui, w: &mut Worlds, warn: &[String]) {
         if n > SHOWN {
             ui.horizontal(|ui| {
                 for (label, on) in [(t!("windows-tick-all"), true), (t!("windows-untick-all"), false)] {
-                    if ui.small_button(label).clicked() {
+                    if crate::ui::small_button(ui, label).clicked() {
                         rows.iter_mut().filter(|r| r.need(back).is_some()).for_each(|r| r.on = on);
                     }
                 }
@@ -124,7 +124,7 @@ pub(crate) fn worlds_box(ui: &mut egui::Ui, w: &mut Worlds, warn: &[String]) {
         for r in rows.iter_mut().take(if all { n } else { SHOWN }) {
             row(ui, r, back);
         }
-        if n > SHOWN && !all && ui.small_button(t!("copies_move-more", n = n - SHOWN)).clicked() {
+        if n > SHOWN && !all && crate::ui::small_button(ui, t!("copies_move-more", n = n - SHOWN)).clicked() {
             w.all = true;
         }
         let need = w.need();
@@ -204,7 +204,7 @@ pub(crate) fn short_line(ui: &mut egui::Ui, w: &Worlds) -> bool {
         icons::show(ui, Icon::Alert, 18.0, *ORANGE);
         let lack = size_text(lack);
         ui.label(RichText::new(if w.back { t!("copies_move-back-short", lack = lack) } else { t!("copies_move-short", lack = lack) }).color(*ORANGE));
-        space = ui.add(Button::new((icons::atom(Icon::Disk, 14.0), t!("world-tab-space"))).small()).clicked();
+        space = crate::ui::small_button(ui, (icons::atom(Icon::Disk, 14.0), t!("world-tab-space"))).clicked();
     });
     space
 }
