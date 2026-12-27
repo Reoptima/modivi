@@ -12,6 +12,22 @@ pub const NAME: &str = if cfg!(windows) {
     "linux"
 };
 
+/// A path as Windows' own functions take it: ending with a zero, and one near their limit of 260 characters in the form
+/// that has none (`std` does the same for its calls). A game folder of another launcher may well be that deep.
+#[cfg(windows)]
+fn wide(path: &Path) -> Vec<u16> {
+    use std::os::windows::ffi::OsStrExt;
+    let raw: Vec<u16> = path.as_os_str().encode_wide().chain([0]).collect();
+    if raw.len() < 248 || path.as_os_str().as_encoded_bytes().starts_with(br"\\?\") {
+        return raw;
+    }
+    let Ok(full) = std::path::absolute(path) else { return raw };
+    let full: Vec<u16> = full.as_os_str().encode_wide().chain([0]).collect();
+    let share = full.starts_with(&[92, 92]); // \\computer\folder
+    let (start, rest) = if share { (r"\\?\UNC\", &full[2..]) } else { (r"\\?\", &full[..]) };
+    start.encode_utf16().chain(rest.iter().copied()).collect()
+}
+
 // ---------- folders and pages ----------
 
 /// Opens a folder, a file or a web page the way the system does.
@@ -765,12 +781,11 @@ pub fn locked(path: &Path) -> bool {
 /// How much room is left for this player on the disk where folder `dir` is, in bytes; None when the system does not say.
 #[cfg(windows)]
 pub fn free_space(dir: &Path) -> Option<u64> {
-    use std::os::windows::ffi::OsStrExt;
     #[link(name = "kernel32", kind = "raw-dylib")]
     unsafe extern "system" {
         fn GetDiskFreeSpaceExW(dir: *const u16, mine: *mut u64, all: *mut u64, free: *mut u64) -> i32;
     }
-    let wide: Vec<u16> = dir.as_os_str().encode_wide().chain([0]).collect();
+    let wide = wide(dir);
     let mut mine = 0;
     // SAFETY: the name ends with a zero and lives through the call, as does the place for the answer; the two answers not
     // asked for may be null.
@@ -797,12 +812,11 @@ fn df_free(said: &str) -> Option<u64> {
 /// replacement made between the caller's last check and the system call.
 #[cfg(windows)]
 pub(crate) fn replace_kept(path: &Path, staged: &Path, displaced: &Path) -> std::io::Result<()> {
-    use std::os::windows::ffi::OsStrExt;
     #[link(name = "kernel32", kind = "raw-dylib")]
     unsafe extern "system" {
         fn ReplaceFileW(old: *const u16, new: *const u16, backup: *const u16, flags: u32, exclude: *mut std::ffi::c_void, reserved: *mut std::ffi::c_void) -> i32;
     }
-    let [old, new, backup] = [path, staged, displaced].map(|p| p.as_os_str().encode_wide().chain([0]).collect::<Vec<_>>());
+    let [old, new, backup] = [path, staged, displaced].map(wide);
     // SAFETY: all three terminated strings live through the call, both reserved pointers must be null.
     let ok = unsafe { ReplaceFileW(old.as_ptr(), new.as_ptr(), backup.as_ptr(), 0, std::ptr::null_mut(), std::ptr::null_mut()) };
     if ok == 0 { Err(std::io::Error::last_os_error()) } else { Ok(()) }
@@ -845,14 +859,12 @@ pub(crate) fn replace_kept(_: &Path, _: &Path, _: &Path) -> std::io::Result<()> 
 #[cfg(windows)]
 pub(crate) fn same_rights(from: &Path, to: &Path) -> std::io::Result<()> {
     use std::ffi::c_void;
-    use std::os::windows::ffi::OsStrExt;
     #[link(name = "advapi32", kind = "raw-dylib")]
     unsafe extern "system" {
         fn GetFileSecurityW(file: *const u16, what: u32, rights: *mut c_void, size: u32, needed: *mut u32) -> i32;
         fn SetFileSecurityW(file: *const u16, what: u32, rights: *const c_void) -> i32;
     }
     const DACL: u32 = 4; // DACL_SECURITY_INFORMATION: the list of who may do what
-    let wide = |p: &Path| p.as_os_str().encode_wide().chain([0]).collect::<Vec<u16>>();
     let read = |p: &Path| {
         let (p, mut size) = (wide(p), 0);
         // SAFETY: the path ends with a zero; asked for the size alone, with no buffer.
@@ -2214,6 +2226,23 @@ mod tests {
         assert_eq!(df_free("df: x: No such file or directory\n"), None);
     }
 
+
+    /// A game folder deep on the disk, past the 260 characters Windows' older functions stop at: a file there is replaced
+    /// whole, keeps the one displaced, and the room is told. (Restart Manager takes no such path in any form: `game_probe`
+    /// then goes by whether the jars are held at all.)
+    #[test]
+    fn a_path_past_the_limit() {
+        let root = crate::testkit::temp("os-deep");
+        let dir = root.join("a".repeat(100)).join("b".repeat(100)).join("c".repeat(100));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (file, new, old) = (dir.join("options.txt"), dir.join("new"), dir.join("old"));
+        std::fs::write(&file, "one").unwrap();
+        std::fs::write(&new, "two").unwrap();
+        same_rights(&file, &new).unwrap();
+        replace_kept(&file, &new, &old).unwrap();
+        assert_eq!((std::fs::read_to_string(&file).unwrap(), std::fs::read_to_string(&old).unwrap()), ("two".into(), "one".into()));
+        assert!(free_space(&dir).is_some_and(|n| n > 0));
+    }
 
     /// The libraries a program (a PE file) needs to start, by name, as its import tables have them: those loaded with it
     /// and those it asks for later. A name is 32 bits into the file as it lies in memory: `at` finds it in the file.

@@ -22,7 +22,6 @@ ui-waiting = 少し待ってください
 ui-text-step = { $n }%
 ui-back-keys = Alt + 左矢印キーや、マウスの横の「戻る」ボタンでも戻れます。
 
-ui-failed-start = うまくいきませんでした
 
 ui-category-adventure = アドベンチャー
 

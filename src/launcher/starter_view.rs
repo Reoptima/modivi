@@ -156,7 +156,7 @@ impl App {
             self.reset_upgrade();
             self.catalog.game_changed();
             self.report = None;
-            self.page.news.clear(); // another game version has other versions of the mods
+            self.page.forget_news(); // another game version has other versions of the mods
             self.run(Vec::new());
         }
     }

@@ -132,8 +132,12 @@ fn moving() {
 
     // Over another Modivi that lies there: it is replaced once the new one has started.
     fs::copy(program(&s.home), &file).unwrap();
-    std::thread::sleep(Duration::from_millis(300)); // that one closes
-    fs::write(program(&s.home), "another Modivi").unwrap();
+    // That one closes: a running program's file cannot be written.
+    let since = std::time::Instant::now();
+    while let Err(e) = fs::write(program(&s.home), "another Modivi") {
+        assert!(since.elapsed() < Duration::from_secs(60), "{e}");
+        std::thread::sleep(Duration::from_millis(50));
+    }
     move_to(&file, &s.home, |exe| opened(exe, &file)).expect("the new one started");
     assert!(gone(&file) && fs::metadata(program(&s.home)).unwrap().len() > 1000);
     assert!(gone(&side(&program(&s.home), "old")) && gone(&side(&program(&s.home), "del")));

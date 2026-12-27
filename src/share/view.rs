@@ -1405,13 +1405,13 @@ impl App {
         }
         let (bytes, left, counts) = pack::picture_bytes(r, &keep);
         if counts.iter().sum::<usize>() == 0 {
-            self.log.push(t!("sharing-picture-empty"));
+            self.failed(t!("sharing-picture-empty"), String::new());
         } else if let Some(grid) = picture::encode(&bytes) {
             let sent = pack::picture_paths(r,&keep);
             let icons = faces(r, &sent);
             self.sharing.picture = Some(Picture { grid, counts, icons, left, head: Rect::NOTHING, foot: Rect::NOTHING, waiting: None });
         } else {
-            self.log.push(t!("sharing-picture-too-big"));
+            self.failed(t!("sharing-picture-too-big"), String::new());
         }
     }
 

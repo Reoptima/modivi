@@ -2,7 +2,7 @@
 //! a whole batch of changes be undone. Nothing is deleted: replaced files go to `<game>/modivi/backup/<time>/`.
 
 use crate::game::model::{Kind, Local, Profile};
-use crate::game::{intact, options, scan};
+use crate::game::{doing, intact, options, scan};
 use crate::launcher::prism;
 use crate::time::now;
 use serde::{Deserialize, Serialize};
@@ -154,7 +154,8 @@ pub fn backup(root: &Path, path: &Path, stamp: &str) -> Result<Undo, String> {
     if let Some(r) = &mut record {
         r.keep(root, &rel_dir(root, path), stamp)?;
     }
-    let mut step = backup_in(root, root, path, stamp).inspect_err(|_| {
+    doing::intend(root, stamp, [Undo { old: Some(name(path)), record: record.as_ref().map(prism::Change::name), ..step_in(root, root, path) }])?;
+    let mut step = put_away(root, root, path, stamp).inspect_err(|_| {
         if let Some(r) = &record {
             r.put_back();
         }
@@ -183,18 +184,39 @@ fn step_in(root: &Path, here: &Path, path: &Path) -> Undo {
 
 /// As `backup`, for a file (or a whole folder) in folder `here` (`step_in`).
 pub fn backup_in(root: &Path, here: &Path, path: &Path, stamp: &str) -> Result<Undo, String> {
-    let mut step = step_in(root, here, path);
+    doing::intend(root, stamp, [Undo { old: Some(name(path)), ..step_in(root, here, path) }])?;
+    put_away(root, here, path, stamp)
+}
+
+/// `backup_in` as a part of a step written down already (`doing`).
+pub(crate) fn put_away(root: &Path, here: &Path, path: &Path, stamp: &str) -> Result<Undo, String> {
+    let step = Undo { old: Some(name(path)), ..step_in(root, here, path) };
     let to = backup_dir(root).join(stamp).join(kept_dir(&step));
     fs::create_dir_all(&to).map_err(|e| e.to_string())?;
+    if to.join(name(path)).try_exists().unwrap_or(true) {
+        return Err(busy(&name(path), &std::io::ErrorKind::AlreadyExists.into())); // the batch keeps one of that name: a move would put this one over it
+    }
     move_whole(path, &to.join(name(path))).map_err(|e| busy(&name(path), &e))?;
-    step.old = Some(name(path));
     Ok(step)
+}
+
+/// `fs::rename`. Windows does not rename a folder while any file in it is open, and an antivirus, a search or Modivi's own
+/// reading looks into one just written for a moment: such a folder is waited for, a second at most.
+pub(crate) fn rename(from: &Path, to: &Path) -> std::io::Result<()> {
+    for _ in 0..10 {
+        match fs::rename(from, to) {
+            // ERROR_ACCESS_DENIED, ERROR_SHARING_VIOLATION
+            Err(e) if cfg!(windows) && matches!(e.raw_os_error(), Some(5 | 32)) && from.is_dir() && !to.exists() => std::thread::sleep(std::time::Duration::from_millis(100)),
+            other => return other,
+        }
+    }
+    fs::rename(from, to)
 }
 
 /// Moves a file or a whole folder. To another disk (a game folder of its own can be anywhere) a move cannot rename:
 /// there it is copied, the copy checked against it (the same files and bytes), and only then the original goes.
 pub fn move_whole(from: &Path, to: &Path) -> std::io::Result<()> {
-    match fs::rename(from, to) {
+    match rename(from, to) {
         // Windows: ERROR_NOT_SAME_DEVICE; elsewhere: EXDEV.
         Err(e) if e.raw_os_error() == Some(if cfg!(windows) { 17 } else { 18 }) => copy_over(from, to),
         other => other,
@@ -210,7 +232,8 @@ pub(crate) fn busy(file: &str, e: &std::io::Error) -> String {
     }
 }
 
-/// `move_whole` to another disk: copy, check, then take the original away. A copy that does not match goes again.
+/// `move_whole` to another disk: copy, check, then take the original away. It gets its name only once it is whole, and
+/// one that does not match goes again.
 fn copy_over(from: &Path, to: &Path) -> std::io::Result<()> {
     fn copy(from: &Path, to: &Path) -> std::io::Result<()> {
         if from.is_dir() {
@@ -221,13 +244,16 @@ fn copy_over(from: &Path, to: &Path) -> std::io::Result<()> {
             }
             Ok(())
         } else {
-            fs::copy(from, to).map(|_| ())
+            let n = fs::copy(from, to)?;
+            if n == fs::metadata(from)?.len() { Ok(()) } else { Err(std::io::Error::other(t!("changes-copy-differs"))) }
         }
     }
     let gone = |p: &Path| if p.is_dir() { fs::remove_dir_all(p) } else { fs::remove_file(p) };
-    let copied = copy(from, to).and_then(|()| if size_of(from) == size_of(to) { Ok(()) } else { Err(std::io::Error::other(t!("changes-copy-differs"))) });
+    let part = to.with_file_name(format!(".{}.modivi.part", name(to)));
+    let _ = gone(&part); // of a move broken off
+    let copied = copy(from, &part).and_then(|()| if size_of(from) == size_of(&part) { fs::rename(&part, to) } else { Err(std::io::Error::other(t!("changes-copy-differs"))) });
     if let Err(e) = copied {
-        let _ = gone(to);
+        let _ = gone(&part);
         return Err(e);
     }
     gone(from)
@@ -235,13 +261,17 @@ fn copy_over(from: &Path, to: &Path) -> std::io::Result<()> {
 
 /// Switches a mod off as a step of a batch, so undoing the batch switches it back on. (A plain switch is not
 /// in the journal: its undo is switching back. A game switch must come back whole, from the history too.)
-pub fn switch_off(root: &Path, path: &Path) -> Result<Undo, String> {
+pub fn switch_off(root: &Path, path: &Path, stamp: &str) -> Result<Undo, String> {
     let file = name(path);
     let to = format!("{}.disabled", file.strip_suffix(".disabled").unwrap_or(&file));
+    let step = Undo { dir: rel_dir(root, path), old: Some(file.clone()), new: Some(to.clone()), renamed: true, ..Default::default() };
     if to != file {
+        if path.exists() {
+            doing::intend(root, stamp, [step.clone()])?;
+        }
         rename_free(path, &to)?;
     }
-    Ok(Undo { dir: rel_dir(root, path), old: Some(file), new: Some(to), renamed: true, ..Default::default() })
+    Ok(step)
 }
 
 /// Renames a file in its folder to `to`, unless a file of that name is there already: the two copies of a mod on
@@ -453,7 +483,11 @@ pub fn switch_on(root: &Path, kind: Kind, file: &str, stamp: &str) -> Result<Und
     if !crate::game::scan::plain_name(file) || !root.join(kind.dir()).join(file).is_file() {
         return Err(t!("changes-unreadable", file = file, error = std::io::Error::from(std::io::ErrorKind::NotFound).to_string()));
     }
-    let step = if settings.exists() { keep_copy(root, &settings, stamp)? } else { Undo { dir: rel_dir(root, &settings), new: Some(name(&settings)), ..Default::default() } };
+    let step = written(root, root, &settings);
+    doing::intend(root, stamp, [step.clone()])?;
+    if step.old.is_some() {
+        keep_copy(root, &settings, stamp)?;
+    }
     if kind == Kind::Pack {
         toggle(root, kind, &root.join(kind.dir()).join(file), false)?; // on the list from before: now it comes on top
     }
@@ -584,20 +618,30 @@ pub(crate) fn edit(root: &Path, path: &Path, text: Option<&str>, stamp: &str, ex
 pub(crate) fn keep_list(root: &Path, home: &Path, before: &[u8], stamp: &str) -> Result<Undo, String> {
     let file = "launcher_profiles.json";
     let mut step = step_in(root, home, &home.join(file));
+    step.old = Some(file.into());
+    step.new = Some(file.into());
+    doing::intend(root, stamp, [step.clone()])?;
     let dest = backup_dir(root).join(stamp).join(kept_dir(&step));
     fs::create_dir_all(&dest).map_err(|e| busy(file, &e))?;
     if !dest.join(file).try_exists().map_err(|e| busy(file, &e))? {
         complete_copy(&dest.join(file), |out| std::io::Write::write_all(out, before)).map_err(|e| busy(file, &e))?;
     }
-    step.old = Some(file.into());
-    step.new = Some(file.into());
     Ok(step)
+}
+
+/// The step of a file written: over the one there, or a new one.
+fn written(root: &Path, here: &Path, path: &Path) -> Undo {
+    Undo { old: path.exists().then(|| name(path)), new: Some(name(path)), ..step_in(root, here, path) }
 }
 
 /// As `write`, for a file in folder `here`: the official launcher's own beside the game folder `root`. The batch and
 /// its journal stay the game folder's.
 pub fn write_in(root: &Path, here: &Path, path: &Path, text: impl AsRef<[u8]>, stamp: &str) -> Result<Undo, String> {
-    let step = if path.exists() { keep_copy_in(root, here, path, stamp)? } else { Undo { new: Some(name(path)), ..step_in(root, here, path) } };
+    let step = written(root, here, path);
+    doing::intend(root, stamp, [step.clone()])?;
+    if step.old.is_some() {
+        keep_copy_in(root, here, path, stamp)?;
+    }
     let dir = path.parent().unwrap_or(root);
     fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     intact::write(path, text.as_ref()).map_err(|e| busy(&name(path), &e))?;
@@ -828,7 +872,7 @@ fn publish(path: &Path, value: &serde_json::Value) -> Result<(), String> {
 // A write can fail after the game files changed (e.g. another program opened the
 // journal). In that case keep a complete, independently named replacement.
 // Once present it takes precedence even if the old journal becomes writable again.
-fn journal_path(dir: &Path) -> PathBuf {
+pub(super) fn journal_path(dir: &Path) -> PathBuf {
     for name in ["pending.json", "recovery.json"] {
         let path = dir.join(name);
         if !matches!(path.try_exists(), Ok(false)) { return path; }
@@ -842,7 +886,7 @@ pub(crate) fn pending(root: &Path, stamp: &str) -> bool {
     backup_dir(root).join(stamp).join("pending.json").exists()
 }
 
-fn commit_journal(dir: &Path, j: &serde_json::Value) -> Result<(), String> {
+pub(super) fn commit_journal(dir: &Path, j: &serde_json::Value) -> Result<(), String> {
     let path = journal_path(dir);
     if path.ends_with("pending.json") { return publish(&path, j); }
     if path.ends_with("journal.json") && publish(&path, j).is_ok() { return Ok(()); }
@@ -870,7 +914,7 @@ pub(crate) fn start_journal(root: &Path, stamp: &str, left: Option<serde_json::V
 pub(crate) fn finish_empty(root: &Path, stamp: &str) {
     let dir = backup_dir(root).join(stamp);
     if read_journal(&dir).is_some_and(|j| j["steps"].as_array().is_some_and(Vec::is_empty)) {
-        for file in ["journal.json", "recovery.json", "pending.json"] {
+        for file in ["journal.json", "recovery.json", "pending.json", doing::FILE] {
             let _ = fs::remove_file(dir.join(file));
         }
         let _ = fs::remove_dir(dir);
@@ -929,7 +973,7 @@ fn editing(root: &Path, stamp: &str, path: &Path, text: Option<&str>, replace: b
 
 /// If power was lost after the atomic rename but before the queue checkpoint,
 /// promote only the exact bytes expected for this step. Never replay that edit.
-fn read_journal(dir: &Path) -> Option<serde_json::Value> {
+pub(super) fn read_journal(dir: &Path) -> Option<serde_json::Value> {
     let mut j = crate::game::scan::read_json::<serde_json::Value>(&journal_path(dir))?;
     let Some(writing) = j.as_object_mut()?.remove("writing") else { return Some(j) };
     let step = serde_json::from_value::<Undo>(writing["step"].clone()).ok()?;
@@ -955,10 +999,10 @@ fn read_journal(dir: &Path) -> Option<serde_json::Value> {
 }
 
 /// The newest batch of the game, when it was cut short with fixes left: its folder and what is left (as JSON: the
-/// game's version and the fixes).
+/// game's version and the fixes). One that still runs is not cut short: its game may be shown again meanwhile.
 pub fn left_over(root: &Path) -> Option<(PathBuf, serde_json::Value)> {
     // The first edit may have been staged without a completed step yet.
-    let path = batch_dirs(root).into_iter().rev().find(|p| journal_path(p).is_file() || batch(p).is_some())?;
+    let path = batch_dirs(root).into_iter().rev().find(|p| journal_path(p).is_file() || batch(p).is_some()).filter(|p| !super::doing::at_work(p))?;
     let j = read_journal(&path)?;
     let left = j.get("left").filter(|l| l["fixes"].as_array().is_some_and(|a| !a.is_empty()))?;
     Some((path, left.clone()))
@@ -967,12 +1011,11 @@ pub fn left_over(root: &Path) -> Option<(PathBuf, serde_json::Value)> {
 /// Forgets what a batch cut short had left: it was finished after all, or the player did not want it. The batch stays
 /// «не закончено» in the history.
 pub fn forget_left(batch: &Path) {
-    let file = journal_path(batch);
     if let Some(mut j) = read_journal(batch)
         && let Some(o) = j.as_object_mut()
         && o.remove("left").is_some()
     {
-        let _ = publish(&file, &j);
+        let _ = commit_journal(batch, &j);
     }
 }
 
@@ -1319,6 +1362,7 @@ pub(crate) fn restore_into(root: &Path, batch: &Path, stamp: &str, done: &mut Ve
     let mut edits = std::collections::HashSet::new();
     steps.retain(|s| s.old.is_none() || s.old != s.new || edits.insert((s.base.clone(), s.dir.clone(), s.old.clone())));
     for s in &steps { check_copy(batch, s)?; }
+    doing::undoing(root, stamp, steps.iter().rev().flat_map(|s| reverse(root, s)), batch)?;
     for i in (0..steps.len()).rev() {
         let before = done.len();
         if let Err(e) = undo_step(root, batch, &steps[i], stamp, done) {
@@ -1354,7 +1398,11 @@ pub(crate) fn restore_into(root: &Path, batch: &Path, stamp: &str, done: &mut Ve
             let _ = fs::remove_file(crate::launcher::official::entry_file(batch, key));
         }
     }
-    // The batch is used up: only the journal and empty folders are left.
+    used_up(batch)
+}
+
+/// All of a batch is undone: only the journal and empty folders are left of it, and they go.
+fn used_up(batch: &Path) -> Result<(), String> {
     for path in [batch.join("journal.json"), batch.join("recovery.json"), batch.join("pending.json")] {
         if let Err(e) = fs::remove_file(path) && e.kind() != std::io::ErrorKind::NotFound {
             commit_journal(batch, &serde_json::json!({"steps":[]}))?;
@@ -1364,6 +1412,56 @@ pub(crate) fn restore_into(root: &Path, batch: &Path, stamp: &str, done: &mut Ve
     let _ = fs::remove_dir_all(batch.join(prism::KEPT)); // each is back, or its file's own by now
     remove_empty(batch);
     Ok(())
+}
+
+/// What undoing step `s` is about to do (`doing`): something else that took the file's name goes first. What is not a
+/// file by itself (a pin, a launcher's entry, a tool's folder put together again) is not told.
+fn reverse(root: &Path, s: &Undo) -> Vec<Undo> {
+    if s.dir.starts_with('@') || joins(s) {
+        return Vec::new();
+    }
+    let dir = s.base.as_deref().unwrap_or(root).join(&s.dir);
+    let step = Undo { dir: s.dir.clone(), base: s.base.clone(), ..Default::default() };
+    let there = s.old.as_ref().filter(|_| !s.renamed && s.old != s.new).and_then(|o| on_disk(&dir.join(o))).map(|p| Undo { old: Some(name(&p)), ..step.clone() });
+    let back = Undo { old: s.new.clone().filter(|n| dir.join(n).exists()), new: s.old.clone(), renamed: s.renamed, record: s.record.clone(), ..step };
+    there.into_iter().chain([back]).collect()
+}
+
+/// An undo of `batch` was broken off having done `steps`: the batch keeps what is still to be undone. True when that is
+/// nothing.
+pub(super) fn undone_by(batch: &Path, steps: &[Undo]) -> bool {
+    let Some(mut j) = read_journal(batch) else {
+        return self::batch(batch).is_none() && used_up(batch).is_ok(); // its journal goes last
+    };
+    let Ok(all) = serde_json::from_value::<Vec<Undo>>(j["steps"].clone()) else { return false };
+    let rest = |mut s: Undo| {
+        let mut same = steps.iter().filter(|t| t.base == s.base && t.dir == s.dir);
+        let went = s.new.is_some() && same.clone().any(|t| t.old == s.new);
+        let came = s.old.is_some() && same.any(|t| t.new == s.old) && (s.renamed || check_copy(batch, &s).is_err());
+        // In a game of Prism's the old file comes back first (`undo_recorded`): the new one is still to go.
+        if came && !went && !s.renamed && s.old != s.new && s.new.as_ref().is_some_and(|n| batch.ancestors().nth(3).is_some_and(|root| s.base.as_deref().unwrap_or(root).join(&s.dir).join(n).exists())) {
+            s.old = None;
+            return Some(s);
+        }
+        if came || s.old.is_none() && went {
+            return None;
+        }
+        if went && s.old != s.new {
+            s.new = None;
+        }
+        Some(s)
+    };
+    let left: Vec<Undo> = all.iter().cloned().filter_map(rest).collect();
+    if left.is_empty() {
+        return used_up(batch).is_ok();
+    }
+    if serde_json::json!(left) != j["steps"] {
+        j["steps"] = serde_json::json!(left);
+        j["unfinished"] = true.into();
+        if let Some(o) = j.as_object_mut() { o.remove("left"); o.remove("said"); }
+        let _ = commit_journal(batch, &j);
+    }
+    false
 }
 
 /// Whether step `s` took away a folder a tool keeps among the packs (Prism's «.index», which Modivi up to 0.1.1 offered to
@@ -1487,7 +1585,7 @@ fn undo_step(root: &Path, batch: &Path, s: &Undo, stamp: &str, done: &mut Vec<Un
     let mut step = Undo { dir: s.dir.clone(), base: s.base.clone(), ..Default::default() };
     let moved = (|| -> Result<(), String> {
         if let Some(n) = &s.new && dir.join(n).exists() {
-            step.old = backup_in(root, here, &dir.join(n), stamp)?.old;
+            step.old = put_away(root, here, &dir.join(n), stamp)?.old;
         }
         if let Some(o) = &s.old {
             let from = batch.join(kept_dir(s)).join(o);
@@ -1570,7 +1668,7 @@ fn undo_recorded(root: &Path, batch: &Path, s: &Undo, stamp: &str, done: &mut Ve
                 }
                 turned &= turn(true);
                 if let Some(new) = leaves {
-                    step.old = backup_in(root, root, new, stamp).inspect_err(|_| {
+                    step.old = put_away(root, root, new, stamp).inspect_err(|_| {
                         if let Some((from, to)) = back {
                             let _ = move_whole(to, from);
                         }
@@ -1604,6 +1702,26 @@ fn undo_recorded(root: &Path, batch: &Path, s: &Undo, stamp: &str, done: &mut Ve
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A file looked into for a moment does not stop its folder from being moved.
+    #[cfg(windows)]
+    #[test]
+    fn a_folder_looked_into_is_moved() {
+        let root = crate::testkit::temp("move-held");
+        let (from, to) = (root.join("a"), root.join("b"));
+        fs::create_dir_all(&from).unwrap();
+        fs::write(from.join("level.dat"), "x").unwrap();
+        let held = fs::File::open(from.join("level.dat")).unwrap();
+        assert!(fs::rename(&from, &to).is_err());
+        let wait = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(250));
+            drop(held);
+        });
+        move_whole(&from, &to).unwrap();
+        wait.join().unwrap();
+        assert!(to.join("level.dat").is_file() && !from.exists());
+        let _ = fs::remove_dir_all(&root);
+    }
 
     #[test]
     fn risk_full_disk_during_backup_does_not_accept_a_prefix() {
@@ -1807,7 +1925,29 @@ mod tests {
         assert!(!from.exists());
         assert_eq!(size_of(&to), size);
         assert_eq!(fs::read_to_string(to.join("options.txt")).unwrap(), "lang:ru_ru");
+        // One that does not go through leaves nothing beside it, and what had the name before it is not touched.
+        let taken = base.join("backup").join("Занято");
+        fs::create_dir_all(&taken).unwrap();
+        fs::write(taken.join("a"), "a file").unwrap();
+        assert!(copy_over(&to, &taken).is_err());
+        assert!(to.join("options.txt").is_file() && fs::read_to_string(taken.join("a")).unwrap() == "a file");
+        assert_eq!(crate::testkit::names(&base.join("backup")).len(), 2);
         let _ = fs::remove_dir_all(&base);
+    }
+
+    /// Two files of one name in one batch: the second stays in the game, and the copy of the first stays the first's.
+    #[test]
+    fn a_copy_is_not_written_over_in_its_batch() {
+        let root = crate::testkit::temp("changes-name-twice");
+        fs::create_dir_all(root.join("mods")).unwrap();
+        let mine = root.join("mods/a.jar");
+        fs::write(&mine, "the player's").unwrap();
+        backup(&root, &mine, "b").unwrap();
+        fs::write(&mine, "came meanwhile").unwrap();
+        assert!(backup(&root, &mine, "b").is_err());
+        assert_eq!(fs::read_to_string(backup_dir(&root).join("b/mods/a.jar")).unwrap(), "the player's");
+        assert_eq!(fs::read_to_string(&mine).unwrap(), "came meanwhile");
+        let _ = fs::remove_dir_all(&root);
     }
 
     /// A settings file that cannot be read is not written over: options.txt with one byte that is not UTF-8 stays
@@ -1845,6 +1985,19 @@ mod tests {
         assert_eq!(b.path, backup_dir(&root).join("2026-11-02_09-30-00"));
         assert!(batch(&backup_dir(&root).join("2026-11-03_08-00-00")).is_none());
         let _ = fs::remove_dir_all(&root);
+    }
+
+    /// A journal half written when Modivi was killed does not stand in the way of forgetting what is left.
+    #[test]
+    fn what_is_left_is_forgotten_past_a_half_written_journal() {
+        let root = crate::testkit::temp("changes-forget");
+        let left = serde_json::json!({"profile": "", "fixes": [1]});
+        start_journal(&root, "a", Some(left)).unwrap();
+        let batch = backup_dir(&root).join("a");
+        fs::write(batch.join("journal.json.part"), "{").unwrap(); // Modivi was killed as it wrote
+        assert!(left_over(&root).is_some());
+        forget_left(&batch);
+        assert!(left_over(&root).is_none(), "«Продолжить» was offered at every start");
     }
 
     /// An undo that fails halfway (a file of the game held by another program) keeps a journal of what it did: those
@@ -1920,7 +2073,7 @@ mod tests {
         fs::write(&off, "old").unwrap();
         assert_eq!(toggle(&root, Kind::Mod, &on, false).err(), Some(t!("changes-taken", file = "x.jar.disabled")));
         assert_eq!(toggle(&root, Kind::Mod, &off, true).err(), Some(t!("changes-taken", file = "x.jar")));
-        assert!(switch_off(&root, &on).is_err());
+        assert!(switch_off(&root, &on, "off").is_err());
         // Spelled in another case it is in the way only where the disk takes both for one name.
         let other = root.join("mods/X.jar.disabled");
         fs::rename(&off, &other).unwrap();
@@ -2153,7 +2306,7 @@ mod tests {
         fs::create_dir_all(root.join("mods")).unwrap();
         fs::write(root.join("mods/a.jar"), "a").unwrap();
         fs::write(root.join("mods/b-1.jar"), "old").unwrap();
-        let off = switch_off(&root, &root.join("mods/a.jar")).unwrap();
+        let off = switch_off(&root, &root.join("mods/a.jar"), "s1").unwrap();
         assert!(!root.join("mods/a.jar").exists() && root.join("mods/a.jar.disabled").exists());
         let mut up = backup(&root, &root.join("mods/b-1.jar"), "s1").unwrap();
         fs::write(root.join("mods/b-2.jar"), "new").unwrap();

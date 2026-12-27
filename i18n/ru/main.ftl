@@ -228,7 +228,6 @@ main-change-other = Другое исправление
 main-switch-stopped = Моды не трогал: лаунчер остался на прежней версии игры
 
 ## Log lines
-# Starts with the same words as `ui-failed-start`: the window shows such a line as a warning.
 # $error: what went wrong, a small letter first.
 main-failed-error = Не получилось: { $error }
 

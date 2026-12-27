@@ -224,7 +224,7 @@ fn place(new: &Path, root: &Path, tops: Vec<Top>, again: bool) -> Result<Vec<Und
     let mut go = |rel: String| -> std::io::Result<()> {
         let (from, to) = (new.join(&rel), root.join(&rel));
         fs::create_dir_all(to.parent().unwrap_or(root))?;
-        fs::rename(&from, &to)?;
+        changes::rename(&from, &to)?;
         moved.push((from, to));
         Ok(())
     };

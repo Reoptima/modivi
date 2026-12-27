@@ -956,7 +956,8 @@ mod tests {
         });
         assert_eq!(ask(&format!("127.0.0.1:{port}"), 777), Err(Trouble::Silent));
         t.join().unwrap();
-        assert_eq!(ask("no-such-name.invalid", 777), Err(Trouble::NoName));
+        // No name at all, so nobody on the internet is asked about it.
+        assert_eq!(ask("no..such..name", 777), Err(Trouble::NoName));
     }
 
     /// A server that sends its answer a byte now and then (never long enough apart to hit the wait of one read),

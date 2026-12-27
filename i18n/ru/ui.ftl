@@ -40,10 +40,6 @@ ui-text-step = { $n }%
 # The tip of «Назад» on a page: the keys that go back too.
 ui-back-keys = Можно и клавишами: Alt + стрелка влево. Или боковой кнопкой мыши «назад».
 
-# Not shown. Every line about a failure starts with these words, so the window can tell such lines from
-# the rest: messages about a failure must start with them too.
-ui-failed-start = Не получилось
-
 ## Categories of mods, as on Modrinth (pills on a mod's page, the filter of the catalog).
 ui-category-adventure = Приключения
 ui-category-cursed = Необычное

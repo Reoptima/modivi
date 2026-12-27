@@ -28,7 +28,6 @@ ui-waiting = Einen Moment
 ui-text-step = { $n } %
 ui-back-keys = Geht auch mit Alt + Pfeil nach links oder mit der seitlichen Zurück-Taste der Maus.
 
-ui-failed-start = Das hat nicht geklappt
 
 ui-category-adventure = Abenteuer
 

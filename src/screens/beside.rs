@@ -642,7 +642,7 @@ mod tests {
     }
 
     fn read(app: &mut App, win: &mut Window) -> egui::accesskit::TreeUpdate {
-        for _ in 0..500 {
+        for _ in 0..6000 {
             let t = win.draw(app);
             if app.beside.open.as_ref().is_some_and(|o| o.read.is_some()) {
                 return t;

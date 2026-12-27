@@ -2,7 +2,8 @@
 //! pack put into `saves` at a friend's (`put_world`); the window that picks the world. Packs themselves are
 //! `share/pack.rs`.
 
-use crate::game::scan;
+use crate::game::changes::{self, Undo};
+use crate::game::{doing, scan};
 use crate::game::model::{Item, Kind, Report};
 use crate::share::pack::{can_share, copy, copy_buf, downloads_dir, err, finish, free_name, link, needed, new_file, program, put_files, write_pack};
 use crate::game::prefs;
@@ -15,7 +16,7 @@ use std::path::{Path, PathBuf};
 /// one ("Остров (2)"), never over another world. It is unpacked into Modivi's folder first and moved into `saves`
 /// at the end, so a broken file or a full disk leaves no half world. Programs in it stay out (`pack::program`): the
 /// game never runs them, but someone might open one from the world's folder. Its undo takes it into the backup.
-pub fn put_world(root: &Path, pack: &Path, folder: &str) -> Result<crate::apply::Done, String> {
+pub fn put_world(root: &Path, pack: &Path, folder: &str, stamp: &str) -> Result<crate::apply::Done, String> {
     if !scan::plain_name(folder) {
         return Err(t!("world_share-odd"));
     }
@@ -23,12 +24,14 @@ pub fn put_world(root: &Path, pack: &Path, folder: &str) -> Result<crate::apply:
     let name = free_name(folder, |n| saves.join(n).exists());
     let tmp = prefs::home(root).join("unpacking").join(&name);
     let _ = fs::remove_dir_all(&tmp);
+    let step = Undo { dir: "saves".into(), new: Some(name.clone()), ..Default::default() };
     let unpacked = unpack_world(pack, folder, &tmp).and_then(|skipped| {
         if !tmp.join("level.dat").is_file() {
             return Err(t!("world_share-odd"));
         }
         fs::create_dir_all(&saves).map_err(err)?;
-        fs::rename(&tmp, saves.join(&name)).map_err(err)?;
+        doing::intend(root, stamp, [step.clone()])?;
+        changes::move_whole(&tmp, &saves.join(&name)).map_err(err)?;
         Ok(skipped)
     });
     if unpacked.is_err() {
@@ -36,7 +39,6 @@ pub fn put_world(root: &Path, pack: &Path, folder: &str) -> Result<crate::apply:
     }
     let _ = fs::remove_dir(prefs::home(root).join("unpacking"));
     let skipped = unpacked?;
-    let step = crate::game::changes::Undo { dir: "saves".into(), new: Some(name.clone()), ..Default::default() };
     let log = if skipped > 0 { t!("world_share-put-skipped", world = &name, n = skipped) } else { t!("world_share-put", world = &name) };
     Ok(crate::apply::Done { log, steps: vec![step], freed: 0 })
 }
@@ -576,8 +578,8 @@ mod tests {
         z.finish().unwrap();
         let mut zip = crate::game::jar::open_jar(&pack).unwrap();
         assert_eq!(worlds_in(&mut zip, "odd"), [("W".to_string(), 1 + 4, 0)]);
-        assert!(put_world(&base.join("game"), &pack, "W").is_err());
-        assert!(put_world(&base.join("game"), &pack, "../W").is_err());
+        assert!(put_world(&base.join("game"), &pack, "W", "w").is_err());
+        assert!(put_world(&base.join("game"), &pack, "../W", "w").is_err());
         assert!(!base.join("evil.txt").exists() && !base.join("game/saves/W").exists());
         assert!(!prefs::home(&base.join("game")).join("unpacking").exists());
         assert_eq!(free_name("W", |n| ["W", "W (2)"].contains(&n)), "W (3)");
@@ -616,11 +618,39 @@ mod tests {
         assert_eq!(worlds_in(&mut zip, "odd"), [("W".to_string(), (5 + 6 + 4) as u64, 4)], "the programs are not counted in its size");
         let plan = plan_import(&pack, &Report::default()).unwrap();
         assert!(plan.notes.contains(&t!("share-world-programs", world = "W", n = 4)), "{:?}", plan.notes);
-        let done = put_world(&base.join("game"), &pack, "W").unwrap();
+        let done = put_world(&base.join("game"), &pack, "W", "w").unwrap();
         assert_eq!(done.log, t!("world_share-put-skipped", world = "W", n = 4));
         let w = base.join("game/saves/W");
         assert!(w.join("level.dat").is_file() && w.join("region/r.0.0.mca").is_file() && w.join("datapacks/d.zip").is_file());
         assert!(!w.join("Читы.exe").exists() && !w.join("start.BAT").exists() && !w.join("mods").exists() && !w.join("Tools").exists());
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    /// The game's `saves` may be a link to another disk: the world is copied there then. (Linux has such a disk always;
+    /// elsewhere `MODIVI_FAR` names a folder on one.)
+    #[test]
+    fn a_world_goes_to_saves_on_another_disk() {
+        let Some(far) = std::env::var_os("MODIVI_FAR").map(PathBuf::from).or_else(|| Some("/dev/shm".into()).filter(|p: &PathBuf| p.is_dir())) else { return };
+        let base = crate::testkit::temp("world-far");
+        let far = far.join(format!("modivi-world-far-{}", std::process::id()));
+        fs::create_dir_all(&far).unwrap();
+        fs::create_dir_all(base.join("game")).unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&far, base.join("game/saves")).unwrap();
+        #[cfg(windows)]
+        assert!(std::process::Command::new("cmd").args(["/c", "mklink", "/J"]).arg(base.join("game").join("saves")).arg(&far).output().unwrap().status.success());
+        let pack = base.join("W.zip");
+        let mut z = zip::ZipWriter::new(File::create(&pack).unwrap());
+        for f in ["W/level.dat", "W/region/r.0.0.mca"] {
+            z.start_file(f, zip::write::SimpleFileOptions::default()).unwrap();
+            z.write_all(b"level").unwrap();
+        }
+        z.finish().unwrap();
+        let put = put_world(&base.join("game"), &pack, "W", "w").map(|d| d.steps);
+        let there = far.join("W/region/r.0.0.mca").is_file();
+        let _ = fs::remove_dir_all(&far);
+        assert!(put.is_ok() && there, "{put:?}");
+        assert!(!base.join("game/modivi/unpacking").exists());
         let _ = fs::remove_dir_all(&base);
     }
 
@@ -654,7 +684,7 @@ mod tests {
         assert_eq!((plan.world.as_deref(), plan.choices.len()), (Some("Остров"), 1));
         assert!(matches!(&plan.choices[0].fix, crate::apply::Fix::World { folder, .. } if folder == "Остров"));
         assert!(plan.notes.contains(&t!("share-world-programs", world = "Остров", n = 1)), "{:?}", plan.notes);
-        put_world(&game, &island, "Остров").unwrap();
+        put_world(&game, &island, "Остров", "w").unwrap();
         let w = game.join("saves/Остров");
         assert!(w.join("level.dat").is_file() && w.join("region/r.0.0.mca").is_file() && w.join("backup/Old/level.dat").is_file());
         assert!(!w.join("start.bat").exists() && !w.join("readme.txt").exists() && !game.join("saves/__MACOSX").exists());
@@ -662,7 +692,7 @@ mod tests {
         let sky = zip("Sky Map.zip", &[("level.dat", "level"), ("region/r.0.0.mca", "region"), ("__MACOSX/._level.dat", "mac")]);
         let plan = plan_import(&sky, &Report::default()).unwrap();
         assert_eq!(plan.world.as_deref(), Some("Sky Map"));
-        put_world(&game, &sky, "Sky Map").unwrap();
+        put_world(&game, &sky, "Sky Map", "w").unwrap();
         let w = game.join("saves/Sky Map");
         assert!(w.join("level.dat").is_file() && w.join("region/r.0.0.mca").is_file() && !w.join("__MACOSX").exists());
 

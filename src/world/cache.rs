@@ -159,7 +159,8 @@ pub fn load(path: &Path, key: u64, slice: Option<i32>, dim: &Path, mut biome: im
         let mut a = Box::new(Area::default());
         a.len = r.u64()?;
         let (secs, nanos) = (r.u64()?, r.u32()?);
-        a.modified = (secs > 0).then(|| UNIX_EPOCH + Duration::new(secs, nanos));
+        // Spoilt on the disk it may be no time at all: adding that up would close Modivi at every opening of the world.
+        a.modified = if secs > 0 { Some(UNIX_EPOCH.checked_add(Duration::from_secs(secs))?.checked_add(Duration::from_nanos(nanos.into()))?) } else { None };
         a.big = r.u64()?;
         let lens = [r.u64()?, r.u64()?];
         for v in a.inhabited.iter_mut() {
@@ -240,6 +241,19 @@ impl<'a> Bytes<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A summary spoilt on the disk, with no time where a region file's time was: nothing is taken from it.
+    #[test]
+    fn a_time_that_is_none() {
+        let w = crate::testkit::temp("summary-time");
+        let tile = Tile { side: 0, px: vec![], heights: vec![], gaps: vec![] };
+        let mut raw = summary(7, None, (0, 1), &Lists { biomes: vec![], structures: vec![] }, &[((0, 0), &Area::default(), &tile)]);
+        let at = 8 + 8 + 1 + 4 + 8 + 4 + 4 + 4 + 8 + 8; // the head, the empty lists, how many regions; its place and size
+        raw[at..at + 12].fill(0xFF);
+        write(&w.join("x.bin"), &raw).unwrap();
+        assert!(load(&w.join("x.bin"), 7, None, &w, |_| 0, |_| 0).is_none());
+        let _ = std::fs::remove_dir_all(&w);
+    }
 
     /// A made-up dimension of two region files: its summary written and read back the same; a region whose file
     /// changed since is read again (left out); another key or height, or a broken file, give nothing.

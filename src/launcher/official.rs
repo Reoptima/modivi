@@ -43,8 +43,9 @@ pub(crate) fn launcher_read(root: &Path) -> Result<Value, String> {
 pub(crate) fn snapshot(root: &Path) -> Result<(Value, Vec<u8>), String> {
     let bad = |e: String| format!("launcher_profiles.json: {e}");
     let bytes = fs::read(root.join("launcher_profiles.json")).map_err(|e| bad(e.to_string()))?;
-    let j = serde_json::from_slice(crate::game::scan::no_bom(&bytes)).map_err(|e| bad(e.to_string()))?;
-    Ok((j, bytes))
+    // Something else than a list in it (`[]`) is no list to change.
+    let j: serde_json::Map<String, Value> = serde_json::from_slice(crate::game::scan::no_bom(&bytes)).map_err(|e| bad(e.to_string()))?;
+    Ok((j.into(), bytes))
 }
 
 /// Writes the launcher's list back into its folder `home`. The old one is kept with the batch of game folder `root`
@@ -192,10 +193,17 @@ fn take_out(root: &Path, home: &Path, j: &mut Value, key: &str, stamp: &str) -> 
     let file = entry_file(&changes::backup_dir(root).join(stamp), key);
     fs::create_dir_all(file.parent().unwrap_or(root)).map_err(|e| e.to_string())?;
     crate::game::prefs::write_whole(&file, &serde_json::to_vec_pretty(&entry).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    let step = Undo { dir: changes::INSTALL_STEP.into(), old: Some(key.into()), base: Some(home.to_path_buf()), ..Default::default() };
+    crate::game::doing::intend(root, stamp, [step.clone()])?;
     if let Some(list) = j["profiles"].as_object_mut() {
         list.remove(key);
     }
-    Ok(Undo { dir: changes::INSTALL_STEP.into(), old: Some(key.into()), base: Some(home.to_path_buf()), ..Default::default() })
+    Ok(step)
+}
+
+/// Whether the launcher's list has entry `key`. None: the list cannot be read.
+pub(crate) fn has_entry(home: &Path, key: &str) -> Option<bool> {
+    launcher_read(home).ok().map(|j| j["profiles"][key].is_object())
 }
 
 /// «Вернуть» of an installation entry (`changes::INSTALL_STEP`), while the launcher is closed: one added is taken out
@@ -215,8 +223,10 @@ pub(crate) fn install_undo(root: &Path, batch: &Path, s: &Undo, stamp: &str, don
             j["profiles"] = Value::Object(Default::default());
         }
         j["profiles"][key] = serde_json::from_slice(&text).map_err(|e| e.to_string())?;
+        let step = Undo { dir: changes::INSTALL_STEP.into(), new: Some(key.into()), base: Some(home.to_path_buf()), ..Default::default() };
+        crate::game::doing::intend(root, stamp, [step.clone()])?;
         put_list(home, &j, &before)?;
-        done.push(Undo { dir: changes::INSTALL_STEP.into(), new: Some(key.into()), base: Some(home.to_path_buf()), ..Default::default() });
+        done.push(step);
     }
     Ok(())
 }
@@ -233,7 +243,8 @@ pub(crate) fn unmake(root: &Path, key: &str, dir: &Path, stamp: &str) -> Result<
     let others: Vec<PathBuf> = crate::launcher::starter::own_dirs(&j, root).into_iter().filter(|(k, _)| k != key).map(|(_, d)| d).collect();
     let mut keep = crate::os::user_folders();
     keep.extend(crate::launcher::others::homes().into_iter().map(|(_, h)| h));
-    if !whole_game(root, dir, &others, &keep) {
+    // Its folder may be in the backup already, when this was broken off after that: its entry goes then.
+    if dir.try_exists().unwrap_or(true) && !whole_game(root, dir, &others, &keep) {
         return Err(t!("net-install-unsafe", path = dir.display().to_string()));
     }
     if crate::game::scan::game_running(dir, &Profile::default()) {
@@ -245,17 +256,13 @@ pub(crate) fn unmake(root: &Path, key: &str, dir: &Path, stamp: &str) -> Result<
     if let Some(here) = here.filter(|_| dir.is_dir()) {
         steps.push(changes::backup_in(root, here, dir, stamp)?);
     }
-    steps.push(take_out(root, root, &mut j, key, stamp)?);
-    if let Err(error) = put_list(root, &j, &before) {
+    let out = take_out(root, root, &mut j, key, stamp).and_then(|s| put_list(root, &j, &before).map(|_| s));
+    steps.push(out.inspect_err(|_| {
         // The installation is still listed. Return its folder too.
-        if let Some(step) = steps.first().filter(|s| s.dir != changes::INSTALL_STEP) {
-            let copy = changes::backup_dir(root).join(stamp).join(changes::kept_dir(step)).join(changes::name(dir));
-            if dir.exists() || changes::move_whole(&copy, dir).is_err() {
-                changes::write_journal(root, stamp, std::slice::from_ref(step));
-            }
+        if let Some(step) = steps.first().filter(|_| !dir.exists()) {
+            let _ = changes::move_whole(&changes::backup_dir(root).join(stamp).join(changes::kept_dir(step)).join(changes::name(dir)), dir);
         }
-        return Err(error);
-    }
+    })?);
     Ok(Done { log: t!("net-install-removed", name = &name), steps, freed: 0 })
 }
 
@@ -297,7 +304,7 @@ pub(crate) fn install_loader(root: &Path, p: &Profile, mc: &str, version: &str, 
     let mut steps = put_version(root, &home, &id, &profile, stamp)?;
     if keys.is_empty() {
         let install = crate::launcher::starter::install_name(&p.loader, mc);
-        crate::launcher::starter::add_install(&mut j, &install, &id);
+        crate::launcher::starter::add_install(&mut j, &home, &install, &id);
         steps.push(launcher_write(root, &home, &j, &before, stamp)?);
         return Ok(Done { log: crate::launcher::starter::added(&install, crate::game::model::loader_name(&p.loader), version), steps, freed: 0 });
     }

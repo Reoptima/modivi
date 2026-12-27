@@ -31,7 +31,6 @@ ui-waiting = Patiente un peu
 ui-text-step = { $n } %
 ui-back-keys = Tu peux aussi appuyer sur Alt + flèche gauche, ou sur le bouton latéral « retour » de la souris.
 
-ui-failed-start = Ça n'a pas marché
 
 ui-category-adventure = Aventure
 

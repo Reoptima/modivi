@@ -145,9 +145,18 @@ pub fn top_list(text: &str, want: &str) -> Vec<String> {
 /// A line's key and what follows its colon. None: the line has no key. Err: a quoted key not closed.
 fn key(line: &str) -> Result<Option<(String, &str)>, Why> {
     if let Some(q @ ('"' | '\'')) = line.chars().next() {
-        let close = line[1..].find(q).ok_or(Why::Quote)? + 1;
+        // A quote of the key itself: \" in the one kind, '' in the other.
+        let (mut close, bytes) = (1, line.as_bytes());
+        loop {
+            close += line.get(close..).and_then(|l| l.find([q, '\\'])).ok_or(Why::Quote)?;
+            let own = if q == '"' { bytes[close] == b'\\' } else { bytes[close] == b'\\' || bytes.get(close + 1) == Some(&b'\'') };
+            if !own {
+                break;
+            }
+            close += 1 + if q == '\'' && bytes[close] == b'\\' { 0 } else { line[close + 1..].chars().next().map_or(0, char::len_utf8) };
+        }
         let rest = line[close + 1..].trim_start_matches(' ');
-        let after = rest.strip_prefix(':').filter(|r| r.is_empty() || r.starts_with(' '));
+        let after = rest.strip_prefix(':').filter(|r| r.is_empty() || r.starts_with([' ', '\t']));
         return Ok(after.map(|r| (line[1..close].to_string(), &line[line.len() - r.len()..])));
     }
     // A plain key ends at the first ": " (or a colon at the end of the line), not inside a comment.
@@ -156,7 +165,7 @@ fn key(line: &str) -> Result<Option<(String, &str)>, Why> {
         if c == '#' && prev == ' ' {
             return Ok(None);
         }
-        if c == ':' && line[i + 1..].chars().next().is_none_or(|n| n == ' ') {
+        if c == ':' && line[i + 1..].chars().next().is_none_or(|n| n == ' ' || n == '\t') {
             return Ok(Some((line[..i].trim_end().to_string(), &line[i + 1..])));
         }
         prev = c;
@@ -177,7 +186,7 @@ fn split_comment(after: &str) -> (&str, Option<String>) {
             ('"' | '\'', None) if after[..i].trim().is_empty() => quote = Some(c),
             ('\\', Some('"')) => escaped = true,
             (q, Some(open)) if q == open => quote = None,
-            ('#', None) if prev == ' ' => return (&after[..i], Some(after[i + 1..].trim().to_string())),
+            ('#', None) if prev == ' ' || prev == '\t' => return (&after[..i], Some(after[i + 1..].trim().to_string())),
             _ => {}
         }
         prev = c;
@@ -271,6 +280,17 @@ mod tests {
 
     fn val(e: &[Entry], key: &str) -> Option<Val> {
         e.iter().find(|e| e.path.join(".") == key).map(|e| e.val.clone())
+    }
+
+    /// What YAML allows and a player writes: a tab after the colon and before a note, a quote inside a quoted key. Such a
+    /// file was called broken, and its last good copy or its removal offered.
+    #[test]
+    fn a_tab_and_a_quote_in_a_key() {
+        let t = "name:\tShop\t# mine\n'don''t': 1\n\"a \\\"b\\\"\": 2\n'c:\\': 3\n";
+        let e = parse(Format::Yaml, t).unwrap();
+        assert_eq!((val(&e, "name"), e.len()), (Some(Val::Text("Shop".into())), 4), "{:?}", e.iter().map(|e| &e.path).collect::<Vec<_>>());
+        assert_eq!(edit(Format::Yaml, t, &e[0], &Val::Text("Bank".into())).as_deref(), Some(t.replace("Shop", "Bank").as_str()));
+        assert!(parse(Format::Yaml, "'don''t: 1\n").is_err() && parse(Format::Yaml, "\"a\\\": 1\n").is_err(), "a key not closed");
     }
 
     /// A made-up file in the shape a far-land mod writes its settings (nested parts, comments over a key and after

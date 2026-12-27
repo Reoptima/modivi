@@ -22,7 +22,6 @@ ui-waiting = Biraz bekle
 ui-text-step = %{ $n }
 ui-back-keys = Alt + sol ok tuşlarına ya da farenin yanındaki “geri” düğmesine de basabilirsin.
 
-ui-failed-start = Olmadı
 
 ui-category-adventure = Macera
 

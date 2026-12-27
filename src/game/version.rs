@@ -47,6 +47,8 @@ pub(crate) fn allows(d: &Dep, v: &str, maven: bool) -> Option<bool> {
     if !v.bytes().any(|b| b.is_ascii_digit()) {
         return None;
     }
+    let game = if !maven && d.id == "minecraft" { game_as_fabric(v)? } else { v.into() };
+    let v = &*game;
     let res: Vec<Option<bool>> = d.any.iter().map(|r| if maven { maven_ok(r, v) } else { fabric_ok(r, v) }).collect();
     if res.contains(&Some(true)) {
         Some(true)
@@ -55,6 +57,23 @@ pub(crate) fn allows(d: &Dep, v: &str, maven: bool) -> Option<bool> {
     } else {
         Some(false)
     }
+}
+
+/// The game's version as Fabric Loader numbers it for the rules of mods (its `McVersionLookup`): "26.4-snapshot-8" is
+/// "26.4-alpha.8", "1.21.6-pre1" is "1.21.6-beta.1". None for a weekly snapshot ("25w41a"): its name does not say which
+/// version it comes before.
+fn game_as_fabric(mc: &str) -> Option<std::borrow::Cow<'_, str>> {
+    let Some((core, rest)) = mc.split_once('-') else {
+        return mc.split('.').all(|p| p.parse::<u32>().is_ok()).then_some(mc.into());
+    };
+    let n = |word: &str| rest.strip_prefix(word).map(|n| n.trim_start_matches('-')).filter(|n| n.parse::<u32>().is_ok());
+    let pre = match core.strip_prefix("1.").map(|c| c.split('.').next().unwrap_or(c).parse::<u32>()) {
+        Some(Ok(..=16)) => "rc",
+        Some(_) => "beta",
+        None => "pre",
+    };
+    let word = [("snapshot", "alpha"), ("pre", pre), ("rc", "rc")].into_iter().find_map(|(from, to)| Some(format!("{core}-{to}.{}", n(from)?)));
+    Some(word.map_or(mc.into(), Into::into))
 }
 
 /// Fabric/Quilt rules: ">=1.2 <2", "~26.3-", "^1.0", "1.21.x", "*". Space means "and".
@@ -87,7 +106,7 @@ fn fabric_ok(rule: &str, v: &str) -> Option<bool> {
                 ">" => c.is_gt(),
                 "<=" => c.is_le(),
                 "<" => c.is_lt(),
-                "~" => c.is_ge() && same(want.len().clamp(1, 2)),
+                "~" => c.is_ge() && same(2), // "~1" is 1.0.x
                 "^" => c.is_ge() && same(1),
                 _ => c.is_eq(),
             }
@@ -380,6 +399,23 @@ mod tests {
         assert_eq!(allows(&dep(">=0.9.3- <=0.9.3"), "0.9.2+mc26.3", false), Some(false));
         assert_eq!(allows(&dep("<0.9.3-"), "0.9.3-beta.1", false), Some(false));
         assert_eq!(allows(&dep("<=0.9.3-beta.1"), "0.9.2+mc26.3", false), Some(true));
+    }
+
+    /// Snapshots of the game, as Fabric Loader 0.20.1 itself answers; of a weekly one nothing is told.
+    #[test]
+    fn fabric_rules_for_a_snapshot() {
+        let game = |rule: &str, v: &str| allows(&Dep { id: "minecraft".into(), any: vec![rule.into()] }, v, false);
+        for (mc, as_fabric) in [
+            ("26.4-snapshot-8", "26.4-alpha.8"), ("26.4-pre-1", "26.4-pre.1"), ("26.4-rc-2", "26.4-rc.2"), ("26.3.1-rc-1", "26.3.1-rc.1"),
+            ("1.21.6-pre1", "1.21.6-beta.1"), ("1.21.9-rc1", "1.21.9-rc.1"), ("1.16-pre3", "1.16-rc.3"), ("1.21.11", "1.21.11"),
+        ] {
+            assert_eq!(game_as_fabric(mc).as_deref(), Some(as_fabric), "{mc}");
+        }
+        assert_eq!(game("26.4-alpha.8", "26.4-snapshot-8"), Some(true));
+        assert_eq!(game("<26.4-beta.1", "26.4-snapshot-8"), Some(true));
+        assert_eq!(game(">=26.4-alpha.9", "26.4-snapshot-8"), Some(false));
+        assert_eq!(game(">=1.21.10", "25w41a"), None);
+        assert_eq!(allows(&dep("~1"), "1.21", false), Some(false));
     }
 
     #[test]

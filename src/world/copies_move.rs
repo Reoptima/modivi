@@ -394,7 +394,7 @@ mod tests {
 
     /// Frames until the worlds of the question are read.
     fn wait(app: &mut App, win: &mut Window) -> TreeUpdate {
-        for _ in 0..1000 {
+        for _ in 0..6000 {
             win.draw(app);
             if read(app) {
                 return win.settle(app);
@@ -425,7 +425,8 @@ mod tests {
         let (mut app, mut win) = app(&root, worlds);
         let worlds = app.worlds_to_copy("26.4");
         app.ask.open = Some(Confirm { title: "?".into(), ok: "да".into(), fixes: vec![Fix::Backup("a".into())], worlds, ..Default::default() });
-        assert!(off(&win.settle(&mut app), "да") || read(&app), "not before it is known what is copied");
+        let early = read(&app);
+        assert!(off(&win.draw(&mut app), "да") || early || read(&app), "not before it is known what is copied");
         let t = wait(&mut app, &mut win);
         assert!(!off(&t, "да") && node(&t, &t!("copies_move-title")).is_some());
         assert_eq!(["w0", "w1", "w4", "w5"].map(|w| tick_of(&t, w)), [Some(true), Some(false), Some(true), None], "the first five");
@@ -513,7 +514,8 @@ mod tests {
         std::fs::rename(&copy, &aside).unwrap();
         let gone = t!("copies_move-back-gone", world = "Остров");
         app.undo_in(None, vec![undo.clone()]);
-        let t = win.until(&mut app, 10.0, |t| node(t, &gone).is_some());
+        // Two threads read for it, in any order: what is lost, and the worlds, without which there is no «yes».
+        let t = win.until(&mut app, 60.0, |t| node(t, &gone).is_some() && !off(t, &t!("windows-undo")));
         assert!(node(&t, &gone).is_some() && !off(&t, &t!("windows-undo")));
         app.ask.open = None;
         std::fs::rename(&aside, &copy).unwrap();

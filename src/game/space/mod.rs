@@ -318,6 +318,12 @@ pub fn tile() -> (String, String) {
     (t!("space-title"), t!("space-tile"))
 }
 
+/// The game's own report of a crash, by its name in `crash-reports`: «crash-2026-10-09_10.00.00-client.txt». Whatever else
+/// lies there (a folder of reports put aside, a note) is the player's.
+fn crash_report(name: &str) -> bool {
+    name.starts_with("crash-") && name.ends_with(".txt")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

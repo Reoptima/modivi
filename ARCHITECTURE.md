@@ -105,6 +105,7 @@ Every module and what it does.
 | `src/game/dropped.rs` | Mod files dropped onto the window: recognised on Modrinth, reckoned with `together.rs` like any new mod, then copied in |
 | `src/game/options.rs`, `keys.rs`, `keys_view.rs`, `speed.rs` | Reading and editing `options.txt`; key conflicts and rebinding (the screen is `keys_view.rs`); "Is the game slow?" |
 | `src/game/changes.rs` | Enabling and disabling, backups, the journal and undo |
+| `src/game/doing.rs` | What a change is about to do, written down first: one that was broken off is known and can be finished or undone |
 | `src/game/intact.rs` | Writing over a file of the player's: whole, with its links and rights kept |
 | `src/game/rollback.rs`, `src/screens/replacement.rs` | Going back to an earlier release of a mod: which one, the check before each replacement; the window that shows the version change, from a problem, a mod's page or the versions window |
 | `src/game/enable.rs` | Switching a disabled mod back on for missing dependencies, only once its whole file is shown to fit |

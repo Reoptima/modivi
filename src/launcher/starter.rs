@@ -212,13 +212,14 @@ pub fn install_name(loader: &str, mc: &str) -> String {
 
 /// Adds an installation that starts version `id` to the launcher's list (`j`: launcher_profiles.json), the way the
 /// Fabric installer does: under its `name`, played "now", so the launcher picks it when it opens. One of that name
-/// is taken over.
-pub fn add_install(j: &mut Value, name: &str, id: &str) {
+/// is taken over, unless the player gave it a game folder of its own: that is another game (`home`: the launcher's folder).
+pub fn add_install(j: &mut Value, home: &Path, name: &str, id: &str) {
     let now = iso(newest(j));
+    let taken = own_dirs(j, home).iter().any(|(key, _)| key == name);
     if !j["profiles"].is_object() {
         j["profiles"] = json!({});
     }
-    let p = &mut j["profiles"][name];
+    let p = &mut j["profiles"][if taken { new_key(name) } else { name.to_string() }];
     if !p.is_object() {
         *p = json!({ "name": name, "type": "custom", "created": now, "icon": "Crafting_Table" });
     }
@@ -287,7 +288,7 @@ pub fn pick(root: &Path, p: &Profile, version: &str, stamp: &str) -> Result<Done
         None if !p.install.is_empty() => return Err(t!("net-no-launcher-profile", version = version)),
         None => {
             let name = install_name(&p.loader, &p.mc);
-            add_install(&mut j, &name, version);
+            add_install(&mut j, &home, &name, version);
             name
         }
     };
@@ -482,6 +483,19 @@ pub(crate) mod tests {
         let _ = fs::remove_dir_all(&root);
     }
 
+    /// Something else than a list in the launcher's file: nothing is changed there, and Modivi does not close.
+    #[test]
+    fn the_launchers_list_is_no_list() {
+        let (root, p, _) = game("no-list", json!({}));
+        crate::i18n::set("ru");
+        for odd in ["[]", "\"\"", "7", "null"] {
+            fs::write(root.join("launcher_profiles.json"), odd).unwrap();
+            assert!(pick(&root, &p, FABRIC, "o1").is_err_and(|e| e.contains("launcher_profiles.json")), "{odd}");
+            assert_eq!(fs::read_to_string(root.join("launcher_profiles.json")).unwrap(), odd);
+        }
+        let _ = fs::remove_dir_all(&root);
+    }
+
     /// A Fabric version with no installation in the launcher (taken away there): the button adds one, as the Fabric
     /// installer would, and the launcher picks it. Its time beats one set in the future by a wrong clock.
     #[test]
@@ -498,6 +512,19 @@ pub(crate) mod tests {
         assert_eq!((new["name"].as_str(), new["type"].as_str(), new["lastVersionId"].as_str()), (Some("fabric-loader-26.3"), Some("custom"), Some(FABRIC)));
         assert!(new["created"].is_string() && new["icon"].is_string());
         let _ = fs::remove_dir_all(&root);
+    }
+
+    /// The installation Fabric's installer made was given a game folder of its own in the launcher, which keeps its key:
+    /// it stays as it is, and the game of the launcher's folder gets another one, which the launcher picks.
+    #[test]
+    fn the_usual_name_is_another_game() {
+        let (root, p, all) = game("usual", json!({}));
+        let theirs = json!({"type": "custom", "name": "fabric-loader-26.3", "lastVersionId": "26.2", "lastUsed": "2026-11-13T10:00:00.000Z", "gameDir": root.join("packs/one").to_string_lossy()});
+        fs::write(root.join("launcher_profiles.json"), json!({"profiles": {"fabric-loader-26.3": theirs}, "version": 3}).to_string()).unwrap();
+        pick(&root, &p, FABRIC, "u1").unwrap();
+        assert_eq!(wrong(&root, &p, &all), None, "the launcher starts the game shown");
+        let j = crate::launcher::official::launcher_read(&root).unwrap();
+        assert_eq!((&j["profiles"]["fabric-loader-26.3"], j["profiles"].as_object().unwrap().len()), (&theirs, 2));
     }
 
     /// The Fabric installer may write its times with an offset; the launcher compares moments, so does Modivi.
@@ -594,6 +621,12 @@ pub(crate) mod tests {
         fs::create_dir_all(own.join("mods")).unwrap();
         fs::write(own.join("mods").join("a.jar"), "jar").unwrap();
         assert!(crate::launcher::official::unmake(&home, &key, &home, "u0").is_err(), "never the launcher's own folder");
+        // Its entry cannot be kept: the folder, gone into the backup already, comes back.
+        fs::create_dir_all(changes::backup_dir(&home).join("u0")).unwrap();
+        fs::write(changes::backup_dir(&home).join("u0").join(changes::INSTALL_STEP), "in the way").unwrap();
+        assert!(crate::launcher::official::unmake(&home, &key, &own, "u0").is_err());
+        assert_eq!(fs::read_to_string(own.join("mods").join("a.jar")).unwrap(), "jar", "told as failed, so nothing is gone");
+        fs::remove_dir_all(changes::backup_dir(&home).join("u0")).unwrap();
         let gone = crate::launcher::official::unmake(&home, &key, &own, "u1").unwrap();
         changes::write_journal(&home, "u1", &gone.steps);
         assert!(!own.exists() && own_folders(&home).is_empty());
@@ -673,7 +706,7 @@ pub(crate) mod tests {
         assert_eq!(install_name("neoforge", "1.21.1"), "NeoForge 1.21.1");
         // An installation added to an empty or broken list.
         let mut j = json!({});
-        add_install(&mut j, "fabric-loader-26.3", FABRIC);
+        add_install(&mut j, Path::new("home"), "fabric-loader-26.3", FABRIC);
         assert_eq!(installs(&j).len(), 1);
     }
 

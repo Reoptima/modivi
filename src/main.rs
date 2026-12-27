@@ -627,9 +627,9 @@ impl App {
         let access = access::view::Access::load(&root, look.text);
         access.put(egui_ctx);
         look.apply(egui_ctx, access.system.text_step()); // before the first frame: its letters go into the font texture at their size
+        let left = queue::left(&root); // work Modivi did not finish last time: the history knows all of it only then
         let last = changes::newest(&root).map(|b| (b, 0.0));
         let known = crashes::Known::load(&root);
-        let left = queue::left(&root); // work Modivi did not finish last time
         App {
             root,
             profiles,
@@ -716,9 +716,9 @@ impl App {
         self.page.versions_of = None;
         self.page.going = None;
         self.reset_upgrade();
-        self.page.news.clear(); // another game has other versions of the mods
-        self.home = home::Home { last: changes::newest(&self.root).map(|b| (b, 0.0)), ..Default::default() };
+        self.page.forget_news(); // another game has other versions of the mods
         (self.queue.left, self.fresh) = (queue::left(&self.root), 0);
+        self.home = home::Home { last: changes::newest(&self.root).map(|b| (b, 0.0)), ..Default::default() };
         self.lan_game_shown();
         self.catalog.game_changed();
         self.run(Vec::new());
@@ -1434,7 +1434,10 @@ impl App {
         let Some((exe, args)) = self.play.launcher.clone() else { return };
         let launcher = self.launcher_words().0;
         let started = std::process::Command::new(exe).args(args).spawn();
-        self.log.push(if started.is_ok() { t!("main-launcher-opening", launcher = &launcher) } else { t!("main-launcher-failed", launcher = &launcher) });
+        match started {
+            Ok(_) => self.log.push(t!("main-launcher-opening", launcher = &launcher)),
+            Err(e) => self.failed(t!("main-launcher-failed", launcher = &launcher), e.to_string()),
+        }
     }
 
     /// The game shown, in a few words: the official launcher's version, or another launcher's game by its name.
@@ -1521,7 +1524,7 @@ impl App {
             self.report = None; // do not search or check an install with the previous profile while reading
             self.catalog.game_changed();
             self.reset_upgrade();
-            self.page.news.clear(); // another game version has other versions of the mods
+            self.page.forget_news(); // another game version has other versions of the mods
             self.run(Vec::new());
         }
     }
@@ -1738,7 +1741,7 @@ impl App {
                 if self.profile() != previous.as_ref() {
                     self.report = None;
                     self.catalog.game_changed();
-                    self.page.news.clear(); // another game version has other versions of the mods
+                    self.page.forget_news(); // another game version has other versions of the mods
                 }
             }
             Msg::Quiz(m) => self.quiz_msg(m),
@@ -2185,7 +2188,7 @@ mod tests {
         let world = root.join("saves/Мир");
         crate::game::prefs::save_setting(&root, crate::game::prefs::WORLD_FAIR, serde_json::json!({ world.to_string_lossy(): false }));
         app.open_world(&world);
-        let map = (0..1000).find_map(|_| {
+        let map = (0..6000).find_map(|_| {
             std::thread::sleep(std::time::Duration::from_millis(10));
             let t = draw(&mut app, Vec::new());
             t.nodes.iter().any(|(_, n)| n.role() == Role::Slider).then_some(t)
@@ -2424,7 +2427,7 @@ mod tests {
         assert_eq!(focused(&draw(&mut app, Vec::new())), page, "the focus is back where it was");
 
         app.open_history();
-        let listed = (0..500).any(|_| {
+        let listed = (0..6000).any(|_| {
             std::thread::sleep(std::time::Duration::from_millis(10));
             draw(&mut app, Vec::new());
             app.history.sized()
@@ -3027,7 +3030,7 @@ mod tests {
         click(&mut w, &mut app, &t!("queue-left-go"));
         click(&mut w, &mut app, &t!("main-remove-files.ok"));
         assert!(!app.queue.tasks.is_empty(), "in the queue");
-        let gone = (0..100).any(|_| {
+        let gone = (0..3000).any(|_| {
             std::thread::sleep(std::time::Duration::from_millis(20));
             !saved.exists()
         });

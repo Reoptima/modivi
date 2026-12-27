@@ -476,7 +476,7 @@ impl App {
     /// Keeps wait `w` of the game shown (None: no more), or says why it could not be.
     fn wait_keep(&mut self, w: Option<Wait>) {
         if let Err(e) = wait::save(&self.root, w.as_ref()) {
-            self.log.push(t!("main-failed-error", error = changes::busy("wait.json", &e)));
+            self.failed(t!("main-failed-error", error = changes::busy("wait.json", &e)), e.to_string());
         }
         (self.wait.kept, self.wait.asking) = (w, false);
         self.wait.era += 1;

@@ -29,7 +29,6 @@ ui-waiting = Chwileczkę
 ui-text-step = { $n }%
 ui-back-keys = Możesz też nacisnąć Alt + strzałka w lewo albo boczny przycisk myszy „wstecz”.
 
-ui-failed-start = Nie udało się
 
 ui-category-adventure = Przygoda
 ui-category-cursed = Dziwne

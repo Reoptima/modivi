@@ -378,6 +378,7 @@ pub(crate) struct Toasts {
     number: u64,
     held: bool,
     pub(crate) seen: usize,
+    failures: std::collections::HashSet<String>, // the log's lines about failures (`App::failed`)
     pub(crate) raw: Option<(String, String)>, // a failure's log line and the error as it came, for its «Подробности»
     after: Option<(u64, Toast)>, // of a task whose game is being read again: said once it is known what came of it
 }
@@ -404,7 +405,9 @@ pub(crate) struct Toast {
     lines: Vec<String>,  // what was done, a line each
     undo: Vec<Fix>,      // what the button does; empty: no button
     label: &'static str, // the button's word
+    back: bool,          // «Вернуть», with its arrow; not «Отменить» after a way back: some languages have one word for both
     since: f64,          // when it appeared; negative: not drawn yet
+    failure: Option<String>, // the first of `lines` about a failure
     raw: String,         // a failure's error as it came, under «Подробности»; empty: none
     game: Option<crate::queue::Game>, // the game (or server's folder) the undo is for: the task's, maybe not the one shown
     freed: u64,          // what a cleaning freed, in bytes: then it says the sum, counting up to it
@@ -414,12 +417,11 @@ pub(crate) struct Toast {
 
 impl Toast {
     pub(crate) fn new(warn: bool, lines: Vec<String>, undo: Vec<Fix>, label: &'static str) -> Self {
-        Toast { warn, lines, undo, label, since: -1.0, raw: String::new(), game: None, freed: 0, first: String::new(), fix: None }
+        Toast { warn, lines, undo, label, back: true, since: -1.0, failure: None, raw: String::new(), game: None, freed: 0, first: String::new(), fix: None }
     }
 
     fn say(&self) -> String {
-        let failure = self.lines.iter().find(|l| is_failure(l));
-        match (self.lines.len(), failure) {
+        match (self.lines.len(), &self.failure) {
             _ if self.freed > 0 => crate::game::space::freed(self.freed),
             _ if !self.first.is_empty() => self.first.clone(),
             (0, _) => t!("windows-toast-done"),
@@ -483,9 +485,9 @@ impl App {
         let label = if undoing { ts!("windows-toast-cancel") } else { ts!("windows-undo") };
         let freed = if failed > 0 { 0 } else { freed };
         // «Подробности» of the failure the toast names: its first.
-        let failure = lines.iter().find(|l| is_failure(l));
-        let raw = self.toast.raw.take().filter(|(l, _)| Some(l) == failure).map(|(_, r)| r).unwrap_or_default();
-        let toast = Toast { game: Some(game), freed, raw, first, ..Toast::new(failed > 0 || kept > 0, lines, undo, label) };
+        let failure = lines.iter().find(|l| self.toast.failures.contains(*l)).cloned();
+        let raw = self.toast.raw.take().filter(|(l, _)| Some(l) == failure.as_ref()).map(|(_, r)| r).unwrap_or_default();
+        let toast = Toast { game: Some(game), freed, failure, raw, first, back: !undoing, ..Toast::new(failed > 0 || kept > 0, lines, undo, label) };
         // Whether the game has a problem now that it had not is known in a moment: not "done" till then.
         match self.queue.get(id).is_some_and(|t| t.before.is_some() && t.done.iter().any(|(_, ok)| *ok)) {
             true => self.toast.after = Some((id, toast)),
@@ -537,6 +539,7 @@ impl App {
         if !self.toast.raw.as_ref().is_some_and(|(l, _)| unseen.contains(l)) {
             self.toast.raw = Some((line.clone(), raw));
         }
+        self.toast.failures.insert(line.clone());
         self.log.push(line);
     }
 
@@ -545,7 +548,7 @@ impl App {
         if !self.busy() && self.log.len() > self.toast.seen {
             for text in self.log[self.toast.seen..].iter().cloned() {
                 let raw = self.toast.raw.take_if(|(line, _)| line == &text).map(|(_, raw)| raw).unwrap_or_default();
-                self.toast.push(Toast { raw, ..Toast::new(is_failure(&text), vec![text], Vec::new(), "") });
+                self.toast.push(Toast { raw, ..Toast::new(self.toast.failures.contains(&text), vec![text], Vec::new(), "") });
             }
             self.toast.seen = self.log.len();
         }
@@ -635,11 +638,9 @@ impl App {
                             }
                             if !t.undo.is_empty() {
                                 let tip = t!("windows-toast-undo-tip");
-                                // «Вернуть» with its arrow; «Отменить» (after a way back) without.
-                                let back = t.label == ts!("windows-undo");
                                 let add = |ui: &mut egui::Ui, k| {
                                     let words = RichText::new(t.label).strong();
-                                    ui.add(if back { Button::new((undo_icon(15.0, k), words)) } else { Button::new(words) })
+                                    ui.add(if t.back { Button::new((undo_icon(15.0, k), words)) } else { Button::new(words) })
                                 };
                                 let b = turning(ui, add).tip(tip.as_str());
                                 undo = b.clicked();
@@ -1098,10 +1099,10 @@ impl App {
             args.push(pack.to_string_lossy().into_owned());
             std::process::Command::new(exe).args(args).spawn().map(|_| ()).map_err(|e| e.to_string())
         });
-        self.log.push(match opened {
-            Ok(()) => t!("windows-way-opened", launcher = name),
-            Err(_) => t!("windows-way-not-opened", launcher = name),
-        });
+        match opened {
+            Ok(()) => self.log.push(t!("windows-way-opened", launcher = name)),
+            Err(e) => self.failed(t!("windows-way-not-opened", launcher = name), e),
+        }
     }
 
     /// «Вернуть» on a message of a task: asked about as any change in the game shown (or its server); in another game
@@ -1280,6 +1281,31 @@ mod tests {
             }
         }
         let _ = std::fs::remove_dir_all(home);
+    }
+
+    /// What a message is does not hang on its words: a failure is one in every language, and «Вернуть» is told from
+    /// «Отменить» where they are one word.
+    #[test]
+    fn a_failure_by_its_mark() {
+        use crate::testkit;
+        let root = testkit::game_folder("toast-mark");
+        let ctx = egui::Context::default();
+        let mut app = App::before_check(&ctx, root.clone());
+        let mut win = testkit::Window::new(&ctx, 1280., 820.);
+        app.failed("Nope".into(), String::new());
+        win.settle(&mut app);
+        assert!(app.toast.now.take().is_some_and(|t| t.warn));
+        let p = testkit::fabric_game();
+        let game = crate::queue::Game { root: root.clone(), p, at: None, name: String::new() };
+        for undoing in [false, true] {
+            app.log.push("Done".into());
+            app.failed("Nope".into(), "raw".into());
+            app.done_toast(9, Some(root.join("modivi/backup/s")), 1, 2, (Vec::new(), undoing), game.clone(), 0);
+            let t = app.toast.now.take().unwrap();
+            assert_eq!((t.failure.as_deref(), t.raw.as_str(), t.back), (Some("Nope"), "raw", !undoing));
+            assert!(t.say().contains("Nope"));
+        }
+        let _ = std::fs::remove_dir_all(root);
     }
 
     /// A long failure with buttons, in a narrow window: the words take the whole width, the buttons are under them. They

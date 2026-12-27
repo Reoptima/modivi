@@ -9,6 +9,7 @@ pub mod changes;
 pub mod checks;
 pub mod config;
 pub mod crash;
+pub mod doing;
 pub mod dropped;
 pub mod enable;
 pub(crate) mod install;

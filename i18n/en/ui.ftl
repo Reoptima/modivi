@@ -28,7 +28,6 @@ ui-waiting = Please wait
 ui-text-step = { $n }%
 ui-back-keys = You can also press Alt + Left arrow, or the back button on the side of your mouse.
 
-ui-failed-start = Couldn't
 
 ui-category-adventure = Adventure
 

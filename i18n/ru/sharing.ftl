@@ -60,7 +60,6 @@ sharing-picture-copied = Картинка скопирована — встав�
 sharing-picture-saved = Картинка сохранена: { $file }
 # $error: what went wrong.
 sharing-picture-save-failed = Не получилось сохранить картинку: { $error }
-# These two start with the words of a failure (ui-failed-start), so they are shown as one.
 sharing-picture-too-big = Не получилось сделать картинку: столько файлов в одну не помещается. Сохрани лучше файл сборки.
 sharing-picture-empty = Не получилось сделать картинку: ни одного выбранного файла нет на Modrinth.
 

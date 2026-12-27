@@ -714,7 +714,7 @@ mod tests {
         let kept = || crate::game::changes::batches(&root).iter().any(|b| b.path.join("saves/Замок/region/r.0.0.mca").is_file());
         let done = || level.is_file() && !region.exists() && kept();
         w.until(&mut app, 20.0, |_| done());
-        assert!(done(), "what appeared is whole in the backup");
+        assert!(done(), "what appeared is whole in the backup: {:?} {:?}", app.log, app.queue.tasks.iter().map(|t| t.done.len()).collect::<Vec<_>>());
         let _ = fs::remove_dir_all(&root);
     }
 

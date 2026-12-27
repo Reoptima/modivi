@@ -375,7 +375,8 @@ fn turned(o: &mut Open, g: Cam, d: egui::Vec2) {
 /// held does not make the camera jump. N switches flying through blocks and among them (the game's F3 + N); Space pressed
 /// twice is told apart from its repeats; M goes back to the map, as the button «3D». Only while the view has the keyboard,
 /// or nothing has. C with Ctrl comes as «Copy» (egui-winit's clipboard keys), not among the keys held: held from it till C
-/// comes up (`copied`).
+/// comes up (`copied`). The letters that move, turn and tilt go by their place on the keyboard, as the game's do: W A S D
+/// are beside each other on a French one too, though they write Z Q S D there.
 fn keys(ctx: &egui::Context, resp: &egui::Response, copied: &mut bool) -> (Held, bool, bool, bool) {
     let mut held = Held::default();
     let (mine, free) = ctx.memory(|m| (m.has_focus(resp.id), m.focused().is_none()));
@@ -383,6 +384,17 @@ fn keys(ctx: &egui::Context, resp: &egui::Response, copied: &mut bool) -> (Held,
         let arrows = egui::EventFilter { horizontal_arrows: true, vertical_arrows: true, ..Default::default() };
         ctx.memory_mut(|m| m.set_focus_lock_filter(resp.id, arrows));
     }
+    // The place of each key that writes something else than its place does; most keyboards have none.
+    let id = egui::Id::unique("view3d-keys");
+    let mut places: std::collections::HashMap<Key, Key> = ctx.data(|d| d.get_temp(id)).unwrap_or_default();
+    ctx.input(|i| {
+        for e in &i.events {
+            if let egui::Event::Key { key, physical_key: Some(at), pressed: true, .. } = e {
+                if key == at { places.remove(key) } else { places.insert(*key, *at) };
+            }
+        }
+    });
+    ctx.data_mut(|d| d.insert_temp(id, places.clone()));
     ctx.input(|i| {
         let ours = (mine || free) && !i.modifiers.alt;
         for e in &i.events {
@@ -395,7 +407,8 @@ fn keys(ctx: &egui::Context, resp: &egui::Response, copied: &mut bool) -> (Held,
         if !ours {
             return (held, false, false, false);
         }
-        let d = |a: Key, b: Key| (i.key_down(a) || i.key_down(b)) as i8 as f32;
+        let down = |k: Key| i.keys_down.iter().any(|w| places.get(w).unwrap_or(w) == &k);
+        let d = |a: Key, b: Key| (down(a) || down(b)) as i8 as f32;
         held.go = [d(Key::ArrowRight, Key::D) - d(Key::ArrowLeft, Key::A), d(Key::ArrowUp, Key::W) - d(Key::ArrowDown, Key::S), d(Key::Space, Key::Space) - i.modifiers.shift as i8 as f32];
         (held.turn, held.tilt, held.zoom) = (d(Key::E, Key::E) - d(Key::Q, Key::Q), d(Key::R, Key::PageUp) - d(Key::F, Key::PageDown), d(Key::Plus, Key::Equals) - d(Key::Minus, Key::Minus));
         (held.fast, held.low, held.near) = (i.modifiers.command, i.modifiers.shift, i.key_down(Key::C) || *copied);
@@ -564,5 +577,31 @@ pub(super) fn to_surface(o: &mut Open, now: f64) {
         f.body = Some(Body { feet: [e[0], y + 0.01, e[2]], ..Default::default() });
         f.soars = false;
         (o.cam, o.from) = (goal, goal); // on its feet there at once
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// On a French keyboard Z is where W is on others, and Q where A is.
+    #[test]
+    fn the_letters_go_by_their_place() {
+        let ctx = egui::Context::default();
+        let go = |key, at, pressed| {
+            let mut out = Held::default();
+            let events = vec![egui::Event::Key { key, physical_key: at, pressed, repeat: false, modifiers: Default::default() }];
+            let mut drawn = ctx.run_ui(egui::RawInput { events, ..Default::default() }, |ui| {
+                let resp = ui.allocate_response(egui::vec2(10., 10.), egui::Sense::click());
+                out = keys(ui.ctx(), &resp, &mut false).0;
+            });
+            drawn.textures_delta.clear();
+            (out.go, out.turn)
+        };
+        assert_eq!(go(Key::Z, Some(Key::W), true), ([0., 1., 0.], 0.));
+        assert_eq!(go(Key::Z, Some(Key::W), false), ([0.; 3], 0.));
+        assert_eq!(go(Key::Q, Some(Key::A), true), ([-1., 0., 0.], 0.));
+        assert_eq!(go(Key::Q, Some(Key::A), false), ([0.; 3], 0.));
+        assert_eq!(go(Key::W, None, true), ([0., 1., 0.], 0.));
     }
 }

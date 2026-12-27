@@ -7,11 +7,27 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 /// A new empty folder for one test, `<temp>/modivi-<name>-<process>`: tests write only in such folders. The name
-/// is the test's own, so tests running at the same time do not meet.
+/// is the test's own, so tests running at the same time do not meet. It goes away with the test's thread.
 pub fn temp(name: &str) -> PathBuf {
+    struct Mine(Vec<PathBuf>);
+    impl Drop for Mine {
+        fn drop(&mut self) {
+            for dir in &self.0 {
+                // A thread the test left behind may still be reading there.
+                for _ in 0..20 {
+                    if fs::remove_dir_all(dir).is_ok() || !dir.exists() {
+                        break;
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(50));
+                }
+            }
+        }
+    }
+    thread_local!(static MINE: std::cell::RefCell<Mine> = const { std::cell::RefCell::new(Mine(Vec::new())) });
     let dir = std::env::temp_dir().join(format!("modivi-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
+    MINE.with_borrow_mut(|m| m.0.push(dir.clone()));
     dir
 }
 
@@ -111,12 +127,14 @@ pub struct Window {
     pub scale: f32,
     /// What the last frame painted.
     pub shapes: Vec<eframe::egui::epaint::ClippedShape>,
+    /// How soon it asked for the next one.
+    pub next: std::time::Duration,
 }
 
 impl Window {
     pub fn new(ctx: &eframe::egui::Context, width: f32, height: f32) -> Window {
         ctx.enable_accesskit();
-        Window { ctx: ctx.clone(), frame: eframe::Frame::_new_kittest(), time: 0.0, size: eframe::egui::vec2(width, height), scale: 1.0, shapes: Vec::new() }
+        Window { ctx: ctx.clone(), frame: eframe::Frame::_new_kittest(), time: 0.0, size: eframe::egui::vec2(width, height), scale: 1.0, shapes: Vec::new(), next: Default::default() }
     }
 
     /// One frame, with these events; what a screen reader is given.
@@ -128,6 +146,7 @@ impl Window {
         let mut out = self.ctx.run_ui(input, |ui| eframe::App::ui(app, ui, &mut self.frame));
         out.textures_delta.clear();
         self.shapes = std::mem::take(&mut out.shapes);
+        self.next = out.viewport_output[&eframe::egui::ViewportId::ROOT].repaint_delay;
         out.platform_output.accesskit_update.take().expect("AccessKit is on")
     }
 
@@ -145,13 +164,13 @@ impl Window {
     }
 
     /// Frames until `ready` finds in the tree what the test waits for (work done off the window's thread: the search's
-    /// list, a folder read), or `secs` of real time went by; the last one's tree. A count of frames is no wait when the
-    /// tests run side by side and the computer is busy.
+    /// list, a folder read), or `secs` of real time went by, never less than a minute; the last one's tree. A count of
+    /// frames is no wait when the tests run side by side and the computer is busy.
     pub fn until(&mut self, app: &mut crate::App, secs: f64, ready: impl Fn(&eframe::egui::accesskit::TreeUpdate) -> bool) -> eframe::egui::accesskit::TreeUpdate {
         let start = std::time::Instant::now();
         loop {
             let t = self.draw(app);
-            if ready(&t) || start.elapsed().as_secs_f64() > secs {
+            if ready(&t) || start.elapsed().as_secs_f64() > secs.max(60.0) {
                 return t;
             }
             std::thread::sleep(std::time::Duration::from_millis(10));
@@ -246,4 +265,52 @@ pub fn game_folder(name: &str) -> PathBuf {
     let settings = r#"{"game":"-","tour":1,"update_auto":false,"news_seen":"99.0","access":{"welcomed":true}}"#;
     fs::write(root.join("modivi/settings.json"), settings).unwrap();
     root
+}
+
+// ---------- the internet ----------
+
+/// Whether this run of the tests may ask the internet: only one that takes the ignored tests too. The others get no
+/// answer at once, as on a computer that is not connected, or one that a test made up (`answers`).
+fn online() -> bool {
+    static YES: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::args().any(|a| a == "--ignored" || a == "--include-ignored"));
+    *YES
+}
+
+/// The addresses of sites for `net::agent`: this computer's own always, the rest only when `online`.
+#[derive(Debug, Default)]
+pub struct NoNet(ureq::unversioned::resolver::DefaultResolver);
+
+impl ureq::unversioned::resolver::Resolver for NoNet {
+    fn resolve(&self, uri: &ureq::http::Uri, config: &ureq::config::Config, wait: ureq::unversioned::transport::NextTimeout) -> Result<ureq::unversioned::resolver::ResolvedSocketAddrs, ureq::Error> {
+        if !online() && !matches!(uri.host(), Some("127.0.0.1" | "localhost")) {
+            return Err(ureq::Error::HostNotFound);
+        }
+        self.0.resolve(uri, config, wait)
+    }
+}
+
+type Site = dyn Fn(&str, &serde_json::Value) -> Option<Result<serde_json::Value, String>> + Send + Sync;
+static SITES: std::sync::RwLock<Vec<(usize, std::sync::Arc<Site>)>> = std::sync::RwLock::new(Vec::new());
+
+/// Answers made up until this is dropped.
+pub struct Answers(usize);
+
+/// `site` answers questions to Modrinth and the loaders' sites, by the address and what was sent there: None for one
+/// that is not its own, as tests run at the same time.
+pub fn answers(site: impl Fn(&str, &serde_json::Value) -> Option<Result<serde_json::Value, String>> + Send + Sync + 'static) -> Answers {
+    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    SITES.write().unwrap_or_else(|e| e.into_inner()).push((n, std::sync::Arc::new(site)));
+    Answers(n)
+}
+
+impl Drop for Answers {
+    fn drop(&mut self) {
+        SITES.write().unwrap_or_else(|e| e.into_inner()).retain(|(n, _)| *n != self.0);
+    }
+}
+
+pub fn answer(url: &str, body: &serde_json::Value) -> Option<Result<serde_json::Value, String>> {
+    let sites: Vec<_> = SITES.read().unwrap_or_else(|e| e.into_inner()).iter().map(|(_, s)| s.clone()).collect();
+    sites.iter().find_map(|s| s(url, body))
 }

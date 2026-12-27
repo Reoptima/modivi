@@ -222,7 +222,7 @@ impl Change {
         Change { path, before, after, kept: None }
     }
 
-    fn name(&self) -> String {
+    pub fn name(&self) -> String {
         changes::name(&self.path)
     }
 
@@ -341,6 +341,11 @@ pub fn undo(root: &Path, batch: &Path, s: &Undo) -> Option<Change> {
         (None, Some(r)) => index.join(r),
         _ => return None,
     };
+    // The step did nothing to it (it could not be written, or that Modivi did not know of records), and it names the
+    // file that comes back.
+    if kept.is_none() && s.old.is_some() && now.and_then(Record::file) == s.old.as_deref().map(base) {
+        return None;
+    }
     let other = |f: &str| here(&dir, f) && s.old.as_deref().map(base) != Some(f);
     if now.is_none() && records.iter().find(|r| r.path == path).and_then(Record::file).is_some_and(other) {
         return None;
@@ -820,6 +825,19 @@ project-id = 238222";
         assert_eq!(record(&root, "sodium.pw.toml").unwrap(), SODIUM);
     }
 
+    /// The undo of an update that left the record alone (it could not be written, or that Modivi knew of no records)
+    /// leaves it alone too: it names the file that comes back.
+    #[test]
+    fn a_record_left_alone_is_not_taken_by_the_undo() {
+        let root = game("alone", &["sodium-0.9.0.jar"], &[("sodium.pw.toml", SODIUM)]);
+        let (jar, before) = (root.join("mods/sodium-0.9.0.jar"), all(&root));
+        let step = Undo { new: Some("sodium-0.9.0.jar".into()), ..changes::backup_in(&root, &root, &jar, "a").unwrap() };
+        fs::write(&jar, "another build").unwrap();
+        changes::write_journal(&root, "a", &[step]);
+        back(&root, "a", "b").unwrap();
+        assert_eq!(all(&root), before);
+    }
+
     /// Names that are paths, from the network or in a record, lead nowhere; a broken record, or one made in a way nobody
     /// knows, stays as it is. The mod is updated all the same.
     #[test]
@@ -889,7 +907,7 @@ project-id = 238222";
         for moment in 0..3 {
             let root = game("cut", &["sodium-0.9.0.jar"], &[("sodium.pw.toml", SODIUM)]);
             let before = all(&root);
-            // As `apply::swap_recorded` goes: the copy of the record, the new file, the record.
+            // As `apply::exchange` goes: the copy of the record, the new file, the record.
             changes::start_journal(&root, "2026-12-23_10-00-00", None).unwrap();
             let mut change = change(&root, "mods", Some("sodium-0.9.0.jar"), "sodium-0.9.2.jar", Some(&sodium()), "2026-12-23_10-00-00").unwrap();
             change.keep(&root, "mods", "2026-12-23_10-00-00").unwrap();

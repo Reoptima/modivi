@@ -22,7 +22,6 @@ ui-waiting = 请稍等
 ui-text-step = { $n }%
 ui-back-keys = 也可以按 Alt + 左方向键，或鼠标侧面的“后退”键。
 
-ui-failed-start = 没能
 
 ui-category-adventure = 冒险
 

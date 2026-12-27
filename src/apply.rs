@@ -2,6 +2,7 @@
 //! replaced files go to `<game>/modivi/backup/<time>/` (see `game/changes.rs`).
 
 use crate::game::changes::{self, Undo};
+use crate::game::doing;
 use crate::game::model::{Item, Kind, Profile, Remote};
 use crate::launcher::official::{install_loader, set_memory};
 use crate::launcher::prism;
@@ -327,7 +328,7 @@ pub fn apply(fix: &Fix, root: &Path, p: &Profile, stamp: &str, shared: &Shared) 
         // The launcher's own file: only while it is closed (`starter::closed`).
         Fix::Loader { version, mc } => crate::launcher::starter::closed().and_then(|()| install_loader(root, p, mc, version, stamp)),
         Fix::Pick { version } => crate::launcher::starter::closed().and_then(|()| crate::launcher::starter::pick(root, p, version, stamp)),
-        Fix::Disable(path) => done(t!("net-disabled", name = shared.get(path)), vec![changes::switch_off(root, path)?]),
+        Fix::Disable(path) => done(t!("net-disabled", name = shared.get(path)), vec![changes::switch_off(root, path, stamp)?]),
         Fix::Memory { gb, .. } => crate::launcher::starter::closed().and_then(|()| set_memory(root, p, *gb, stamp)),
         Fix::NewInstall { .. } | Fix::Carry(_) => crate::launcher::fresh::put(root, p, fix, std::slice::from_ref(fix), stamp, shared.watch()),
         Fix::Settings { pack, entries } => crate::share::pack::put_settings(root, pack, entries, stamp),
@@ -349,7 +350,7 @@ pub fn apply(fix: &Fix, root: &Path, p: &Profile, stamp: &str, shared: &Shared) 
         Fix::Options(set) => crate::game::options::apply(root, set, stamp),
         Fix::Extract { pack, entry, kind, old } => extract(root, pack, entry, *kind, (old.as_deref(), shared), false, stamp),
         Fix::Foreign { pack, entry, kind, old } => extract(root, pack, entry, *kind, (old.as_deref(), shared), *kind == Kind::Mod, stamp),
-        Fix::World { pack, folder } => crate::share::world_pack::put_world(root, pack, folder),
+        Fix::World { pack, folder } => crate::share::world_pack::put_world(root, pack, folder, stamp),
         Fix::CopyWorld { world } => crate::world::copies::keep(root, p, world, shared.watch()),
         Fix::WorldBack { copy, world } => crate::world::copies::put_back(root, p, copy, world, stamp, shared.watch()),
         Fix::Toggle { kind, path, on } => {
@@ -483,19 +484,7 @@ fn swap_with(
     let file: &str = &if off { format!("{file}.disabled") } else { file.to_string() };
     let to = old.with_file_name(file);
     let mut moved: Vec<(PathBuf, Undo)> = Vec::new(); // where each file was, and its step
-    let recorded = prism::index(root, &changes::rel_dir(root, old)).is_some();
-    let put = (|| {
-        if recorded {
-            return swap_recorded(root, old, tmp, &to, from, stamp, publish, &mut moved);
-        }
-        if let Some(there) = changes::on_disk(&to).filter(|there| !changes::same_file(old, there)) {
-            let step = changes::backup(root, &there, stamp)?;
-            moved.push((there, step));
-        }
-        moved.push((old.to_path_buf(), changes::backup(root, old, stamp)?));
-        publish(tmp, &to).map_err(|e| changes::busy(file, &e))
-    })();
-    if let Err(e) = put {
+    if let Err(e) = exchange(root, old, tmp, &to, from, stamp, publish, &mut moved) {
         let _ = fs::remove_file(tmp);
         // Back from the backup, the last moved first: the game folder is as it was. Never in place of a file that
         // appeared while the failed install was in progress.
@@ -515,14 +504,14 @@ fn swap_with(
     Ok(steps)
 }
 
-/// `swap_with` in a game of Prism Launcher, with the mod's record there (`launcher::prism`). The record names a file that
-/// is there at every moment, so a power cut does not cost it, and Prism, open meanwhile, seldom throws it away (for the
-/// rest, `prism::show`): the new file comes in beside the old one, the record turns to it, the old file goes last. A new
-/// file of the same name (on this disk: `changes::same_file`) takes the old one's place at once, the copy kept first.
-/// When something does not go, the new file goes and the record is as it was; what is in `moved` then comes back in
-/// `swap_with`.
+/// The files of `swap_with`: one of them is there at every moment, so a power cut does not cost the mod. The new file
+/// comes in beside the old one, which goes last. In a game of Prism Launcher the mod's record there (`launcher::prism`)
+/// turns in between: it names a file that is there, and Prism, open meanwhile, seldom throws it away (for the rest,
+/// `prism::show`). A new file of the same name (on this disk: `changes::same_file`) takes the old one's place at once,
+/// the copy kept first. When something does not go, the new file goes and the record is as it was; what is in `moved`
+/// then comes back in `swap_with`.
 #[allow(clippy::too_many_arguments)]
-fn swap_recorded(
+fn exchange(
     root: &Path, old: &Path, tmp: &Path, to: &Path, from: Option<&prism::Source>, stamp: &str,
     publish: impl FnOnce(&Path, &Path) -> std::io::Result<()>, moved: &mut Vec<(PathBuf, Undo)>,
 ) -> Result<(), String> {
@@ -537,6 +526,7 @@ fn swap_recorded(
     if let Some(r) = &mut record {
         r.keep(root, &dir, stamp)?;
     }
+    doing::intend(root, stamp, [Undo { dir: dir.clone(), old: Some(was.clone()), new: Some(file.clone()), record: record.as_ref().map(prism::Change::name), ..Default::default() }])?;
     let turn = |stays: bool| record.as_ref().filter(|r| r.stays() == stays).is_none_or(prism::Change::put);
     let mut added = None; // what is to go again when the rest fails: the new file, or the copy of the one it replaces
     let put = (|| {
@@ -553,7 +543,7 @@ fn swap_recorded(
         publish(tmp, to).map_err(busy)?;
         added = Some(to.to_path_buf());
         let turned = turn(true);
-        let step = changes::backup_in(root, root, old, stamp)?;
+        let step = changes::put_away(root, root, old, stamp)?;
         Ok((step, turned & turn(false)))
     })();
     match put {
@@ -583,6 +573,7 @@ fn place(root: &Path, kind: Kind, tmp: &Path, file: &str, from: Option<&prism::S
         return swap(root, kind, &there, tmp, file, from, stamp);
     }
     let mut step = Undo { dir: kind.dir().into(), new: Some(file.into()), ..Default::default() };
+    doing::intend(root, stamp, [step.clone()])?;
     fs::create_dir_all(root.join(kind.dir())).and_then(|_| move_in(tmp, &dest)).map_err(|e| {
         let _ = fs::remove_file(tmp);
         changes::busy(file, &e)
@@ -763,8 +754,16 @@ fn bring(f: &Fix, i: usize, root: &Path, p: &Profile, shared: &Shared) -> Result
             }
             Ok(files)
         }
-        Fix::Extract { pack, entry, kind, old } => Ok(vec![unpack(root, pack, entry, *kind, (old.as_deref(), shared), false, i)?]),
-        Fix::Foreign { pack, entry, kind, old } => Ok(vec![unpack(root, pack, entry, *kind, (old.as_deref(), shared), true, i)?]),
+        Fix::Extract { pack, entry, kind, old } | Fix::Foreign { pack, entry, kind, old } => {
+            let new = unpack(root, pack, entry, *kind, (old.as_deref(), shared), matches!(f, Fix::Foreign { .. }), i)?;
+            // In already, before the batch was broken off: the pack has it still, and it would be told as a second copy.
+            let there = old.as_ref().map_or_else(|| root.join(kind.dir()).join(&new.new.file), |o| o.with_file_name(&new.new.file));
+            if old.as_ref().is_none_or(|o| !o.exists()) && changes::same_bytes(&there, &new.tmp) {
+                let _ = fs::remove_file(&new.tmp);
+                return Ok(Vec::new());
+            }
+            Ok(vec![new])
+        }
         _ => Ok(Vec::new()),
     }
 }
@@ -860,9 +859,10 @@ pub fn run(job: &Job, shared: &Shared, told: &(dyn Fn(&Fix, Result<String, Strin
     // even a backup directory there (Prism checks the parent of the game).
     let installing = plan.first.first().is_some_and(|&i| plan.fixes[i].makes_game());
     let staged = crate::stage::wanted(&plan.fixes, &job.p.mc);
-    // A long time may go by before the first change: what is left is written down before it.
-    let initial = (staged || plan.fixes.iter().all(|f| matches!(f, Fix::Write { .. })))
-        .then(|| serde_json::json!({"profile": &job.p.id, "fixes": &plan.fixes}));
+    // Broken off at the very first change, it is to be finished too: what is left is written down before it.
+    let whole: Vec<&Fix> = plan.fixes.iter().filter(|f| !matches!(f, Fix::Clean(_))).collect();
+    let initial = Some(serde_json::json!({"profile": &job.p.id, "fixes": whole}));
+    let _work = doing::Work::begin(&job.root, &job.stamp);
     if journals && !installing && let Err(e) = changes::start_journal(&job.root, &job.stamp, initial) {
         for f in &plan.fixes { told(f, Err(e.clone())); }
         return Ran { journal_failed: false, changed: false, failed: plan.fixes.len(), held: Vec::new(), kept: Vec::new(), dangers: Vec::new(), freed: 0 };
@@ -896,6 +896,9 @@ pub fn run(job: &Job, shared: &Shared, told: &(dyn Fn(&Fix, Result<String, Strin
                 if let (Some(file), Ok(mut d)) = (danger_in(f, &e), dangers.lock()) {
                     d.push(file);
                 }
+                // What it did before it failed, and could not take back, is to be undone too.
+                let more = doing::begun(&job.root, &job.stamp, &t.0);
+                t.0.extend(more);
                 Err(e)
             }
         };
@@ -916,6 +919,7 @@ pub fn run(job: &Job, shared: &Shared, told: &(dyn Fn(&Fix, Result<String, Strin
         if watch.stopped() {
             return;
         }
+        doing::begin();
         // Restores run serially and must share the reverse journal with every
         // other fix, including earlier failed attempts that moved some files.
         let result = if let Fix::Restore(path) = f {
@@ -1032,6 +1036,9 @@ pub fn run(job: &Job, shared: &Shared, told: &(dyn Fn(&Fix, Result<String, Strin
     if journals && steps.is_empty() && !(installing && crate::launcher::fresh::begun(&job.root)) { changes::finish_empty(&job.root, &job.stamp); }
     let journal_failed = changes::write_journal_as(&job.root, &job.stamp, job.what, &steps).is_err()
         || journal_error.load(Relaxed) || (journals && changes::pending(&job.root, &job.stamp));
+    if !journal_failed {
+        doing::over(&job.root, &job.stamp);
+    }
     if !steps.is_empty() {
         changes::share(&job.root); // before the window is free again: nothing else touches the backups meanwhile
         prism::show(&job.root, &steps);
@@ -1087,6 +1094,25 @@ impl Staged {
 mod tests {
     use super::*;
 
+    /// A pack broken off and gone on with: what it had put in by then is in, not lost and not a second copy.
+    #[test]
+    fn files_of_a_pack_in_already() {
+        let root = crate::testkit::game_folder("pack-again");
+        fs::create_dir_all(root.join("mods")).unwrap();
+        fs::write(root.join("mods/a-1.jar"), crate::testkit::jar(&[("fabric.mod.json", br#"{"schemaVersion":1,"id":"a","version":"1"}"#)])).unwrap();
+        let pack = root.join("modivi/p.mrpack");
+        let jar = |id: &str| crate::testkit::jar(&[("fabric.mod.json", format!(r#"{{"schemaVersion":1,"id":"{id}","version":"2"}}"#).as_bytes())]);
+        fs::create_dir_all(root.join("modivi")).unwrap();
+        fs::write(&pack, crate::testkit::jar(&[("overrides/mods/a-2.jar", &jar("a")), ("overrides/mods/b.jar", &jar("b"))])).unwrap();
+        let get = |file: &str, old| Fix::Extract { pack: pack.clone(), entry: format!("overrides/mods/{file}"), kind: Kind::Mod, old };
+        let job = |stamp: &str| Job { root: root.clone(), p: crate::testkit::fabric_game(), stamp: stamp.into(), what: changes::What::Change, fixes: vec![get("a-2.jar", Some(root.join("mods/a-1.jar"))), get("b.jar", None)] };
+        assert_eq!(run(&job("one"), &Shared::default(), &|_, r| drop(r.unwrap())).failed, 0);
+        let again = run(&job("two"), &Shared::default(), &|_, r| drop(r.unwrap()));
+        assert!(again.failed == 0 && !again.changed && again.kept.is_empty(), "{:?}", again.kept);
+        assert_eq!(crate::testkit::names(&root.join("mods")), ["a-2.jar", "b.jar"]);
+        let _ = fs::remove_dir_all(&root);
+    }
+
     #[test]
     fn risk_full_disk_while_publishing_update_rolls_back_both_names() {
         let root = crate::testkit::game_folder("disk-update");
@@ -1097,7 +1123,7 @@ mod tests {
         fs::write(&to, "other").unwrap();
         fs::write(&tmp, "new").unwrap();
         let result = swap_with(&root, Kind::Mod, &old, &tmp, "b.jar", None, "failed", |_, _| {
-            assert!(!old.exists() && !to.exists());
+            assert!(old.exists() && !to.exists());
             Err(std::io::ErrorKind::StorageFull.into())
         });
         assert!(result.is_err() && !tmp.exists());
@@ -1179,7 +1205,7 @@ mod tests {
             };
             let mut process = child(stage).spawn().unwrap();
             let start = std::time::Instant::now();
-            while !root.join("ready").exists() && start.elapsed().as_secs() < 15 && process.try_wait().unwrap().is_none() {
+            while !root.join("ready").exists() && start.elapsed().as_secs() < 60 && process.try_wait().unwrap().is_none() {
                 std::thread::sleep(std::time::Duration::from_millis(10));
             }
             if process.try_wait().unwrap().is_none() { process.kill().unwrap(); }
@@ -1616,7 +1642,7 @@ mod tests {
     #[test]
     #[ignore]
     fn update_install_backup() {
-        let root = std::env::temp_dir().join(format!("modivi-test-{}", stamp()));
+        let root = crate::testkit::temp("update-install");
         let mods = root.join("mods");
         fs::create_dir_all(&mods).unwrap();
         let p = Profile { id: "t".into(), mc: "26.3".into(), loader: "fabric".into(), loader_ver: "0.20.1".into(), ..Default::default() };

@@ -62,7 +62,8 @@ pub fn clean(root: &Path, what: &Clean) -> Result<u64, String> {
         // A world's copy has rules of its own (`world::copies_all::remove`).
         Clean::Batch(_) | Clean::WorldCopy { .. } => return Err(t!("space-not-batch")),
         Clean::OldCrashes => {
-            let mut files: Vec<PathBuf> = fs::read_dir(root.join("crash-reports")).into_iter().flatten().flatten().map(|e| e.path()).collect();
+            let mut files: Vec<PathBuf> = fs::read_dir(root.join("crash-reports")).into_iter().flatten().flatten()
+                .map(|e| e.path()).filter(|p| super::crash_report(&crate::game::changes::name(p)) && p.is_file()).collect();
             files.sort(); // the names carry the date
             for f in files.iter().rev().skip(10) {
                 remove(f);
@@ -203,7 +204,7 @@ mod tests {
         }
     }
 
-    /// The old cleaning keeps its rules: the ten newest crash reports stay.
+    /// The old cleaning keeps its rules: the ten newest crash reports stay, and so does what the player keeps there.
     #[test]
     fn keeps_ten_crash_reports() {
         let root = temp("space-crashes");
@@ -211,9 +212,15 @@ mod tests {
         for d in 10..22 {
             fs::write(root.join(format!("crash-reports/crash-2026-10-{d}_10.00.00-client.txt")), "x").unwrap();
         }
+        fs::create_dir_all(root.join("crash-reports/archive")).unwrap();
+        fs::write(root.join("crash-reports/archive/note.txt"), "mine").unwrap();
+        let job = super::super::Job { root: root.clone(), cache: root.with_extension("tsv"), mods: Default::default(), others: Vec::new(), fresh: true };
+        let old = |c: super::super::Counted| c.freeable().find(|p| p.what == super::super::What::OldCrashes).map(|p| p.size.bytes);
+        assert_eq!(old(super::super::count(&job)), Some(2), "two reports, not the folder");
         clean(&root, &Clean::OldCrashes).unwrap();
         let left: Vec<String> = fs::read_dir(root.join("crash-reports")).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
-        assert_eq!(left.len(), 10);
+        assert!(root.join("crash-reports/archive/note.txt").is_file(), "the player's own");
+        assert_eq!(left.len(), 11);
         assert!(!left.iter().any(|f| f.contains("10-10") || f.contains("10-11")), "the oldest go: {left:?}");
         let _ = fs::remove_dir_all(&root);
         let _ = fs::remove_file(root.with_extension("tsv"));

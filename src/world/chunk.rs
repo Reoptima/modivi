@@ -80,6 +80,9 @@ pub fn biome<'a>(c: &Tag<'a>, x: usize, y: i32, z: usize) -> Option<std::borrow:
         let bits = (usize::BITS - (palette.len() - 1).leading_zeros()) as usize;
         let i = ((y.rem_euclid(16) as usize / 4) * 4 + z / 4) * 4 + x / 4;
         let (longs, per) = (b.get("data")?.longs()?, 64 / bits);
+        if i / per >= longs.len() {
+            return None; // a broken chunk
+        }
         (longs.get(i / per) >> (i % per * bits) & ((1 << bits) - 1)) as usize
     };
     palette.get(k)?.unwrap().text()
@@ -931,6 +934,9 @@ pub(crate) mod tests {
         assert_eq!(biome(&t, 7, 5, 0).as_deref(), Some("minecraft:plains"));
         assert_eq!(biome(&t, 9, 3, 0).as_deref(), Some("minecraft:plains"));
         assert_eq!(biome(&t, 9, 40, 0), None, "no section there");
+        let short = V::C(vec![("palette", V::List(8, vec![V::S("minecraft:plains"), V::S("minecraft:desert")])), ("data", V::Longs(Vec::new()))]);
+        let short = file(V::C(vec![("sections", V::List(10, vec![V::C(vec![("Y", V::B(0)), ("biomes", short)])]))]));
+        assert_eq!(biome(&tree(&short).unwrap(), 9, 5, 0), None, "a broken chunk does not close Modivi");
         let s = starts(&t);
         assert_eq!(s.len(), 1);
         assert_eq!((s[0].0.as_ref(), s[0].1), ("minecraft:village_plains", [-5, 0, 20, 30, 60, 70]));

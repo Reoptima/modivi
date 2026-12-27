@@ -724,9 +724,10 @@ struct Session {
     played: Option<bool>,                  // went into a world and was closed the normal way; None: log not read to the end
 }
 
-/// "[19:06:20] [main/INFO]: …" -> seconds of the day.
+/// "[19:06:20] [main/INFO]: …" -> seconds of the day. Forge and NeoForge write the day too, its month in the system's
+/// language: "[27Dec2026 19:06:20.123] …".
 fn tod(line: &str) -> Option<i64> {
-    let t = line.strip_prefix('[')?.get(..8)?;
+    let t = line.strip_prefix('[')?.split(']').next()?.rsplit(' ').next()?.get(..8)?;
     let n: Vec<i64> = t.split(':').map(|x| x.parse().ok()).collect::<Option<_>>()?;
     (n.len() == 3).then(|| n[0] * 3600 + n[1] * 60 + n[2])
 }
@@ -800,7 +801,7 @@ fn read_log(lines: impl Iterator<Item = String>, whole: bool) -> Log {
         if l.contains("]: Starting integrated minecraft server") || l.contains(CONNECTING) {
             log.world = true;
         }
-        if l.ends_with("[Render thread/INFO]: Stopping!") && log.first != log.last {
+        if l.contains("[Render thread/INFO]") && l.ends_with("]: Stopping!") && log.first != log.last {
             log.menu = true;
         }
         if l.ends_with("]: Stopping!") {
@@ -824,6 +825,10 @@ fn read_log(lines: impl Iterator<Item = String>, whole: bool) -> Log {
             log.failed = Some((l.split("]: ").nth(1).unwrap_or(&l).trim().to_string(), Vec::new()));
             explaining = true;
         }
+    }
+    // A change of a mod that did not go in is only a warning when the game went on without it.
+    if log.world || log.menu {
+        log.failed = None;
     }
     log
 }
@@ -1785,6 +1790,27 @@ More details:
         let read = read_log(calm.lines().map(String::from), true);
         assert!(read.world && read.clean);
         assert!(read_log("[12:00:00] [main/INFO]: Loading Minecraft".lines().map(String::from), true).failed.is_none());
+        // A mixin that did not go in, and the game played on without it.
+        let warned = calm.replace("[12:01:00]", "[12:00:30] [main/WARN]: Mixin apply for mod glow failed glow.mixins.json:X from mod glow -> net.Y\n[12:01:00]");
+        assert!(read_log(warned.lines().map(String::from), true).failed.is_none());
+        assert!(read_log(warned.lines().take(2).map(String::from), true).failed.is_some());
+    }
+
+    /// Forge and NeoForge write the day in `latest.log` as well, the month in the system's language.
+    #[test]
+    fn a_log_with_the_day_in_it() {
+        assert_eq!(tod("[27дек.2026 19:06:20.123] [main/INFO] [x/]: y"), Some(19 * 3600 + 6 * 60 + 20));
+        let root = crate::testkit::temp("crash-forge-log");
+        let log = "[18Nov2026 11:06:40.100] [main/INFO] [cpw.mods.modlauncher.Launcher/MODLAUNCHER]: ModLauncher running
+[18Nov2026 11:06:41.100] [main/ERROR] [mixin/]: Mixin apply for mod glow failed glow.mixins.json:X from mod glow -> net.Y
+[18Nov2026 11:06:42.100] [main/INFO] [x/]: the end
+";
+        put(&root.join("logs/latest.log"), log.as_bytes(), T0 + 2);
+        let groups = analyse(&root, &Report::default(), &[]);
+        assert_eq!(groups.iter().map(|g| (g.newest().source, g.newest().unix)).collect::<Vec<_>>(), [(Source::Startup, T0)]);
+        let menu = format!("{log}[18Nov2026 11:07:42.100] [Render thread/INFO] [net.minecraft.client.Minecraft/]: Stopping!");
+        assert!(read_log(menu.lines().map(String::from), true).menu);
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]

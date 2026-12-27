@@ -276,8 +276,15 @@ mod tests {
     /// A screen as a player has it, drawn at `scale` (the system's) and with text of step `text`: the bigger ones in the
     /// lowest window there is, where more of it scrolls.
     fn at(name: &str, open: Open, scale: f32, text: usize, edges: bool) -> Vec<String> {
+        let (mut win, mut app) = opened(&format!("edges-{name}-{scale}-{text}-{edges}"), name, open, scale, text);
+        assert!(buttons(&win.settle(&mut app)).len() > 5, "{name} is drawn");
+        all(&mut win, &mut app, edges).into_iter().map(|f| format!("{scale} {text} {name}: {f}")).collect()
+    }
+
+    /// That screen, opened in a game folder of its own (`folder`).
+    fn opened(folder: &str, name: &str, open: Open, scale: f32, text: usize) -> (Window, App) {
         crate::i18n::set("ru");
-        let root = crate::testkit::game_folder(&format!("edges-{name}-{scale}-{text}-{edges}"));
+        let root = crate::testkit::game_folder(folder);
         let ctx = Context::default();
         let region = crate::world::region::tests::region(&[(0, 2, crate::world::region::tests::zlib(b"x"), 1)]);
         std::fs::create_dir_all(root.join("saves/Мир/region")).unwrap();
@@ -305,10 +312,30 @@ mod tests {
             }
         }
         win.settle(&mut app);
-        assert!(buttons(&win.settle(&mut app)).len() > 5, "{name} is drawn");
-        let found = all(&mut win, &mut app, edges).into_iter().map(|f| format!("{scale} {text} {name}: {f}")).collect();
-        let _ = std::fs::remove_dir_all(&root);
-        found
+        (win, app)
+    }
+
+    /// A window nobody touches asks for no frames but the few a minute it looks around for (`App::upkeep`), whatever is
+    /// open: each one costs the processor, and a laptop its battery. The cursor in a text field blinks twice a second.
+    #[test]
+    fn nothing_is_drawn_when_idle() {
+        let busy = |(name, open): (&str, Open)| {
+            let (mut win, mut app) = opened(&format!("idle-{name}"), name, open, 1.0, 0);
+            let start = std::time::Instant::now();
+            let mut calm = 0;
+            // What is read off the window's thread is to come first, and what moves to stand still.
+            while calm < 20 && start.elapsed().as_secs() < 20 {
+                win.draw(&mut app);
+                calm = if win.next.as_secs_f64() >= 0.4 { calm + 1 } else { 0 };
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            (calm < 20).then(|| format!("{name}: the next frame in {:?}", win.next))
+        };
+        let found: Vec<String> = std::thread::scope(|sc| {
+            let all: Vec<_> = screens().into_iter().map(|s| sc.spawn(move || busy(s))).collect();
+            all.into_iter().filter_map(|l| l.join().unwrap()).collect()
+        });
+        assert!(found.is_empty(), "{}", found.join("\n"));
     }
 
     /// The map itself is no button: what is drawn on it changes under the pointer.

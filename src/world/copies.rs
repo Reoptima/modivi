@@ -491,7 +491,11 @@ fn back(root: &Path, p: &Profile, path: &Path, (world, name): (&str, &str), stam
 /// The unpacked world `tmp` in the place of the one at `to`, which goes into the backup; when it cannot go there, the one
 /// that was there comes back.
 fn swap(root: &Path, tmp: &Path, to: &Path, world: &str, stamp: &str) -> Result<changes::Undo, String> {
-    let mut step = if to.exists() { changes::backup(root, to, stamp)? } else { changes::Undo { dir: "saves".into(), ..Default::default() } };
+    let step = changes::Undo { dir: "saves".into(), old: to.exists().then(|| world.to_string()), new: Some(world.to_string()), ..Default::default() };
+    crate::game::doing::intend(root, stamp, [step.clone()])?;
+    if step.old.is_some() {
+        changes::put_away(root, root, to, stamp)?;
+    }
     let saves = to.parent().unwrap_or(root);
     if let Err(e) = fs::create_dir_all(saves).and_then(|()| changes::move_whole(tmp, to)) {
         if step.old.is_some() {
@@ -499,7 +503,6 @@ fn swap(root: &Path, tmp: &Path, to: &Path, world: &str, stamp: &str) -> Result<
         }
         return Err(changes::busy(world, &e));
     }
-    step.new = Some(world.to_string());
     Ok(step)
 }
 

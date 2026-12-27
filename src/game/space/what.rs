@@ -282,7 +282,7 @@ fn game_parts(t: &Tree, root: &Path, has: &dyn Fn(&str) -> bool, kept: Option<Ke
             }
             "crash-reports" => {
                 // All but the ten newest (the names carry the date), as `clean` sees them.
-                let mut list: Vec<(String, Size)> = files_in(k).collect();
+                let mut list: Vec<(String, Size)> = files_in(k).filter(|(name, _)| super::crash_report(name)).collect();
                 list.sort_by(|a, b| a.0.cmp(&b.0));
                 let mut old = Size::default();
                 list.iter().rev().skip(10).for_each(|(_, b)| old.add(*b));

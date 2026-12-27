@@ -357,7 +357,7 @@ mod tests {
     /// Two players as 26.3 writes them, one with the older spawn fields; the world's spawn; Xaero's waypoints.
     #[test]
     fn reads_the_marks_of_a_world() {
-        let game = crate::testkit::temp("marks");
+        let game = crate::testkit::temp("marks-of-a-world");
         let world = game.join("saves/W");
         fs::create_dir_all(world.join("players/data")).unwrap();
         let (s, a) = ("b23cca68-1546-4f77-8c1e-bfccdc195870", "eaee0f83-efba-4212-b1ff-cb6bf9b83ffc");

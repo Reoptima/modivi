@@ -177,9 +177,10 @@ fn jars(dir: &Path) -> Vec<(String, PathBuf)> {
     list
 }
 
-/// A `.properties` file's settings (server.properties, eula.txt); empty when it is not there.
+/// A `.properties` file's settings (server.properties, eula.txt); empty when it is not there. Its bytes may be Latin-1 (a
+/// "§" typed into the motd in an old editor): the server reads it so too, and the port is still there.
 fn properties(path: &Path) -> Vec<config::Entry> {
-    fs::read_to_string(path).ok().and_then(|t| config::parse(Format::Properties, &t).ok()).unwrap_or_default()
+    fs::read(path).ok().and_then(|b| config::parse(Format::Properties, &String::from_utf8_lossy(&b)).ok()).unwrap_or_default()
 }
 
 fn text_of(settings: &[config::Entry], key: &str) -> Option<String> {
@@ -469,6 +470,15 @@ mod tests {
         zip("versions/1.21.1/server-1.21.1.jar", &[("data/minecraft/advancement/a.json", "{}")]);
         assert_eq!(data().1, Some(root.join("versions/1.21.1/server-1.21.1.jar")));
         let _ = fs::remove_dir_all(&root);
+    }
+
+    /// One letter that is not UTF-8 took every setting away: the server was asked on the usual port, where nobody answers.
+    #[test]
+    fn settings_in_latin_1() {
+        let root = crate::testkit::temp("own-server-latin");
+        fs::write(root.join("server.properties"), b"motd=\xA7aHello\nserver-port=25599\nserver-ip=10.0.0.5\n").unwrap();
+        let s = read(&root).unwrap();
+        assert_eq!((s.port, s.ip.as_str()), (25599, "10.0.0.5"));
     }
 
     /// Forge, NeoForge and Paper: the game version from the installer's library folder, or from the jar's name.

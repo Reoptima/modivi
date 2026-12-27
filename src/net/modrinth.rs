@@ -153,6 +153,10 @@ pub(crate) fn post(path: &str, body: Value) -> Result<Value, String> {
         return post_in_parts(path, body);
     }
     let url = format!("{API}{path}");
+    #[cfg(test)]
+    if let Some(made) = crate::testkit::answer(&url, &body) {
+        return made;
+    }
     super::json(&|| super::for_api(web().post(&url)).send_json(&body))
 }
 
@@ -1139,6 +1143,29 @@ mod tests {
         assert!(!sodium.fits(&game("1.21.11", "fabric"), Kind::Mod));
         assert!(page(&["26.3"], &["minecraft"]).fits(&game("26.3", "fabric"), Kind::Pack));
         assert!(page(&["26.3"], &["iris", "optifine"]).fits(&game("26.3", ""), Kind::Shader));
+    }
+
+    /// Answers of the wrong shape, cut short or with a part missing: what can be read of them is, and nothing falls.
+    #[test]
+    fn odd_answers() {
+        let sha1 = "odd-answers-1";
+        let whole = json!({"id": "v2", "project_id": "OddAnswr", "version_number": "2", "version_type": "release", "date_published": "2026-02-01", "loaders": ["fabric"], "game_versions": ["26.3"], "files": [{"hashes": {"sha1": sha1}, "filename": "a.jar"}], "dependencies": [{"dependency_type": "required", "project_id": "OddAnswr"}]});
+        let none = [json!(null), json!([]), json!({}), json!("busy"), json!(7), json!({ sha1: null }), json!({ sha1: [] }), json!({ sha1: { "files": [] } }), json!([null, 1, [], {}])];
+        let mut parts: Vec<Value> = whole.as_object().unwrap().keys().map(|k| { let mut v = whole.clone(); v[k] = json!([{}]); json!({ sha1: v }) }).collect();
+        parts.push(json!({ sha1: whole.clone() }));
+        for odd in none.iter().chain(&parts) {
+            let said = odd.clone();
+            let _made = crate::testkit::answers(move |url, body| {
+                let ours = body.to_string().contains("odd-answers-1") || url.contains("OddAnswr");
+                ours.then(|| Ok(if url.contains("version_files") || said[sha1].is_null() { said.clone() } else if url.ends_with("OddAnswr") { said[sha1].clone() } else { json!([said[sha1]]) }))
+            });
+            let mut items = [crate::testkit::item("mods/a.jar", Local { sha1: sha1.into(), ..crate::testkit::fabric("a", "1") })];
+            let game = crate::testkit::fabric_game();
+            let _ = lookup(&mut items, &game, "release");
+            assert_eq!(items[0].current.is_some(), odd[sha1]["files"][0].is_object(), "{odd}");
+            let _ = (identify(&[sha1]), readiness(&items, &game, "26.4"), project_page("OddAnswr"), versions("OddAnswr", Kind::Mod, &game));
+            let _ = install_plan("OddAnswr", Kind::Mod, &game, &[], "release", None);
+        }
     }
 
     /// What Modrinth said comes back when it does not answer, without what changed in each version, and only for

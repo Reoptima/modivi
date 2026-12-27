@@ -29,7 +29,6 @@ ui-waiting = Зачекай трохи
 ui-text-step = { $n }%
 ui-back-keys = Можна й клавішами: Alt + стрілка вліво. Або бічною кнопкою миші «назад».
 
-ui-failed-start = Не вдалося
 
 ui-category-adventure = Пригоди
 ui-category-cursed = Незвичайне

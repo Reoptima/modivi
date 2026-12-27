@@ -27,7 +27,6 @@ ui-waiting = Espera un momento
 ui-text-step = { $n } %
 ui-back-keys = También puedes pulsar Alt + flecha izquierda o el botón lateral “atrás” del ratón.
 
-ui-failed-start = No se pudo
 
 ui-category-adventure = Aventura
 ui-category-cursed = Extraño

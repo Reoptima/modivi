@@ -19,6 +19,7 @@ pub(crate) struct Pages {
     infos: HashMap<String, Result<Loaded, String>>,
     pub(crate) news: HashMap<String, Result<Vec<News>, String>>, // project -> its versions and what changed in each
     news_wait: HashSet<String>,
+    news_era: u64, // which game the news are for: an answer asked for another one is dropped
     pub(crate) versions_of: Option<crate::screens::versions::Shown>, // the versions window
     /// A version picked in the versions window on its way in: its project, its file's SHA-1, and whether to pin it once it
     /// is in. Not the window's own: the window can be closed while it waits (for the game to close, for «Продолжить»).
@@ -29,6 +30,13 @@ pub(crate) struct Pages {
 }
 
 impl Pages {
+    /// Another game or version of it: other versions of the mods, and what was asked for the one before is not waited for.
+    pub(crate) fn forget_news(&mut self) {
+        self.news.clear();
+        self.news_wait.clear();
+        self.news_era += 1;
+    }
+
     /// The projects a version in the open versions window requires.
     pub(crate) fn required(&self, version: &str) -> Option<&[String]> {
         let list = self.versions_of.as_ref()?.list.as_ref()?.as_ref().ok()?;
@@ -42,7 +50,7 @@ pub(crate) type Versions = Result<Vec<model::Remote>, String>;
 /// What the background work brings back.
 pub(crate) enum Msg {
     Info(String, Result<Box<net::modrinth::PageInfo>, String>), // boxed: a page is big, the other messages small
-    News(String, Versions), // a project's versions, with what changed in each
+    News(u64, String, Versions), // a project's versions, with what changed in each
     ModVersions(u64, String, Versions), // a project's versions for the versions window, with what changed in each
     Offers(String, Versions),      // a project's versions for the page's «Поставить», without
 }
@@ -721,7 +729,8 @@ impl App {
                 });
                 self.page.infos.insert(project, loaded);
             }
-            Msg::News(project, list) => {
+            Msg::News(era, ..) if era != self.page.news_era => {}
+            Msg::News(_, project, list) => {
                 self.page.news_wait.remove(&project);
                 let news = list.map(|vs| self.news_of(vs));
                 self.page.news.insert(project, news);
@@ -834,9 +843,9 @@ impl App {
             return;
         }
         let p = self.report.as_ref().map(|r| r.profile.clone()).unwrap_or_default();
-        let send = self.sender();
+        let (era, send) = (self.page.news_era, self.sender());
         std::thread::spawn(move || {
-            net::each(&list, 6, |(project, kind)| send(crate::Msg::Page(Msg::News(project.clone(), net::modrinth::versions(project, *kind, &p)))));
+            net::each(&list, 6, |(project, kind)| send(crate::Msg::Page(Msg::News(era, project.clone(), net::modrinth::versions(project, *kind, &p)))));
         });
     }
 
@@ -990,6 +999,11 @@ mod tests {
         use crate::game::model::{Remote, Report};
         use eframe::egui::accesskit::{Action, ActionRequest, Role, TreeId, TreeUpdate};
         crate::i18n::set("ru");
+        let _made = crate::testkit::answers(|url, _| {
+            let version = |n: &str| serde_json::json!({"id": n, "project_id": "YL57xq9U", "version_number": n, "name": n, "version_type": "release", "date_published": n, "files": [{"filename": "iris.jar"}]});
+            let rest = url.strip_prefix("https://api.modrinth.com/v2/project/YL57xq9U")?;
+            Some(Ok(if rest.is_empty() { serde_json::json!({"id": "YL57xq9U", "title": "Iris Shaders", "project_type": "mod"}) } else { serde_json::json!([version("1.11.8"), version("1.11.7")]) }))
+        });
         let root = crate::testkit::temp("page-from-catalog");
         std::fs::create_dir_all(root.join("modivi")).unwrap();
         std::fs::write(root.join("modivi/settings.json"), r#"{"game":"-","tour":1,"update_auto":false,"news_seen":"99.0","access":{"welcomed":true}}"#).unwrap();
@@ -1109,6 +1123,21 @@ mod tests {
         win.draw_with(&mut app, vec![egui::Event::AccessKitActionRequest(ActionRequest { action: Action::Click, target_tree: TreeId::ROOT, target_node: retry, data: None })]);
         assert!(!app.page.news.contains_key("AANobbMI"), "the failure went, to be asked again");
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Another game is shown before Modrinth answers: that answer is about the versions for the game before, and is not
+    /// told as what is new in this one.
+    #[test]
+    fn news_of_the_game_before_are_dropped() {
+        let ctx = egui::Context::default();
+        let mut app = App::before_check(&ctx, crate::testkit::game_folder("news-late"));
+        app.page.news_wait.insert("AANobbMI".into());
+        let late = Msg::News(app.page.news_era, "AANobbMI".into(), Ok(Vec::new()));
+        app.page.forget_news();
+        app.page_msg(late);
+        assert!(app.page.news.is_empty() && app.page.news_wait.is_empty(), "to be asked for this game");
+        app.page_msg(Msg::News(app.page.news_era, "AANobbMI".into(), Ok(Vec::new())));
+        assert!(app.page.news.contains_key("AANobbMI"));
     }
 
     #[test]

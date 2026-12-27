@@ -22,7 +22,6 @@ ui-waiting = 잠깐만요
 ui-text-step = { $n }%
 ui-back-keys = Alt + 왼쪽 방향키나 마우스 옆의 ‘뒤로’ 버튼으로도 돌아갈 수 있어요.
 
-ui-failed-start = 안 됐어요
 
 ui-category-adventure = 모험
 

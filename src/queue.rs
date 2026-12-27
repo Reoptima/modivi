@@ -676,6 +676,7 @@ impl Left {
 /// What is left of the work in the game `root`, if anything. A deletion for good is never among it: that is asked
 /// about every time, with its own wait.
 pub fn left(root: &Path) -> Option<Left> {
+    crate::game::doing::settle(root);
     let cut = crate::game::changes::left_over(root).and_then(|(b, l)| {
         let mut fixes = serde_json::from_value::<Vec<Fix>>(l["fixes"].clone()).ok()?;
         fixes.retain(|f| !matches!(f, Fix::Clean(_)));
@@ -816,6 +817,7 @@ pub fn replan(fixes: &[Fix], r: &Report) -> Vec<Fix> {
                 let there = now.current.as_ref().is_some_and(|c| c.version == new.version) || now.file == new.file;
                 (!there).then(|| Fix::Update { kind: *kind, old: now.path.clone(), new: new.clone() })
             }
+            Fix::Backup(path) | Fix::Disable(path) if !path.exists() => None,
             other => Some(other.clone()),
         })
         .collect()

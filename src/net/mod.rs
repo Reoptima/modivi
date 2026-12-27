@@ -139,6 +139,9 @@ fn agent(read: Duration, keep: bool) -> ureq::Agent {
         .timeout_connect(Some(Duration::from_secs(15)))
         .timeout_per_read(Some(read));
     let config = if keep { config } else { config.max_idle_connections(0).max_idle_connections_per_host(0) };
+    #[cfg(test)]
+    return ureq::Agent::with_parts(config.build(), ureq::unversioned::transport::DefaultConnector::default(), crate::testkit::NoNet::default());
+    #[cfg(not(test))]
     config.build().into()
 }
 
@@ -247,6 +250,10 @@ fn from_the_net(error: &str) -> bool {
 }
 
 pub(crate) fn get_url(url: &str) -> Result<Value, String> {
+    #[cfg(test)]
+    if let Some(made) = crate::testkit::answer(url, &Value::Null) {
+        return made;
+    }
     json(&|| for_api(web().get(url)).call())
 }
 

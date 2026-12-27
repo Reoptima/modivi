@@ -1909,11 +1909,6 @@ pub fn short_list(names: &[&str], max: usize) -> String {
     if names.len() <= max { names.join(&sep) } else { t!("ui-short-list", names = names[..max].join(&sep), rest = names.len() - max) }
 }
 
-/// A line about a failure: these start with the same words in every language (see `ui-failed-start`).
-pub fn is_failure(line: &str) -> bool {
-    line.starts_with(ts!("ui-failed-start"))
-}
-
 pub fn category_ru(c: &str) -> &str {
     match c {
         "adventure" => ts!("ui-category-adventure"),
@@ -2230,7 +2225,6 @@ mod tests {
         assert_eq!([day("2026-11-01T12:00:00Z"), day("2026-05-09"), day("2026-13-05")], ["1 ноября", "9 мая", "5 "]);
         assert_eq!([ago(5), ago(60), ago(180), ago(11 * 60), ago(21 * 3600), ago(2 * 86400)], ["только что", "1 минуту назад", "3 минуты назад", "11 минут назад", "21 час назад", "2 дня назад"]);
         assert_eq!([files(0), files(1), files(3), files(12), files(22)], ["0 файлов", "1 файл", "3 файла", "12 файлов", "22 файла"]);
-        assert!(is_failure("Не получилось: нет сети") && !is_failure("Готово"));
     }
 
     /// Links read at least 4.5 : 1 on the windows and the page of each theme, and so do the deeper shades on white.
