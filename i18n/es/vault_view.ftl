@@ -2,7 +2,7 @@
 
 ## Over the 3D view, under the block's name
 # Its name: the game calls both kinds the same, the ominous one is told apart.
-vault_view-ominous = Bóveda ominosa
+vault_view-ominous = Arca ominosa
 # What opens it, beside the key's picture.
 vault_view-key = Se abre con una llave de desafío
 vault_view-key-ominous = Se abre con una llave de desafío ominosa

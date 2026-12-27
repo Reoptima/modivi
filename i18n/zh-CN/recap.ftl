@@ -11,11 +11,14 @@ recap-whose = { $world }，{ $player }
 # $name: the player; $when: a day ("26 декабря 2026 г.") or recap-days.
 recap-by = { $name }，{ $when }
 # $from: the day the player came to the world, $to: the day they last played.
-recap-days = { $from }至{ $to }
+recap-days = { $same ->
+        [yes] { $year }年{ $from }至{ $to }
+       *[no] { $since }年{ $from }至{ $year }年{ $to }
+    }
 # Beside the number, which stands before these words. $mods: yes, some are of mods.
-recap-done = 个进度，{ $mods ->
-        [yes] 来自游戏和模组
-       *[no] 来自游戏
+recap-done = { $mods ->
+        [yes] 个进度（含模组）
+       *[no] 个进度已达成
     }
 
 ## The numbers
@@ -24,8 +27,8 @@ recap-done = 个进度，{ $mods ->
 # hours or minutes.
 recap-number = { $what ->
         [time] { $unit ->
-            [minutes] 在世界中的分钟数
-           *[hours] 在世界中的小时数
+            [minutes] 游戏时长（分钟）
+           *[hours] 游戏时长（小时）
         }
         [way] 移动距离
         [foot] 步行
@@ -34,15 +37,15 @@ recap-number = { $what ->
         [horse] 骑马
         [boat] 坐船
         [rail] 坐矿车
-        [mined] 挖掘方块
-        [diamonds] 挖掘钻石矿石
-        [mobs] 打败的生物
+        [mined] 挖掘的方块
+        [diamonds] 挖掘的钻石矿石
+        [mobs] 击败的生物
         [deaths] 死亡次数
         [jumps] 跳跃次数
-        [bred] 繁殖动物
+        [bred] 繁殖的动物
         [fish] 钓到的鱼
-        [trades] 与村民交易
-       *[slept] 在床上过夜
+        [trades] 村民交易次数
+       *[slept] 床上入眠次数
     }
 # At the end of the row. $n: a number as it is written.
 recap-km = { $n } 千米
@@ -51,12 +54,12 @@ recap-m = { $n } 米
 # gone, hours or minutes for the time.
 recap-under = { $what ->
         [time] { $unit ->
-            [minutes] 分钟，在这个世界
-           *[hours] 小时，在这个世界
+            [minutes] 分钟游戏时长
+           *[hours] 小时游戏时长
         }
         [way] { $unit ->
-            [km] 千米移动
-           *[m] 米移动
+            [km] 千米路程
+           *[m] 米路程
         }
         [foot] { $unit ->
             [km] 千米步行
@@ -82,15 +85,15 @@ recap-under = { $what ->
             [km] 千米坐矿车
            *[m] 米坐矿车
         }
-        [mined] 个方块被挖掘
+        [mined] 个挖掘的方块
         [diamonds] 块钻石矿石
-        [mobs] 个生物被打败
+        [mobs] 个击败的生物
         [deaths] 次死亡
         [jumps] 次跳跃
-        [bred] 只动物繁殖
-        [fish] 条鱼钓到
+        [bred] 只繁殖的动物
+        [fish] 条钓到的鱼
         [trades] 次村民交易
-       *[slept] 晚在床上
+       *[slept] 次在床上入眠
     }
 
 ## The window: what is on the picture
@@ -135,9 +138,9 @@ recap-loved-about = { $alone ->
         [yes] 你待得最久的地方
        *[no] 大家待得最久的地方
     }
-recap-own = 自己选景…
+recap-own = 自己选景……
 recap-own-about = 打开世界，找一处景色
-recap-shot = 游戏截图…
+recap-shot = 游戏截图……
 recap-shot-about = 用 F2 键拍的
 # The same place from another side.
 recap-other = 换个角度
@@ -150,8 +153,8 @@ recap-hour = { $hour ->
     }
 # For a screen reader: the button above.
 recap-hour-is = 时间：{ $hour }
-recap-looking = 正在寻找好看的景色…
-recap-drawing = 正在绘制景色…
+recap-looking = 正在寻找好看的景色……
+recap-drawing = 正在绘制景色……
 recap-no-3d = 显卡无法用 3D 绘制这个世界，背景可以用地图或游戏截图。
 # The snapshot chosen could not be taken. $error: why.
 recap-shot-bad = 无法打开这张截图：{ $error }

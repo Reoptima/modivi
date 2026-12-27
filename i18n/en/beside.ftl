@@ -10,16 +10,16 @@ beside-way = Install alongside
 beside-title = Install Minecraft { $to } alongside?
 
 ## The box of worlds
-beside-worlds = I’ll copy worlds into the new game
-    .about = In { $from } they stay as they are. From then on they are separate worlds: what you build in one won’t appear in the other.
+beside-worlds = I'll copy worlds into the new game
+    .about = In { $from } they stay as they are. From then on they are separate worlds: what you build in one won't appear in the other.
 beside-reading = Looking at worlds and settings…
 # $count: how many worlds, $worlds: their names in quotes; $n: how many mods, $mods: their names.
 beside-lost = { $count ->
         [1] In the copy of the world { $worlds }
        *[other] In the copies of the worlds { $worlds }
     }, items from { $mods } will disappear: { $n ->
-        [1] this mod isn’t
-       *[other] these mods aren’t
+        [1] this mod isn't
+       *[other] these mods aren't
     } out for { $to } yet.
 
 ## What else to take: a heading in capitals, and ticks
@@ -44,11 +44,11 @@ beside-gone-names = { $names }. { $n ->
         [1] It stays
        *[other] They stay
     } in { $from }.
-beside-wait = Wait for them: “{ main-nav-home }” will show when they’re out
+beside-wait = Wait for them: “{ main-nav-home }” will show when they're out
 
 ## By the buttons. $need, $free, $lack: sizes
 beside-room = All of it takes up to { $need }, { $free } free on the disk
-beside-short = All of it takes up to { $need }, the disk is short of { $lack }. Untick what you don’t need, or free up space.
+beside-short = All of it takes up to { $need }, the disk is short of { $lack }. Untick what you don't need, or free up space.
 # For a game of Prism Launcher, which may stay open.
 beside-close-game = Close the game before this.
 
@@ -76,29 +76,29 @@ beside-made-worlds = { $n ->
         [1] The world { $names } is copied.
        *[other] The worlds { $names } are copied.
     }
-beside-made-old = { $from } hasn’t changed: the same mods, settings and worlds.
+beside-made-old = { $from } hasn't changed: the same mods, settings and worlds.
 beside-made-failed = { $n ->
-        [one] { $n } mod didn’t download
-       *[other] { $n } mods didn’t download
+        [one] { $n } mod didn't download
+       *[other] { $n } mods didn't download
     }. Get the rest in “{ queue-title }” with “{ ui-retry }”.
 # $wait: "yes" when they are waited for.
-beside-made-gone = Not out for { $to } yet: { $names }. The new game doesn’t have { $n ->
+beside-made-gone = Not out for { $to } yet: { $names }. The new game doesn't have { $n ->
         [1] it
        *[other] them
     }{ $wait ->
         [yes] ; “{ main-nav-home }” will show when { $n ->
-            [1] it’s out.
-           *[other] they’re out.
+            [1] it's out.
+           *[other] they're out.
         }
        *[no] .
     }
-beside-made-now = Modivi is showing { $from } now. You can switch any time: click the game’s name on “{ main-nav-home }”.
+beside-made-now = Modivi is showing { $from } now. You can switch any time: click the game's name on “{ main-nav-home }”.
 beside-made-open = Open { $to } in Modivi
 beside-made-stay = Stay in { $from }
 
 ## The new game taken away
 # $launcher: "Prism Launcher".
-beside-remove-theirs = The instance will leave { $launcher }: its mods, settings and worlds move into Modivi’s copies. Nothing is deleted, and you can bring it back in “{ history-title }”.
+beside-remove-theirs = The instance will leave { $launcher }: its mods, settings and worlds move into Modivi's backups. Nothing is deleted, and you can bring it back in “{ history-title }”.
 # An orange box with the worlds and when each was played.
 beside-played = These worlds have been played there
     .about = They go away with the folder. { $from } keeps the earlier worlds, without what was built in the new game.

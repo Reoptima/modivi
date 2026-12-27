@@ -78,9 +78,9 @@ world_layers-group = { $name } e mais { $n } { $n ->
     }
 world_layers-group-kind = { $name }: { $n }
 world_layers-group-other = Outras: { $n }
-world_layers-group-zoom = Clique para aproximar o mapa: cada uma terá o seu próprio sinal
+world_layers-group-zoom = Clique para aproximar o mapa: cada uma terá o seu próprio ícone
 
 world_layers-layer-traders = { world_things-group-traders }
-    .tip = Aldeões que fazem trocas e vendedores ambulantes. Clique no ícone para ver as trocas.
-world_layers-layer-pets = Mobs com nome e bichos de estimação
-    .tip = Mobs com etiqueta e domesticados
+    .tip = Aldeões que fazem trocas e mercadores ambulantes. Clique no ícone para ver as trocas.
+world_layers-layer-pets = Criaturas com nome e bichos de estimação
+    .tip = Criaturas com etiqueta e domesticadas

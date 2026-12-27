@@ -2,7 +2,7 @@ common-quote = 「{ $text }」
 
 common-list-sep = {"、"}
 
-common-close = とじる
+common-close = 閉じる
 
 common-cancel = キャンセル
 
@@ -17,7 +17,7 @@ common-beta = ベータ
 # For a screen reader: the name of the list that picks the order of the rows (the lists, «Найти новое»).
 common-sort = 並び順
 # Beside a mod in a list of what goes in («Игра тормозит?», «Подобрать моды»): opens its page in Modivi.
-common-more = くわしく
+common-more = 詳しく
 
 common-memory-unknown = パソコンにメモリがどれだけあるか、わかりませんでした。
 # The options of the installers of NeoForge and Forge ($loader), word for word. Forge's is only in English; NeoForge's speaks
@@ -39,22 +39,22 @@ common-close-game-first = 先にゲームを閉じてください：ゲームは
 common-as-system = パソコンと同じ
 # For a screen reader: a choice with its group, where groups have the same choices ("Размер текста: 150%").
 common-pick = { $group }：{ $choice }
-common-ver-update = { $from } から { $to } へ
+common-ver-update = { $from }から{ $to }へ
 
-common-bulk-all = ぜんぶ選ぶ
+common-bulk-all = すべて選ぶ
 
 common-bulk-picked = 選んだ数：{ $n }
 
 common-bulk-clear = 選ぶのをやめる
 
 # Undo or delete a backup that is no longer there.
-common-backup-missing = このバックアップは使えません。削除されたか、すでに変更が元に戻された可能性があります。
+common-backup-missing = このコピーは使えません。削除されたか、すでに変更が元に戻された可能性があります。
 
 # Gallery and mod screenshots.
-common-picture = 全 { $total } 枚のうち { $n } 枚目
+common-picture = 全{ $total }枚のうち{ $n }枚目
 
 # Shared action on two pages.
 common-delete-forever = 完全に消す
 
 # Shared action on two pages.
-common-check-again = もう一度たしかめる
+common-check-again = もう一度チェック

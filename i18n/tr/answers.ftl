@@ -1,7 +1,7 @@
 answers-fix = Sorun giderme
 answers-install = Mod kurma ve ayarlama
 answers-files = Dünyalar, dosyalar ve grafikler
-answers-more = Çok oyunculu oyun ve denetimler
+answers-more = Çok oyunculu oyun ve kontroller
 answers-empty = Sonuç yok. “Çökme”, “geri” veya “tuş” gibi tek bir kelime dene.
 answers-blocked = Başka bir bölüme geçmeden önce yardımı kapat ve düzenlemeyi bitir.
 answers-walk = Modivi turu
@@ -17,7 +17,7 @@ answers-crash = Oyun neden açılmıyor?
     .answer = Önce “{ main-nav-home }” bölümündeki hatalara bak. Minecraft kapandıysa son çökmeyi incele.
     .steps = “{ main-refresh }” düğmesine bas. Sürüm ve yükleyiciyi modun gereksinimleriyle karşılaştır.
         “{ main-nav-crashes }” bölümünde saati son değişikliklerle karşılaştır. Güncelleme yaptıysan “{ history-title }” bölümüne bak.
-    .note = Modivi yerel günlükleri inceler. Her hata kaydedilmez. Seçili kurulumu kontrol et. Ana sayfadaki uyarıyı gizleme seçeneği raporu silmez.
+    .note = Modivi yerel günlükleri inceler. Her hata kaydedilmez. Seçili yüklemeyi kontrol et. Ana sayfadaki uyarıyı gizleme seçeneği raporu silmez.
     .open = { tour-open } · { main-nav-crashes }
 
 answers-undo = Eski mod sürümüne nasıl dönerim?
@@ -54,18 +54,18 @@ answers-speed = FPS nasıl artar?
 
 answers-issues = Bu çökme daha önce bildirildi mi?
     .words = { main-nav-crashes } github hata benzer geliştirici rapor
-    .answer = Modivi uygun çökmeleri GitHub’da arar. Yükleyici başlatmayı reddederse yalnızca yerel günlüğü inceler.
+    .answer = Modivi uygun çökmeleri GitHub'da arar. Yükleyici başlatmayı reddederse yalnızca yerel günlüğü inceler.
     .steps = “{ main-nav-crashes }” bölümünü aç. Güncel hatalar otomatik aranır. Eskilerde varsa “{ pages-authors-search }” düğmesine bas.
         Sonucu açıp hatayı ve sürümleri karşılaştır. Benzerlik nedeni kanıtlamaz.
-    .note = GitHub’a hata sözcükleri ve metot adı gider. Günlüğün tamamı gönderilmez. Sonuç yoksa son değişikliklere bak.
+    .note = GitHub'a hata sözcükleri ve metot adı gider. Günlüğün tamamı gönderilmez. Sonuç yoksa son değişikliklere bak.
     .open = { tour-open } · { main-nav-crashes }
 
-answers-game = Minecraft kurulumunu nasıl değiştiririm?
+answers-game = Minecraft yüklemesini nasıl değiştiririm?
     .words = { games-title } profil klasör başlatıcı prism modrinth kayıp
-    .answer = Görünen modlar, dünyalar ve yedekler seçilen kuruluma bağlıdır.
-    .steps = Birden fazla kurulum varsa “{ main-play }” üzerindeki oyun adına bas. Başlatıcı ve sürümü kontrol et.
+    .answer = Görünen modlar, dünyalar ve yedekler seçilen yüklemeye bağlıdır.
+    .steps = Birden fazla yükleme varsa “{ main-play }” üzerindeki oyun adına bas. Başlatıcı ve sürümü kontrol et.
         İlgili satırda “{ games-show }” seçeneğine basıp “{ main-nav-build }” listesini kontrol et.
-    .note = Eksikse başlatıcıda kurulumu oluştur ve “{ games-again }” düğmesine bas.
+    .note = Eksikse başlatıcıda yüklemeyi oluştur ve “{ games-again }” düğmesine bas.
     .open = { tour-open } · { games-title }
 
 answers-quiz = Hangi modlarla başlamalıyım?
@@ -86,11 +86,11 @@ answers-catalog = Adını bildiğim modu nasıl kurarım?
 
 answers-mods = Modu silmeden nasıl kapatırım?
     .words = { main-nav-build } devre dışı etkinleştir kaldır jar güncelle
-    .answer = Anahtar dosyayı korur. Sonraki açılışta mod yüklenmez.
+    .answer = Modu kapatmak dosyayı silmez. Oyun sonraki açılışta modu atlar.
     .steps = “{ main-nav-build }” altında modu kapat ve dünya uyarılarını oku.
         “{ pages-show-off }” altında yeniden açabilirsin. Mod sayfasında “{ pages-other-versions }” de bulunur.
         Güncellemeler için “{ pages-show-updates }” seçeneğini kullan. Kurmadan önce yenilikleri oku.
-    .note = Moda bağlı dünyaları açma. Blok ve eşyalar kalıcı olarak kaybolabilir.
+    .note = Moda bağlı dünyaları mod olmadan açma. Blok ve eşyalar kalıcı olarak kaybolabilir.
     .open = { tour-open } · { main-nav-build }
 
 answers-upgrade = Minecraft güncellenirse modlarım çalışır mı?
@@ -114,11 +114,11 @@ answers-map = Dünya haritasını nasıl görürüm?
     .answer = Harita bilgisayarda kayıtlı araziden çizilir.
     .steps = “{ main-nav-home }” altında “{ pages-home-worlds }” listesinden dünyayı seç.
         “{ world-tab-map }” içinde boyutu seç ve yakınlaştır. “{ world_map-3d }” üç boyutlu görünümü açar.
-    .note = Keşfedilmemiş yerler boş olabilir. Dünya yoksa kurulum ve klasörü kontrol et.
+    .note = Keşfedilmemiş yerler boş olabilir. Dünya yoksa yüklemeyi ve klasörü kontrol et.
     .open = { tour-open } · { main-nav-home }
 
 answers-trim = Dünyanın boyutunu nasıl küçültürüm?
-    .words = { main-nav-home } kırp arazi bölge chunk sil
+    .words = { main-nav-home } budama kırp arazi bölge chunk sil
     .answer = Silinen yerlerdeki yapılar kaybolur. Geri döndüğünde arazi yeniden oluşur.
     .steps = Oyunu kapat. “{ main-nav-home }” altında dünyayı açıp “{ world-tab-trim }” seçeneğiyle her boyutu incele.
         Yapıları “{ world_trim-tool-keep }” ile koru. “{ world_trim-go }” düğmesine bas ve onaylamadan önce planı kontrol et.
@@ -141,9 +141,9 @@ answers-packs = ZIP kaynak paketi nasıl kurulur?
     .note = Tanınmazsa ZIP kökünde pack.mcmeta dosyasını ara. “{ history-title }” ile geri alabilirsin.
     .open = { tour-open } · { pages-tab-packs }
 
-answers-shaders = Gölgelendiricileri nasıl açarım?
-    .words = { pages-tab-shaders } shader ışık gölge iris grafik zip
-    .answer = Iris gibi uyumlu bir mod gerekir. Tek paket etkin olabilir.
+answers-shaders = Shader'ları nasıl açarım?
+    .words = { pages-tab-shaders } shader gölgelendirici ışık gölge iris grafik zip
+    .answer = Iris gibi uyumlu bir mod gerekir. Aynı anda tek shader paketi çalışır.
     .steps = Oyunu kapat. “{ main-nav-build }” içinde “{ pages-tab-shaders }” ve ardından “{ pages-build-file-shader }” seçeneğini kullan.
         ZIP dosyasını onayla. Anahtarı kontrol edip oyunu başlat.
     .note = Etki yoksa Iris ve yükleyiciyi kontrol et. FPS karşılaştırması için kapat.
@@ -202,5 +202,5 @@ answers-search = Bir bölümü hızlıca nasıl açarım?
     .answer = Genel arama sayfaları, modları ve ayarları bulur. Yardımın araması ayrıdır.
     .steps = Yardımı kapat. “{ search-button }” veya { $keys } ile bir sözcük yaz.
         Oklarla seçip Enter tuşuna bas. Tek modda aramak için @sodium ile başla.
-    .note = Ayarlar için üç harf gir. Sonuç yoksa kurulumu kontrol et.
+    .note = Ayarları aramak için en az üç harf gir. Sonuç yoksa yüklemeyi kontrol et.
     .open = { tour-open } · { search-button }

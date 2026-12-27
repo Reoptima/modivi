@@ -1,6 +1,6 @@
 world_things-group-things = Gegenstände
 world_things-group-traders = Händler
-world_things-group-mobs = Mobs
+world_things-group-mobs = Kreaturen
 world_things-with = { $name } ({ $what })
 world_things-named = { $name } ({ $kind })
 world_things-count = { $n } Stück · { $places ->
@@ -11,7 +11,7 @@ world_things-traders = { $n } Händler
 world_things-at-player = Bei { $name }
 world_things-at-ender = Endertruhe von { $name }
 world_things-at-ground = Auf dem Boden
-world_things-at-mob = Bei einem Mob: { $name }
+world_things-at-mob = Bei einer Kreatur: { $name }
 world_things-at-trader = { $work }, { $level }
 world_things-at-zombie = Zombie: { $work }, { $level }
 world_things-place-n = { $place }: { $n } Stück
@@ -31,7 +31,7 @@ world_things-ride-bag = { $n } { $n ->
     [one] Platz
    *[other] Plätze
 }
-world_things-ride-speed-run = { $speed }, im Galopp { $run }
+world_things-ride-speed-run = { $speed }, rennend { $run }
 world_things-ride-line-jump = Sprung { $jump }
 world_things-ride-line-health = Gesundheit { $n }
 world_things-ride-line-bag = Tasche { $bag }

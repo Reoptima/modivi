@@ -9,7 +9,7 @@ server-address = Adres serwera
 
 server-empty = W grze nie ma jeszcze serwerów.
 
-server-empty-how = Wpisz adres powyżej albo dodaj serwer w samej grze: kliknij „Tryb wieloosobowy”, a potem „Dodaj serwer”. Następnie kliknij tu „Sprawdź ponownie”.
+server-empty-how = Wpisz adres powyżej albo dodaj serwer w samej grze: kliknij „Tryb wieloosobowy”, a potem „Dodaj serwer”. Następnie kliknij tu „{ common-check-again }”.
 
 server-asking = Pytam serwer…
 

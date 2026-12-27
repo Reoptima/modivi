@@ -79,7 +79,7 @@ quiz-nothing-asked = 勾选你想在游戏里要的内容。
 
 quiz-mod-iris = 显示光影，和 Sodium 一起工作。
 quiz-mod-oculus = 在装了 Forge 的游戏里显示光影。
-quiz-mod-complementary = 光影：柔和的光、阴影、水面和云。装好就开启；可以在“{ pages-tab-shaders }”列表里关掉。
+quiz-mod-complementary = 光影：柔和的光、阴影、水面和云。装好就启用；可以在“{ pages-tab-shaders }”列表里关掉。
 quiz-mod-lights = 拿在手里的火把也能照亮周围，不只是放下的火把。
 quiz-mod-minimap = 屏幕角落的小地图。
 quiz-mod-worldmap = 你探索过的所有地方的大地图。

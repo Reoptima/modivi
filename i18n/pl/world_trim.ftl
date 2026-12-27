@@ -82,17 +82,17 @@ world_trim-margin = { $n ->
            *[many] zostaje { $n } chunków
         }
     }
-    .tip = Miejsca, gdzie gracze spędzili co najmniej czas podany wyżej. Ziemię wokół nich widać stamtąd, a gra i mody i tak tworzą ją wokół gracza. Niedokończone krawędzie znikają także tutaj.
+    .tip = Miejsca, gdzie gracze spędzili co najmniej czas podany wyżej. Teren wokół nich widać stamtąd, a gra i mody i tak tworzą go wokół gracza. Niedokończone krawędzie znikają także tutaj.
 world_trim-margin-from = { $who ->
-        [mod] { $name } tworzy ziemię do { $far } { $far ->
+        [mod] { $name } tworzy teren do { $far } { $far ->
                 [one] chunka
                *[other] chunków
             } wokół gracza.
-        [lan] { $name } tworzy ziemię do { $far } { $far ->
+        [lan] { $name } tworzy teren do { $far } { $far ->
                 [one] chunka
                *[other] chunków
             } wokół gracza, gdy świat jest otwarty przyciskiem „Udostępnij w LAN” albo działa na serwerze.
-       *[game] Gra tworzy ziemię do { $far } { $far ->
+       *[game] Gra tworzy teren do { $far } { $far ->
                 [one] chunka
                *[other] chunków
             } wokół gracza: tak ustawiono jej „Zasięg render.”.

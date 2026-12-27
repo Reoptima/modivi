@@ -1,4 +1,4 @@
-markdown-details = くわしく
+markdown-details = 詳しく
 
 markdown-previous = 前の画像
 

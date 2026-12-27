@@ -29,9 +29,9 @@ advancements-look = { $look ->
 
 ## The tab
 
-advancements-reading = ゲームとMODの進捗を読み込んでいます…
+advancements-reading = ゲームとModの進捗を読み込んでいます…
 advancements-lost = ゲームのファイルが見つかりません。進捗の名前と条件はその中にあります。ゲームを一度起動してから、ワールドを開き直してください。
-advancements-old = このバージョンのゲームには、まだこの形の進捗がありません。バージョン 1.12 で追加されました。
+advancements-old = このバージョンのゲームには、まだこの形の進捗がありません。バージョン1.12で追加されました。
 advancements-empty = このゲームには名前のある進捗がありません。
 advancements-page-left = 残っているもの
 advancements-page-days = 履歴
@@ -53,12 +53,12 @@ advancements-others = ほかのプレイヤー
 advancements-all = すべて
 advancements-of = { $n } / { $all }
 # Mods whose tiles found no room; a data pack's are there too.
-advancements-more = ほか { $n } 個のMOD
-advancements-rest = ほか { $n } 個
+advancements-more = ほか{ $n }個のMod
+advancements-rest = ほか{ $n }個
 advancements-nearly = もう少しで達成
-advancements-nearly-none = まだ何も始まっていません。上でゲームかMODを選ぶと、達成できるものがすべて見られます。
-advancements-hidden = 隠された進捗：{ $n } 個。達成するとゲームに表示されます。
-advancements-unknown = ほかに { $n } 個の進捗を達成していますが、名前がここにはありません。今はゲームに入っていないMODのものと思われます。
+advancements-nearly-none = まだ何も始まっていません。上でゲームかModを選ぶと、達成できるものがすべて見られます。
+advancements-hidden = 隠された進捗：{ $n }個。達成するとゲームに表示されます。
+advancements-unknown = ほかに{ $n }個の進捗を達成していますが、名前がここにはありません。今はゲームに入っていないModのものと思われます。
 
 ## One advancement
 
@@ -66,15 +66,15 @@ advancements-done = 達成済み
 advancements-done-on = { $date }に達成
 advancements-date = { $year }年{ $date }
 advancements-not-yet = まだ
-advancements-left = 残り { $n }
-advancements-found = { $all } のうち { $n } 完了
+advancements-left = 残り{ $n }
+advancements-found = { $all }のうち{ $n }完了
 # For a screen reader. $found: "Готово 49 из 56", $names: what is not done yet.
 advancements-found-but = { $found }。足りないもの：{ $names }
 advancements-lacking = 足りないもの
 advancements-any = どれか一つでよい
-advancements-or = { $a } または { $b }
+advancements-or = { $a }または{ $b }
 # $a: the first of them, $n: how many more would do.
-advancements-or-more = { $a } またはほか { $n } 個のどれか
+advancements-or-more = { $a }またはほか{ $n }個のどれか
 advancements-show = 表示
 # What is to be done with a thing or a mob still lacking.
 advancements-deed = { $deed ->
@@ -99,7 +99,7 @@ advancements-land-way = { $dir ->
         [sw] 南西
         [w] 西
        *[nw] 北西
-    }へ { $n } ブロック
+    }へ{ $n }ブロック
 advancements-land-here = すぐ近く
 advancements-land-seen = 探索済みの土地にあります
 # In another dimension. $dim: "Незер", $way: one of the texts above.
@@ -112,7 +112,7 @@ advancements-fair = フェアプレイがオンです。プレイヤーが行っ
 ## The days
 
 advancements-days-none = 進捗を達成した日がここに表示されます。
-advancements-day = 進捗 { $n } 個
+advancements-day = 進捗{ $n }個
 # Under the day's number ("28 ноября" in two lines).
 advancements-month = { $month ->
         [1] 1月

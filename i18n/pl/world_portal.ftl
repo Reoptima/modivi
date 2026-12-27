@@ -52,7 +52,7 @@ world_portal-search = Tu gra szuka portalu: { $n } { $n ->
 world_portal-taken = Gra zaprowadzi cię do tego portalu
 
 ## More of a portal in a chunk's card
-world_portal-gone = Tu nie ma już portalu: zniszczono go, po tym jak Modivi odczytał mapę.
+world_portal-gone = Tu nie ma już portalu: zniszczono go po tym, jak Modivi odczytał mapę.
 world_portal-one = Portal przy x { $x }, y { $y }, z { $z }
 world_portal-unseen = Gra nie widzi tego portalu: nie ma go w zapisach świata. Tak bywa, gdy świat zmieniały programy. Zgaś go i zapal ponownie, a gra go zobaczy.
 world_portal-either = Są tam dwa portale w tej samej odległości: gra weźmie którykolwiek z nich
@@ -225,7 +225,7 @@ world_portal-note-take = Weź krzesiwo albo ognistą kulę i 10 bloków obsydian
 world_portal-note-pick = Najszybciej ramę niszczy diamentowy albo netherytowy kilof — około 9 sekund na blok; żelazny kilof potrzebuje około 40 sekund, a gołe ręce około 4 minut. Zniszcz dowolny blok ramy oprócz narożnika.
 world_portal-note-order = Najpierw zbuduj i zapal swój portal, potem zniszcz ten: wtedy droga powrotna jest zawsze.
 world_portal-saved = Wszystko jest tak jak przy ostatnim zapisie świata. Liczą się tylko Nadziemie i Nether: Endu ani wymiarów z modów Modivi nie liczy.
-world_portal-live = Gra jest otwarta: zapisuje świat co 5 minut, a w grze jednoosobowej także w pauzie (Esc). Portal, który właśnie zapaliłeś lub zniszczyłeś, Modivi zobaczy po zapisie.
+world_portal-live = Gra jest otwarta: zapisuje świat co 5 minut, a w trybie jednoosobowym także w pauzie (Esc). Portal, który właśnie zapaliłeś lub zniszczyłeś, Modivi zobaczy po zapisie.
 
 ## «Дорога через Незер»: two places of the Overworld and the road between them through the Nether (route_view.rs)
 world_portal-mode-one = Jeden portal
@@ -408,7 +408,7 @@ world_portal-route-state = { $state ->
         [put] stawiam
         [again] przestawiam
         [wait] postawisz po miejscu { $n }
-       *[none] nie postawione
+       *[none] niepostawione
     }
 world_portal-route-later = Droga pojawi się, gdy oba miejsca będą postawione.
 world_portal-route-own = Własny portal w Netherze · stawiam

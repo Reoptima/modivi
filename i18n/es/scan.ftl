@@ -51,7 +51,7 @@ scan-config-broken-file = El archivo de ajustes “{ $file }” está roto (lín
 scan-twice = “{ $name }” está instalado dos veces. El juego usará solo una copia: es mejor quitar la vieja.
 scan-not-a-mod = “{ $file }” no parece un mod: el juego no lo cargará.
 scan-not-a-mod-why = “{ $file }” no parece un mod: el juego no lo cargará ({ $why }).
-scan-wrong-loader = «{ $name }» está hecho para { $wants }. No funcionará con { $have } en la versión elegida.
+scan-wrong-loader = “{ $name }” está hecho para { $wants }. No funcionará con { $have } en la versión elegida.
 # Multiple loaders and no reliable last launch.
 scan-choose-game = Elige una versión del juego arriba para comprobar tus mods. Modivi no pudo saber cuál usaste por última vez.
 scan-server-only = “{ $name }” solo sirve para servidores: en el juego normal no hace nada.
@@ -72,7 +72,7 @@ scan-dep-version = “{ $name }” necesita otra versión de “{ $dep }”: nec
     }
 # One version of $mod can be put in for the mods that need it, and it does not suit $name. $rule: the versions $name takes;
 # $other: the version the others take.
-scan-dep-apart = «{ $name }» solo funciona con otra versión de «{ $mod }»: necesita { $rule }, y a los demás mods les sirve { $other }. Junto con ellos no arrancará.
+scan-dep-apart = “{ $name }” solo funciona con otra versión de “{ $mod }”: necesita { $rule }, y a los demás mods les sirve { $other }. Junto con ellos no arrancará.
 scan-dep-optional = “{ $name }” no funciona con cualquier versión de “{ $dep }”: admite { $rule } y tienes { $have }. Con los dos juntos, el juego no se iniciará.
 scan-rule-or = {" "}o{" "}
 scan-breaks = “{ $name }” y “{ $other }” no funcionan juntos, según su autor. Deja solo uno.

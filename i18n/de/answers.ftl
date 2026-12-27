@@ -15,7 +15,7 @@ answers-stop = wie warum was kann ich mein die den das eine einen ein nicht für
 answers-crash = Warum startet mein Spiel nicht?
     .words = { main-nav-crashes } absturz stürzt ab hängt fehler minecraft start lädt
     .answer = Prüfe zuerst „{ main-nav-home }“ auf Startfehler. Hat sich Minecraft geschlossen, prüfe den letzten Absturz.
-    .steps = Klicke auf „{ main-refresh }“. Vergleiche Spielversion und Loader mit den Anforderungen der Mod.
+    .steps = Klicke auf „{ main-refresh }“. Vergleiche Spielversion und Loader mit den Anforderungen des Mods.
         Vergleiche unter „{ main-nav-crashes }“ den Zeitpunkt mit den letzten Änderungen. Nach einem Update hilft „{ history-title }“.
     .note = Modivi wertet lokale Berichte und Protokolle aus. Nicht jeder Fehler hinterlässt Spuren. Prüfe auch die ausgewählte Installation. Wenn du den Hinweis auf der Startseite ausblendest, bleibt der Bericht erhalten.
     .open = { tour-open } · { main-nav-crashes }
@@ -28,10 +28,10 @@ answers-undo = Wie stelle ich die alte Mod-Version wieder her?
     .note = Nimm neuere Änderungen derselben Dateien zuerst zurück, um doppelte Versionen zu vermeiden. Ohne Sicherung prüfe „{ pages-other-versions }“ auf der Mod-Seite.
     .open = { tour-open } · { history-title }
 
-answers-library = Warum brauche ich noch eine Mod?
+answers-library = Warum brauche ich noch einen Mod?
     .words = { main-nav-build } abhängigkeit bibliothek fehlt benötigt fabric api
     .answer = Eine Bibliothek enthält gemeinsamen Code für andere Mods. Im Spiel sieht man sie oft nicht.
-    .steps = Öffne die Mod unter „{ main-nav-build }“. Vergleiche „{ page-fact-requires }“ mit dem vorgeschlagenen Download.
+    .steps = Öffne den Mod unter „{ main-nav-build }“. Vergleiche „{ page-fact-requires }“ mit dem vorgeschlagenen Download.
         Öffne die Bibliothek unter „{ pages-tab-libraries }“. „{ page-fact-needed-by }“ zeigt, welche Mods davon abhängen.
     .note = Fehlt sie, prüfe „{ main-nav-home }“ auf Vorschläge für deine Version und deinen Loader.
     .open = { tour-open } · { main-nav-build }
@@ -76,7 +76,7 @@ answers-quiz = Welche Mods eignen sich zum Einstieg?
     .note = Keine Vorschläge? Prüfe die Verbindung zu Modrinth oder öffne „{ main-nav-catalog }“.
     .open = { tour-open } · { quiz-title }
 
-answers-catalog = Wie installiere ich eine Mod nach Namen?
+answers-catalog = Wie installiere ich einen Mod nach Namen?
     .words = { main-nav-catalog } katalog herunterladen suchen modrinth filter
     .answer = Der Katalog zeigt passende Veröffentlichungen für dein Spiel.
     .steps = Gib unter „{ main-nav-catalog }“ den Namen ein, drücke Enter und lies die Beschreibung.
@@ -84,11 +84,11 @@ answers-catalog = Wie installiere ich eine Mod nach Namen?
     .note = Keine Treffer? Wähle „{ catalog-reset }“ und prüfe „{ catalog-hide }“. Eventuell fehlt eine Version für deinen Loader.
     .open = { tour-open } · { main-nav-catalog }
 
-answers-mods = Wie schalte ich eine Mod vorübergehend aus?
+answers-mods = Wie schalte ich einen Mod vorübergehend aus?
     .words = { main-nav-build } deaktivieren einschalten entfernen installiert jar update
     .answer = Der Schalter behält die Datei. Beim nächsten Start wird sie übersprungen.
-    .steps = Schalte die Mod unter „{ main-nav-build }“ aus und lies die Warnungen zu Welten.
-        Unter „{ pages-show-off }“ kannst du sie wieder einschalten. Ihre Seite bietet auch „{ pages-other-versions }“.
+    .steps = Schalte den Mod unter „{ main-nav-build }“ aus und lies die Warnungen zu Welten.
+        Unter „{ pages-show-off }“ kannst du ihn wieder einschalten. Seine Seite bietet auch „{ pages-other-versions }“.
         Für Updates wähle „{ pages-show-updates }“. Lies vor der Installation die Änderungen.
     .note = Öffne keine Welt ohne benötigte Mods. Blöcke und Gegenstände können dauerhaft verloren gehen.
     .open = { tour-open } · { main-nav-build }
@@ -106,7 +106,7 @@ answers-tune = Wie finde ich eine Mod-Einstellung?
     .answer = Suche nach Namen, Schlüssel oder einem Wort der Beschreibung.
     .steps = Öffne „{ settings-all-title }“, tippe in „{ settings-search }“ und wähle den Treffer.
         Ändere den Wert, wähle „{ settings-save }“ und prüfe die Änderungen vor der Bestätigung.
-    .note = Versuche den ursprünglichen Schlüssel. Fehlt die Datei, starte Minecraft einmal mit der Mod.
+    .note = Versuche den ursprünglichen Schlüssel. Fehlt die Datei, starte Minecraft einmal mit dem Mod.
     .open = { tour-open } · { settings-all-title }
 
 answers-map = Wie sehe ich die Karte meiner Welt?
@@ -143,7 +143,7 @@ answers-packs = Wie installiere ich ein Ressourcenpaket als ZIP?
 
 answers-shaders = Wie aktiviere ich Shader?
     .words = { pages-tab-shaders } licht schatten iris grafik zip
-    .answer = Du brauchst eine passende Mod wie Iris. Nur ein Shaderpaket kann aktiv sein.
+    .answer = Du brauchst einen passenden Mod wie Iris. Nur ein Shaderpaket kann aktiv sein.
     .steps = Schließe das Spiel. Öffne „{ pages-tab-shaders }“ in „{ main-nav-build }“ und wähle „{ pages-build-file-shader }“.
         Bestätige das ZIP. Prüfe den Schalter am Paket und starte Minecraft.
     .note = Keine Änderung? Prüfe Iris und Loader. Schalte Shader zum FPS-Vergleich aus.

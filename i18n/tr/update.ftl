@@ -53,7 +53,7 @@ update-not-now = { update-later }
 
 update-restarting = Modivi { $version } açılıyor…
 
-update-error-answer = GitHub anlamadığım bir şey yanıtladı
+update-error-answer = GitHub anlaşılmaz bir yanıt verdi
 
 update-error-busy = GitHub beklemeni istiyor: şu an bu bilgisayardan çok fazla soru geliyor. Bir saat sonra yeniden dene
 

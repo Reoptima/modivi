@@ -60,7 +60,7 @@ page-fact-addons = Add-ons
 
 page-fact-needed-by = Needed for
 
-page-fact-requires = Itself requires
+page-fact-requires = Requires
 
 page-fact-world = World
 

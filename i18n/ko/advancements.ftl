@@ -37,7 +37,7 @@ advancements-page-left = 남은 것
 advancements-page-days = 기록
 # Opens a picture of the world to keep or to show (recap.ftl).
 advancements-recap = 세계 돌아보기…
-    .tip = 간직하거나 친구에게 보여 줄 그림이에요. 이 세계의 풍경, 숫자, 발전 과제가 들어가요.
+    .tip = 간직하거나 친구에게 보여 줄 이미지예요. 이 세계의 풍경, 숫자, 발전 과제가 들어가요.
 
 ## The players' menu
 

@@ -4,7 +4,7 @@
 dropped-hover = Отпусти — проверю мод, прежде чем ставить
 # $n: how many files were dropped
 dropped-title = { $n ->
-        [one] Поставить этот мод?
+        [1] Поставить этот мод?
        *[other] Поставить эти моды?
     }
 dropped-reading = Читаю файлы и спрашиваю о них Modrinth…

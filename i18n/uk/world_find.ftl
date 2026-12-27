@@ -28,13 +28,13 @@ world_find-group-biomes = { world_layers-colors-biome }
 world_find-group-blocks = Блоки
 world_find-blocks-all = по всьому світу
 world_find-blocks-twin = Разом із «{ $name }»
-world_find-blocks-tip = Знайти блок по всьому світу: Modivi прочитає всі чанки цього виміру, які гра вже створила, і покаже на карті, де він лежить.
+world_find-blocks-tip = Знайти блок по всьому світу: Modivi прочитає всі чанки цього виміру, які гра вже створила, і покаже на мапі, де він лежить.
 world_find-blocks-more = Ще { $n } — уточни слово
 world_find-blocks-fair = У чесній грі блоки по всьому світу не шукаються
-    .tip = Чесна гра показує лише те, що гравці могли побачити самі. Її вимикають кнопкою «Чесна гра» на карті.
+    .tip = Чесна гра показує лише те, що гравці могли побачити самі. Її вимикають кнопкою «Чесна гра» на мапі.
 
 world_find-blocks-stop = { common-stop }
-    .tip = Знайдене залишиться на карті
+    .tip = Знайдене залишиться на мапі
 world_find-blocks-tick = Вибрати, щоб шукати разом з іншими ({ $keys })
 world_find-blocks-hint = — познач галочками ({ $keys }), щоб шукати кілька одразу
 world_find-blocks-find = Шукати вибрані ({ $n })

@@ -42,7 +42,7 @@ quiz-prettier = Schöner
 quiz-handier = Bequemer
     .text = Karte, Rezepte, Hinweise, Inventar.
 quiz-new = Neues im Spiel
-    .text = Mobs, Blöcke, Abenteuer. Deine Welten werden von diesen Mods abhängen.
+    .text = Kreaturen, Blöcke, Abenteuer. Deine Welten werden von diesen Mods abhängen.
 
 quiz-list = Was ich installiere
 quiz-group = { $wish }: { $n } von { $all } – { $names }
@@ -74,7 +74,7 @@ quiz-new-find = „{ main-nav-catalog }“ öffnen
 quiz-api = Und Fabric API – die Grundlage, die fast jeder Fabric-Mod braucht.
 # Fabric API in the list of the question before it goes in: the heading over it, and what it does.
 quiz-api-group = Grundlage
-quiz-api-row = Fast jede Fabric-Mod braucht sie: Viele starten ohne sie nicht.
+quiz-api-row = Fast jeder Fabric-Mod braucht sie: Viele starten ohne sie nicht.
 quiz-nothing-asked = Kreuze an, was du im Spiel willst.
 
 quiz-mod-iris = Zeigt Shader und arbeitet mit Sodium zusammen.
@@ -91,7 +91,7 @@ quiz-mod-zoomify = Heranzoomen wie mit einem Fernrohr, auf einer Taste.
 quiz-mod-e4mc = Gibt deiner Welt eine Adresse, über die Freunde aus dem Internet dazukommen, ohne den Router einzurichten. Die Verbindung läuft über die Server des Mod-Autors.
 quiz-mod-voice = Sprechen mit denen, die in deiner Welt spielen. Funktioniert in einer Welt, die im LAN über WLAN in der Nähe geöffnet ist; über e4mc geht die Stimme nicht. Nicht von selbst angekreuzt: Kreuze ihn an, wenn du mit der Stimme reden willst.
 quiz-server-jei = Auf einem Server sieht man Rezepte nur, wenn JEI auch dort installiert ist.
-quiz-server-minimap = Manche Server erlauben nicht, andere Spieler und Mobs auf der Karte zu zeigen.
+quiz-server-minimap = Manche Server erlauben nicht, andere Spieler und Kreaturen auf der Karte zu zeigen.
 
 quiz-bar-first = Installiere zuerst { $loader }
 quiz-by-hand = Lade den Installer von der Webseite von { $loader } herunter, öffne ihn, wähle { common-install-client } und bestätige. Der Installer ist eine .jar-Datei; öffnet sie sich nicht, fehlt auf dem Computer Java – dann nimm lieber Fabric. Sobald der Loader drin ist, bemerkt Modivi ihn und öffnet diese Liste.
@@ -114,7 +114,7 @@ quiz-after = Nach der Installation
     .share = { sharing-title }
     .server = { server-title }
 
-quiz-ask-safe = Die Mods dieser Sets fügen keine neuen Blöcke oder Gegenstände hinzu, deine Welten hängen also nicht von ihnen ab: Jeden kannst du später abschalten. Und wenn dir etwas nicht gefällt, kommt alles unter „{ history-title }“ zurück.
+quiz-ask-safe = Die Mods dieser Sets fügen keine neuen Blöcke oder Gegenstände hinzu, deine Welten hängen also nicht von ihnen ab: Jeden kannst du später abschalten. Und wenn dir etwas nicht gefällt, lässt sich alles unter „{ history-title }“ rückgängig machen.
 
 quiz-other-no-loader = Diese Instanz hat keinen Mod-Loader. Den installiert { $launcher }: in den Einstellungen dieser Instanz oder in einer neuen Instanz mit Fabric. Sobald der Loader dort ist, komm hierher zurück – Modivi sucht dann Mods aus.
 quiz-has-loader = Loader: { $loader } { $version }, Minecraft { $mc }.

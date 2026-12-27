@@ -16,7 +16,7 @@ common-beta = Beta
 # For a screen reader: the name of the list that picks the order of the rows (the lists, «Найти новое»).
 common-sort = Orden
 # Beside a mod in a list of what goes in («Игра тормозит?», «Подобрать моды»): opens its page in Modivi.
-common-more = Más
+common-more = Detalles
 
 common-memory-unknown = No se pudo saber cuánta memoria tiene el ordenador.
 # The options of the installers of NeoForge and Forge ($loader), word for word. Forge's is only in English; NeoForge's speaks
@@ -33,16 +33,16 @@ common-install-server = { $loader ->
 
 common-group-off = Los tienes, pero desactivados: activar
 
-common-close-game-first = Primero cierra el juego: reescribe sus propios ajustes al cerrarse.
+common-close-game-first = Primero cierra el juego: reescribe sus propias opciones al cerrarse.
 # A choice that follows the computer's own setting: the theme, the text size, the contrast mode, motion.
 common-as-system = Como en el ordenador
 # For a screen reader: a choice with its group, where groups have the same choices ("Размер текста: 150%").
 common-pick = { $group }: { $choice }
 common-ver-update = de { $from } a { $to }
 
-common-bulk-all = Elegir todos
+common-bulk-all = Seleccionar todo
 
-common-bulk-picked = Elegidos: { $n }
+common-bulk-picked = Seleccionados: { $n }
 
 common-bulk-clear = Quitar la selección
 
@@ -56,4 +56,4 @@ common-picture = Imagen { $n } de { $total }
 common-delete-forever = Borrar para siempre
 
 # Shared action on two pages.
-common-check-again = Comprobar otra vez
+common-check-again = Revisar de nuevo

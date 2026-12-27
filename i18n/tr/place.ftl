@@ -37,6 +37,6 @@ place-moving = Modivi taşınıyor ve yeni yerinden açılıyor…
 place-failed = Modivi taşınamadı. Eski yerinde duruyor, hiçbir şey değişmedi.
 place-error-copy = Dosyanın kopyası dosyanın kendisinden farklı çıktı
 place-error-start = Modivi yeni yerinden açılmadı
-place-failed-menu = Başlat menüsündeki kısayol değiştirilemedi
+place-failed-menu = Olmadı: Başlat menüsündeki kısayol değiştirilemedi
 place-done = Modivi artık Başlat menüsünde.
 place-done-both = Modivi taşındı ve artık Başlat menüsünde.

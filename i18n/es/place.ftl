@@ -19,15 +19,15 @@ place-move-title = ¿Mover Modivi?
 place-why = El archivo de Modivi está en “Descargas”. Si vacías esa carpeta, desaparecerá, y el acceso directo del menú Inicio dejará de funcionar.
 place-why-temp = Modivi se abrió directamente desde un archivo comprimido o una carpeta temporal. Windows la limpia, y el acceso directo dejaría de funcionar.
 place-tick = Mover Modivi a un lugar permanente
-place-moves = Modivi se mudará a un lugar permanente
-place-tick-text = Carpeta { $folder }. Los mods, los mundos y la configuración se quedan donde estaban, y Modivi se actualizará como antes.
+place-moves = Modivi se moverá a un lugar permanente
+place-tick-text = Carpeta { $folder }. Los mods, los mundos y los ajustes se quedan donde estaban, y Modivi se actualizará como antes.
 place-there = { $there ->
     [none] Allí ya hay otro Modivi. Si mueves este, el { $version }, ocupará su lugar.
    *[other] Allí ya está Modivi { $there }. Si mueves este, el { $version }, ocupará su lugar.
 }
 place-desktop = Poner también un acceso directo en el escritorio
 place-again = Modivi se cerrará y se abrirá solo desde el nuevo lugar. El archivo antiguo se irá cuando se abra el nuevo.
-place-pinned = El icono de la barra de tareas está anclado al archivo antiguo. Después de la mudanza, ánclalo de nuevo.
+place-pinned = El icono de la barra de tareas está anclado al archivo antiguo. Después de moverlo, ánclalo de nuevo.
 place-stays = El archivo se queda en “Descargas”. No lo borres mientras uses Modivi.
 place-busy = { world_trim-busy }
 place-go = Añadir
@@ -39,4 +39,4 @@ place-error-copy = La copia del archivo no salió igual que el archivo
 place-error-start = Modivi no se abrió desde el nuevo lugar
 place-failed-menu = No se pudo cambiar el acceso directo del menú Inicio
 place-done = Modivi ya está en el menú Inicio.
-place-done-both = Modivi se ha mudado y ya está en el menú Inicio.
+place-done-both = Modivi está en su nuevo lugar y ya aparece en el menú Inicio.

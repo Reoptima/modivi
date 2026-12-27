@@ -227,7 +227,7 @@ sharing-pick-strange-picture = не с Modrinth: в картинку не вой
 # Under the ways to give a pack (and in the window that gives a world), when it has mods Modrinth does not know. $n: how
 # many; $names: some of them.
 sharing-strangers = Не с Modrinth: { $names }. { $n ->
-    [one] Этот мод придёт
+    [1] Этот мод придёт
    *[other] Эти моды придут
 } без галочки, и получатель сам решит, ставить ли { $n ->
     [one] его

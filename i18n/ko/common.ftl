@@ -48,7 +48,7 @@ common-bulk-picked = 선택: { $n }개
 common-bulk-clear = 선택 해제
 
 # Undo or delete a backup that is no longer there.
-common-backup-missing = 이 백업을 사용할 수 없어요. 삭제되었거나 이미 변경을 되돌렸을 수 있어요.
+common-backup-missing = 이 사본을 사용할 수 없어요. 삭제되었거나 이미 변경을 되돌렸을 수 있어요.
 
 # Gallery and mod screenshots.
 common-picture = 사진 { $total }장 중 { $n }번째

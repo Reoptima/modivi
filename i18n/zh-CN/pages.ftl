@@ -85,7 +85,7 @@ pages-home-play = 开始游戏
 pages-home-play-anyway = 还是开始游戏
 
 pages-home-fix-all = 全部修好
-    .tip = 应用可用的修复，跳过锁定的模组和已在队列中的更改。
+    .tip = 应用可用的修复，跳过已固定的模组和已在队列中的更改。
 # The same button when there is one problem: it has one button of its own, and this does the same.
 pages-home-fix-one = 修好
 
@@ -151,11 +151,11 @@ pages-build-about = 游戏 { $game } 里装着的所有东西
 
 pages-build-add = 添加新内容
 # Next to it on the mods' tab: one's own .jar, picked in the system's window.
-pages-build-file = 从文件添加模组…
+pages-build-file = 从文件添加模组……
     .tip = 我会从 .jar 文件安装你自己的模组，比如从作者网站下载的文件。我会先检查，然后才问你。也可以把文件拖进窗口。
-pages-build-file-pack = 从文件添加资源包…
+pages-build-file-pack = 从文件添加资源包……
     .tip = 我会从 .zip 文件安装资源包，比如从作者网站下载的文件。你的文件会留在原处。也可以把文件拖进窗口。
-pages-build-file-shader = 从文件添加光影…
+pages-build-file-shader = 从文件添加光影……
     .tip = 我会从 .zip 文件安装光影，比如从作者网站下载的文件。你的文件会留在原处。也可以把文件拖进窗口。
 
 pages-show-updates-n = 有更新的 · { $n }
@@ -417,7 +417,7 @@ pages-crash-calm = 之后你又玩了 { $n } 次，没有再崩溃。
 
 pages-crash-after = 崩溃是从{ $ago }的改动之后开始的：{ $steps }{ $rest ->
         [0] {""}
-       *[other] {" "}等 { $rest } 项
+       *[other] {" "}以及另外 { $rest } 项
     }。如果在这些改动之前一切正常，就恢复原样。
 
 pages-crash-undo = 恢复原样
@@ -469,7 +469,7 @@ pages-changed-more = 还有 { $n } 项改动
 
 pages-tip-memory = 设置为 { $gb } GB
 
-pages-tip-memory-tip = 我会改你在启动器里那个安装的内存。可以在“{ history-title }”里恢复
+pages-tip-memory-tip = 我会改你在启动器里那个配置的内存。可以在“{ history-title }”里恢复
 
 pages-tip-copy-path = 复制路径
 
@@ -533,4 +533,4 @@ pages-settings-shader-tip = 这个光影的设置——和 Iris 里的一样
 
 pages-one-shader = 请选择一个光影包。一次只能启用一个。
 
-pages-fix-wait = 修复已在队列中，或模组版本已锁定。
+pages-fix-wait = 修复已在队列中，或模组版本已固定。

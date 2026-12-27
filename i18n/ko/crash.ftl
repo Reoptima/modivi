@@ -35,13 +35,13 @@ crash-java-some = 어떤 모드는 더 새로운 Minecraft용이에요. 필요�
 crash-java-newer = 어떤 모드는 내 게임보다 더 새로운 Minecraft용이에요. 내 게임 버전에 맞는 모드를 설치하세요.
 
 crash-missing-in-game = { $who ->
-        [named] ‘{ $name }’ 모드는
-       *[some] 어떤 모드는
+        [named] ‘{ $name }’ 모드가
+       *[some] 어떤 모드가
     } 찾는 것이 게임 안에 없어요. 다른 Minecraft 버전용으로 만들어졌어요. 내 게임에 맞는 버전을 설치하세요.
 
 crash-missing-in-mod = { $who ->
-        [named] ‘{ $name }’ 모드는
-       *[some] 어떤 모드는
+        [named] ‘{ $name }’ 모드가
+       *[some] 어떤 모드가
     } 찾는 것이 ‘{ $owner }’ 모드 안에 없어요. 서로 버전이 맞지 않아요. 둘 다 업데이트하세요. 최근에 ‘{ $owner }’ 모드를 업데이트했다면 이전 버전으로 되돌려도 돼요.
 
 crash-missing-mod = { $who ->
@@ -69,9 +69,9 @@ crash-driver = 게임이 아니라 그래픽 드라이버에 문제가 생겼어
 crash-driver-vendor = 게임이 아니라 그래픽 드라이버에 문제가 생겼어요. 대부분 { $vendor } 사이트에서 최신 드라이버를 설치하면 해결돼요.
 
 crash-maximum = { $rule } 이하
-crash-fabric-missing = 당시 { $owner }에 필요한 { $target }이 없었어요.
-crash-fabric-conflict = { $owner }은 { $target }과 호환되지 않아요. 당시 버전은 { $found }였어요.
-crash-fabric-version = { $owner }에 { $target }이 필요했어요. 당시 버전은 { $found }였어요.
+crash-fabric-missing = 당시 { $owner }에 필요한 { $target }이(가) 없었어요.
+crash-fabric-conflict = { $owner }은(는) { $target }와(과) 호환되지 않아요. 당시에는 { $found } 버전이 설치돼 있었어요.
+crash-fabric-version = { $owner }에 { $target }이(가) 필요했어요. 당시에는 { $found } 버전이 설치돼 있었어요.
 crash-fabric-unknown = { $name } — 활성 버전을 확인할 수 없어요
 crash-fabric-now = 현재 게임 · { $list }
 crash-startup = 모드 로더가 게임 실행을 거부했어요. 모자란 모드가 있거나 서로 맞지 않아요. ‘내 게임’ 페이지를 보세요. 고치는 버튼이 이미 있을 거예요.

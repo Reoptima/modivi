@@ -2,7 +2,7 @@ answers-fix = Rozwiązywanie problemów
 answers-install = Instalacja i ustawienia modów
 answers-files = Światy, pliki i grafika
 answers-more = Gra ze znajomymi i sterowanie
-answers-empty = Brak wyników. Spróbuj jednego słowa, np. „awaria”, „cofnij” lub „klawisz”.
+answers-empty = Brak wyników. Spróbuj jednego słowa, np. „crash”, „cofnij” lub „klawisz”.
 answers-blocked = Zamknij pomoc i dokończ edycję przed zmianą sekcji.
 answers-walk = Przegląd Modivi
 answers-noqueue = Kolejka jest pusta. Postęp pojawi się przy kolejnej instalacji.
@@ -14,8 +14,8 @@ answers-stop = jak dlaczego nie gra się co zrobić gdy w na do z i mod mody
 
 answers-crash = Dlaczego gra się nie uruchamia?
     .words = { main-nav-crashes } awaria błąd start minecraft wyłącza crash
-    .answer = Sprawdź błędy w „{ main-nav-home }”. Jeśli Minecraft się zamknął, sprawdź ostatnią awarię.
-    .steps = Kliknij „{ main-refresh }”. Porównaj wersję gry i program ładujący z wymaganiami moda.
+    .answer = Sprawdź błędy w „{ main-nav-home }”. Jeśli Minecraft się zamknął, sprawdź ostatni crash.
+    .steps = Kliknij „{ main-refresh }”. Porównaj wersję gry i loader z wymaganiami moda.
         W „{ main-nav-crashes }” porównaj czas z ostatnimi zmianami. Po aktualizacji zajrzyj do „{ history-title }”.
     .note = Modivi analizuje lokalne raporty i dzienniki. Nie każdy błąd zostawia ślad. Sprawdź instalację. Ukrycie powiadomienia na stronie głównej zachowuje raport.
     .open = { tour-open } · { main-nav-crashes }
@@ -33,7 +33,7 @@ answers-library = Po co potrzebny jest kolejny mod?
     .answer = Biblioteka udostępnia kod innym modom. Może nie zmieniać wyglądu gry.
     .steps = Otwórz mod w „{ main-nav-build }”. Porównaj „{ page-fact-requires }” z proponowanym plikiem.
         Otwórz bibliotekę w „{ pages-tab-libraries }”. W „{ page-fact-needed-by }” sprawdź, które mody jej potrzebują.
-    .note = Jeśli jej brakuje, w „{ main-nav-home }” poszukaj rozwiązania dla swojej wersji i programu ładującego.
+    .note = Jeśli jej brakuje, w „{ main-nav-home }” poszukaj rozwiązania dla swojej wersji i loadera.
     .open = { tour-open } · { main-nav-build }
 
 answers-queue = Jak wznowić przerwane pobieranie?
@@ -52,10 +52,10 @@ answers-speed = Jak zwiększyć FPS?
     .note = Brak ustawień? Uruchom grę raz i zamknij. Zmiany cofniesz w „{ history-title }”.
     .open = { tour-open } · { speed-title }
 
-answers-issues = Czy ktoś już zgłosił tę awarię?
+answers-issues = Czy ktoś już zgłosił ten crash?
     .words = { main-nav-crashes } github autorzy błąd podobny raport
-    .answer = Modivi szuka podobnych zgłoszeń na GitHubie dla wybranych awarii. Gdy program ładujący blokuje start, analizuje tylko lokalny dziennik.
-    .steps = Otwórz „{ main-nav-crashes }”. Bieżące awarie są sprawdzane automatycznie. Dla starszych wybierz „{ pages-authors-search }”, jeśli dostępne.
+    .answer = Modivi szuka podobnych zgłoszeń na GitHubie dla wybranych crashy. Gdy loader blokuje start, analizuje tylko lokalny dziennik.
+    .steps = Otwórz „{ main-nav-crashes }”. Bieżące crashe są sprawdzane automatycznie. Dla starszych wybierz „{ pages-authors-search }”, jeśli dostępne.
         Otwórz wynik i porównaj błąd oraz wersje. Podobieństwo nie dowodzi przyczyny.
     .note = GitHub otrzymuje słowa błędu i nazwę metody bez całego dziennika. Brak wyników? Sprawdź ostatnie zmiany.
     .open = { tour-open } · { main-nav-crashes }
@@ -71,7 +71,7 @@ answers-game = Jak zmienić instalację Minecrafta?
 answers-quiz = Od których modów zacząć?
     .words = { quiz-title } pierwsze początkujący loader fabric forge
     .answer = Propozycje zależą od wersji i potrzeb.
-    .steps = Otwórz „{ quiz-title }”. Jeśli pojawi się wybór programu ładującego, wybierz go i kliknij „{ quiz-next }”.
+    .steps = Otwórz „{ quiz-title }”. Jeśli pojawi się wybór loadera, wybierz go i kliknij „{ quiz-next }”.
         Zaznacz np. „{ quiz-faster }”, sprawdź listę i potwierdź instalację przez „{ quiz-ok }”.
     .note = Brak propozycji? Sprawdź połączenie z Modrinth lub otwórz „{ main-nav-catalog }”.
     .open = { tour-open } · { quiz-title }
@@ -90,7 +90,7 @@ answers-mods = Jak wyłączyć mod bez usuwania?
     .steps = Wyłącz przełącznik przy modzie w „{ main-nav-build }” i przeczytaj ostrzeżenia o światach.
         W „{ pages-show-off }” włącz go ponownie. Na stronie moda znajdziesz też „{ pages-other-versions }”.
         Aby zaktualizować mod, wybierz „{ pages-show-updates }”. Przeczytaj opis zmian przed instalacją.
-    .note = Nie otwieraj świata wymagającego moda. Bloki i przedmioty mogą zniknąć bezpowrotnie.
+    .note = Nie otwieraj bez moda świata, który go wymaga. Bloki i przedmioty mogą zniknąć bezpowrotnie.
     .open = { tour-open } · { main-nav-build }
 
 answers-upgrade = Czy mody zadziałają po aktualizacji Minecrafta?
@@ -146,7 +146,7 @@ answers-shaders = Jak włączyć shadery?
     .answer = Potrzebny jest zgodny mod, np. Iris. Działa jedna paczka naraz.
     .steps = Zamknij grę. W „{ main-nav-build }” wybierz „{ pages-tab-shaders }”, potem „{ pages-build-file-shader }”.
         Potwierdź ZIP, sprawdź przełącznik i uruchom grę.
-    .note = Brak efektu? Sprawdź Iris i program ładujący. Wyłącz shadery, by porównać FPS.
+    .note = Brak efektu? Sprawdź Iris i loader. Wyłącz shadery, by porównać FPS.
     .open = { tour-open } · { pages-tab-shaders }
 
 answers-data = Gdzie włączyć paczkę danych?
@@ -159,7 +159,7 @@ answers-data = Gdzie włączyć paczkę danych?
 
 answers-share = Jak wysłać paczkę modów znajomemu?
     .words = { sharing-title } udostępnij odbierz wifi kod plik obraz mrpack
-    .answer = Użyj wspólnej sieci Wi-Fi lub wyślij plik albo obraz na czacie.
+    .answer = Użyj wspólnej sieci Wi-Fi lub wyślij plik albo obrazek na czacie.
     .steps = W „{ sharing-title }” wybierz „{ sharing-give }”. Sprawdź zawartość, kliknij „{ sharing-wifi-start }” i zostaw kod na ekranie.
         Na drugim komputerze wybierz „{ sharing-take }” i „{ sharing-take-wifi-find }”. Porównaj kod i kliknij „{ sharing-take-get }”.
     .note = Sprawdź sieć lub wyślij plik .mrpack do otwarcia przez „{ sharing-take-file-choose }”.
@@ -202,5 +202,5 @@ answers-search = Jak szybko otworzyć sekcję?
     .answer = Wyszukiwarka globalna znajduje strony, mody i ustawienia. Pomoc ma własną.
     .steps = Zamknij pomoc. Kliknij „{ search-button }” lub naciśnij { $keys } i wpisz słowo.
         Wybierz strzałkami i naciśnij Enter. Zacznij od @sodium, by szukać tylko w tym modzie.
-    .note = Wpisz trzy litery dla ustawień. Bez wyników sprawdź instalację.
+    .note = Żeby szukać ustawień, wpisz co najmniej trzy litery. Bez wyników sprawdź instalację.
     .open = { tour-open } · { search-button }

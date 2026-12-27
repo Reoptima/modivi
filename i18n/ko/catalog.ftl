@@ -16,9 +16,9 @@ catalog-hint = 무엇을 찾나요? 영어가 좋아요: map, furniture…
 
 catalog-error = 안 됐어요: { $error }
 
-catalog-nothing = 아무것도 찾지 못했어요. 다른 낱말로 해 보세요. 영어가 좋아요.
+catalog-nothing = 아무것도 찾지 못했어요. 다른 단어로 해 보세요. 영어가 좋아요.
 
-catalog-nothing-filters = 아무것도 찾지 못했어요. 필터를 몇 개 빼거나 다른 낱말로 찾아보세요.
+catalog-nothing-filters = 아무것도 찾지 못했어요. 필터를 몇 개 빼거나 다른 단어로 찾아보세요.
 
 catalog-install = 설치
 

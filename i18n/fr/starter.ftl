@@ -5,7 +5,7 @@ starter-latest-release = Dernière version
 starter-latest-snapshot = Dernière snapshot
 
 starter-start = Commencer à jouer avec des mods
-    .text = Réponds à quelques questions, et Modivi installe un loader de mods et choisit des mods. Une nouvelle installation avec des mods apparaît dans le launcher.
+    .text = Réponds à quelques questions, et Modivi installe un chargeur de mods et choisit des mods. Une nouvelle configuration avec des mods apparaît dans le launcher.
     .button = { quiz-title }
     .tip = Fabric et les mods de vitesse sont déjà cochés : tu peux appuyer tout de suite sur « Suivant » puis « Installer ». Je te demanderai encore avant d'installer.
 # What a first start with mods gives: three short lines with a tick, under the card.

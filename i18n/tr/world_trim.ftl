@@ -142,9 +142,9 @@ world_trim-stopped = Oyun açık. Budama durduruldu. Kalan dosyalar değişmedi.
 ## The question before trimming
 world_trim-ask = “{ $name }” budansın mı?
 world_trim-ask-what = “{ $place }” içinde { $n } yığın gidecek. Dünyanın arazisi { $size } küçülecek.
-world_trim-ask-all = Tüm boyutlar budanacak. Korunan parçalar her boyutta kalır. Elle silme seçimi yalnızca burada geçerlidir.
+world_trim-ask-all = Tüm boyutlar budanacak. Korunan yığınlar her boyutta kalır. Elle silme seçimi yalnızca burada geçerlidir.
 world_trim-ask-again = Biri bu yerlere yeniden geldiğinde, oyun onları oyunculardan önceki hâliyle yeniden oluşturur: yapılar ve izler olmadan.
-world_trim-ask-backup = Eski dosyalar yedeğe gider. Disk alanı, bu yedeği “{ history-title }” ya da “Disk alanı” bölümünde sildiğinde boşalır.
+world_trim-ask-backup = Eski dosyalar yedeğe gider. Disk alanı, bu yedeği “{ history-title }” ya da “{ space-title }” bölümünde sildiğinde boşalır.
 world_trim-ask-undo = “{ history-title }” bölümünden geri alabilirsin. En iyisi bu dünyada yeniden oynamadan önce: geri alma, dünyanın bu parçalarını şu anki hâlleriyle bütün olarak geri getirir.
 world_trim-ask-go = Buda
 world_trim-ask-wait = Birkaç saniye bekle ve gidecekleri bir kez daha gözden geçir

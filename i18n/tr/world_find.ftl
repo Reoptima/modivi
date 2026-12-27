@@ -1,7 +1,7 @@
 # Texts of src/world_find.rs: finding things in a world.
 
 ## The field over the map and the list under it
-world_find-search = Bul: eşya, yaratık, yapı, x z
+world_find-search = Bul: eşya, canlı, yapı, x z
 # Over the list while nothing is typed.
 world_find-tip = Ne bulunacağını ya da bir yer yaz: 120 −340
 world_find-none = Hiçbir şey bulunamadı
@@ -24,7 +24,7 @@ world_find-group-biomes = { world_layers-colors-biome }
 world_find-group-blocks = Bloklar
 world_find-blocks-all = tüm dünyada
 world_find-blocks-twin = “{ $name }” ile birlikte
-world_find-blocks-tip = Bir bloğu tüm dünyada ara: Modivi bu boyutta oyunun şimdiye kadar oluşturduğu tüm chunk’ları okur ve nerede olduğunu haritada gösterir.
+world_find-blocks-tip = Bir bloğu tüm dünyada ara: Modivi bu boyutta oyunun şimdiye kadar oluşturduğu tüm yığınları okur ve nerede olduğunu haritada gösterir.
 world_find-blocks-more = { $n } tane daha: daha kesin bir kelime yaz
 world_find-blocks-fair = Adil oyunda bloklar tüm dünyada aranmaz
     .tip = Adil oyun yalnızca oyuncuların kendilerinin görebildiklerini gösterir. Haritadaki “Adil oyun” düğmesiyle kapatılır.
@@ -113,7 +113,7 @@ world_find-xyz = x { $x }, z { $z }, yükseklik { $y }
 world_find-away = { $n } blok uzakta
 world_find-spot-n = { $n } adet · { $at }
 world_find-spot-price = { $n } zümrüt · { $at }
-world_find-then-mobs = Sonra yaratıklardakiler, en yakından başlayarak
+world_find-then-mobs = Sonra canlılardakiler, en yakından başlayarak
 world_find-more-places = { $n } yer daha
 world_find-more-kinds = Ve { $n } tane daha: kelimeyi netleştir
 world_find-ahead = İleriye bak

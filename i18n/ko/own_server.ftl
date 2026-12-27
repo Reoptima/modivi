@@ -47,7 +47,7 @@ own_server-eula-open = eula.txt 열기
 own_server-again = { common-check-again }
     .tip = 서버 폴더를 한 번 더 읽고, 서버가 실행 중인지 물어봐요
 own_server-world = 세계 열기
-    .tip = 이 서버의 세계 지도와 플레이어, 그들의 발전 과제를 볼 수 있어요. 여기서는 보기만 해요. Modivi는 세계를 아무것도 바꾸지 않아요.
+    .tip = 이 서버의 세계 지도와 플레이어, 플레이어의 발전 과제를 볼 수 있어요. 여기서는 볼 수만 있어요. Modivi는 세계에서 아무것도 바꾸지 않아요.
 own_server-folder = 폴더 열기
 own_server-history = { history-title }
     .tip = 이 서버에서 Modivi가 바꾼 것이에요. 모든 변경은 되돌릴 수 있어요.
@@ -68,7 +68,7 @@ own_server-loader-none = 서버에 [모드 로더](term-loader)가 없어요. �
 own_server-to-server = 서버에 동기화
     .tip = 클라이언트용 모드팩의 모드 중 서버에 필요한 것을 서버에 넣고, 버전이 다른 것은 바꾸고, 클라이언트 전용 모드는 빼요. 먼저 체크 표시가 있는 목록을 보여 줄게요.
     .ok = 동기화
-    .note = 서버 폴더 ‘{ $name }’를 바꿔요. 바꾸거나 뺀 것은 모두 사본에 담겨요. 이 서버의 ‘{ history-title }’에서 되돌릴 수 있어요.
+    .note = 서버 폴더 ‘{ $name }’을(를) 바꿔요. 바꾸거나 뺀 것은 모두 사본에 담겨요. 이 서버의 ‘{ history-title }’에서 되돌릴 수 있어요.
 own_server-to-game = 서버에서 가져오기
     .tip = 서버에는 있고 클라이언트에는 없는 모드와 그 새 버전을 클라이언트에 넣어요. 먼저 체크 표시가 있는 목록을 보여 줄게요.
     .ok = 가져오기
@@ -76,7 +76,7 @@ own_server-to-game = 서버에서 가져오기
 own_server-share = 클라이언트용 모드팩 공유하기
     .tip = 클라이언트용 모드팩을 파일, 사진, Wi-Fi로 플레이어에게 줘요. 서버와 같다면 그 모드팩으로 들어올 수 있어요.
 own_server-nothing = 바꿀 것이 없어요. 이미 모두 같아요
-own_server-running = 서버 ‘{ $name }’가 실행 중이에요
+own_server-running = 서버 ‘{ $name }’이(가) 실행 중이에요
     .ok = { own_server-again }
     .note = 서버가 실행 중인 동안에는 모드를 바꾸지 않아요. 서버가 모드를 붙잡고 있고, 새 모드는 다시 켜야 작동해요. 서버를 끄고 ‘{ own_server-again }’을 누르세요.
 
@@ -108,11 +108,11 @@ own_server-group-newer = 서버 쪽이 더 새로워요
 own_server-group-unsure-game = 환경 미지정 — 클라이언트에 넣기
 own_server-line-put = { $name } { $version }
 own_server-line-take = { $name } { $version }
-own_server-line-swap = { $name }: { $from }에서 { $to }로{ $newer ->
+own_server-line-swap = { $name }: { $from }에서 { $to }(으)로{ $newer ->
         [theirs] {" "}(서버 쪽이 더 새로워요)
        *[no] {""}
     }
-own_server-line-newer = { $name }: { $from }에서 { $to }로
+own_server-line-newer = { $name }: { $from }에서 { $to }(으)로
 own_server-line-out = { $name }
 own_server-kept = { $name } — 서버 전용 모드라서 그대로 둬요
 

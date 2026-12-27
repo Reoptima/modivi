@@ -83,7 +83,7 @@ pages-state-ok = Усе готове до гри
 
 pages-state-ok-text = Гра має запуститися без сюрпризів.
 # The same, for a game without a mod loader while there are mods in the folder.
-pages-state-ok-plain = Запуститься звичайний Minecraft: моди залишаться в папці й не працюватимуть.
+pages-state-ok-plain = Запуститься звичайний Minecraft: моди залишаться в теці й не працюватимуть.
 # The same, for Forge on Minecraft 1.12 and older, whose mods Modivi cannot read.
 pages-state-ok-old = Пошкоджених файлів немає. Чого бракує модам для Minecraft 1.12 і старіших, Modivi не знає: у самих модах це не завжди написано.
 
@@ -290,7 +290,7 @@ pages-issue-mod-page-tip = Відкрию в браузері сайт, указ
 pages-issue-loader-site = Сайт { $loader }
 
 pages-issue-loader-site-tip = Відкрию в браузері сайт { $loader }. Завантаж там встановлювач, запусти його й вибери { $place ->
-        [server] { common-install-server }, а потім папку цього сервера. Встановлювач попередить, що вона не порожня: так і має бути
+        [server] { common-install-server }, а потім теку цього сервера. Встановлювач попередить, що вона не порожня: так і має бути
        *[game] { common-install-client }
     }. Моди залишаться на місці.
     { $url }

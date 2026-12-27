@@ -76,7 +76,7 @@ main-offline-closed = Modrinth bu ağdan bağlanmaya izin vermiyor — güncelle
 main-offline-busy = Modrinth bir dakika beklemeni istiyor — güncellemeler kontrol edilmedi
 main-offline-old = Modrinth artık Modivi'nin bu sürümüne yanıt vermiyor — Modivi'yi güncelle
 main-offline-clock = Bilgisayarın saati yanlış görünüyor — güncellemeler kontrol edilmedi
-main-offline-swapped = Bir şey Modrinth bağlantısını değiştiriyor (antivirüs, okul veya iş ağı) — güncellemeler kontrol edilmedi
+main-offline-swapped = Bir şey Modrinth bağlantısının arasına giriyor (antivirüs, okul veya iş ağı) — güncellemeler kontrol edilmedi
 main-offline-remembered = Modlar, Modrinth'e en son bakıldığı andaki ({ $ago }) haliyle gösteriliyor.
 
 main-nav-home = Oyunum
@@ -96,12 +96,12 @@ main-loading = Nelerin kurulu olduğuna bakıyorum…
 
 main-loader = { $loader } { $version } sürümüne güncellensin mi?
     .ok = Güncelle
-    .note = { $name } yükleyicisiyle aynısını yaparım: yeni sürümü eklerim ve başlatıcıdaki yüklemeni ona geçiririm. Modların yerinde kalır.
-    .note-own = Bu sürümün dosyasında sadece { $name } parçalarını değiştiririm, gerisi olduğu gibi kalır. Bu sürümü başlatan bütün kurulumlar yeni yükleyiciyi alır. Modların yerinde kalır.
+    .note = { $name } kurulum programının yaptığını yaparım: yeni sürümü eklerim ve başlatıcıdaki yüklemeni ona geçiririm. Modların yerinde kalır.
+    .note-own = Bu sürümün dosyasında sadece { $name } parçalarını değiştiririm, gerisi olduğu gibi kalır. Bu sürümü başlatan bütün yüklemeler yeni yükleyiciyi alır. Modların yerinde kalır.
 
 main-memory = Oyuna { $gb } GB bellek verilsin mi?
     .ok = Ver
-    .note = Minecraft başlatıcısındaki kurulumunda sadece belleği değiştiririm (“[JVM bağımsız değişkenleri](term-jvm-args)” içinde -Xmx'ten sonraki sayı). Gerisi olduğu gibi kalır.
+    .note = Minecraft başlatıcısındaki yüklemende sadece belleği değiştiririm (“[JVM bağımsız değişkenleri](term-jvm-args)” içinde -Xmx'ten sonraki sayı). Gerisi olduğu gibi kalır.
 
 main-close-launcher = Bundan önce Minecraft başlatıcısını kapat, yoksa kendi ayarlarının üstüne yazabilir. Her şeyi “{ history-title }”nden geri alabilirsin.
 
@@ -189,16 +189,16 @@ main-check-button = düğme
 main-task-install = { $name } kur
 main-task-installs = { $n } mod kur
 main-task-updates = { $n } modu güncelle
-main-task-undo = Geri al
+main-task-undo = Eski haline döndür
 main-task-changes = { $n } değişiklik
 main-why-version = Bu, oyunun { $was } sürümü içindi ama şimdi { $now } kurulu. Mod listesine bak: yeni sürümün güncellemeleri orada olacak.
 
 main-play-after = Önce sıradakileri kuracağım, sonra başlatıcıyı kendim açacağım.
 main-play-after-set = Her şey kurulunca oyun kendiliğinden açılacak. Bir daha tıklarsan açmam.
 main-game-named = Yükleme: { $game }
-main-why-needed = "{ $name }" artık şunlar için gerekli: { $users }. Yine de kaldırmak istersen mod listesinde "Kaldır"a bir daha bas.
+main-why-needed = “{ $name }” artık şunlar için gerekli: { $users }. Yine de kaldırmak istersen mod listesinde “Kaldır”a bir daha bas.
 
-main-task-new-install = "{ $name }" yüklemesini oluştur
+main-task-new-install = “{ $name }” yüklemesini oluştur
 
 main-why-undo-before = Bundan önceki değişiklik sonuna kadar geri alınamadı, bu yüzden kalanlara dokunmuyorum: yoksa dosyalar karışır. Geri alınmayan: { $n } değişiklik. Onları “{ history-title }” içinden yeniden geri alabilirsin.
 

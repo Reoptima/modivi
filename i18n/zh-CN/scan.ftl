@@ -44,8 +44,8 @@ scan-fix-download = 下载“{ $name }”
 
 scan-fix-replace = 换成 { $version }
 
-scan-library-off = 其他模组需要的“{ $name }”已停用。
-scan-library-choice = 无法为“{ $mod }”选择模组。请检查列表中已停用的模组。
+scan-library-off = 其他模组需要的“{ $name }”已关闭。
+scan-library-choice = 无法为“{ $mod }”选择模组。请检查列表中已关闭的模组。
 scan-enable-changed = 无法启用模组。请重新检查游戏和文件。
 scan-fix-enable = 启用“{ $name }”
 scan-fix-off = 关闭“{ $name }”
@@ -133,7 +133,7 @@ scan-version-gone = 你用的“{ $name }”这个版本已经从 Modrinth 上�
 
 scan-unknown-origin = 不知道模组“{ $name }”是从哪来的：Modrinth 上没有这个文件。是你自己从 CurseForge、GitHub 或作者的网站下载的吗？那就没问题。不记得了——最好移除。
 
-scan-world-lacking = 你在{ $place }中玩过模组“{ $name }”，但现在{ $state ->
+scan-world-lacking = 你在{ $place }里玩的时候装着模组“{ $name }”，但现在{ $state ->
         [off] 它被关掉了
        *[missing] 它不在了
     }。如果没有它就进入那里，里面属于它的东西会永久消失。

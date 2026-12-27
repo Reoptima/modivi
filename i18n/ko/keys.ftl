@@ -7,7 +7,7 @@ keys-tile = { keys-title }
 # On the first page. $n: how many keys have several actions that get in each other's way.
 # .text: $key: the key ("R", "스페이스"); $first, $second: two of its actions, as the game names them.
 keys-home = 키 { $n }개가 한 번에 여러 가지 일을 해요
-    .text = 예를 들어 { $key }: ‘{ $first }’와 ‘{ $second }’. 게임에서 누르면 둘 다 일어나요.
+    .text = 예를 들어 { $key }: ‘{ $first }’와(과) ‘{ $second }’. 게임에서 누르면 둘 다 일어나요.
     .button = 키 바꾸기
 
 ## The screen

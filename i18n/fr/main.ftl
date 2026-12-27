@@ -9,7 +9,7 @@ main-tagline = mods et mondes Minecraft en ordre
 main-game = Jeu
     .none = introuvable
     .tip = La configuration dont Modivi vérifie les mods. En général, celle avec laquelle tu as joué en dernier.
-    .tip-others = Quelle configuration vérifier : du launcher Minecraft ou d'un autre launcher.
+    .tip-others = Quelle configuration vérifier : du launcher Minecraft ou d'un autre launcher.
 
 main-game-instance = { $name } ({ $launcher })
 
@@ -85,7 +85,7 @@ main-offline-closed = Modrinth n'accepte pas ce réseau – les mises à jour n'
 main-offline-busy = Modrinth demande d'attendre une minute – les mises à jour n'ont pas été vérifiées
 main-offline-old = Modrinth ne répond plus à cette version de Modivi – mets Modivi à jour
 main-offline-clock = L'horloge de l'ordinateur semble fausse – les mises à jour n'ont pas été vérifiées
-main-offline-swapped = Quelque chose remplace la connexion à Modrinth (antivirus, réseau de l'école ou du travail) – les mises à jour n'ont pas été vérifiées
+main-offline-swapped = Quelque chose intercepte la connexion à Modrinth (antivirus, réseau de l'école ou du travail) – les mises à jour n'ont pas été vérifiées
 main-offline-remembered = Les mods sont affichés tels que Modrinth les connaissait { $ago }.
 
 main-nav-home = Mon jeu
@@ -99,18 +99,18 @@ main-nav-crashes = Plantages
 main-nav-more = Plus
 
 main-running = Le jeu est ouvert en ce moment
-    .text = Tu peux installer et mettre à jour : tout sera mis en place quand tu fermeras le jeu.
+    .text = Tu peux installer et mettre à jour : tout sera mis en place quand tu fermeras le jeu.
 
 main-loading = Je regarde ce que tu as d'installé…
 
 main-loader = Passer { $loader } à { $version } ?
     .ok = Mettre à jour
     .note = Je fais comme le programme d'installation de { $name } : j'ajoute la nouvelle version et j'y fais passer ta configuration du launcher. Tes mods restent où ils sont.
-    .note-own = Je remplace dans le fichier de cette version uniquement les parties de { $name } ; le reste ne change pas. Toutes les installations qui lancent cette version auront le nouveau chargeur. Tes mods restent où ils sont.
+    .note-own = Je remplace dans le fichier de cette version uniquement les parties de { $name } ; le reste ne change pas. Toutes les configurations qui lancent cette version auront le nouveau chargeur. Tes mods restent où ils sont.
 
 main-memory = Donner { $gb } Go de mémoire au jeu ?
     .ok = Donner
-    .note = Je change dans ton installation du launcher Minecraft seulement la mémoire (dans « [Arguments JVM](term-jvm-args) », le nombre après -Xmx). Le reste ne bouge pas.
+    .note = Je change dans ta configuration du launcher Minecraft seulement la mémoire (dans « [Arguments JVM](term-jvm-args) », le nombre après -Xmx). Le reste ne bouge pas.
 
 main-close-launcher = Ferme avant le launcher Minecraft, sinon il risque d'écraser ses réglages. Tu peux tout annuler dans « { history-title } ».
 
@@ -118,23 +118,23 @@ main-update-files = { $kind ->
         [mods] Mettre à jour { $n } { $n ->
             [one] mod
            *[other] mods
-        } ?
+        } ?
         [packs] Mettre à jour { $n } { $n ->
             [one] pack de ressources
            *[other] packs de ressources
-        } ?
+        } ?
         [shaders] Mettre à jour { $n } { $n ->
             [one] shader
            *[other] shaders
-        } ?
+        } ?
         [datapacks] Mettre à jour { $n } { $n ->
             [one] pack de données
            *[other] packs de données
-        } ?
+        } ?
        *[files] Mettre à jour { $n } { $n ->
             [one] fichier
            *[other] fichiers
-        } ?
+        } ?
     }
     .ok = Mettre à jour
 # Going back to an older version picked in the versions window. $n: how many files.
@@ -170,10 +170,10 @@ main-changes = Faire { $n } { $n ->
        *[other] changements
     } ?
     .ok = Faire les changements
-main-group-off = Modivi ne peut pas les réparer seul : tu peux les désactiver
+main-group-off = Modivi ne peut pas les réparer seul : tu peux les désactiver
 main-changes-left = { $n ->
-        [one] Il reste { $n } problème sans bouton : dans « { main-nav-home } », le problème lui-même dit quoi faire.
-       *[other] Il reste { $n } problèmes sans bouton : dans « { main-nav-home } », chacun dit quoi faire.
+        [one] Il reste { $n } problème sans bouton : dans « { main-nav-home } », le problème lui-même dit quoi faire.
+       *[other] Il reste { $n } problèmes sans bouton : dans « { main-nav-home } », chacun dit quoi faire.
     }
 # Lines of such a question. $name: the mod (or pack); $file: its file's name.
 main-change-remove = Retirer « { $name } » ({ $file })
@@ -231,30 +231,30 @@ main-task-updates = Mettre à jour { $n } { $n ->
     [one] mod
    *[other] mods
 }
-main-task-undo = Annuler
+main-task-undo = Remettre comme avant
 main-task-changes = { $n } { $n ->
     [one] changement
    *[other] changements
 }
-main-why-version = C'était pour la version { $was } du jeu, mais c'est maintenant la { $now } qui est installée. Regarde la liste des mods : les mises à jour pour la nouvelle version y seront.
+main-why-version = C'était pour la version { $was } du jeu, mais c'est maintenant la { $now } qui est installée. Regarde la liste des mods : les mises à jour pour la nouvelle version y seront.
 
 main-play-after = J'installe d'abord ce qui est dans la file, puis j'ouvre le launcher moi-même.
 main-play-after-set = Le jeu s'ouvrira tout seul quand tout sera installé. Clique encore et je ne l'ouvrirai pas.
-main-game-named = Configuration : { $game }
-main-why-needed = « { $name } » est maintenant nécessaire à : { $users }. Si tu veux quand même le retirer, appuie encore sur « Retirer » dans la liste des mods.
+main-game-named = Configuration : { $game }
+main-why-needed = « { $name } » est maintenant nécessaire à : { $users }. Si tu veux quand même le retirer, clique encore sur « Retirer » dans la liste des mods.
 
-main-task-new-install = Créer la configuration « { $name } »
+main-task-new-install = Créer la configuration « { $name } »
 
-main-why-undo-before = Le changement d'avant n'a pas été annulé complètement, alors je ne touche pas au reste : sinon, les fichiers se mélangeraient. Pas annulés : { $n } { $n ->
+main-why-undo-before = Le changement d'avant n'a pas été annulé complètement, alors je ne touche pas au reste : sinon, les fichiers se mélangeraient. Pas annulés : { $n } { $n ->
         [one] changement
        *[other] changements
-    }. Tu peux les annuler de nouveau dans « { history-title } ».
+    }. Tu peux les annuler de nouveau dans « { history-title } ».
 
 main-task-key = Changer une touche
 
-main-task-distance = Changer les distances d’affichage et de simulation
+main-task-distance = Changer les distances d'affichage et de simulation
 
 main-task-move = Passage à Minecraft { $mc }
-main-task-copy-world = Copie du monde « { $name } »
-main-task-world-back = Monde « { $name } » depuis la copie
-main-worlds-stopped = Je n'ai pas remis les mondes à partir de leurs copies : il faut d'abord que le jeu lui-même revienne
+main-task-copy-world = Copie du monde « { $name } »
+main-task-world-back = Monde « { $name } » depuis la copie
+main-worlds-stopped = Je n'ai pas restauré les mondes à partir de leurs copies : il faut d'abord que le jeu lui-même revienne

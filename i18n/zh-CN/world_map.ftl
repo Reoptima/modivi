@@ -74,7 +74,7 @@ world_map-3d-view = 世界的一部分（3D）
     .tip = 方向键和 W A S D 移动，Q 和 E 旋转，R 和 F 倾斜，加号和减号拉近和拉远，C 拉近视角，M 或 Esc 返回地图。
 # Along the view's bottom.
 world_map-3d-hint = 拖动来移动，用右键拖动来旋转，滚轮拉近和拉远。C 拉近视角，M 返回地图。
-world_map-3d-making = 正在搭建区域…
+world_map-3d-making = 正在搭建区域……
 world_map-3d-empty = 这里没有保存的地形，没有可显示的内容。
 world_map-3d-unsupported = 这台电脑的显卡无法显示 3D 视图。
 # The square's size: $n chunks along each side.
@@ -159,7 +159,7 @@ world_map-3d-chest-click = 点击查看里面有什么
 world_map-3d-chest-right = 右键查看里面有什么
 world_map-3d-chest-player-click = 点击查看随身物品
 world_map-3d-chest-player-right = 右键查看随身物品
-world_map-3d-chest-none = 这里没有可以打开的东西。
+world_map-3d-chest-none = 没能读取：这里没有可以打开的东西。
 world_map-3d-chest-player = 玩家
 world_map-3d-chest-worn = 已穿戴
 world_map-3d-chest-hand = 副手

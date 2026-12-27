@@ -8,8 +8,8 @@ space-counting = Zähle …
 space-again = Neu zählen
     .tip = Alle Ordner neu lesen, nicht nur die, in denen sich etwas geändert hat
 space-first = Ich zähle, was wie viel braucht. Warten musst du nicht: Das läuft im Hintergrund.
-space-folder = Spielordner — { $size }
-space-everything = Mit den Spielen anderer Launcher — { $size }
+space-folder = Spielordner – { $size }
+space-everything = Mit den Spielen anderer Launcher – { $size }
 space-reveal = Im Ordner zeigen
 
 space-group-worlds = Welten
@@ -159,14 +159,14 @@ space-ask = { $size } endgültig löschen?
 space-ask-go = { common-delete-forever }
 space-ask-wait = Warte ein paar Sekunden und sieh nach, was weggeht
 space-ask-game = Schließe zuerst das Spiel
-    .text = Solange das Spiel offen ist, sind diese Dateien belegt. Die Schaltfläche wird frei, sobald das Spiel geschlossen ist.
+    .text = Solange das Spiel offen ist, sind diese Dateien belegt. Der Knopf wird frei, sobald das Spiel geschlossen ist.
 space-ask-setting = Eine Einstellung von { $name } ändern?
     .text = Die alte Einstellungsdatei bleibt unter „{ history-title }“: Man kann sie zurückholen.
     .ok = Ändern
 space-ask-row = { $setting }: { $then }
 space-ask-was = Jetzt: { $was }
 space-freed = { $size } freigegeben
-space-locked = Löschen ging nicht: Die Dateien sind belegt. Schließe das Spiel und versuche es noch einmal.
+space-locked = Das hat nicht geklappt: Die Dateien zum Löschen sind belegt. Schließe das Spiel und versuche es noch einmal.
 space-not-batch = Das ist keine Kopie aus „{ history-title }“: Ich lösche es nicht.
 
 space-hint-land = { $name } erzeugt neues Gelände bis zu { $chunks } { $chunks ->
@@ -286,22 +286,22 @@ space-far-gen = { $name } baut ein Bild für Voxy
     }, über die normalen Chunks, aber sie werden nicht in der Welt gespeichert.
 space-far-scale = Die Kreise sind nicht maßstabsgetreu: Sonst wäre die normale Sichtweite nur ein Punkt.
 space-why-title = Was das für Dateien sind und was passiert, wenn du sie löschst
-space-why-land = Gelände der Welt — { $size }
+space-why-land = Gelände der Welt – { $size }
     .what = Das ist die Welt selbst: alles, was du gesehen und gebaut hast.
     .vss = Hier schreibt { $name } auch das neue Gelände dazu, das es in der Ferne erzeugt, bis zu { $n } { $n ->
         [one] Chunk
        *[other] Chunks
     } ringsum.
     .after = Modivi bietet nicht an, es zu löschen: Es gehört dir.
-space-why-voxy = Fernes Bild von Voxy — { $size }
+space-why-voxy = Fernes Bild von Voxy – { $size }
     .what = Ein Bild der Welt in der Ferne, damit du weit sehen kannst. Die Welt selbst ändert sich darin nicht.
     .after = Wenn du es löschst, bleibt die Welt, wie sie war. In deiner Nähe baut Voxy das Bild wieder auf, während du spielst.
     .vss = Damit { $name } das ferne Gelände noch einmal schickt, gibt es in seinen Einstellungen (bei den Grafikeinstellungen) den Knopf „Re-download Terrain“.
     .gen = { $name } baut seinen Teil von selbst neu: Modivi entfernt auch seine Liste des schon Gebauten.
-space-why-store = Vorrat von { $name } — { $size }
+space-why-store = Vorrat von { $name } – { $size }
     .what = Fertiges fernes Gelände, damit es schneller an Voxy geschickt wird. Die Welt selbst ändert sich dadurch nicht.
     .after = Wenn du ihn löschst, bleiben die Welt und das Bild von Voxy, wie sie waren. Der Mod baut den Vorrat neu auf, wenn er wieder Gelände schickt.
-space-why-dh = Distant Horizons — { $size }
+space-why-dh = Distant Horizons – { $size }
     .what = Ein Bild der Welt in der Ferne für Distant Horizons. Die Welt selbst ändert sich darin nicht.
     .after = Wenn du es löschst, bleibt die Welt, wie sie war, und Distant Horizons baut das Bild neu auf.
 space-why-trim = Zuschneiden und diese Dateien
@@ -310,8 +310,8 @@ space-why-trim = Zuschneiden und diese Dateien
 
 space-home = { $size } lassen sich freigeben: Caches von Mods und alte Dateien.
 
-space-big = Die größten Mods und Pakete
-    .hint = Wenn du eine nicht brauchst, öffne sie und klick auf „Entfernen“.
+space-big = Die größten Mods und Ressourcenpakete
+    .hint = Wenn du etwas davon nicht brauchst, öffne es und klick auf „{ pages-remove }“.
 
 space-others = Andere Launcher
     .about = Ihre Spiele liegen in eigenen Ordnern. Um ein Spiel genauer anzusehen, öffne es hier.
@@ -322,7 +322,7 @@ space-others-open = Öffnen
 space-official = Offizieller Launcher
 
 space-world-total = Die Welt braucht { $size }
-space-world-caches = davon Caches von Mods — { $size }
+space-world-caches = davon Caches von Mods – { $size }
 space-what-downloads = Abgebrochene Downloads
     .tip = Teile von Dateien, deren Download abgebrochen ist. Beim nächsten Versuch macht Modivi dort weiter.
     .after = Wird so ein Download wiederholt, beginnt er von vorn.

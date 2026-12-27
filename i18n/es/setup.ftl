@@ -15,7 +15,7 @@ setup-festive = Aspecto festivo
     .text = Del 15 de diciembre al 14 de enero hay nieve sobre la palabra Modivi en el menú. En el modo de alto contraste no aparece.
 setup-look-hint = “Como en el ordenador” es claro u oscuro, según lo que elegiste en la configuración del ordenador.
 # The line under the look in the settings: it opens «Специальные возможности».
-setup-access = El alto contraste, el texto más grande y menos movimiento están en “{ access-title }”.
+setup-access = El alto contraste, el tamaño del texto y menos movimiento están en “{ access-title }”.
     .open = Abrir
 setup-card-title = Tarjeta gráfica
 setup-card-hint = Qué tarjeta gráfica dibuja la ventana de Modivi. Con la rápida, el mapa 3D del mundo va más fluido, pero Modivi ocupa más memoria, el ordenador hace más ruido y la batería dura menos. Al juego no le afecta.
@@ -45,8 +45,8 @@ setup-precheck-big = Comprobar de antemano también los modpacks grandes
     .hint = Averiguo de antemano cuántos mods se pueden actualizar. Normalmente leo hasta 15 MB para eso, y solo cuando sale algo nuevo. No leo más de 50 MB de una vez: en un modpack grande el número aparece después de pulsar “{ pages-ups-new.button }”. Con la marca lo leo todo enseguida.
 setup-parts-title = Descargas
 setup-parts = Descargar en partes pequeñas
-setup-parts-hint = Si las descargas se congelan o van muy lentas, Modivi descarga solo los archivos en partes pequeñas, varias a la vez, y los comprueba como siempre. Cuando la red vuelve a ir bien, todo sigue como siempre.
-setup-parts-on = Ahora está activada.
+setup-parts-hint = Si las descargas se congelan o van muy lentas, Modivi pasa por sí mismo a descargar los archivos en partes pequeñas, varias a la vez, y los comprueba como siempre. Cuando la red vuelve a ir bien, todo sigue como siempre.
+setup-parts-on = Ahora está activado.
 setup-parts-off = Ahora no hace falta.
 setup-memory-title = Memoria para el juego
 setup-memory-none = El launcher no tiene una instalación con esta versión del juego, así que aquí no se puede cambiar la memoria.
@@ -71,7 +71,7 @@ setup-wait-copies = Copias en “{ history-title }”
     .text = Se borran para siempre: esos cambios ya no se podrán deshacer.
 
 setup-wait-space = { space-title }
-    .text = Se borra para siempre lo marcado en “{ space-free-title }”: cachés de mods, registros viejos del juego e informes de cierres, copias viejas.
+    .text = Se borra para siempre lo marcado en “{ space-free-title }”: cachés de mods, registros viejos del juego e informes de crasheos, copias viejas.
 
 setup-wait-worlds = { space-what-world-backups }
     .text = Se borran para siempre. Ya no se podrá recuperar un mundo desde una copia borrada.

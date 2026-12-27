@@ -1,10 +1,10 @@
-pages-remove = はずす
+pages-remove = 外す
 
 pages-switch-on = オンにする
     .tip = もう一度オンにします。ファイルはどこにも行っていないので、また使えるようになります。
 
 pages-switch-off = オフにする
-    .tip = ファイルを消さずにオフにします。同じスイッチでオンにもどせます。
+    .tip = ファイルを消さずにオフにします。同じスイッチでオンに戻せます。
 
 pages-other-versions = ほかのバージョン
 
@@ -24,7 +24,7 @@ pages-opens-in-browser = ブラウザーで開きます
 
 pages-tab-mods = Mod
 
-pages-tab-mods-about = Modは、ゲームに新しいものを足します。Modをおすと、画像と説明のページが開きます。
+pages-tab-mods-about = Modは、ゲームに新しいものを足します。Modを押すと、画像と説明のページが開きます。
 
 pages-tab-libraries = ライブラリ
 
@@ -36,29 +36,29 @@ pages-tab-packs-about = 絵や音を変えます。今ゲームで使ってい�
 
 pages-tab-shaders = シェーダー
 
-pages-tab-shaders-about = きれいな光とかげを作ります（ModのIrisが必要です）。オンにできるのは1つだけです。
+pages-tab-shaders-about = きれいな光と影を作ります（ModのIrisが必要です）。オンにできるのは1つだけです。
 
 pages-tab-datapacks = データパック
 
-pages-tab-datapacks-about = ワールドの中にあって、ワールドごとに別のものです。ゲームの中でオンにします（ワールドを作るときか、/datapack というコマンドで）。
+pages-tab-datapacks-about = ワールドの中にあって、ワールドごとに別のものです。ゲームの中でオンにします（ワールドを作るときか、/datapackというコマンドで）。
 
-pages-tab-crashes-about = クラッシュのレポートを調べます。何がこわれたか、どのModが関係しているか、何をためせばいいか。同じクラッシュはひとまとめです。
+pages-tab-crashes-about = クラッシュのレポートを調べます。何が壊れたか、どのModが関係しているか、何を試せばいいか。同じクラッシュはひとまとめです。
 
 pages-tab-upgrade = ゲームの新バージョン
 
-pages-tab-upgrade-about = Minecraftをアップデートするつもりですか？新しいバージョン用のModがもう出ているか、先に調べられます。準備ができたら、ボタンひとつで切りかえられます。
+pages-tab-upgrade-about = Minecraftをアップデートするつもりですか？新しいバージョン用のModがもう出ているか、先に調べられます。準備ができたら、ボタンひとつで切り替えられます。
 
 pages-state-errors = ゲームが始まらないかもしれません
 
 pages-state-errors-text = 問題が{ $n }個見つかりました。{ $how ->
-        [all] それぞれの右にボタンがあって、おすと直ります。
-        [off] それぞれの右にボタンがあります。Modiviが自分で直せないものは、ボタンでオフにできます。Modはそのまま残り、あとでオンにもどせます。
-       *[some] 右にボタンがあるものは、おすと直ります。ほかの問題は、問題の中にどうすればいいか書いてあります。
+        [all] それぞれの右にボタンがあって、押すと直ります。
+        [off] それぞれの右にボタンがあります。Modiviが自分で直せないものは、ボタンでオフにできます。Modはそのまま残り、あとでオンに戻せます。
+       *[some] 右にボタンがあるものは、押すと直ります。ほかの問題は、問題の中にどうすればいいか書いてあります。
     }
 
 pages-state-crashed = ゲームが最近クラッシュしました
 
-pages-state-crashed-text = 「クラッシュ」を見てください。何がこわれたか、どのModが関係しているか、何をためせばいいかが書いてあります。
+pages-state-crashed-text = 「クラッシュ」を見てください。何が壊れたか、どのModが関係しているか、何を試せばいいかが書いてあります。
 
 pages-state-warns = 直したほうがいいものがあります
 
@@ -66,26 +66,26 @@ pages-state-warns-text = { $how ->
         [some] ゲームはたぶん始まりますが、直したほうがいいものがあります。
        *[other] ゲームはたぶん始まりますが、直したほうがいいものがあります。下の問題に、それぞれボタンがあります。
     }
-pages-off-tip = これはModiviが自分では直せません。Modはオフになり、ファイルはそのまま残ります。「{ main-nav-build }」のスイッチでオンにもどせます。
+pages-off-tip = これはModiviが自分では直せません。Modはオフになり、ファイルはそのまま残ります。「{ main-nav-build }」のスイッチでオンに戻せます。
 # Hovering "and 3 more" (causes-more) in a card about several mods. $names: all of them, one on a line.
 pages-rest = { $names }
 
 pages-state-missing = ゲームが見つかりません
-pages-state-missing-text = ランチャーで Minecraft のバージョンを選び、一度起動してください。
+pages-state-missing-text = ランチャーでMinecraftのバージョンを選び、一度起動してください。
 pages-state-ok = ゲームの準備はOKです
 
 pages-state-ok-text = ゲームは問題なく始まるはずです。
 # The same, for a game without a mod loader while there are mods in the folder.
 pages-state-ok-plain = ふつうのMinecraftが始まります。Modはフォルダーに残りますが、動きません。
 # The same, for Forge on Minecraft 1.12 and older, whose mods Modivi cannot read.
-pages-state-ok-old = こわれたファイルはありません。Minecraft 1.12以前のModに足りないものがあるかはわかりません。Mod自体に書かれていないことがあるからです。
+pages-state-ok-old = 壊れたファイルはありません。Minecraft 1.12以前のModに足りないものがあるかはわかりません。Mod自体に書かれていないことがあるからです。
 
 pages-home-play = プレイ
 
 pages-home-play-anyway = それでもプレイ
 
-pages-home-fix-all = ぜんぶ直す
-    .tip = 固定した Mod と待機中の変更を除き、できる修正をまとめて行います。
+pages-home-fix-all = すべて直す
+    .tip = 固定したModと待機中の変更を除き、できる修正をまとめて行います。
 # The same button when there is one problem: it has one button of its own, and this does the same.
 pages-home-fix-one = 直す
 
@@ -94,11 +94,11 @@ pages-home-crash-look = クラッシュを調べる
 pages-home-todo = やること
 
 pages-home-crash = { $when }にゲームがクラッシュしました
-    .text = 調べた結果はもうできています。何がこわれたか、何をためせばいいかが分かります。
+    .text = 調べた結果はもうできています。何が壊れたか、何を試せばいいかがわかります。
     .button = 調べる
 
 pages-ups-new = 新しいバージョンが出ました：{ $n }個
-    .text = アップデートの前に、ほかのModといっしょに動くものを調べます。
+    .text = アップデートの前に、ほかのModと一緒に動くものを調べます。
     .button = 調べてアップデート
 pages-ups-can = { $kind ->
         [mods] アップデートできるMod：{ $n }個
@@ -108,17 +108,17 @@ pages-ups-can = { $kind ->
        *[files] アップデートできるファイル：{ $n }個
     }
     .text = { $held ->
-        [0] 必ずしなくてもだいじょうぶです。アップデートの前に、何が新しくなるか見せます。
-       *[other] ほかに{ $held }個の新しいバージョンは、まだほかのModといっしょに動きません。
+        [0] 必ずしなくても大丈夫です。アップデートの前に、何が新しくなるか見せます。
+       *[other] ほかに{ $held }個の新しいバージョンは、まだほかのModと一緒に動きません。
     }
     .button = アップデート（{ $n }）
 pages-ups-held = まだ合わない新しいバージョン：{ $n }個
-    .text = ほかのModといっしょに動きません。新しいものが出たら、また調べます。
+    .text = ほかのModと一緒に動きません。新しいものが出たら、また調べます。
     .button = なぜ？
     .tip = どのModがじゃまをしているか、どうすればいいかを見せます
 pages-ups-look = 見る
 pages-held = 新しいバージョンはまだ合いません
-    .tip = バージョン{ $version }は、ほかのModといっしょに動きません。クリックすると理由を見せます
+    .tip = バージョン{ $version }は、ほかのModと一緒に動きません。クリックすると理由を見せます
 # The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
 pages-update-picked = アップデート{ $all }個のうち{ $n }個を選びました
     .text = アップデートの前に、何が新しくなるか見せます。
@@ -131,62 +131,62 @@ pages-home-worlds = あなたのワールド
 pages-home-played = 最後のプレイ：{ $when }
 
 pages-home-world-open = 編集 / チェック
-pages-home-world-ok = Modはぜんぶそろっています
-    .tip = このワールドであそんだときのModが、ぜんぶ入っていてオンになっています。
+pages-home-world-ok = Modはすべてそろっています
+    .tip = このワールドで遊んだときのModが、すべて入っていてオンになっています。
 # A world played with mods, while the game shown has no mod loader. Short, as the two around it.
 pages-home-world-plain = Modが必要です
-    .tip = Modなしでこのワールドに入らないでください。Modのものは、ぜんぶなくなってしまいます。先に、上でModありのゲームのバージョンをえらんでください。
+    .tip = Modなしでこのワールドに入らないでください。Modのものは、すべてなくなってしまいます。先に、上でModありのゲームのバージョンを選んでください。
 
-pages-home-world-lacking = Modが{ $n }個たりません
-    .tip = このワールドには、まだ入らないでください。そのModのものは、ぜんぶなくなってしまいます。必要なMod：{ $names }。直すボタンは、上の「やること」にあります。
+pages-home-world-lacking = Modが{ $n }個足りません
+    .tip = このワールドには、まだ入らないでください。そのModのものは、すべてなくなってしまいます。必要なMod：{ $names }。直すボタンは、上の「やること」にあります。
 
 pages-home-last = { $what }（{ $when }）
 
-pages-home-undo = 元にもどす
-    .tip = もとの状態にもどします。その前に、何がもどるか見せます。
+pages-home-undo = 元に戻す
+    .tip = 元の状態に戻します。その前に、何が戻るか見せます。
 
-pages-home-history = 記録をぜんぶ見る
+pages-home-history = 記録をすべて見る
 
-pages-build-about = { $game }に入っているものぜんぶ
+pages-build-about = { $game }に入っているものすべて
 
 pages-build-add = 新しく追加
 # Next to it on the mods' tab: one's own .jar, picked in the system's window.
 pages-build-file = ファイルからMod…
-    .tip = 自分のModを .jar ファイルから入れます。たとえば作者のサイトからダウンロードしたものです。まずチェックして、そのあとで聞きます。ファイルをウィンドウにドラッグしてもかまいません。
+    .tip = 自分のModを .jarファイルから入れます。たとえば作者のサイトからダウンロードしたものです。まずチェックして、そのあとで聞きます。ファイルをウィンドウにドラッグしてもかまいません。
 pages-build-file-pack = ファイルからリソースパック…
-    .tip = .zip ファイルからリソースパックを入れます。たとえば作者のサイトからダウンロードしたものです。元のファイルはそのまま残ります。ファイルをウィンドウにドラッグしてもかまいません。
+    .tip = .zipファイルからリソースパックを入れます。たとえば作者のサイトからダウンロードしたものです。元のファイルはそのまま残ります。ファイルをウィンドウにドラッグしてもかまいません。
 pages-build-file-shader = ファイルからシェーダー…
-    .tip = .zip ファイルからシェーダーを入れます。たとえば作者のサイトからダウンロードしたものです。元のファイルはそのまま残ります。ファイルをウィンドウにドラッグしてもかまいません。
+    .tip = .zipファイルからシェーダーを入れます。たとえば作者のサイトからダウンロードしたものです。元のファイルはそのまま残ります。ファイルをウィンドウにドラッグしてもかまいません。
 
 pages-show-updates-n = アップデートあり · { $n }
 
-pages-update-all = ぜんぶアップデート（{ $n }）
-    .tip = このタブで有効なファイルを更新します。先に変更点を表示します。
+pages-update-all = すべてアップデート（{ $n }）
+    .tip = このタブで有効なファイルをアップデートします。先に変更点を表示します。
 
 pages-libraries-fold = ライブラリ · { $n }
     .show = 見る
-    .hide = かくす
+    .hide = 隠す
 
-pages-notes = お知らせだけ：さわらなくてだいじょうぶです
+pages-notes = お知らせだけ：さわらなくて大丈夫です
 
-pages-notes-hint = はずしたいものにチェックをつけてください。いくつでもまとめて選べます
+pages-notes-hint = 外したいものにチェックをつけてください。いくつでもまとめて選べます
 
 pages-notes-unused = いらないライブラリ
-    .count = いらないライブラリ { $n }個
-    .why = ほかのModのためのものですが、今は使っているModがありません。はずしてもだいじょうぶです。
+    .count = いらないライブラリ{ $n }個
+    .why = ほかのModのためのものですが、今は使っているModがありません。外しても大丈夫です。
 
 pages-notes-unknown = ModrinthのではないMod
     .count = ModrinthのではないMod { $n }個
-    .why = 自分でCurseForgeやGitHubや作った人のサイトからダウンロードしましたか？ それなら問題ありません。思い出せないなら、はずしたほうがいいです。
+    .why = 自分でCurseForgeやGitHubや作った人のサイトからダウンロードしましたか？ それなら問題ありません。思い出せないなら、外したほうがいいです。
 
 pages-notes-old = 長いあいだ更新されていないMod
-    .count = 長いあいだ更新なし { $n }個
-    .why = 動いているあいだは大丈夫です。動かなくなったら、「{ care-similar }」ボタンでかわりをさがせます。
+    .count = 長いあいだ更新なし{ $n }個
+    .why = 動いているあいだは大丈夫です。動かなくなったら、「{ care-similar }」ボタンで代わりを探せます。
 
 pages-notes-rest = そのほか
     .count = { $alone ->
-        [yes] お知らせ { $n }件
-       *[no] ほか { $n }件
+        [yes] お知らせ{ $n }件
+       *[no] ほか{ $n }件
     }
 
 pages-notes-years = { $years }年以上前
@@ -194,30 +194,30 @@ pages-notes-years = { $years }年以上前
 pages-notes-archived = 作者はもう開発していません
 
 pages-notes-folder = 「{ $mods }」フォルダーの中の「{ $folder }」フォルダー
-    .why = Modが{ $n }個あります。ゲームは中のフォルダーからはModを読みこみません
+    .why = Modが{ $n }個あります。ゲームは中のフォルダーからはModを読み込みません
 
-pages-notes-loader = { $loader } { $version } が出ました
-    .why = 今は { $have } です。{ $how ->
+pages-notes-loader = { $loader } { $version }が出ました
+    .why = 今は{ $have }です。{ $how ->
         [launcher] これは{ $launcher }が入れるので、アップデートはインスタンスの設定からできます。
         [own] このゲームのバージョンは手作業で設定されたもののようなので、Modiviは変更しません。インストーラーを使うと、追加されたもののない新しいバージョンがとなりに入ります。
        *[here] {""}
-    }アップデートしなくてもだいじょうぶですが、新しいModの中には、これが必要なものがあります
+    }アップデートしなくても大丈夫ですが、新しいModの中には、これが必要なものがあります
 
 pages-notes-format = { $kind ->
         [data] ワールド「{ $world }」のデータパックです。別のバージョンのゲーム用なので、動かないかもしれません。今はオフです
        *[pack] 別のバージョンのゲーム用です。絵の一部がおかしく見えるかもしれません。今はオフです
     }
 
-pages-notes-over = 「{ $other }」の画像を{ $n }枚置きかえています。これは問題ありません。パックはそういうものです
+pages-notes-over = 「{ $other }」の画像を{ $n }枚置き換えています。これは問題ありません。パックはそういうものです
 
 pages-notes-server = サーバー専用です。ふつうのゲームでは何もしません
-pages-notes-clash = 「{ $other }」といっしょだとうまく動かないかもしれません。どちらかを作った人がそう書いています
+pages-notes-clash = 「{ $other }」と一緒だとうまく動かないかもしれません。どちらかを作った人がそう書いています
 pages-notes-stray = 「{ $folder }」フォルダーにあります。ゲームには必要ありませんが、じゃまにもなりません
 pages-notes-gone = ゲームでオンになっていますが、ファイルがありません。ゲームが起動するときに、リストから自動で外れます
 
-pages-notes-similar-tip = Modのページの、にたModのところを開きます
+pages-notes-similar-tip = Modのページの、似たModのところを開きます
 
-pages-remove-tip = ファイルは消えません。「{ history-title }」でもどせます
+pages-remove-tip = ファイルは消えません。「{ history-title }」で戻せます
 
 pages-issue-mod-page = Modのサイト
 
@@ -227,8 +227,8 @@ pages-issue-mod-page-tip = Modのファイルに書いてあるサイトを、�
 pages-issue-loader-site = { $loader }のサイト
 
 pages-issue-loader-site-tip = ブラウザーで{ $loader }のサイトを開きます。そこでインストーラーをダウンロードして、実行して、{ $place ->
-        [server] { common-install-server }をえらび、このサーバーのフォルダーを指定してください。フォルダーが空でないと言われますが、それで大丈夫です
-       *[game] { common-install-client }をえらんでください
+        [server] { common-install-server }を選び、このサーバーのフォルダーを指定してください。フォルダーが空でないと言われますが、それで大丈夫です
+       *[game] { common-install-client }を選んでください
     }。Modはそのままの場所に残ります。
     { $url }
 # The same, for Fabric and Quilt: their installers have no such button.
@@ -236,13 +236,13 @@ pages-issue-loader-site-tip-own = ブラウザーで{ $loader }のサイトを�
     { $url }
 
 pages-search-hint = { $tab ->
-    [packs] リソースパックをさがす（{ $keys }）
-    [shaders] シェーダーをさがす（{ $keys }）
-    [datapacks] データパックをさがす（{ $keys }）
-   *[mods] Modをさがす（{ $keys }）
+    [packs] リソースパックを探す（{ $keys }）
+    [shaders] シェーダーを探す（{ $keys }）
+    [datapacks] データパックを探す（{ $keys }）
+   *[mods] Modを探す（{ $keys }）
 }
-pages-found = { $all }件中 { $shown }件を表示
-pages-found-layout = { $all }件中 { $shown }件を表示。ちがうキーボード配列になっていたようです。「{ $query }」をさがします。
+pages-found = { $all }件中{ $shown }件を表示
+pages-found-layout = { $all }件中{ $shown }件を表示。違うキーボード配列になっていたようです。「{ $query }」を探します。
 
 pages-show-all = すべて
 
@@ -252,9 +252,9 @@ pages-show-off = オフのもの
 
 pages-show-unknown = Modrinthのではないもの
 
-pages-mismatch = 別の Minecraft バージョンが必要な MOD が 1 つあります。
-pages-clash = いっしょに動かない MOD が 2 つあります。
-pages-separate = 通常の更新です。{ $name } の問題は解消されません。
+pages-mismatch = 別のMinecraftバージョンが必要なModが1つあります。
+pages-clash = 一緒に動かないModが2つあります。
+pages-separate = 通常の更新です。{ $name }の問題は解消されません。
 pages-problems = 問題あり
 pages-no-problems = 問題はありません
 pages-sort-problems = 問題を先に表示
@@ -298,7 +298,7 @@ pages-empty-found = { $tab ->
     [datapacks] 「{ $query }」に合うデータパックはありません
    *[mods] 「{ $query }」に合うModはありません
 }
-    .text = 書き方をたしかめるか、Modrinthで新しいものをさがしてみてください。
+    .text = 書き方を確かめるか、Modrinthで新しいものを探してみてください。
 pages-empty-found-in = { $tab ->
     [packs] 「{ $filter }」の中に「{ $query }」に合うリソースパックはありません
     [shaders] 「{ $filter }」の中に「{ $query }」に合うシェーダーはありません
@@ -306,19 +306,19 @@ pages-empty-found-in = { $tab ->
    *[mods] 「{ $filter }」の中に「{ $query }」に合うModはありません
 }
 pages-empty-show = { $show ->
-    [updates] アップデートはありません。ぜんぶ最新です
-    [off] オフのものはありません。ぜんぶオンです
-   *[unknown] ぜんぶModrinthにあります
+    [updates] アップデートはありません。すべて最新です
+    [off] オフのものはありません。すべてオンです
+   *[unknown] すべてModrinthにあります
 }
-pages-empty-show-all = ぜんぶ表示
+pages-empty-show-all = すべて表示
 pages-empty-all = { $tab ->
-    [packs] すべてのリソースパックからさがす（{ $n }）
-    [shaders] すべてのシェーダーからさがす（{ $n }）
-    [datapacks] すべてのデータパックからさがす（{ $n }）
-   *[mods] すべてのModからさがす（{ $n }）
+    [packs] すべてのリソースパックから探す（{ $n }）
+    [shaders] すべてのシェーダーから探す（{ $n }）
+    [datapacks] すべてのデータパックから探す（{ $n }）
+   *[mods] すべてのModから探す（{ $n }）
 }
 pages-empty-clear = 検索をクリア
-pages-empty-catalog = Modrinthで「{ $query }」をさがす
+pages-empty-catalog = Modrinthで「{ $query }」を探す
 
 pages-group-world = ワールド「{ $name }」
 
@@ -332,15 +332,15 @@ pages-group-no-category = カテゴリーなし
 
 pages-group-alone = 単独のもの
 
-pages-row-spare = むだなコピー：となりに { $version } があります。ゲームが使うのは1つだけです
-pages-row-not-mod = Modではなさそうです。ゲームは読みこみません
-pages-row-not-mod-why = Modではなさそうです。ゲームは読みこみません（{ $why }）
+pages-row-spare = むだなコピー：となりに{ $version }があります。ゲームが使うのは1つだけです
+pages-row-not-mod = Modではなさそうです。ゲームは読み込みません
+pages-row-not-mod-why = Modではなさそうです。ゲームは読み込みません（{ $why }）
 
 pages-row-unused = 今は使っているModがありません
 
 pages-row-needed = 必要としているもの：{ $names }
 
-pages-row-remove-tip = バックアップに入れます。「{ history-title }」でもどせます
+pages-row-remove-tip = バックアップに入れます。「{ history-title }」で戻せます
 # For a screen reader: a row of a list, said as the button that opens its page. $name; $version when $known is
 # yes; $on: no when it is switched off (then said with the grey mark of the row).
 pages-row-name = { $known ->
@@ -358,18 +358,18 @@ pages-row-button = { $button }：{ $name }
 
 pages-crashes-none = クラッシュはありません
 
-pages-crashes-none-text = ゲームがクラッシュしたら、ここに、何がこわれたか、どのModが関係しているか、何をためせばいいかが出ます。
+pages-crashes-none-text = ゲームがクラッシュしたら、ここに、何が壊れたか、どのModが関係しているか、何を試せばいいかが出ます。
 
 pages-crashes-calm = 今は落ち着いています
 
-pages-crashes-calm-text = 最近のクラッシュは、もうおきていません。念のため、そのときのことを下に出しています。
+pages-crashes-calm-text = 最近のクラッシュは、もう起きていません。念のため、そのときのことを下に出しています。
 
 pages-crashes-fresh = ゲームが最近クラッシュしました：原因は{ $n }種類
 
-pages-crashes-fresh-text = 同じクラッシュはひとまとめです。それぞれに、何がこわれたか、どのModが関係しているか、何をためせばいいかがあります。
+pages-crashes-fresh-text = 同じクラッシュはひとまとめです。それぞれに、何が壊れたか、どのModが関係しているか、何を試せばいいかがあります。
 
-pages-crashes-old = 古いクラッシュ — もうおきていません（{ $n }）
-pages-crashes-new = ゲームがクラッシュしました。何がこわれたか、何をためせばいいかは「{ main-nav-crashes }」にあります。
+pages-crashes-old = 古いクラッシュ — もう起きていません（{ $n }）
+pages-crashes-new = ゲームがクラッシュしました。何が壊れたか、何を試せばいいかは「{ main-nav-crashes }」にあります。
 pages-crashes-new-startup = ゲームが始まりませんでした。理由と、どうすればいいかは「{ main-nav-crashes }」にあります。
 
 pages-crash-report = ゲームがクラッシュしました{ $n ->
@@ -382,7 +382,7 @@ pages-crash-startup = ゲームが始まりませんでした{ $n ->
        *[other] （{ $n }回）
     }
 
-pages-crash-driver = グラフィックスカードのドライバーでエラーがおきました{ $n ->
+pages-crash-driver = グラフィックスカードのドライバーでエラーが起きました{ $n ->
         [1] {""}
        *[other] （{ $n }回）
     }
@@ -400,7 +400,7 @@ pages-crash-open-tip = メモ帳で開きます
 
 pages-crash-open-gz-tip = ファイルをフォルダーの中で見せます。圧縮されているからです
 
-pages-crash-where = こわれた場所：{ $kind ->
+pages-crash-where = 壊れた場所：{ $kind ->
         [block] ブロック
         [mob] Mob
         [item] アイテム
@@ -409,24 +409,24 @@ pages-crash-where = こわれた場所：{ $kind ->
 
 pages-crash-suspects = 関係しているMod
 
-pages-crash-pack = リソースパック：ゲームがこわれたところを変えていて、そのときオンでした
+pages-crash-pack = リソースパック：ゲームが壊れたところを変えていて、そのときオンでした
 
 pages-crash-pack-off-tip = ゲームの設定でパックをオフにします。ボタンひとつでまたオンにできます
 
-pages-crash-calm = そのあと{ $n }回あそびましたが、クラッシュはもうおきていません。
+pages-crash-calm = そのあと{ $n }回遊びましたが、クラッシュはもう起きていません。
 
 pages-crash-after = クラッシュは、{ $ago }の変更のあとから始まりました：{ $steps }{ $rest ->
         [0] {""}
        *[other] {" "}ほか{ $rest }件
-    }。それまで順調だったなら、元にもどしてみてください。
+    }。それまで順調だったなら、元に戻してみてください。
 
-pages-crash-undo = 元にもどす
+pages-crash-undo = 元に戻す
 
-pages-crash-changed-since = このクラッシュのあと、もうModを変えています（{ $ago }）。ゲームに入って、またおきるか確かめてください。
+pages-crash-changed-since = このクラッシュのあと、もうModを変えています（{ $ago }）。ゲームに入って、また起きるか確かめてください。
 
-pages-crash-later = そのあと、ゲームは始まりましたが、ワールドに入って落ち着いて終わるまであそんだことが、まだありません。あそんだら、このクラッシュは古いほうへ移ります。
+pages-crash-later = そのあと、ゲームは始まりましたが、ワールドに入って落ち着いて終わるまで遊んだことが、まだありません。遊んだら、このクラッシュは古いほうへ移ります。
 
-pages-crash-came-back = このクラッシュは、一度なくなって、またもどってきました。
+pages-crash-came-back = このクラッシュは、一度なくなって、また戻ってきました。
 
 pages-crash-details = 詳細
 pages-crash-hide = ホームで非表示にする
@@ -437,7 +437,7 @@ pages-crash-shaders = クラッシュのときのシェーダー：{ $list }
 
 pages-crash-shaders-off = オフ
 
-pages-crash-memory = ゲームのメモリは最大 { $memory } でした
+pages-crash-memory = ゲームのメモリは最大{ $memory }でした
 
 pages-crash-mib = MB
 
@@ -455,21 +455,21 @@ pages-changed-added-mod = Mod「{ $name }」{ $version }が追加されました
 
 pages-changed-added-library = ライブラリ「{ $name }」{ $version }が追加されました
 
-pages-changed-removed-mod = Mod「{ $name }」がはずされました
+pages-changed-removed-mod = Mod「{ $name }」が外されました
 
-pages-changed-removed-library = ライブラリ「{ $name }」がはずされました
+pages-changed-removed-library = ライブラリ「{ $name }」が外されました
 
-pages-changed-version = 「{ $name }」：{ $then } から { $now } になりました
+pages-changed-version = 「{ $name }」：{ $then }から{ $now }になりました
 
 pages-changed-suspect = これもクラッシュに関係しています
 
-pages-changed-versions-tip = 前のバージョン { $version } にもどせます
+pages-changed-versions-tip = 前のバージョン{ $version }に戻せます
 
 pages-changed-more = ほか{ $n }件の変更
 
 pages-tip-memory = { $gb } GBにする
 
-pages-tip-memory-tip = ランチャーのインストールのメモリを変えます。「{ history-title }」でもどせます
+pages-tip-memory-tip = ランチャーの起動構成のメモリを変えます。「{ history-title }」で戻せます
 
 pages-tip-copy-path = パスをコピー
 
@@ -495,23 +495,23 @@ pages-why-owner = { $kind ->
 
 pages-why-code = エラーのとき、このModのコードが動いていました
 
-pages-why-mixin = ゲームがこわれたところに、自分のコードを入れていました
+pages-why-mixin = ゲームが壊れたところに、自分のコードを入れていました
 
 pages-why-engine = ほとんどのエラーが通る場所にいます。それ自体が悪いことはめったにありません
 
 pages-why-gone = 今は入っていません
 
-pages-why-updated = それからアップデートされました：前は { $then }、今は { $now }
+pages-why-updated = それからアップデートされました：前は{ $then }、今は{ $now }
 
-pages-authors-looking = このエラーを、Modを作った人が知っているか、さがしています…
+pages-authors-looking = このエラーを、Modを作った人が知っているか、探しています…
 
-pages-authors-search = Modを作った人のところでさがす
+pages-authors-search = Modを作った人のところで探す
 
-pages-authors-search-tip = GitHubのModのページで、にたエラーの知らせをさがします
+pages-authors-search-tip = GitHubのModのページで、似たエラーの知らせを探します
 
-pages-authors-error = うまくいきませんでした。Modを作った人のところでさがせません：{ $error }
+pages-authors-error = うまくいきませんでした。Modを作った人のところで探せません：{ $error }
 
-pages-authors-none = Modを作った人のところに、にた知らせはありませんでした。
+pages-authors-none = Modを作った人のところに、似た知らせはありませんでした。
 
 pages-authors-open = Modのエラーのページを開く
 
@@ -519,12 +519,12 @@ pages-authors-open-tip = ここで、クラッシュのことを作った人に�
 
 pages-authors-known = Modを作った人は、このエラーを知っています
 
-pages-authors-alike = Modを作った人のところに、にたものがあります。これかもしれません
+pages-authors-alike = Modを作った人のところに、似たものがあります。これかもしれません
 
 pages-authors-report = { $name } · #{ $number } · { $state ->
         [open] まだ直っていません
         [fixed] 直ったことになっています。新しいバージョンで直るはずです
-       *[closed] 直さずにとじられました
+       *[closed] 直さずに閉じられました
     } · { $when }に更新
 
 pages-settings-mod-tip = このModの設定です。Mod本体と同じものです
@@ -533,4 +533,4 @@ pages-settings-shader-tip = このシェーダーの設定です。Irisと同じ
 
 pages-one-shader = シェーダーを1つ選んでください。同時に使えるのは1つだけです。
 
-pages-fix-wait = 修正はすでに待機中か、Mod のバージョンが固定されています。
+pages-fix-wait = 修正はすでに待機中か、Modのバージョンが固定されています。

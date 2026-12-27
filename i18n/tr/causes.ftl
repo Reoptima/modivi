@@ -7,8 +7,8 @@ causes-missing = “{ $mod }” modu eksik{ $version ->
 # Under it. $names: the mods that need it. $search: "failed" when Modrinth was asked and did not find it, "unfit" when it has no version
 # for this game, else "none".
 causes-needed = Ona ihtiyaç duyan modlar: { $names }.{ $search ->
-        [failed] {" "}Modrinth’te bulamadım, adıyla ara.
-        [unfit] {" "}Modrinth’te oyununa uyan bir sürüm yok.
+        [failed] {" "}Modrinth'te bulamadım, adıyla ara.
+        [unfit] {" "}Modrinth'te oyununa uyan bir sürüm yok.
        *[none] {""}
     }
 # Its button, where another mod needs another version. $mod: the mod; $version: the version it downloads.

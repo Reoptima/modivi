@@ -1,5 +1,5 @@
 queueflow-fold = Contraer
-queueflow-again = Reintentar «{ $name }»
+queueflow-again = Reintentar “{ $name }”
 queueflow-count = Reintentar acciones fallidas ({ $n })
 queueflow-unknown = Se recibió { $got } · tamaño total desconocido
 queueflow-files = Archivos descargados · { $done } de { $total }

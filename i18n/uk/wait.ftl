@@ -93,5 +93,5 @@ wait-absent = { $n ->
     .about = { $names }. Вийдуть — поставиш їх звідси.
 wait-put = Для { $version } вийшли: { $names }
     .ok = Встановити
-wait-missing = Цих модів не було для { $version }, коли ставилася гра. Коли вийдуть, на «{ main-nav-home }» з'явиться кнопка «{ wait-put.ok }».
+wait-missing = Цих модів не було для { $version }, коли ставилася гра. Коли вийдуть, на «{ main-nav-home }» з’явиться кнопка «{ wait-put.ok }».
 wait-missing-out = { $name }: уже вийшов

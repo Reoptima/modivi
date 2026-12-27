@@ -35,4 +35,4 @@ starter-wrong-add = Zum Launcher hinzufügen
 starter-wrong-by-hand = Schließe den Launcher, dann wählt Modivi sie von selbst aus. Oder mach es selbst: Klicke im Launcher links neben dem Knopf „{ starter-play }“ auf den Namen der Installation, wähle „{ $want }“ und klicke auf „{ starter-play }“. Der Launcher merkt sich die Wahl.
 starter-wrong-close = Schließe den Minecraft-Launcher, dann fügt Modivi die Installation von selbst hinzu.
 starter-picked = Im Launcher ist jetzt „{ $name }“ ausgewählt
-starter-pick-open = der Minecraft-Launcher ist offen: schließe ihn und klicke noch einmal
+starter-pick-open = der Minecraft-Launcher ist offen: Schließe ihn und klicke noch einmal

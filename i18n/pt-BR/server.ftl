@@ -9,7 +9,7 @@ server-address = Endereço do servidor
 
 server-empty = Ainda não há servidores no jogo.
 
-server-empty-how = Digite um endereço acima ou adicione o servidor no próprio jogo: clique em “Multijogador” e depois em “Adicionar servidor”. Em seguida, clique aqui em “Verificar de novo”.
+server-empty-how = Digite um endereço acima ou adicione o servidor no próprio jogo: clique em “Multijogador” e depois em “Adicionar servidor”. Em seguida, clique aqui em “{ common-check-again }”.
 
 server-asking = Perguntando ao servidor…
 

@@ -1,16 +1,16 @@
 # «Поставить «N»?»: the window updates have, for new mods (screens/installing.rs). Words both have are in updating.ftl,
 # where $what is new or old.
-installing-title = “{ $name }” yüklensin mi?
+installing-title = “{ $name }” kurulsun mu?
 # The button when something is updated too.
-installing-and-update = Yükle ve güncelle
+installing-and-update = Kur ve güncelle
 # The check is switched off, or did not work out.
-installing-unchecked = Bunun modlarınla çalışıp çalışmadığını ve yanında başka ne yükleneceğini kontrol etmedim.
+installing-unchecked = Bunun modlarınla çalışıp çalışmadığını ve yanında başka ne kurulacağını kontrol etmedim.
 # $list: a mod and why, several joined.
-installing-lost = Yüklenemez: { $list }
+installing-lost = Kurulamaz: { $list }
 # On the right, under the name of a mod here. $names: new mods, each in quotes, then "and 3 more".
-installing-holds = { $names } yüklenmesini engelliyor
+installing-holds = engellediği kurulum: { $names }
 # The button under it. $name: the mod in the way.
-installing-off = { $name } modunu kapat ve yükle
+installing-off = { $name } modunu kapat ve kur
 # On the right, where something here would have to change: another version of the same mod that needs nothing changed.
 installing-other-looking = Hiçbir şeyi değiştirmeyi gerektirmeyen bir sürüm arıyorum…
 # Under that version's name, small.

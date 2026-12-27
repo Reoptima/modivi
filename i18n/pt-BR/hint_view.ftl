@@ -5,7 +5,7 @@ hint_view-blocks = Procurar “{ $name }” no mundo inteiro?
     }
 
 hint_view-blocks-go = Procurar
-hint_view-blocks-many = Procurar os blocos escolhidos no mundo inteiro?
+hint_view-blocks-many = Procurar os blocos selecionados no mundo inteiro?
 hint_view-blocks-more = e mais { $n }
 
 # The question before telling what the game will put in containers nobody opened yet (`world/loot`).

@@ -1,6 +1,6 @@
 main-logo-tip = Modivi – vom lateinischen modus vivendi, „eine Art, miteinander auszukommen“: damit die Mods gut miteinander auskommen
 
-main-help-tip = So benutzt du das Programm: eine kurze Einführung
+main-help-tip = So benutzt du das Programm: ein kurzer Rundgang
 
 main-lang-tip = Sprache
 
@@ -9,7 +9,7 @@ main-tagline = Ordnung in Minecraft-Mods und -Welten
 main-game = Spiel
     .none = nicht gefunden
     .tip = Die Installation, deren Mods Modivi prüft. Meist die, die du zuletzt gespielt hast.
-    .tip-others = Welche Installation geprüft wird: aus dem Minecraft Launcher oder aus einem anderen Launcher.
+    .tip-others = Welche Installation geprüft wird: aus dem Minecraft-Launcher oder aus einem anderen Launcher.
 
 main-game-instance = { $name } ({ $launcher })
 
@@ -79,7 +79,7 @@ main-offline-closed = Modrinth lässt dieses Netzwerk nicht herein – Aktualisi
 main-offline-busy = Modrinth bittet, eine Minute zu warten – Aktualisierungen wurden nicht geprüft
 main-offline-old = Modrinth antwortet dieser Modivi-Version nicht mehr – aktualisiere Modivi
 main-offline-clock = Die Uhr des Computers geht wohl falsch – Aktualisierungen wurden nicht geprüft
-main-offline-swapped = Etwas ersetzt die Verbindung zu Modrinth (Virenscanner, Schul- oder Arbeitsnetzwerk) – Aktualisierungen wurden nicht geprüft
+main-offline-swapped = Etwas greift in die Verbindung zu Modrinth ein (Virenschutz, Schul- oder Arbeitsnetzwerk) – Aktualisierungen wurden nicht geprüft
 main-offline-remembered = Die Mods werden so gezeigt, wie Modrinth sie { $ago } kannte.
 
 main-nav-home = Mein Spiel

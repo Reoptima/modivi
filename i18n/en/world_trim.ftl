@@ -202,14 +202,14 @@ world_trim-ask-what = { $n } { $n ->
         [one] chunk goes
        *[other] chunks go
     } in “{ $place }”. The world's land gets smaller by { $size }.
-world_trim-ask-all = All dimensions will be trimmed. Pinned chunks stay in every dimension. Manual removals apply only here.
+world_trim-ask-all = All dimensions will be trimmed. Protected places stay in every dimension. Manual removals apply only here.
 world_trim-ask-again = When someone comes to these places again, the game makes them anew, as they were before any player came: without buildings or traces.
-world_trim-ask-backup = The old files go to the backup. The disk space is freed when you delete that backup in “{ history-title }” or in “Disk space”.
+world_trim-ask-backup = The old files go to the backup. The disk space is freed when you delete that backup in “{ history-title }” or in “{ space-title }”.
 world_trim-ask-undo = You can undo it in “{ history-title }”. Better before playing this world again: undoing puts these parts of the world back whole, as they are now.
 world_trim-ask-go = Trim
 world_trim-ask-wait = Wait a few seconds and look once more at what goes
 
-world_trim-close = Stop trimming and close Modivi after the current region? You can undo completed changes in { history-title }.
+world_trim-close = Stop trimming and close Modivi after the current region? You can undo completed changes in “{ history-title }”.
 world_trim-discard = Close and lose manual trim marks in every dimension?
 world_trim-finishing = Finishing the current region…
 world_trim-cancelled = Trimming stopped. The remaining regions are unchanged.

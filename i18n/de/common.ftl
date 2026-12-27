@@ -57,4 +57,4 @@ common-picture = Bild { $n } von { $total }
 common-delete-forever = Endgültig löschen
 
 # Shared action on two pages.
-common-check-again = Erneut prüfen
+common-check-again = Neu prüfen

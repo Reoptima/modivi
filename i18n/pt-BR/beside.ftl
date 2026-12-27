@@ -14,10 +14,10 @@ beside-lost = { $count ->
        *[other] esses mods ainda não saíram
     } para a { $to }.
 beside-takes = O QUE MAIS LEVAR DA { $from }
-beside-take-own = Configurações do jogo e lista de servidores
+beside-take-own = Opções do jogo e lista de servidores
 beside-take-mods = Configurações dos mods
 beside-take-packs = Pacotes de recursos e shaders: { $n }
-beside-take-marks = Mapas, marcações e esquemas dos mods
+beside-take-marks = Mapas, marcadores e esquemas dos mods
 beside-down = vou baixar
     .about = têm versão para a { $to }
 beside-keep = vou copiar
@@ -42,7 +42,7 @@ beside-made-mods = Ela tem { $n ->
         [one] { $n } mod
        *[other] { $n } mods
     }{ $own ->
-        [yes] {" "}e as suas configurações do jogo.
+        [yes] {" "}e as suas opções do jogo.
        *[no] .
     }
 beside-made-worlds = { $n ->

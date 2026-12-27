@@ -1,1 +1,1 @@
-start-file-open = Modivi jest już otwarte. Przeciągnij plik do jego okna.
+start-file-open = Modivi jest już otwarty. Przeciągnij plik do jego okna.

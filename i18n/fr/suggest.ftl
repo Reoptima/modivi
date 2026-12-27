@@ -2,6 +2,6 @@
 
 suggest-title = Chercher seulement dans un mod
 suggest-keys = { $tab ->
-        [yes] Flèches — choisir · Entrée ou Tab — écrire · Échap — fermer
-       *[no] Flèches — choisir · Entrée — écrire · Échap — fermer
+        [yes] Flèches – choisir · Entrée ou Tab – écrire · Échap – fermer
+       *[no] Flèches – choisir · Entrée – écrire · Échap – fermer
     }

@@ -76,32 +76,32 @@ net-no-size = size unknown
 net-unreadable = could not be read
 
 net-file-failed = { $name }: { $why }
-net-why-offline = the internet went away. "Retry" picks up where it stopped.
-net-why-broke = the connection broke three times. "Retry" picks up where it stopped.
+net-why-offline = the internet connection dropped. “{ ui-retry }” picks up where it stopped.
+net-why-broke = the connection broke three times. “{ ui-retry }” picks up where it stopped.
 net-why-broke-parts = the connection broke three times. “{ queue-parts }” picks up where it stopped.
 net-why-down = { $site } isn't answering right now. Try again in a couple of minutes.
-net-why-closed = { $site } doesn't let this network in.
+net-why-closed = { $site } blocks this network.
 net-why-gone = this file isn't on { $site } any more.
 net-why-spoilt = the file arrived damaged twice.
 net-why-full = there's not enough space on the disk.
 net-why-denied = no permission to write to the game folder.
 net-why-locked = another program is using the file — most likely the game or the launcher.
 net-why-stopped = stopped.
-net-say-net = no connection to { $site }. Check the internet.
+net-say-net = no connection to { $site }. Check your internet connection.
 net-say-down = { $site } isn't answering right now. Try again in a couple of minutes.
-net-say-closed = { $site } doesn't let this network in.
+net-say-closed = { $site } blocks this network.
 net-say-busy = { $site } asks to wait a minute: too many requests in a row.
 net-say-old = { $site } no longer answers this version of Modivi. Update Modivi.
 net-say-clock = can't be sure this is { $site }: the computer's clock seems to be wrong. It says today is { $year }-{ $month }-{ $day }. Check the date and time.
-net-say-swapped = something between Modivi and { $site } is replacing the connection: most often an antivirus, or a school or work network. Try another network.
+net-say-swapped = something between Modivi and { $site } is intercepting the connection: most often an antivirus, or a school or work network. Try another network.
 net-say-gone = { $site } doesn't have this: maybe it was taken down.
 net-say-odd = { $site } sent an answer that makes no sense. Try again a little later.
 
-net-install-there = The installation "{ $name }" is already in the Minecraft Launcher
-net-install-removed = Installation "{ $name }" removed: its folder is in Modivi's backups
-net-install-gone = There is no installation "{ $name }" in the Minecraft Launcher
-net-install-open = Close the game in the installation "{ $name }" first
-net-install-unsafe = Modivi won't move the folder "{ $path }" away whole: it isn't the folder of one game. Remove the installation in the Minecraft Launcher itself and sort out the folder yourself
+net-install-there = The installation “{ $name }” is already in the Minecraft Launcher
+net-install-removed = Installation “{ $name }” removed: its folder is in Modivi's backups
+net-install-gone = There is no installation “{ $name }” in the Minecraft Launcher
+net-install-open = Close the game in the installation “{ $name }” first
+net-install-unsafe = Modivi won't move the folder “{ $path }” away whole: it isn't the folder of one game. Remove the installation in the Minecraft Launcher itself and sort out the folder yourself
 
 net-settings-stale = The settings in “{ $file }” changed. I left them as they are. Open the settings again.
 

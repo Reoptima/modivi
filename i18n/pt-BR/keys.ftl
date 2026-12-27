@@ -16,8 +16,8 @@ keys-home = { $n ->
 ## The screen
 keys-title = Teclas
 keys-about = Aqui dá para ver onde uma tecla tem várias ações. Apertou uma dessas no jogo, todas acontecem de uma vez.
-keys-reading = Lendo as configurações do jogo…
-keys-no-file = O jogo ainda não tem configurações próprias. Abra-o uma vez e as teclas dele aparecem aqui.
+keys-reading = Lendo as opções do jogo…
+keys-no-file = O jogo ainda não tem opções próprias. Abra-o uma vez e as teclas dele aparecem aqui.
 keys-all-good = Todas as teclas estão separadas
     .text = Nenhuma tecla tem duas ações ao mesmo tempo.
 # A caption over the cards. $n: how many keys.

@@ -4,8 +4,8 @@
 # Its name: the game calls both kinds the same, the ominous one is told apart.
 vault_view-ominous = 불길한 금고
 # What opens it, beside the key's picture.
-vault_view-key = 시련의 열쇠로 열려요
-vault_view-key-ominous = 불길한 시련의 열쇠로 열려요
+vault_view-key = 시련 열쇠로 열려요
+vault_view-key-ominous = 불길한 시련 열쇠로 열려요
 # A mod's or a data pack's key; $name, the key's name.
 vault_view-key-other = 여는 열쇠: { $name }
 vault_view-nobody = 아직 아무도 열지 않았어요

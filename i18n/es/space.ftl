@@ -17,7 +17,7 @@ space-group-caches = Cachés y datos de mods
 space-group-build = Mods, paquetes de recursos y ajustes
 space-group-game = Archivos del juego y del launcher
 space-group-yours = Capturas, mapas y grabaciones
-space-group-logs = Registros e informes de cierres
+space-group-logs = Registros e informes de crasheos
 space-group-modivi = Datos de Modivi
 space-group-other = Otros
 
@@ -59,16 +59,16 @@ space-what-xaero-map = Mapa de Xaero's World Map
 space-what-xaero-points = Puntos de referencia de Xaero's Minimap
     .tip = Puntos de referencia en el minimapa: casa, mina, portales.
 space-what-journeymap = Mapa de JourneyMap
-    .tip = El mapa de los sitios donde estuviste, con sus puntos. No vuelve a aparecer solo.
+    .tip = El mapa de los sitios donde estuviste, con sus puntos de referencia. No vuelve a aparecer solo.
 space-what-logs = Registros del juego
     .tip = Lo que el juego escribió sobre sí mismo en el último arranque.
 space-what-old-logs = Registros viejos del juego
     .tip = Registros comprimidos de arranques anteriores (archivos .log.gz).
     .after = Se van los registros de arranques anteriores. El juego escribe los nuevos solo.
-space-what-crashes = Informes de cierres
+space-what-crashes = Informes de crasheos
     .tip = Los 10 últimos informes: muestran por qué se cerró el juego.
-space-what-old-crashes = Informes de cierres viejos
-    .tip = Todos los informes de cierres menos los 10 últimos.
+space-what-old-crashes = Informes de crasheos viejos
+    .tip = Todos los informes de crasheos menos los 10 últimos.
     .after = Se quedan los 10 últimos informes.
 space-what-backups = Copias para “{ history-title }”
     .tip = Aquí Modivi guarda los archivos sustituidos y quitados, para poder deshacer cualquier cambio.
@@ -159,7 +159,7 @@ space-ask = ¿Borrar { $size } para siempre?
 space-ask-go = { common-delete-forever }
 space-ask-wait = Espera un par de segundos y mira qué se va
 space-ask-game = Primero cierra el juego
-    .text = Mientras el juego está abierto, estos archivos están en uso. El botón se abre cuando el juego se cierre.
+    .text = Mientras el juego está abierto, estos archivos están en uso. El botón se activa cuando se cierre el juego.
 space-ask-setting = ¿Cambiar un ajuste de { $name }?
     .text = El archivo de ajustes viejo se guarda en “{ history-title }”: se podrá recuperar.
     .ok = Cambiar
@@ -255,7 +255,7 @@ space-knob-gen = Radio de { $name }
 space-knob-detail = Anillo detallado de { $name }
 space-far-title = Cómo funciona el terreno lejano
 space-far-you = Tú
-space-far-view = La distancia de dibujo normal del juego
+space-far-view = La distancia de renderizado normal del juego
     .line = Hasta { $n } { $n ->
         [one] chunk
        *[other] chunks
@@ -284,7 +284,7 @@ space-far-gen = { $name } construye una imagen para Voxy
         [one] chunk
        *[other] chunks
     }, con los chunks normales, pero no se guardan en el mundo.
-space-far-scale = Los círculos no están a escala: si no, la distancia de dibujo normal sería un punto.
+space-far-scale = Los círculos no están a escala: si no, la distancia de renderizado normal sería un punto.
 space-why-title = Qué son estos archivos y qué pasa si los borras
 space-why-land = El terreno del mundo — { $size }
     .what = Es el mundo en sí: todo lo que viste y construiste.
@@ -297,7 +297,7 @@ space-why-voxy = La imagen lejana de Voxy — { $size }
     .what = Una imagen del mundo a lo lejos, para ver lejos. El mundo en sí no cambia en ella.
     .after = Si la borras, el mundo se queda como estaba. Cerca de ti, Voxy vuelve a construir la imagen mientras juegas.
     .vss = Para que { $name } envíe el terreno lejano otra vez, en sus ajustes (en los ajustes de gráficos) hay un botón “Re-download Terrain”.
-    .gen = { $name } construye su parte otra vez solo: Modivi también quita su lista de lo que ya construyó.
+    .gen = { $name } vuelve a construir su parte por sí mismo: Modivi también quita su lista de lo que ya construyó.
 space-why-store = Reserva de { $name } — { $size }
     .what = Terreno lejano ya preparado, para enviarlo a Voxy más rápido. El mundo en sí no cambia por esto.
     .after = Si la borras, el mundo y la imagen de Voxy se quedan como estaban. El mod prepara la reserva otra vez cuando vuelva a enviar terreno.
@@ -311,7 +311,7 @@ space-why-trim = El recorte y estos archivos
 space-home = Se pueden liberar { $size }: cachés de mods y archivos viejos.
 
 space-big = Los mods y paquetes más grandes
-    .hint = Si alguno no te hace falta, ábrelo y pulsa “Quitar”.
+    .hint = Si alguno no te hace falta, ábrelo y pulsa “{ pages-remove }”.
 
 space-others = Otros launchers
     .about = Sus juegos están en sus propias carpetas. Para ver un juego en detalle, ábrelo aquí.

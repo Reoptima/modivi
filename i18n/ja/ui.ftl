@@ -8,7 +8,7 @@ ui-key-command = { $os ->
 }
 ui-key-shift = Shift
 
-ui-short-list = { $names }ほか{ $rest }つ
+ui-short-list = { $names }ほか{ $rest }個
 # For a screen reader: a tab or a row of the side menu with the number it shows ("Моды, 101").
 ui-tab-count = { $label }、{ $n }
 # The same for a tab where something can be updated, and its hint. $ups: how many.
@@ -26,21 +26,21 @@ ui-failed-start = うまくいきませんでした
 
 ui-category-adventure = アドベンチャー
 
-ui-category-cursed = ふしぎなもの
+ui-category-cursed = 変わり種
 
-ui-category-decoration = かざり
+ui-category-decoration = 装飾
 
-ui-category-economy = お金
+ui-category-economy = 経済
 
-ui-category-equipment = そうび
+ui-category-equipment = 装備
 
 ui-category-food = 食べ物
 
-ui-category-game-mechanics = ゲームのしくみ
+ui-category-game-mechanics = ゲームの仕組み
 
 ui-category-library = ライブラリ
 
-ui-category-magic = まほう
+ui-category-magic = 魔法
 
 ui-category-management = 管理
 
@@ -48,17 +48,17 @@ ui-category-minigame = ミニゲーム
 
 ui-category-mobs = Mob
 
-ui-category-optimization = 動きを軽くする
+ui-category-optimization = 軽量化
 
 ui-category-social = 交流
 
-ui-category-storage = ものをしまう
+ui-category-storage = 収納
 
 ui-category-technology = 技術
 
 ui-category-transportation = 移動
 
-ui-category-utility = べんりツール
+ui-category-utility = 便利ツール
 
 ui-category-worldgen = ワールド生成
 
@@ -99,8 +99,8 @@ ui-files = { $n }個のファイル
 
 ui-size-mb-tenths = { $whole }.{ $tenth } MB
 ui-retry = もう一度
-ui-details = くわしく
+ui-details = 詳しく
 ui-copy = コピー
 
 ui-wait-skip = もう待たない
-    .tip = ボタンがすぐ押せるようになります。質問は出ます。待つようにもどすには「{ setup-title }」で。
+    .tip = ボタンがすぐ押せるようになります。質問は出ます。待つように戻すには「{ setup-title }」で。

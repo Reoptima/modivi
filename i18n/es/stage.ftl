@@ -12,8 +12,8 @@ stage-problem = { $what ->
 }
 # Mods left as they were because the file of a mod they need could not be replaced. $names: these mods; $name: that mod.
 stage-busy = { $what ->
-    [new] No se instaló: { $names }. Hace falta la nueva versión de «{ $name }», y no se pudo poner.
-   *[old] Se quedó como estaba: { $names }. Necesitan la nueva versión de «{ $name }», y no se pudo poner.
+    [new] No se instaló: { $names }. Hace falta la nueva versión de “{ $name }”, y no se pudo poner.
+   *[old] Se quedó como estaba: { $names }. Necesitan la nueva versión de “{ $name }”, y no se pudo poner.
 }
 # Mods that were to be switched off for updates, which did not go in after all. $names: these mods.
 stage-idle = Se quedó activado: { $names }. Las actualizaciones por las que había que desactivarlo no se pusieron.

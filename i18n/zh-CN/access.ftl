@@ -45,7 +45,7 @@ access-welcome-use = 在 Modivi 里也使用
 # For a screen reader: the same tick, with what it is about.
 access-welcome-use-for = 在 Modivi 里也使用：{ $what }
 # $n: the system's text size in per cent.
-access-welcome-text = 大号文字：{ $n }%
+access-welcome-text = { access-text }：{ $n }%
 # $n: seconds.
 access-welcome-notices = 通知显示更久：{ $n } 秒
     .text = Modivi 的消息也会显示更久。

@@ -20,7 +20,7 @@ ui-wait-early = { $n }초만 더 기다려요. 버튼의 줄이 다 차면 누�
 ui-waiting = 잠깐만요
 # A text size in per cent, on its chip (the settings, «Специальные возможности»).
 ui-text-step = { $n }%
-ui-back-keys = Alt + 왼쪽 화살표 키나 마우스 옆의 ‘뒤로’ 버튼으로도 돌아갈 수 있어요.
+ui-back-keys = Alt + 왼쪽 방향키나 마우스 옆의 ‘뒤로’ 버튼으로도 돌아갈 수 있어요.
 
 ui-failed-start = 안 됐어요
 
@@ -36,7 +36,7 @@ ui-category-equipment = 장비
 
 ui-category-food = 음식
 
-ui-category-game-mechanics = 게임 규칙
+ui-category-game-mechanics = 게임 시스템
 
 ui-category-library = 라이브러리
 

@@ -1,5 +1,5 @@
 setupflow-look = Вигляд і мова
-setupflow-safety = Захист даних
+setupflow-safety = Захист файлів
 setupflow-game = Гра й Modivi
 setupflow-early = Навіть ранні тестові збірки. Вони можуть не працювати з іншими модами.
 setupflow-pending = Вибір ще не збережено

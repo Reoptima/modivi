@@ -13,4 +13,4 @@ serverflow-retry = Check selected
 serverflow-online = Online
 serverflow-all = Check all
 serverflow-no-answer = No response
-serverflow-advice = A matching version alone does not guarantee entry. Ask the owner which mods you need.
+serverflow-advice = A matching version alone does not guarantee entry: the server didn't say which mods it needs. Ask its owner.

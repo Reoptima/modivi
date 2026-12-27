@@ -61,7 +61,7 @@ keys-change-same = Це та сама клавіша, що й зараз.
 keys-change-free = Ця клавіша вільна.
 # $n: how many actions already have the key. $names: them, each in quotes.
 keys-change-taken = { $n ->
-        [one] Вона вже зайнята: { $names }. Натиснеш у грі — спрацює і те, й інше.
+        [1] Вона вже зайнята: { $names }. Натиснеш у грі — спрацює і те, й інше.
        *[other] Вона вже зайнята: { $names }. Натиснеш у грі — спрацює все одразу.
     }
 keys-change-free-keys = Вільні клавіші:

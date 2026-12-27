@@ -86,7 +86,7 @@ crash-suspect-gone = “{ $name }”后来已经被移除了。如果不再崩�
 
 crash-suspect-updated = “{ $name }”后来更新过了（以前是 { $then }，现在是 { $now }）——错误也许已经修好了。
 
-crash-suspect-off = 禁用“{ $name }”，在游戏中重复相同操作。然后重新启用该模组并比较结果。
+crash-suspect-off = 关闭“{ $name }”，在游戏中重复相同操作。然后重新启用该模组并比较结果。
 
 crash-no-suspect = 从报告里看不出是哪个模组的错。如果还崩溃，就打开报告，给帮你装模组的人或者模组作者看。
 

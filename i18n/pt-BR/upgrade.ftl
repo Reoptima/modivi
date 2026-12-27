@@ -52,7 +52,7 @@ upgrade-go-plain = Com um botão, o Modivi só muda de versão jogos com Fabric 
 upgrade-go-only-fabric-quilt = Com um botão só sei passar a partir de Fabric e Quilt.
 # A version with a name of its own, made by hand. $loader: Fabric or Quilt.
 upgrade-go-own = Parece que esta versão do jogo foi configurada à mão. Não troco por conta própria: o que foi adicionado se perderia. O instalador do { $loader } coloca uma versão nova ao lado no launcher, e esta continua.
-upgrade-go-theirs = Quem muda a versão deste jogo é o { $launcher }, nas configurações da instalação. Depois você atualiza aqui os mods para a versão nova. Uma nova ao lado também se cria lá.
+upgrade-go-theirs = Quem muda a versão deste jogo é o { $launcher }, nas configurações da instância. Depois você atualiza aqui os mods para a versão nova. Uma nova ao lado também se cria lá.
 
 upgrade-go-prism = Quem muda a versão desta instância é o próprio { $launcher }. Mas o Modivi pode instalar uma nova ao lado, com a { $version } e os seus mods.
 upgrade-go-beside = { beside-way }…

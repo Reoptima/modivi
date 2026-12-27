@@ -8,7 +8,7 @@ update-note-compact =
     { $note }
     { $button }
 
-update-note-getting = Je télécharge Modivi { $version }… { $percent } %
+update-note-getting = Je télécharge Modivi { $version }… { $percent } %
 
 update-note-ready = Modivi { $version } est téléchargé et vérifié
 
@@ -42,7 +42,7 @@ update-getting = { $done } téléchargés sur { $total }
 
 update-cancel = { common-stop }
 
-update-ready = C'est fait : Modivi { $version } est en place et vérifié. Redémarrer maintenant ?
+update-ready = C'est fait : Modivi { $version } est en place et vérifié. Redémarrer maintenant ?
 
 update-ready-later = Sinon, cette version s'ouvrira toute seule la prochaine fois que tu lanceras Modivi.
 
@@ -65,9 +65,9 @@ update-error-folder = je n'ai pas le droit de modifier les fichiers du dossier o
 
 update-error-start = la version téléchargée n'a pas démarré, alors j'ai remis celle que tu avais
 
-update-error-start-file = la version téléchargée n'a pas démarré. Celle que tu avais est ici : { $file }. Enlève « .old » de son nom et elle remarchera
+update-error-start-file = la version téléchargée n'a pas démarré. Celle que tu avais est ici : { $file }. Enlève « .old » de son nom et elle remarchera
 
-update-done = C'est fait : tu as maintenant Modivi { $version }
+update-done = C'est fait : tu as maintenant Modivi { $version }
 
 update-news-kicker = Nouveautés de la { $version }
 
@@ -77,10 +77,10 @@ update-news-again = Tu peux rouvrir cet article dans les paramètres.
 
 update-news-ok = Compris
 
-update-back-title = Revenir à la version stable { $version } ?
-update-back-stays = Tes mods, tes mondes, tes réglages et tes copies restent comme ils sont. Tout ce qui figure dans « { history-title } » pourra aussi être annulé dans { $version }.
-update-back-not = Ce qui n'existe que dans la version bêta n'est pas dans { $version }. Ce que tu as fait avec reste ; ces boutons et ces pages reviendront à la sortie d'une nouvelle version stable.
-update-back-queue = Termine ou abandonne d'abord les changements en attente : { $version } risque de ne pas les comprendre.
+update-back-title = Revenir à la version stable { $version } ?
+update-back-stays = Tes mods, tes mondes, tes réglages et tes copies restent comme ils sont. Tout ce qui figure dans « { history-title } » pourra aussi être annulé dans { $version }.
+update-back-not = Ce qui n'existe que dans la version bêta n'est pas dans { $version }. Ce que tu as fait avec reste ; ces boutons et ces pages reviendront à la sortie d'une nouvelle version stable.
+update-back-queue = Termine ou abandonne d'abord les changements en attente : { $version } risque de ne pas les comprendre.
 update-back-go = Revenir à { $version }
     .tip = Je la télécharge depuis GitHub, je vérifie qu'elle est entière et je la mets à la place de celle-ci. Celle-ci est gardée jusqu'à ce que l'autre démarre.
 
@@ -104,10 +104,10 @@ update-version = { $beta ->
 
 # In the side menu (its name for a screen reader, and the tip) and at the end of «Ещё»: a button. $version: "0.1.1"; $beta: 1 for a beta.
 update-line = { $beta ->
-        [0] Version de Modivi : { $version }
-       *[other] Version de Modivi : { $version } (bêta)
+        [0] Version de Modivi : { $version }
+       *[other] Version de Modivi : { $version } (bêta)
     }
-    .tip = Ouvrir « { update-section } »
+    .tip = Ouvrir « { update-section } »
 update-check = Vérifier maintenant
     .tip = Demander à GitHub s'il y a une nouvelle version
 

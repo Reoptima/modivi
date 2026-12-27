@@ -50,7 +50,7 @@ own_server-eula-open = Open eula.txt
 own_server-again = { common-check-again }
     .tip = Read the server's folder once more and ask whether it is running
 own_server-world = Open the world
-    .tip = The map of this server's world, its players and their advancements. The world is only looked at here: Modivi changes nothing in it.
+    .tip = The map of this server's world, its players and their advancements. Here you can only look: Modivi changes nothing in the world.
 own_server-folder = Open the folder
 own_server-history = { history-title }
     .tip = What Modivi changed on this server. Any change can be undone.
@@ -117,9 +117,9 @@ own_server-row-unsure-theirs = { $name }: on the server, not in the client
 
 ## The plans' windows: the groups of lines with ticks, and the lines
 own_server-group-put = Put on the server
-own_server-group-swap = Another version on the server: put the client's
-own_server-group-extra = Client-side mods: take off the server
-own_server-group-out = Only on the server, but the client needs them too: take off the server
+own_server-group-swap = Another version on the server: replace with the client's
+own_server-group-extra = Client-side mods: remove from the server
+own_server-group-out = Only on the server, but the client needs them too: remove from the server
 own_server-group-unsure = Side not specified: put on the server
 own_server-group-take = Put in the client
 own_server-group-newer = Newer on the server

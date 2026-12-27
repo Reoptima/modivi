@@ -34,7 +34,7 @@ wait-choose-ready = { $n ->
        *[other] { $n } mods de { $all } já estão prontos
     }
 wait-choose-list = Ainda não estão prontos
-wait-choose-risk = Sem ele vão sumir coisas em { $place }
+wait-choose-risk = Sem ele vão sumir coisas { $place }
 wait-choose-held = Já saiu, mas precisa { $kind ->
         [library] da biblioteca
        *[mod] do mod
@@ -56,8 +56,8 @@ wait-home-next = Esperando a próxima versão do Minecraft
     .text = A mais nova agora é a { $version }, e você já tem. Quando sair a próxima, eu mostro quais mods estão prontos para ela.
 wait-home-ready = Todos os mods que você esperava já saíram para o Minecraft { $version }
 wait-home-off = { $n ->
-        [1] { $names } ainda não saiu: vai ser desligado na troca.
-       *[other] { $names } ainda não saíram: vão ser desligados na troca.
+        [1] { $names } ainda não saiu: vai ser desativado na troca.
+       *[other] { $names } ainda não saíram: vão ser desativados na troca.
     }
 wait-home-asking = Vendo o que já saiu…
 wait-home-silent = Ainda não consegui saber o que saiu. Vou tentar de novo mais tarde.

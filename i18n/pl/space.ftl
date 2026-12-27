@@ -51,7 +51,7 @@ space-what-assets = Dźwięki i języki gry
 space-what-runtime = Java dla gry
     .tip = Java, którą launcher pobrał, żeby uruchamiać grę.
 space-what-launcher = Pliki launchera
-    .tip = Dzienniki, ustawienia i pliki tymczasowe samego launchera Minecrafta (bin, webcache2). Nie wiadomo, które z nich odtwarzają się same.
+    .tip = Dzienniki, ustawienia i pliki tymczasowe samego launchera Minecraft (bin, webcache2). Nie wiadomo, które z nich odtwarzają się same.
 space-what-screenshots = Zrzuty ekranu
     .tip = Obrazki, które zrobiłeś w grze (F2).
 space-what-xaero-map = Mapa Xaero's World Map
@@ -81,7 +81,7 @@ space-what-icons = Ikony modów
 space-what-modivi = Reszta Modivi
     .tip = Co Modivi pamięta o modach i światach, żeby sprawdzać szybciej.
 space-what-voxy = Voxy: daleki teren
-    .tip = Voxy trzyma tu daleki teren tego świata, żeby rysować go daleko poza zwykłym zasięgiem widzenia.
+    .tip = Voxy trzyma tu daleki teren tego świata, żeby rysować go daleko poza zwykłym zasięgiem renderowania.
     .after = Voxy zbuduje go od nowa sam: wokół ciebie, kiedy grasz, a cały świat naraz poleceniem /voxy import current w tym świecie.
 space-what-voxy-servers = Voxy: daleki teren serwerów
     .tip = Voxy trzyma tu daleki teren serwerów, na których grałeś.
@@ -279,7 +279,7 @@ space-knob-gen = Promień { $name }
 space-knob-detail = Dokładny pierścień { $name }
 space-far-title = Jak działa daleki teren
 space-far-you = Ty
-space-far-view = Zwykły zasięg widzenia gry
+space-far-view = Zwykły zasięg renderowania gry
     .line = Do { $n } { $n ->
         [one] chunka
         [few] chunków
@@ -320,7 +320,7 @@ space-far-gen = { $name } buduje obraz dla Voxy
         [many] chunków
        *[other] chunka
     }, przez zwykłe chunki, ale nie są zapisywane w świecie.
-space-far-scale = Kręgi nie są w skali: inaczej zwykły zasięg widzenia byłby kropką.
+space-far-scale = Kręgi nie są w skali: inaczej zwykły zasięg renderowania byłby kropką.
 space-why-title = Co to za pliki i co będzie, jeśli je usuniesz
 space-why-land = Teren świata — { $size }
     .what = To sam świat: wszystko, co zobaczyłeś i zbudowałeś.
@@ -348,8 +348,8 @@ space-why-trim = Przycinanie i te pliki
 
 space-home = Można zwolnić { $size }: pamięć podręczną modów i stare pliki.
 
-space-big = Największe mody i paczki
-    .hint = Jeśli któryś jest niepotrzebny — otwórz go i naciśnij „Schowaj”.
+space-big = Największe mody i paczki zasobów
+    .hint = Jeśli któryś jest niepotrzebny — otwórz go i naciśnij „{ pages-remove }”.
 
 space-others = Inne launchery
     .about = Ich gry leżą we własnych folderach. Żeby dokładnie obejrzeć grę, otwórz ją tutaj.
@@ -362,5 +362,5 @@ space-official = Oficjalny launcher
 space-world-total = Świat zajmuje { $size }
 space-world-caches = z tego pamięć podręczna modów — { $size }
 space-what-downloads = Niedokończone pobieranie
-    .tip = Kawałki plików, których pobieranie się urwało. Przy ponownej próbie Modivi zacznie od nich.
+    .tip = Kawałki plików, których pobieranie się urwało. Przy ponownej próbie Modivi będzie je kontynuować.
     .after = Jeśli takie pobieranie zostanie ponowione, zacznie się od początku.

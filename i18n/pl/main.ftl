@@ -1,6 +1,6 @@
 main-logo-tip = Modivi — od łacińskiego modus vivendi, „sposób na życie w zgodzie”: żeby mody się ze sobą dogadywały
 
-main-help-tip = Jak korzystać z programu: krótki samouczek
+main-help-tip = Jak korzystać z programu: krótki przewodnik
 
 main-lang-tip = Język
 
@@ -87,7 +87,7 @@ main-offline-closed = Modrinth nie wpuszcza z tej sieci — nie sprawdzono aktua
 main-offline-busy = Modrinth prosi, żeby poczekać minutę — nie sprawdzono aktualizacji
 main-offline-old = Modrinth nie odpowiada już tej wersji Modivi — zaktualizuj Modivi
 main-offline-clock = Wygląda na to, że zegar komputera źle chodzi — nie sprawdzono aktualizacji
-main-offline-swapped = Coś podmienia połączenie z Modrinth (antywirus, sieć w szkole lub w pracy) — nie sprawdzono aktualizacji
+main-offline-swapped = Coś przechwytuje połączenie z Modrinth (antywirus, sieć w szkole lub w pracy) — nie sprawdzono aktualizacji
 main-offline-remembered = Mody są pokazane tak, jak znał je Modrinth { $ago }.
 
 main-nav-home = Moja gra
@@ -114,7 +114,7 @@ main-memory = Dać grze { $gb } GB pamięci?
     .ok = Ustaw
     .note = Zmienię w twojej instalacji w launcherze Minecraft tylko pamięć (w polu „[Argumenty JVM](term-jvm-args)” — liczba po -Xmx). Reszta zostanie bez zmian.
 
-main-close-launcher = Zamknij wcześniej launcher Minecraft, bo inaczej może nadpisać swoje ustawienia. Wszystko można przywrócić w oknie „{ history-title }”.
+main-close-launcher = Zamknij wcześniej launcher Minecraft, bo inaczej może nadpisać swoje ustawienia. Wszystko można cofnąć w oknie „{ history-title }”.
 
 main-update-files = { $kind ->
         [mods] Zaktualizować { $n } { $n ->
@@ -244,7 +244,7 @@ main-task-updates = Zaktualizuj { $n } { $n ->
     [few] mody
    *[many] modów
 }
-main-task-undo = Cofnij
+main-task-undo = Przywróć jak było
 main-task-changes = { $n } { $n ->
     [one] zmiana
     [few] zmiany
@@ -255,15 +255,15 @@ main-why-version = To było dla wersji gry { $was }, a teraz jest zainstalowana 
 main-play-after = Najpierw zainstaluję to, co jest w kolejce, a potem sam otworzę launcher.
 main-play-after-set = Gra otworzy się sama, gdy wszystko się zainstaluje. Kliknij jeszcze raz, a nie otworzę.
 main-game-named = Instalacja: { $game }
-main-why-needed = „{ $name }” jest teraz potrzebny dla: { $users }. Jeśli mimo to chcesz go usunąć, kliknij jeszcze raz „Usuń” na liście modów.
+main-why-needed = „{ $name }” jest teraz potrzebny dla: { $users }. Jeśli mimo to chcesz go schować, kliknij jeszcze raz „{ pages-remove }” na liście modów.
 
 main-task-new-install = Utwórz instalację „{ $name }”
 
-main-why-undo-before = Zmiana przed tą nie wróciła do końca, więc reszty nie ruszam — inaczej pliki się pomieszają. Nieprzywrócone: { $n } { $n ->
+main-why-undo-before = Zmiany przed tą nie udało się cofnąć do końca, więc reszty nie ruszam — inaczej pliki się pomieszają. Niecofnięte: { $n } { $n ->
         [one] zmiana
         [few] zmiany
        *[many] zmian
-    }. Można je przywrócić jeszcze raz w oknie „{ history-title }”.
+    }. Można je cofnąć jeszcze raz w oknie „{ history-title }”.
 
 main-task-key = Zmień przypisanie klawisza
 

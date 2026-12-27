@@ -9,8 +9,8 @@ copies_all_view-hide = Recolher
 copies_all_view-also = As cópias de mundos ocupam mais { $size }.
 copies_all_view-about = Com uma cópia dá para trazer um mundo de volta se algo acontecer com ele. Marque as que não são mais necessárias.
 copies_all_view-none = Ainda não há cópias de mundos. Dá para fazer uma na janela do mundo, na aba “{ world-tab-copies }”.
-copies_all_view-extra = Escolher todas, menos as mais novas
-copies_all_view-delete = Apagar as escolhidas
+copies_all_view-extra = Selecionar todas, menos as mais novas
+copies_all_view-delete = Apagar as selecionadas
 # After a world's name. $size: all of them together.
 copies_all_view-head = { $n ->
         [one] { $n } cópia

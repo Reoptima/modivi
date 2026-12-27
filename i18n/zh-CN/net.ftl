@@ -73,8 +73,8 @@ net-no-size = 不知道大小
 net-unreadable = 没能读取
 
 net-file-failed = { $name }：{ $why }
-net-why-offline = 网络断了。点“重试”会从断开的地方接着下载。
-net-why-broke = 连接断了三次。点“重试”会从断开的地方接着下载。
+net-why-offline = 网络断了。点“{ ui-retry }”会从断开的地方接着下载。
+net-why-broke = 连接断了三次。点“{ ui-retry }”会从断开的地方接着下载。
 net-why-broke-parts = 连接断了三次。点“{ queue-parts }”会从断开的地方接着下载。
 net-why-down = { $site } 现在没有响应。过几分钟再试试。
 net-why-closed = { $site } 不允许从这个网络访问。
@@ -90,7 +90,7 @@ net-say-closed = { $site } 不允许从这个网络访问。
 net-say-busy = { $site } 让你等一分钟：连续请求太多了。
 net-say-old = { $site } 不再回应这个版本的 Modivi。请更新 Modivi。
 net-say-clock = 无法确认这就是 { $site }：电脑的时钟好像不对。它显示今天是 { $year }-{ $month }-{ $day }。请检查日期和时间。
-net-say-swapped = Modivi 和 { $site } 之间有东西在替换连接：多半是杀毒软件，或者学校、公司的网络。请换一个网络试试。
+net-say-swapped = Modivi 和 { $site } 之间有东西在拦截连接：多半是杀毒软件，或者学校、公司的网络。请换一个网络试试。
 net-say-gone = { $site } 上没有这个：可能已经被删了。
 net-say-odd = { $site } 返回了看不懂的内容。稍后再试试。
 

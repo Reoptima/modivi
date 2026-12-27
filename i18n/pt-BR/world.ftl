@@ -5,7 +5,7 @@ world-reading = Lendo o mundo…
 world-reading-n = Lendo o mundo: { $done } de { $all }
 world-head-land = O terreno do mundo ocupa { $size }
 # The same of a server's world, which has the tabs of the map and of the advancements alone.
-world-head-server = Mundo de um servidor, só para olhar. O terreno ocupa { $size }
+world-head-server = Mundo de um servidor, só para ver. O terreno ocupa { $size }
 world-open-folder = Abrir a pasta do mundo
 world-tab-map = Mapa
 # The tab's tip in a server's world.

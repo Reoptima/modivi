@@ -16,8 +16,8 @@ keys-home = { $n ->
 ## The screen
 keys-title = Touches
 keys-about = Ici, tu vois où une touche a plusieurs actions. Appuie sur une telle touche en jeu, et toutes se produisent à la fois.
-keys-reading = Lecture des réglages du jeu…
-keys-no-file = Le jeu n'a pas encore ses propres réglages. Lance-le une fois, et ses touches apparaîtront ici.
+keys-reading = Lecture des options du jeu…
+keys-no-file = Le jeu n'a pas encore ses propres options. Lance-le une fois, et ses touches apparaîtront ici.
 keys-all-good = Toutes les touches sont séparées
     .text = Aucune touche n'a deux actions à la fois.
 # A caption over the cards. $n: how many keys.

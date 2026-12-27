@@ -22,7 +22,7 @@ installing-other-date = { $year ->
     }
 installing-other-take = Diese Version nehmen
 # $n: how many versions were looked at.
-installing-other-none = Ich habe auch andere Versionen der Mod geprüft ({ $n }): Keine passt, wenn alles so bleibt, wie es ist.
+installing-other-none = Ich habe auch andere Versionen des Mods geprüft ({ $n }): Keine passt, wenn alles so bleibt, wie es ist.
 # In the question about that version, and the button back to the one there was before.
 installing-other-picked = Diese Version wurde genommen, damit deine Mods so bleiben, wie sie sind.
 installing-other-back = Zurück zur vorherigen Version

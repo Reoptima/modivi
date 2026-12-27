@@ -12,7 +12,7 @@ installing-holds = 让 { $names } 装不上
 # The button under it. $name: the mod in the way.
 installing-off = 关闭 { $name } 并安装
 # On the right, where something here would have to change: another version of the same mod that needs nothing changed.
-installing-other-looking = 正在查找不需要改动任何东西的版本…
+installing-other-looking = 正在查找不需要改动任何东西的版本……
 # Under that version's name, small.
 installing-other = 适合你现有的模组：不需要更新或关闭任何东西
 # $date: the day it came out; $year: the year, or "this".

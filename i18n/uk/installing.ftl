@@ -22,7 +22,7 @@ installing-other-date = { $year ->
     }
 installing-other-take = Взяти цю версію
 # $n: how many versions were looked at.
-installing-other-none = Подивився й інші версії мода ({ $n }): жодна не стане, якщо залишити все як є.
+installing-other-none = Подивився й інші версії мода ({ $n }): жодна не встановиться, якщо залишити все як є.
 # In the question about that version, and the button back to the one there was before.
 installing-other-picked = Цю версію взято, щоб не змінювати твої моди.
 installing-other-back = Повернутися до попередньої версії

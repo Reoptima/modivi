@@ -120,7 +120,7 @@ catalog-tag-colored-lighting = Luz de colores
 
 catalog-tag-foliage = Follaje
 
-catalog-tag-path-tracing = Trazado de rutas
+catalog-tag-path-tracing = Path tracing
 
 catalog-tag-pbr = Texturas PBR
 

@@ -66,7 +66,7 @@ copies_view-ask-as = { $days ->
         [1] Como ayer a las { $time }
        *[other] Como el { $when }
     }
-copies_view-ask-lost = Todo lo hecho en el mundo después del { $when } desaparecerá de él: construcciones nuevas, objetos, tierra explorada.
+copies_view-ask-lost = Todo lo hecho en el mundo después del { $when } desaparecerá de él: construcciones nuevas, objetos, terreno explorado.
 copies_view-ask-same = El mundo no ha cambiado desde entonces: ahora está igual que en la copia.
 copies_view-ask-backup = El mundo actual va entero a la copia de seguridad de Modivi. Si cambias de idea, recupéralo en “{ history-title }”.
 # In place of when it was last played: the game has no such world.

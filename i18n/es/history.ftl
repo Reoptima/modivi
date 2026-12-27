@@ -166,7 +166,7 @@ history-delete-shared = ¿Borrar la copia para siempre (se liberan { $size })?
     .text = Parte de sus archivos también está en el registro del { $when }: allí se quedan, y ese registro se podrá seguir deshaciendo. Los mods, mundos y ajustes en sí no cambiarán, pero este cambio ya no se podrá deshacer.
 history-delete-go = { common-delete-forever }
 
-history-unfinished = sin terminar: Modivi se cerró a mitad de los cambios. «Deshacer» también quita lo que ya se había instalado.
+history-unfinished = sin terminar: Modivi se cerró a mitad de los cambios. “{ history-undo }” también quita lo que ya se había instalado.
 
 history-bulk-hint = — marca algunos para dejar varios como estaban o borrar sus copias de una vez
 
@@ -211,6 +211,6 @@ history-said-setting = { $name }: { $from } → { $to }
 # The game's own setting «simulationDistance» in options.txt, by its name in the game.
 history-option-simulation = Distancia de simulación
 # A version taken back to an earlier one. $what: which (history-said-version, joined).
-history-rolled-back = Versiones anteriores devueltas: { $what }
+history-rolled-back = Versiones anteriores recuperadas: { $what }
 # The problems the change mended, as the window told them then. $why: them, joined.
 history-why = Por qué: { $why }

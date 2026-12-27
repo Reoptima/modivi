@@ -27,7 +27,7 @@ crash-span-days = { $from } – { $to }
 
 crash-pc-memory = L'ordinateur n'avait plus assez de [mémoire vive](term-ram), et [Java](term-java) a dû s'arrêter. Avant de jouer, ferme le navigateur et les autres programmes lourds.
 
-crash-pc-memory-too-much = L'ordinateur n'avait plus assez de [mémoire vive](term-ram), et [Java](term-java) a dû s'arrêter. Avant de jouer, ferme le navigateur et les autres programmes lourds. En plus, on a donné trop de mémoire au jeu : { $now } Go sur les { $pc } Go de l'ordinateur. Il vaut mieux lui en laisser { $give }.
+crash-pc-memory-too-much = L'ordinateur n'avait plus assez de [mémoire vive](term-ram), et [Java](term-java) a dû s'arrêter. Avant de jouer, ferme le navigateur et les autres programmes lourds. En plus, on a donné trop de mémoire au jeu : { $now } Go sur les { $pc } Go de l'ordinateur. Il vaut mieux lui laisser { $give } Go.
 
 crash-memory-give = Le jeu n'avait plus assez de [mémoire](term-game-memory) : il pouvait en prendre jusqu'à { $now } Go. Donne-lui { $give } Go – ton ordinateur a { $pc } Go, il en restera assez pour les autres programmes.
 
@@ -85,7 +85,7 @@ crash-maximum = { $rule } ou antérieure
 crash-fabric-missing = Il manquait alors { $target } pour { $owner }.
 crash-fabric-conflict = { $owner } est incompatible avec { $target }. La version installée était { $found }.
 crash-fabric-version = { $owner } nécessitait { $target }. La version installée était { $found }.
-crash-fabric-unknown = { $name } — aucune version active confirmée
+crash-fabric-unknown = { $name } – aucune version active confirmée
 crash-fabric-now = Dans le jeu maintenant · { $list }
 crash-startup = Le chargeur de mods a refusé de lancer le jeu : il manque des mods ou ils ne vont pas ensemble. Va voir sur la page « Mon jeu » – il y a sûrement déjà un bouton qui répare ça.
 
@@ -99,7 +99,7 @@ crash-suspect-gone = « { $name } » a été retiré depuis. Si le plantage ne
 
 crash-suspect-updated = « { $name } » a été mis à jour depuis (c'était { $then }, c'est { $now }) – l'erreur est peut-être déjà corrigée.
 
-crash-suspect-off = Désactive « { $name } » et refais les mêmes actions dans le jeu. Réactive ensuite le mod et compare le résultat.
+crash-suspect-off = Désactive « { $name } » et refais les mêmes actions dans le jeu. Réactive ensuite le mod et compare le résultat.
 
 crash-no-suspect = Le rapport ne montre pas quel mod est en cause. Si le plantage revient, ouvre le rapport et montre-le à celui qui a rassemblé les mods ou à l'auteur du mod.
 

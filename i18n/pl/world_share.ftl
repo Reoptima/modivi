@@ -19,7 +19,7 @@ world_share-lacking = W tym świecie grano też z tymi modami, ale teraz ich nie
 
 world_share-running = Jeśli ten świat jest teraz otwarty w grze, wyjdź do menu głównego: otwarty świat gra cały czas zmienia.
 
-world_share-save = Zapisz w „Pobrane”
+world_share-save = Zapisz w „Pobranych”
 
 world_share-saving = Zapisuję: { $done } z { $total }
 

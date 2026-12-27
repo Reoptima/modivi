@@ -41,7 +41,7 @@ share-other-loader = 모드팩의 모드는 { $theirs }용이에요. 지금 쓰�
 
 share-offline = Modrinth에 연결할 수 없어서 지금은 파일을 비교할 곳이 없고, 모드팩에 있는 모드의 버전도 알지 못해요. 어느 쪽이 더 새것인지 모르겠으면 직접 정해 주세요.
 
-share-lan-offline = Modrinth에 연결되지 않아 다른 컴퓨터의 파일을 확인할 수 없어요. 선택 항목을 확인하세요.
+share-lan-offline = Modrinth에 연결되지 않아 지금은 다른 컴퓨터의 파일을 확인할 수 없어요. 선택 항목을 확인하세요.
 
 share-strange = 모드는 프로그램이에요. 체크가 없는 모드는 Modrinth에서 온 게 아니에요. Modrinth가 이 파일을 모르기 때문에 비교할 곳이 없어요. 보내 준 사람을 믿을 수 있을 때만 체크하세요.
 
@@ -58,7 +58,7 @@ share-kept-newer = { $name }: 내 버전 { $ours }, 모드팩 버전 { $theirs }
 share-update-line = { $name }: { $ours } 버전에서 { $theirs } 버전으로
 
 share-unsure-line = { $name }: 내 버전 { $ours }, 모드팩 버전 { $theirs }
-share-ver-unsure = 지금은 { $ours }, 팩에는 { $theirs }
+share-ver-unsure = 지금은 { $ours }, 모드팩에는 { $theirs }
 
 share-group-get = 없는 것 — 받기
 
@@ -88,6 +88,6 @@ share-world-line-renamed = ‘{ $world }’({ $size }). 같은 이름의 세계�
 
 share-world-programs = 세계 ‘{ $world }’에 있는 프로그램 { $n }개는 건너뛸게요. 세계에는 필요 없어요.
 
-share-group-settings = 팩 설정
-share-settings-line = 팩의 모드와 게임 설정: 파일 { $n }개
-share-settings-put = 팩의 설정을 넣었어요: 파일 { $n }개
+share-group-settings = 모드팩 설정
+share-settings-line = 모드팩의 모드와 게임 설정: 파일 { $n }개
+share-settings-put = 모드팩의 설정을 넣었어요: 파일 { $n }개

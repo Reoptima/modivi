@@ -3,7 +3,7 @@
 ## Before the question
 chest_loot-ask = Ver o que tem dentro
     .tip = O Modivi calcula o saque do mesmo jeito que o jogo fará quando for aberto.
-chest_loot-fair = No jogo limpo o Modivi não conta o que há nos recipientes ainda não abertos. O jogo limpo é desligado pelo botão “Jogo limpo” no mapa.
+chest_loot-fair = No jogo limpo o Modivi não conta o que há nos recipientes ainda não abertos. O jogo limpo é desativado pelo botão “Jogo limpo” no mapa.
 # Suspicious sand or gravel.
 chest_loot-unbrushed = Ninguém escavou ainda.
 
@@ -36,8 +36,8 @@ chest_loot-rule = { $n ->
     }
 # $tables, loot tables' names, $n of them.
 chest_loot-old = { $n ->
-        [one] A tabela de saque { $tables } foi escrita para versões antigas: o jogo pula parte das regras dela, e o Modivi calcula igual.
-       *[other] As tabelas de saque { $tables } foram escritas para versões antigas: o jogo pula parte das regras delas, e o Modivi calcula igual.
+        [one] A tabela de itens { $tables } foi escrita para versões antigas: o jogo pula parte das regras dela, e o Modivi calcula igual.
+       *[other] As tabelas de itens { $tables } foram escritas para versões antigas: o jogo pula parte das regras delas, e o Modivi calcula igual.
     }
 chest_loot-items = Pode ser diferente: os encantamentos de um item de mod dependem das propriedades dele, e elas não estão nos arquivos.
 chest_loot-map = Para onde o mapa leva, o jogo decide quando for aberto. Se não houver um lugar adequado, não haverá mapa.
@@ -56,8 +56,8 @@ chest_loot-seed = O que tem dentro não dá para saber antes: o jogo escolhe qua
 chest_loot-seed-brushed = O que tem nele não dá para saber antes: o jogo escolhe quando for escavado.
 chest_loot-version = Para o Minecraft { $version } o Modivi ainda não sabe calcular o saque antes.
 # $id, a loot table's name.
-chest_loot-missing = A tabela de saque { $id } não está nem no jogo nem nos mods: o mais provável é que fique vazio.
-chest_loot-broken = O Modivi não conseguiu ler a tabela de saque { $id }: o que tem dentro não dá para saber aqui.
+chest_loot-missing = A tabela de itens { $id } não está nem no jogo nem nos mods: o mais provável é que fique vazio.
+chest_loot-broken = O Modivi não conseguiu ler a tabela de itens { $id }: o que tem dentro não dá para saber aqui.
 # $list, things' names.
 chest_loot-could = Pode ter: { $list }
 

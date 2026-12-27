@@ -22,9 +22,9 @@ versions-unchecked = Could not confirm compatibility. Check your connection to M
 versions-changed = The game or its files changed. Scan again and pick the version again.
 versions-requires = { $what ->
         [version] “{ $name }” needs exactly version { $version } of the mod “{ $mod }”.
-        [other] “{ $name }” needs a certain version of the mod “{ $mod }”. Couldn’t find out which one.
+        [other] “{ $name }” needs a certain version of the mod “{ $mod }”. Couldn't find out which one.
         [mod] “{ $name }” needs the mod “{ $mod }”, and it is not among the enabled ones.
-       *[nothing] “{ $name }” needs one more mod from Modrinth. Couldn’t find out its name.
+       *[nothing] “{ $name }” needs one more mod from Modrinth. Couldn't find out its name.
     }
 
 versions-newer = Newer than yours · { $n }

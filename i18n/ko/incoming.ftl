@@ -21,7 +21,7 @@ incoming-put-packs = 리소스 팩 { $n }개를 설치할까요?
 incoming-put-shaders = 셰이더 { $n }개를 설치할까요?
 incoming-put-files = 파일 { $n }개를 설치할까요?
 incoming-put = 설치
-incoming-put-note = 게임 폴더에 복사본이 들어가고, 원래 파일은 그대로 남아요. { $kind ->
+incoming-put-note = 게임 폴더에 사본이 들어가고, 원래 파일은 그대로 남아요. { $kind ->
         [pack] 리소스 팩은 바로 켜져요. 끄려면 ‘{ pages-tab-packs }’ 목록에서 끄면 돼요.
         [shader] 셰이더는 바로 켜져요(여러 개면 첫 번째). 끄려면 ‘{ pages-tab-shaders }’ 목록에서 끄면 돼요.
        *[both] 바로 켜져요(셰이더는 첫 번째). 끄려면 ‘{ pages-tab-packs }’, ‘{ pages-tab-shaders }’ 목록에서 끄면 돼요.

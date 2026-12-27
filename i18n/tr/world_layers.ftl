@@ -72,6 +72,6 @@ world_layers-group-other = Diğerleri: { $n }
 world_layers-group-zoom = Tıkla, harita yaklaşsın: her birinin kendi işareti olur
 
 world_layers-layer-traders = { world_things-group-traders }
-    .tip = Ticaret yapan köylüler ve gezgin tüccarlar. Teklifleri görmek için simgeye tıkla.
-world_layers-layer-pets = Adı olan yaratıklar ve evcil hayvanlar
-    .tip = Ad etiketi olan ve evcilleştirilmiş yaratıklar
+    .tip = Ticaret yapan köylüler ve seyyar tüccarlar. Teklifleri görmek için simgeye tıkla.
+world_layers-layer-pets = Adı olan canlılar ve evcil hayvanlar
+    .tip = Ad etiketi olan ve evcilleştirilmiş canlılar

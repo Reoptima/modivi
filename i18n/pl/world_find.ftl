@@ -1,7 +1,7 @@
 # Texts of src/world_find.rs: finding things in a world.
 
 ## The field over the map and the list under it
-world_find-search = Znajdź: przedmiot, mob, budowla, x z
+world_find-search = Znajdź: przedmiot, stworzenie, budowla, x z
 # Over the list while nothing is typed.
 world_find-tip = Wpisz, co znaleźć, albo miejsce: 120 −340
 world_find-none = Nic nie znaleziono
@@ -131,7 +131,7 @@ world_find-spot-price = { $n } { $n ->
         [few] szmaragdy
        *[many] szmaragdów
     } · { $at }
-world_find-then-mobs = Dalej u mobów, od najbliższego
+world_find-then-mobs = Dalej u stworzeń, od najbliższego
 world_find-more-places = Jeszcze { $n } { $n ->
         [one] miejsce
         [few] miejsca

@@ -115,7 +115,7 @@ study_view-things-note = Com o que está dentro das caixas de shulker. Clique em
 study_view-ore-range = Y { $from }…{ $to }
 study_view-ore-most = mais em { $at }
 study_view-ore-by-height = { $name } por altura
-study_view-ore-deep = Em ardósia: { $n }
+study_view-ore-deep = Em ardosiabissal: { $n }
 study_view-ore-all = Mostrar todos os minérios
 study_view-ore-note = Dentro do quadro só o minério aparece. Clique em um minério: só ele fica, e abaixo você vê em que alturas ele está.
 

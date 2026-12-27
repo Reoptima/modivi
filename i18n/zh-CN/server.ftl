@@ -9,7 +9,7 @@ server-address = 服务器地址
 
 server-empty = 游戏里还没有服务器。
 
-server-empty-how = 在上面输入地址，或在游戏里添加服务器：点“多人游戏”，再点“添加服务器”。然后在这里点“再查一次”。
+server-empty-how = 在上面输入地址，或在游戏里添加服务器：点“多人游戏”，再点“添加服务器”。然后在这里点“{ common-check-again }”。
 
 server-asking = 正在询问服务器……
 

@@ -13,4 +13,4 @@ serverflow-retry = Перевірити вибраний
 serverflow-online = Відповідає
 serverflow-all = Перевірити всі
 serverflow-no-answer = Немає відповіді
-serverflow-advice = Збіг версій не гарантує входу. Запитай у власника, які моди потрібні.
+serverflow-advice = Сама версія гри — це ще не все. Сервер не повідомив, які моди потрібні. Запитай у власника.

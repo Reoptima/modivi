@@ -38,7 +38,7 @@ settings-check-keep = Remettre
     .tip = Laisser comme avant : { $value }
 settings-check-new = Nouveau réglage : { $value }
 settings-check-gone = Retiré du fichier, avant : { $value }
-settings-check-text-only = Texte modifié dans « { $file } ».
+settings-check-text-only = Texte modifié dans « { $file } ».
 
 settings-none = Ce mod n'a pas de fichiers de réglages que Modivi sait modifier.
 settings-nothing-found = Rien trouvé.
@@ -98,25 +98,25 @@ settings-all-files = { $n ->
     }
 settings-all-broken-pill = cassé
 
-settings-rejected = Cette valeur ne convient pas. J’ai gardé la précédente.
+settings-rejected = Cette valeur ne convient pas. J'ai gardé la précédente.
 
 ## File navigation, sources and external changes
 settings-unread = Impossible de lire le fichier. { $why }
-settings-shader-new = Le fichier sera créé à l’enregistrement.
+settings-shader-new = Le fichier sera créé à l'enregistrement.
 settings-invalid = Vérifie la valeur et son format.
-settings-source-mod = Fichier de langue de l’auteur
+settings-source-mod = Fichier de langue de l'auteur
 settings-source-file = Commentaire du fichier
 settings-source-key = Modivi a déduit le nom de la clé.
 settings-source = Origine du nom
 settings-tip-text = Conseil Modivi · Ouvre le fichier en mode texte pour voir tes modifications.
 settings-external = Fichier modifié ou indisponible. Ton brouillon reste dans cette fenêtre.
-settings-initial = À l’ouverture
+settings-initial = À l'ouverture
 settings-on-disk = Dans le fichier
 settings-draft = Brouillon
 settings-compare = Comparer les versions
 settings-take-disk = Abandonner mes modifications du fichier
 settings-keep-mine = Appliquer mes valeurs
-settings-no-merge = La fusion est risquée. Copie le texte utile avant d’abandonner ton brouillon.
+settings-no-merge = La fusion est risquée. Copie le texte utile avant d'abandonner ton brouillon.
 settings-old-copy = La copie valide peut être antérieure aux dernières modifications. Vérifie-la avant le remplacement.
 settings-files-changed = Fichiers modifiés · { $n }
-settings-files-tip = Choisis les fichiers à l’étape suivante. Les autres modifications restent dans l’éditeur.
+settings-files-tip = Choisis les fichiers à l'étape suivante. Les autres modifications restent dans l'éditeur.

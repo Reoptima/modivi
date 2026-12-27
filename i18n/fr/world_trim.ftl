@@ -72,17 +72,17 @@ world_trim-margin = { $n ->
            *[other] chunks
         }
     }
-    .tip = Les endroits où les joueurs ont passé au moins le temps ci-dessus. La terre autour se voit de là-bas, et le jeu et les mods la créent de toute façon autour du joueur. Les bords inachevés partent aussi ici.
+    .tip = Les endroits où les joueurs ont passé au moins le temps ci-dessus. Le terrain autour se voit de là-bas, et le jeu et les mods le créent de toute façon autour du joueur. Les bords inachevés partent aussi ici.
 world_trim-margin-from = { $who ->
-        [mod] { $name } crée la terre jusqu'à { $far } { $far ->
+        [mod] { $name } crée du terrain jusqu'à { $far } { $far ->
                 [one] chunk
                *[other] chunks
             } autour du joueur.
-        [lan] { $name } crée la terre jusqu'à { $far } { $far ->
+        [lan] { $name } crée du terrain jusqu'à { $far } { $far ->
                 [one] chunk
                *[other] chunks
             } autour du joueur quand le monde est ouvert avec « Ouvrir au LAN » ou tourne sur un serveur.
-       *[game] Le jeu crée la terre jusqu'à { $far } { $far ->
+       *[game] Le jeu crée du terrain jusqu'à { $far } { $far ->
                 [one] chunk
                *[other] chunks
             } autour du joueur : c'est son réglage « Distance d'affichage ».
@@ -109,7 +109,7 @@ world_trim-tool-cut = Retirer
 world_trim-tool-erase = Effacer les marques
 world_trim-brush = Pinceau :
 world_trim-brush-frame = Cadre
-    .tip = Trace un cadre ou clique sur deux coins. Au clavier, appuie sur Entrée à chaque coin. Les flèches déplacent le centre d’un tronçon. Échap annule le premier coin.
+    .tip = Trace un cadre ou clique sur deux coins. Au clavier, appuie sur Entrée à chaque coin. Les flèches déplacent le centre d'un chunk. Échap annule le premier coin.
 world_trim-hand-count = Épinglés : { $keep }, retirés à la main : { $cut }
 world_trim-hand-clear = Effacer toutes les marques
 # «Отменить» and «Повторить» over the map on the trim's tab: the trim's choices (marks by hand, the way,
@@ -194,7 +194,7 @@ world_trim-done = { $n } { $n ->
        *[other] chunks retirés
     }, le terrain du monde est plus petit de { $size }
 world_trim-skipped = Fichiers laissés tels quels : { $n }.
-world_trim-stopped = Le jeu est ouvert. La coupe s’est arrêtée. Les fichiers restants sont intacts.
+world_trim-stopped = Le jeu est ouvert. L'élagage s'est arrêté. Les fichiers restants sont intacts.
 
 ## The question before trimming
 world_trim-ask = Élaguer « { $name } » ?
@@ -202,15 +202,15 @@ world_trim-ask-what = Dans « { $place } », { $n } { $n ->
         [one] chunk part
        *[other] chunks partent
     }. Le terrain du monde sera plus petit de { $size }.
-world_trim-ask-all = La coupe concerne toutes les dimensions. Les chunks protégés restent dans toutes les dimensions. Les suppressions manuelles ne concernent que celle-ci.
+world_trim-ask-all = L'élagage concerne toutes les dimensions. Les chunks protégés restent dans toutes les dimensions. Les suppressions manuelles ne concernent que celle-ci.
 world_trim-ask-again = Quand quelqu'un reviendra à ces endroits, le jeu les recréera tels qu'ils étaient avant les joueurs : sans constructions ni traces.
-world_trim-ask-backup = Les anciens fichiers vont dans la sauvegarde. L'espace disque est libéré quand tu supprimes cette sauvegarde dans « { history-title } » ou dans « Espace disque ».
+world_trim-ask-backup = Les anciens fichiers vont dans la sauvegarde. L'espace disque est libéré quand tu supprimes cette sauvegarde dans « { history-title } » ou dans « { space-title } ».
 world_trim-ask-undo = Tu peux annuler dans « { history-title } ». De préférence avant de rejouer dans ce monde : l'annulation remet ces parties du monde entières, telles qu'elles sont maintenant.
 world_trim-ask-go = Élaguer
 world_trim-ask-wait = Attends quelques secondes et regarde encore une fois ce qui part
 
-world_trim-close = Arrêter la coupe et fermer Modivi après cette région ? Tu peux annuler les changements dans « { history-title } ».
-world_trim-discard = Fermer et perdre les marques de coupe manuelles de toutes les dimensions ?
-world_trim-finishing = Fin de l’enregistrement de la région…
-world_trim-cancelled = Coupe arrêtée. Les régions restantes sont intactes.
+world_trim-close = Arrêter l'élagage et fermer Modivi après cette région ? Tu peux annuler les changements dans « { history-title } ».
+world_trim-discard = Fermer et perdre les marques d'élagage manuelles de toutes les dimensions ?
+world_trim-finishing = Fin de l'enregistrement de la région…
+world_trim-cancelled = Élagage arrêté. Les régions restantes sont intactes.
 world_trim-busy = Attends la fin des changements en attente.

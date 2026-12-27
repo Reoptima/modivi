@@ -56,7 +56,7 @@
     the logo from 15 December to 14 January (the text size, the contrast and reduced motion are in the accessibility
     section), and on Windows with two graphics cards which of them draws
     Modivi;
-  - **Data protection**: the wait before deleting, for each kind on its own (backups in What Modivi changed, Disk
+  - **Protecting your files**: the wait before deleting, for each kind on its own (backups in What Modivi changed, Disk
     space, the world trim; the question itself is always asked, and **Don't wait any more** under its button switches
     the same wait off), and the wait before a hint the game doesn't give (finding a block all over the world, what lies
     in containers nobody opened);

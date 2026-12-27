@@ -9,7 +9,7 @@ speed-home = ゲームが重いですか？どのModで速くなるか、何を�
 
 ## The screen
 speed-title = ゲームが重いですか？
-speed-about = ゲームを速くするもの：軽量化Mod、じゃまをしているもの、世界をどこまで描くか、そしてゲームが使えるメモリ。
+speed-about = ゲームを速くするもの：軽量化Mod、じゃまをしているもの、ワールドをどこまで描くか、そしてゲームが使えるメモリ。
 
 speed-trouble = じゃまをしているもの
 # $with: Sodium, Embeddium, Iris or another mod that changes how the game draws.
@@ -32,7 +32,7 @@ speed-asking = { $game }用に何があるか、Modrinthで調べています…
 speed-no-loader = ModはModローダー（FabricやNeoForgeなど）と一緒に入れます。このバージョンのゲームにはありません。
 speed-offline = うまくいきませんでした：Modrinthに聞けませんでした。インターネットを確かめてください。
     .button = もう一度
-speed-all-set = 速さに大事なものは、もう全部入っています。
+speed-all-set = 速さに大事なものは、もうすべて入っています。
 # $names: the mods for speed that are here.
 speed-already = もう入っています：{ $names }
 speed-install = 入れる
@@ -40,14 +40,14 @@ speed-install = 入れる
 speed-turn-on = オンにする
     .tip = もう入っていて、オフになっているだけです。オンにします。
 # $n: how many mods.
-speed-install-all = 全部入れる：{ $n }
-    .tip = 必要なものと一緒にModrinthからダウンロードします。「{ history-title }」のボタン1つで全部元に戻せます。
+speed-install-all = すべて入れる：{ $n }
+    .tip = 必要なものと一緒にModrinthからダウンロードします。「{ history-title }」のボタン1つですべて元に戻せます。
 
 # What each mod does.
-speed-mod-sodium = 世界をずっと速く描きます。たいていいちばんフレームレートが上がります。
-speed-mod-embeddium = 世界をずっと速く描きます。ForgeとNeoForge用のSodiumです。
-speed-mod-lithium = 世界そのものを速くします：Mob、仕掛け、物理。ゲームの中身は何も変わりません。
-speed-mod-canary = 世界そのものを速くします：Mob、仕掛け、物理。Forge用のLithiumです。
+speed-mod-sodium = ワールドをずっと速く描きます。たいていいちばんフレームレートが上がります。
+speed-mod-embeddium = ワールドをずっと速く描きます。ForgeとNeoForge用のSodiumです。
+speed-mod-lithium = ワールドそのものを速くします：Mob、仕掛け、物理。ゲームの中身は何も変わりません。
+speed-mod-canary = ワールドそのものを速くします：Mob、仕掛け、物理。Forge用のLithiumです。
 speed-mod-ferritecore = ゲームに必要なメモリが減ります。
 speed-mod-modernfix = ゲームの起動が速くなり、メモリも少なくてすみます。
 speed-mod-immediatelyfast = 画面やメニューの文字、アイコン、アイテムを速く描きます。
@@ -55,16 +55,16 @@ speed-mod-entityculling = 壁の向こうで見えないMobやチェストを描
 speed-mod-moreculling = どうせ見えないブロックの面を描きません。たとえば葉っぱの中など。
 speed-mod-dynamicfps = ゲームを最小化したり別のウィンドウにいたりするとき、パソコンにほとんど負担をかけません。
 speed-mod-badoptimizations = 空や光、手に持った地図などの、むだな計算を減らします。
-speed-mod-c2me = 世界の新しい場所を速く作って読み込みます。
-speed-mod-scalablelux = 光の計算が速くなり、世界の読み込みも速くなります。
+speed-mod-c2me = ワールドの新しい場所を速く作って読み込みます。
+speed-mod-scalablelux = 光の計算が速くなり、ワールドの読み込みも速くなります。
 speed-mod-slipstream = できあがった画面を、Macのディスプレイに速く出します。
-speed-mod-gla = Appleの古いOpenGL 4.1のかわりに、OpenGL 4.6をゲームで使えるようにします。むずかしいシェーダーやVoxyのようなMODに必要です。コードの一部は公開されていません。
+speed-mod-gla = Appleの古いOpenGL 4.1の代わりに、OpenGL 4.6をゲームで使えるようにします。難しいシェーダーやVoxyのようなModに必要です。コードの一部は公開されていません。
 
 ## How far the game draws. The game itself calls these «Прорисовка» and «Симуляция».
 speed-distance = 描画距離
 # $render, $sim: chunks now.
-speed-distance-now = 今：描画距離 { $render }チャンク、演算距離 { $sim }チャンク
-speed-distance-about = 描画距離は、世界がどこまで見えるかです。演算距離は、まわりの世界がどこまで動いているか：植物が育ち、Mobが歩きます。小さいほどパソコンが楽になります。
+speed-distance-now = 今：描画距離{ $render }チャンク、演算距離{ $sim }チャンク
+speed-distance-about = 描画距離は、ワールドがどこまで見えるかです。演算距離は、まわりのワールドがどこまで動いているか：植物が育ち、Mobが歩きます。小さいほどパソコンが楽になります。
 # $gb: the computer's memory. $render, $sim: what fits it.
 speed-distance-pc = このパソコンのメモリは{ $gb } GBです。描画距離{ $render }と演算距離{ $sim }なら無理がありません。
 # After speed-distance-pc, when one of the two is set lower than fits already: the button leaves it so. $what: "render"

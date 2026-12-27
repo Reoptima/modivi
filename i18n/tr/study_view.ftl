@@ -1,5 +1,5 @@
 study_view-name = İncele
-    .tip = Cetvel ve çerçeve: iki yer arasında kaç blok var, çerçevenin içinde ne var, maden nerede ve ne büyüyor.
+    .tip = Cetvel ve çerçeve: iki yer arasında kaç blok var, çerçevenin içinde ne var, cevher nerede ve ne büyüyor.
 study_view-done = Bitti
     .tip = Cetveli ve çerçeveyi kapat (Esc)
 study_view-ruler = Cetvel
@@ -42,7 +42,7 @@ study_view-straight = Düz çizgide: { $tenth ->
 study_view-copy-points = Koordinatlar
     .tip = İki noktanın koordinatlarını kopyala
 study_view-go-second = İkinci noktaya git
-    .tip = 3B görünüm ikinci noktaya gider.
+    .tip = 3D görünüm ikinci noktaya gider.
 study_view-reset = Sıfırla
 study_view-copied = Kopyalandı
 
@@ -67,7 +67,7 @@ study_view-handle = { $side }: çerçevenin bu kenarını kaydırmak için sür�
 
 study_view-tab-blocks = Bloklar · { $n }
 study_view-tab-things = Eşyalar · { $n }
-study_view-tab-ore = Maden · { $n }
+study_view-tab-ore = Cevher · { $n }
 study_view-tab-farm = Çiftlik
 
 study_view-row-read = { $name }: { $n }
@@ -91,11 +91,11 @@ study_view-things-note = Shulker kutularının içindekilerle birlikte. Bir eşy
 study_view-ore-range = Y { $from }…{ $to }
 study_view-ore-most = en çok { $at } arasında
 study_view-ore-by-height = Yüksekliğe göre { $name }
-study_view-ore-deep = Derin kayrakta: { $n }
-study_view-ore-all = Tüm madenleri göster
-study_view-ore-note = Çerçevenin içinde yalnızca maden görünür. Bir madene tıkla: yalnızca o kalır, altında da hangi yükseklikte olduğu görünür.
+study_view-ore-deep = Kayrak taşında: { $n }
+study_view-ore-all = Tüm cevherleri göster
+study_view-ore-note = Çerçevenin içinde yalnızca cevher görünür. Bir cevhere tıkla: yalnızca o kalır, altında da hangi yükseklikte olduğu görünür.
 
-study_view-mobs = Hayvanlar ve yaratıklar
+study_view-mobs = Hayvanlar ve diğer canlılar
 study_view-young = { $n } yavru
 study_view-crops = Ekinler
 study_view-ripe = { $n } olgun

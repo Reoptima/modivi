@@ -17,12 +17,12 @@ answers-crash = Por que o jogo não inicia?
     .answer = Confira os erros em “{ main-nav-home }”. Se o jogo fechou, veja a última falha.
     .steps = Clique em “{ main-refresh }”. Compare versão e carregador com os requisitos do mod.
         Em “{ main-nav-crashes }”, compare o horário com as mudanças recentes. Após uma atualização, consulte “{ history-title }”.
-    .note = O Modivi analisa registros locais. Nem toda falha deixa pistas. Confira a instalação. Se puder ocultar o aviso na página inicial, o relatório será mantido.
+    .note = O Modivi analisa os relatórios e o registro no computador. Nem toda falha deixa registro. Se não houver nada, confira a instalação escolhida. Esconder o aviso na página inicial não apaga o relatório.
     .open = { tour-open } · { main-nav-crashes }
 
 answers-undo = Como voltar à versão anterior de um mod?
     .words = { history-title } desfazer atualização restaurar antiga cópia histórico
-    .answer = Com a cópia, você pode reverter toda a alteração.
+    .answer = Se o Modivi guardou uma cópia ao atualizar o mod, dá para recuperar todos os arquivos daquela mudança.
     .steps = Feche o jogo. Abra a atualização em “{ history-title }” e confira versões e arquivos.
         Clique na seta “{ history-undo }” e confirme. A restauração também aparece no histórico.
     .note = Desfaça primeiro as alterações posteriores nos mesmos arquivos para evitar duplicatas. Sem cópia, veja “{ pages-other-versions }” na página do mod.
@@ -30,7 +30,7 @@ answers-undo = Como voltar à versão anterior de um mod?
 
 answers-library = Por que preciso de outro mod?
     .words = { main-nav-build } dependência biblioteca falta exige fabric api
-    .answer = Uma biblioteca fornece código usado por outros mods sem efeito visível.
+    .answer = Uma biblioteca fornece código usado por outros mods, quase sempre sem efeito visível no jogo.
     .steps = Abra o mod em “{ main-nav-build }”. Compare “{ page-fact-requires }” com o download sugerido.
         Abra a biblioteca em “{ pages-tab-libraries }”. Veja quem depende dela em “{ page-fact-needed-by }”.
     .note = Se faltar, procure em “{ main-nav-home }” uma solução para sua versão e carregador.
@@ -54,7 +54,7 @@ answers-speed = Como aumentar o FPS?
 
 answers-issues = Outras pessoas relataram essa falha?
     .words = { main-nav-crashes } github autores erro conhecido bug parecido
-    .answer = O Modivi procura relatos semelhantes no GitHub em casos compatíveis. Se o carregador impedir a inicialização, só analisa o registro local.
+    .answer = Para algumas falhas, o Modivi procura relatos parecidos nos projetos dos autores no GitHub. Se o carregador se recusar a iniciar o jogo, ele só analisa o registro no computador, sem consultar o GitHub.
     .steps = Abra “{ main-nav-crashes }”. A busca é automática para falhas atuais. Para antigas, use “{ pages-authors-search }” se disponível.
         Abra o resultado e compare erros e versões. Semelhança não confirma a causa.
     .note = O GitHub recebe palavras do erro e o nome do método, sem o registro inteiro. Sem resultados, confira mudanças recentes.
@@ -81,14 +81,14 @@ answers-catalog = Como instalar um mod pelo nome?
     .answer = O catálogo mostra versões para seu jogo.
     .steps = Digite o nome em “{ main-nav-catalog }”, pressione Enter e leia a descrição.
         Clique em “{ catalog-install }”. Confira os arquivos extras antes de confirmar. Veja o resultado em “{ main-nav-build }”.
-    .note = Nada encontrado? Tente “{ catalog-reset }” e confira “{ catalog-hide }”. Talvez o carregador seja incompatível.
+    .note = Nada encontrado? Tente “{ catalog-reset }” e confira “{ catalog-hide }”. Talvez o mod ainda não tenha saído para o seu carregador.
     .open = { tour-open } · { main-nav-catalog }
 
 answers-mods = Como desativar um mod sem apagá-lo?
     .words = { main-nav-build } ativar remover instalado jar atualizar
     .answer = O arquivo fica no disco e não carrega na próxima partida.
-    .steps = Desligue o mod em “{ main-nav-build }” e leia os avisos sobre mundos.
-        Em “{ pages-show-off }”, ligue novamente. A página do mod também oferece “{ pages-other-versions }”.
+    .steps = Desative o mod em “{ main-nav-build }” e leia os avisos sobre mundos.
+        Em “{ pages-show-off }”, ative novamente. A página do mod também oferece “{ pages-other-versions }”.
         Para atualizar, escolha “{ pages-show-updates }”. Confira as novidades antes de instalar.
     .note = Não abra mundos que dependem dele. Blocos e itens podem sumir para sempre.
     .open = { tour-open } · { main-nav-build }
@@ -127,10 +127,10 @@ answers-trim = Como reduzir o tamanho do mundo?
 
 answers-disk = Como liberar espaço em disco?
     .words = { space-title } limpar cache cópias excluir cheio
-    .answer = Confira o uso. Comece pelos registros antigos desnecessários.
+    .answer = Veja primeiro o que ocupa espaço. Comece pelos registros antigos de que você não precisa mais.
     .steps = Em “{ space-title }”, aguarde o cálculo e procure “{ space-free-title }”.
         Revise o grupo antes de “{ common-delete-forever }”. Clique em “{ space-again }” para ver o resultado.
-    .note = Feche o jogo se houver arquivos em uso. Cópias excluídas não podem ser recuperadas.
+    .note = Feche o jogo se houver arquivos em uso. Cópias excluídas não podem ser recuperadas, e aquelas mudanças não poderão mais ser desfeitas.
     .open = { tour-open } · { space-title }
 
 answers-packs = Como instalar um pacote de recursos ZIP?

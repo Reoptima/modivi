@@ -79,7 +79,7 @@ scan-not-a-mod = „{ $file }” nie wygląda na mod — gra go nie wczyta.
 
 scan-not-a-mod-why = „{ $file }” nie wygląda na mod — gra go nie wczyta ({ $why }).
 
-scan-wrong-loader = „{ $name }” wymaga { $wants }. Nie zadziała z { $have } w wybranej wersji gry.
+scan-wrong-loader = „{ $name }” jest zrobiony do { $wants }. Nie zadziała z { $have } w wybranej wersji gry.
 # Multiple loaders and no reliable last launch.
 scan-choose-game = Wybierz wersję gry u góry okna, aby sprawdzić mody. Modivi nie wie, która wersja była ostatnio uruchamiana.
 
@@ -90,7 +90,7 @@ scan-client-skipped = „{ $name }” to mod tylko dla klienta: serwer go nie wc
 scan-dep-missing = Do „{ $name }” potrzebny jest jeszcze jeden mod — „{ $mod }”{ $count ->
         [0] {""}
        *[other] {" "}(wersje { $rule })
-    }, a go nie ma.{ $search ->
+    }, ale go nie ma.{ $search ->
         [failed] {" "}Nie udało się go znaleźć na Modrinth — poszukaj po nazwie.
         [unfit] {" "}Na Modrinth nie ma wersji do twojej gry.
        *[other] {""}

@@ -22,9 +22,9 @@ incoming-put-shaders = 安装 { $n } 个光影？
 incoming-put-files = 安装 { $n } 个文件？
 incoming-put = 安装
 incoming-put-note = 一份副本会放进游戏文件夹，你的文件留在原处。{ $kind ->
-        [pack] 资源包会马上开启；可以在“{ pages-tab-packs }”列表里关掉。
-        [shader] 光影会马上开启（有几个时开启第一个）；可以在“{ pages-tab-shaders }”列表里关掉。
-       *[both] 它们会马上开启（光影开启第一个）；可以在“{ pages-tab-packs }”和“{ pages-tab-shaders }”列表里关掉。
+        [pack] 资源包会马上启用；可以在“{ pages-tab-packs }”列表里关掉。
+        [shader] 光影会马上启用（有几个时启用第一个）；可以在“{ pages-tab-shaders }”列表里关掉。
+       *[both] 它们会马上启用（光影启用第一个）；可以在“{ pages-tab-packs }”和“{ pages-tab-shaders }”列表里关掉。
     }
 incoming-datapack = “{ $file }”是数据包。它要放进世界里，Modivi 还做不到。
 # Dropped onto the window: files (or a folder) none of the above, so nothing happens with them.

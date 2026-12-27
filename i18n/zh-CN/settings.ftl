@@ -75,7 +75,7 @@ settings-why-extra = 文件结尾后面有多余的内容
 settings-why-odd = 有看不懂的内容
 
 settings-shader-none = 这个光影没有自己的设置。
-settings-shader-main = 主页
+settings-shader-main = 主要
 settings-shader-profile = 配置文件
     .tip = 光影作者准备好的成套设置：从最流畅到最好看
 settings-shader-own = 自定义

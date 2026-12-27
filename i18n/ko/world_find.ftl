@@ -22,11 +22,11 @@ world_find-group-structures = { world_side-structures }
 world_find-group-biomes = { world_layers-colors-biome }
 
 world_find-group-blocks = 블록
-world_find-blocks-all = 월드 전체
+world_find-blocks-all = 세계 전체
 world_find-blocks-twin = ‘{ $name }’도 함께 찾아요
-world_find-blocks-tip = 월드 전체에서 블록 찾기: 게임이 이미 만든 이 차원의 청크를 모두 읽고, 어디에 있는지 지도에 보여 줘요.
+world_find-blocks-tip = 세계 전체에서 블록 찾기: 게임이 이미 만든 이 차원의 청크를 모두 읽고, 어디에 있는지 지도에 보여 줘요.
 world_find-blocks-more = { $n }개 더: 더 정확한 단어를 입력하세요
-world_find-blocks-fair = 페어 플레이에서는 월드 전체에서 블록을 찾지 않아요
+world_find-blocks-fair = 페어 플레이에서는 세계 전체에서 블록을 찾지 않아요
     .tip = 페어 플레이는 플레이어가 직접 볼 수 있었던 것만 보여 줘요. 지도의 ‘페어 플레이’ 버튼으로 끌 수 있어요.
 
 world_find-blocks-stop = { common-stop }
@@ -34,7 +34,7 @@ world_find-blocks-stop = { common-stop }
 world_find-blocks-tick = 선택하면 다른 것과 함께 찾아요({ $keys })
 world_find-blocks-hint = — 체크하면({ $keys }) 여러 개를 한꺼번에 찾을 수 있어요
 world_find-blocks-find = 선택한 것 찾기({ $n })
-    .tip = 선택한 블록을 월드 전체에서 찾아요: 모든 장소를 가까운 순서로 한 목록에 보여 줘요
+    .tip = 선택한 블록을 세계 전체에서 찾아요: 모든 장소를 가까운 순서로 한 목록에 보여 줘요
 world_find-blocks-most = 한 번에 { $n }개까지만 찾을 수 있어요
 world_find-said-block = { $name }, { $on ->
         [yes] 체크됨
@@ -101,8 +101,8 @@ world_find-spawners = { world_layers-layer-spawners } ({ $n })
 ## Structures beside the map
 world_find-structures-tip = 클릭하면 같은 종류를 지도에 모두 보여 줘요
 
-world_find-things-reading = 월드의 상자를 읽는 중: { $n }%
-world_find-things-full = 이 월드에는 아이템이 아주 많아서 전부 보이지는 않아요
+world_find-things-reading = 세계의 상자를 읽는 중: { $n }%
+world_find-things-full = 이 세계에는 아이템이 아주 많아서 전부 보이지는 않아요
 world_find-sells = 판매: { $name }
 world_find-buys = 구매: { $name }
 world_find-from = { $many ->
@@ -115,9 +115,9 @@ world_find-spot-n = { $n }개 · { $at }
 world_find-spot-price = 에메랄드 { $n }개 · { $at }
 world_find-then-mobs = 이어서 몹이 소지한 것 (가까운 순)
 world_find-more-places = { $n }곳 더
-world_find-more-kinds = 그 외 { $n }개: 낱말을 더 자세히 입력
+world_find-more-kinds = 그 외 { $n }개: 단어를 더 자세히 입력
 world_find-ahead = 미리 보기
-    .tip = 다음 주민이 팔 것: 월드 시드로 계산
+    .tip = 다음 주민이 팔 것: 세계 시드로 계산
 world_find-ahead-line = { $work }, { $level }, { $n }번째 · { $price }
 
 world_find-hidden = { $n }개 더 — 다른 모드

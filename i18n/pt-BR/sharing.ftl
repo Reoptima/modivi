@@ -115,7 +115,7 @@ sharing-give-title = Compartilhando por Wi-Fi
 
 sharing-give-code = Código do modpack
 
-sharing-give-how = No outro computador, abra o Modivi e depois “Mais”, “Compartilhar modpack”, a aba “Pegar o de alguém” e “Por Wi-Fi”. Este modpack vai estar lá com o código { $code }.
+sharing-give-how = No outro computador, abra o Modivi e depois “{ main-nav-more }”, “{ sharing-title }”, a aba “{ sharing-take }” e “{ sharing-take-wifi }”. Este modpack vai estar lá com o código { $code }.
 
 sharing-give-waiting = Esperando alguém pegar o modpack…
 
@@ -124,7 +124,7 @@ sharing-give-served = Arquivos enviados: { $n } ({ $size }).
 sharing-give-firewall = { $os ->
     [windows] O Windows pode perguntar se o Modivi pode usar a rede. Clique em “{ $allow }”, senão os outros computadores não vão te ver.
     [macos] O macOS pode perguntar se o Modivi pode aceitar conexões de entrada. Permita, senão os outros computadores não vão te ver.
-   *[other] Se o computador tiver um firewall ligado, permita nele as conexões de entrada do Modivi, senão os outros computadores não vão te ver.
+   *[other] Se o computador tiver um firewall ativado, permita nele as conexões de entrada do Modivi, senão os outros computadores não vão te ver.
 }
 sharing-allow-access = Permitir acesso
 sharing-cancel = Cancelar
@@ -134,7 +134,7 @@ sharing-give-trouble = Os outros computadores não te veem?
 sharing-give-trouble-text = { $os ->
     [windows] Confira se vocês estão na mesma rede Wi-Fi e se ela não é de convidados. Se o Windows perguntou sobre a rede e clicaram em “{ $cancel }”, permita a rede para o Modivi nas configurações do Windows: encontre o Modivi na lista e marque as duas caixas. Para isso precisa de permissão de administrador neste computador.
     [macos] Confira se vocês estão na mesma rede Wi-Fi e se ela não é de convidados. Se o macOS perguntou sobre a rede e as conexões foram recusadas, permita-as para o Modivi nas configurações do firewall do macOS. Para isso precisa de permissão de administrador neste computador.
-   *[other] Confira se vocês estão na mesma rede Wi-Fi e se ela não é de convidados. Se o computador tiver um firewall ligado (ufw ou firewalld, por exemplo), permita nele as conexões de entrada do Modivi.
+   *[other] Confira se vocês estão na mesma rede Wi-Fi e se ela não é de convidados. Se o computador tiver um firewall ativado (ufw ou firewalld, por exemplo), permita nele as conexões de entrada do Modivi.
 }
 
 sharing-give-settings = Abrir as configurações do Windows
@@ -220,7 +220,7 @@ sharing-get-cancel = Cancelar tudo
 
 sharing-pick-title = O que colocar no modpack
 
-sharing-pick-hint = Tire a marca do que você não quer compartilhar — ou clique em “Desmarcar tudo” e marque só o que precisa. O que os mods marcados precisam para abrir eu coloco sozinho.
+sharing-pick-hint = Tire a marca do que você não quer compartilhar — ou clique em “{ windows-untick-all }” e marque só o que precisa. O que os mods marcados precisam para abrir eu coloco sozinho.
 
 sharing-pick-find = Procurar…
 
@@ -271,11 +271,11 @@ sharing-world-take-choose = Escolher arquivo do mundo…
 sharing-world-import = Instalar o mundo “{ $world }” com seus mods?
     .alone = Instalar o mundo “{ $world }”?
 
-sharing-way-why-game = O pacote é para "{ $theirs }" e você tem "{ $mine }": por isso, uma instalação separada. Seu jogo e os mundos dele não mudam.
-sharing-way-why-mods = "{ $game }" já tem mods próprios, e o pacote foi montado sem eles: por isso, uma instalação separada.
+sharing-way-why-game = O modpack é para “{ $theirs }” e você tem “{ $mine }”: por isso, uma instalação separada. Seu jogo e os mundos dele não mudam.
+sharing-way-why-mods = “{ $game }” já tem mods próprios, e o modpack foi montado sem eles: por isso, uma instalação separada.
 sharing-way-name = { $name } { $mc }
 sharing-way-pick = Onde criar a pasta da nova instalação
 
 sharing-get-blocked = Arquivos bloqueados pelo antivírus: { $n }. Não vou baixá-los de novo.
 
-sharing-changed-pack = Se o pacote mudou, cancele a transferência e selecione-o novamente.
+sharing-changed-pack = Se o modpack mudou, cancele a transferência e selecione-o novamente.

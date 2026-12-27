@@ -2,6 +2,6 @@
 
 suggest-title = Nur in einem Mod suchen
 suggest-keys = { $tab ->
-        [yes] Pfeiltasten — wählen · Enter oder Tab — einsetzen · Esc — schließen
-       *[no] Pfeiltasten — wählen · Enter — einsetzen · Esc — schließen
+        [yes] Pfeiltasten – wählen · Enter oder Tab – einsetzen · Esc – schließen
+       *[no] Pfeiltasten – wählen · Enter – einsetzen · Esc – schließen
     }

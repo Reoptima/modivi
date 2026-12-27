@@ -11,11 +11,14 @@ recap-whose = { $world }, { $player }
 # $name: the player; $when: a day ("26 декабря 2026 г.") or recap-days.
 recap-by = { $name }, { $when }
 # $from: the day the player came to the world, $to: the day they last played.
-recap-days = { $from } ~ { $to }
+recap-days = { $same ->
+        [yes] { $year }년 { $from } ~ { $to }
+       *[no] { $since }년 { $from } ~ { $year }년 { $to }
+    }
 # Beside the number, which stands before these words. $mods: yes, some are of mods.
-recap-done = 발전 과제, { $mods ->
-        [yes] 게임과 모드
-       *[no] 게임
+recap-done = { $mods ->
+        [yes] 개 발전 과제 달성(모드 포함)
+       *[no] 개 발전 과제 달성
     }
 
 ## The numbers
@@ -24,7 +27,7 @@ recap-done = 발전 과제, { $mods ->
 # hours or minutes.
 recap-number = { $what ->
         [time] { $unit ->
-            [minutes] 세계에서 보낸 분
+            [minutes] 세계에서 보낸 시간(분)
            *[hours] 세계에서 보낸 시간
         }
         [way] 이동한 거리
@@ -36,13 +39,13 @@ recap-number = { $what ->
         [rail] 광산 수레로
         [mined] 캔 블록
         [diamonds] 캔 다이아몬드 광석
-        [mobs] 물리친 몹
+        [mobs] 처치한 몹
         [deaths] 죽은 횟수
-        [jumps] 점프
+        [jumps] 점프 횟수
         [bred] 교배한 동물
-        [fish] 잡은 물고기
-        [trades] 주민과 거래
-       *[slept] 침대에서 잔 밤
+        [fish] 낚은 물고기
+        [trades] 주민과 거래한 횟수
+       *[slept] 침대에서 잔 횟수
     }
 # At the end of the row. $n: a number as it is written.
 recap-km = { $n }km
@@ -51,44 +54,44 @@ recap-m = { $n }m
 # gone, hours or minutes for the time.
 recap-under = { $what ->
         [time] { $unit ->
-            [minutes] 분, 이 세계에서
-           *[hours] 시간, 이 세계에서
+            [minutes] 분 플레이
+           *[hours] 시간 플레이
         }
         [way] { $unit ->
             [km] km 이동
            *[m] m 이동
         }
         [foot] { $unit ->
-            [km] km 걸어서
-           *[m] m 걸어서
+            [km] km 걷기
+           *[m] m 걷기
         }
         [swum] { $unit ->
-            [km] km 헤엄쳐서
-           *[m] m 헤엄쳐서
+            [km] km 수영
+           *[m] m 수영
         }
         [elytra] { $unit ->
-            [km] km 겉날개로
-           *[m] m 겉날개로
+            [km] km 겉날개 비행
+           *[m] m 겉날개 비행
         }
         [horse] { $unit ->
-            [km] km 말을 타고
-           *[m] m 말을 타고
+            [km] km 말타기
+           *[m] m 말타기
         }
         [boat] { $unit ->
-            [km] km 보트로
-           *[m] m 보트로
+            [km] km 보트 이동
+           *[m] m 보트 이동
         }
         [rail] { $unit ->
-            [km] km 광산 수레로
-           *[m] m 광산 수레로
+            [km] km 광산 수레 이동
+           *[m] m 광산 수레 이동
         }
-        [mined] 개 블록을 캠
-        [diamonds] 개 다이아몬드 광석
-        [mobs] 마리 몹을 물리침
+        [mined] 개 블록 채굴
+        [diamonds] 개 다이아몬드 광석 채굴
+        [mobs] 마리 몹 처치
         [deaths] 번 죽음
         [jumps] 번 점프
-        [bred] 마리 동물을 교배
-        [fish] 마리 물고기를 잡음
+        [bred] 마리 동물 교배
+        [fish] 마리 물고기 낚음
         [trades] 번 주민과 거래
        *[slept] 번 침대에서 잠
     }
@@ -155,27 +158,27 @@ recap-drawing = 풍경을 그리는 중…
 recap-no-3d = 그래픽 카드가 이 세계를 3D로 그릴 수 없어요. 배경으로 지도나 게임 스크린샷을 쓸 수 있어요.
 # The snapshot chosen could not be taken. $error: why.
 recap-shot-bad = 이 스크린샷을 열지 못했어요: { $error }
-recap-shot-kind = PNG나 JPG 그림이 아니에요
-recap-shot-big = 그림이 너무 커요
+recap-shot-kind = PNG나 JPG 이미지가 아니에요
+recap-shot-big = 이미지가 너무 커요
 # The title of the system's window that picks a file.
 recap-shot-pick = 게임 스크린샷
 
 ## Finding a view oneself, in the world's 3D map
 
-recap-own-hint = 마음에 드는 풍경을 찾으세요. 틀 안에 있는 것이 그림에 들어가요.
+recap-own-hint = 마음에 드는 풍경을 찾으세요. 틀 안에 있는 것이 이미지에 들어가요.
 recap-own-take = 이 풍경으로 하기
 recap-own-leave = 고르지 않고 돌아가기
 
 ## Done with it
 
 recap-copy = 복사
-recap-copied = 그림을 복사했어요. 채팅에 붙여 넣을 수 있어요.
-recap-save = 그림 저장
+recap-copied = 이미지를 복사했어요. 채팅에 붙여 넣을 수 있어요.
+recap-save = 이미지 저장
 # $file: the picture's name.
-recap-saved = 그림은 ‘다운로드’에 있어요: { $file }
-recap-save-failed = 그림을 저장하지 못했어요: { $error }
+recap-saved = 이미지는 ‘다운로드’에 있어요: { $file }
+recap-save-failed = 이미지를 저장하지 못했어요: { $error }
 recap-show = 폴더에서 보기
 # For a screen reader: the picture. $what: all that is written on it.
-recap-picture = 그림. { $what }
+recap-picture = 이미지. { $what }
 # The file's name after the world's: "Путешествие — Итоги мира.png".
 recap-file = 세계 돌아보기

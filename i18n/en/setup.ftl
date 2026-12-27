@@ -15,7 +15,7 @@ setup-festive = Festive look
     .text = From December 15 to January 14 there is snow on the word Modivi in the menu. High contrast mode has none.
 setup-look-hint = “Same as the computer” is light or dark, as chosen in your computer's settings.
 # The line under the look in the settings: it opens «Специальные возможности».
-setup-access = High contrast, larger text and less motion are in “{ access-title }”.
+setup-access = High contrast, text size and less motion are in “{ access-title }”.
     .open = Open
 setup-card-title = Graphics card
 setup-card-hint = Which graphics card draws the Modivi window. With the fast one the 3D world map runs smoother, but Modivi takes more memory, the computer is louder and the battery drains faster. The game itself is not affected.
@@ -45,7 +45,7 @@ setup-precheck-big = Check big modpacks ahead of time too
     .hint = I find out ahead of time how many mods can be updated. This usually takes up to 15 MB, and only when something new is out. I don't read more than 50 MB at a time: in a big modpack the number appears after you press “{ pages-ups-new.button }”. With this ticked, I read everything right away.
 setup-parts-title = Downloads
 setup-parts = Download in small parts
-setup-parts-hint = If downloads freeze or go very slowly, Modivi itself downloads files in small parts, several at once, and checks them as usual. When the network is fine again, everything goes as usual.
+setup-parts-hint = If downloads freeze or go very slowly, Modivi switches by itself to downloading files in small parts, several at once, and checks them as usual. When the network is fine again, everything goes as usual.
 setup-parts-on = On right now.
 setup-parts-off = Not needed right now.
 setup-memory-title = Memory for the game
@@ -67,11 +67,11 @@ setup-wait-title = Wait before deleting
 
 setup-wait-hint = Before deleting there is always a question. Its button works only after a few seconds, so there's time to read what will go. Untick a box and the button works right away; the question stays.
 
-setup-wait-copies = Copies in “{ history-title }”
+setup-wait-copies = Backups in “{ history-title }”
     .text = Deleted for good: those changes can't be undone after that.
 
 setup-wait-space = { space-title }
-    .text = What's ticked in “{ space-free-title }” is deleted for good: mods' caches, old game logs and crash reports, old copies.
+    .text = What's ticked in “{ space-free-title }” is deleted for good: mods' caches, old game logs and crash reports, old backups.
 
 setup-wait-worlds = { space-what-world-backups }
     .text = They are deleted for good. A world can't be put back from a deleted copy any more.

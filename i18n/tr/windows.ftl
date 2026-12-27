@@ -18,7 +18,7 @@ windows-toast-trouble = { $what }
 windows-toast-troubles = { $what }
     Yeni sorunlar: { $n }. İlki: { $problem }
 
-windows-toast-cancel = Vazgeç
+windows-toast-cancel = Geri al
 
 windows-toast-undo-tip = Eski haline döndür: dosyalar yedekte bekliyor
 
@@ -81,18 +81,18 @@ windows-toast-in = { $what } (“{ $game }” içinde)
 windows-way-own = Ayrı bir yükleme olarak
     .tip = Kendi klasörü: kendi modları, ayarları ve dünyaları. Oyunun değişmez.
 windows-way-add = Modlarıma ekle
-    .tip = Paketin modları "{ $game }" içindeki modlarının yanına gelir. Modların yerinde kalır.
+    .tip = Mod paketinin modları “{ $game }” içindeki modlarının yanına gelir. Modların yerinde kalır.
 windows-way-advice = önerilen
 windows-way-name = Ad
 windows-way-folder = Klasör
 windows-way-other-folder = Başka bir klasör…
 windows-way-mine = Oyun ayarlarımı al: tuşlar, dil, ses ve sunucu listesi
 windows-way-will = Ne olacak
-windows-way-will-install = Minecraft başlatıcısında kendi oyun klasörü olan "{ $name }" yüklemesi olacak.
+windows-way-will-install = Minecraft başlatıcısında kendi oyun klasörü olan “{ $name }” yüklemesi olacak.
 windows-way-will-plain = Oyunun kendisini başlatıcı ilk açılışta indirir.
 windows-way-will-loader = Modivi oraya Minecraft { $mc } için { $loader } { $version } kurar. Oyunun kendisini başlatıcı ilk açılışta indirir.
 windows-way-will-files = Klasöre paketten { $n } dosya gelir.
-windows-way-will-remove = Bu yüklemenin tamamını "{ games-title }" içinde kaldırabilirsin: hiçbir şey silinmez, klasör yedeklere gider.
+windows-way-will-remove = Bu yüklemenin tamamını “{ games-title }” içinde kaldırabilirsin: hiçbir şey silinmez, klasör yedeklere gider.
 windows-way-line = •  { $line }
 windows-way-what = Alınacaklar: { $total } içinden { $n }
 windows-way-launcher = Minecraft başlatıcısı açıksa kapat: yükleme listesini yeniden yazar.
@@ -100,16 +100,16 @@ windows-way-ok = Yüklemeyi oluştur
 windows-toast-show = Göster
 windows-way-where = Nerede oynanacak
 windows-way-official = { games-official }
-windows-way-will-modrinth = Modrinth App bu oyunu sende henüz kurmadı; bu yüzden paketi kendisi açar: oyunu kurar ve hemen bir yükleme oluşturur.
-windows-way-will-theirs = Modları ve oyunun kendisini { $launcher } indirir. Yenisi Modivi'ye döndüğünde "{ games-title }" içinde görünür; kaldırma işi { $launcher } içinde yapılır.
+windows-way-will-modrinth = Modrinth App bu oyunu sende henüz kurmadı; bu yüzden mod paketini kendisi açar: oyunu kurar ve hemen bir yükleme oluşturur.
+windows-way-will-theirs = Modları ve oyunun kendisini { $launcher } indirir. Yenisi Modivi'ye döndüğünde “{ games-title }” içinde görünür; kaldırma işi { $launcher } içinde yapılır.
 windows-way-open = { $launcher } ile aç
-windows-way-opened = { $launcher } paketle açılıyor
-windows-way-not-opened = { $launcher } açılamadı
-windows-way-will-install-in = { $launcher } içinde "{ $name }" yüklemesi olacak.
+windows-way-opened = { $launcher } mod paketiyle açılıyor
+windows-way-not-opened = Olmadı: { $launcher } açılamadı
+windows-way-will-install-in = { $launcher } içinde “{ $name }” yüklemesi olacak.
 windows-way-will-their-loader = { $launcher }, Minecraft { $mc } için { $loader } { $version } ve oyunun kendisini ilk açılışta indirir.
 windows-way-will-their-plain = { $launcher } oyunun kendisini ilk açılışta indirir.
 windows-way-will-remove-in = Bu yüklemeyi { $launcher } içinden kaldırabilirsin.
 windows-way-close = { $launcher } açıksa kapat: Modivi yeni yüklemeyi onun listesine yazar.
 windows-way-will-their-ready = { $launcher } içinde { $loader } { $version } ile Minecraft { $mc } zaten var: yükleme hemen oynamaya hazır olur.
 
-windows-way-archive = Başlatıcı, Modrinth dışındaki modlar dahil tüm arşivi açacak. Modivi bunları antivirüsle taramayacak. Yalnızca güvendiğin paketleri aç.
+windows-way-archive = Başlatıcı, Modrinth dışındaki modlar dahil tüm arşivi açacak. Modivi bunları antivirüsle taramayacak. Yalnızca güvendiğin mod paketlerini aç.

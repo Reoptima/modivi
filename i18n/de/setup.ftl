@@ -15,7 +15,7 @@ setup-festive = Festliches Aussehen
     .text = Vom 15. Dezember bis zum 14. Januar liegt Schnee auf dem Wort Modivi im Menü. Im Kontrastmodus gibt es ihn nicht.
 setup-look-hint = „Wie am Computer“ heißt hell oder dunkel, so wie es in den Einstellungen des Computers gewählt ist.
 # The line under the look in the settings: it opens «Специальные возможности».
-setup-access = Kontrastmodus, größerer Text und weniger Bewegung findest du unter „{ access-title }“.
+setup-access = Kontrastmodus, Textgröße und weniger Bewegung findest du unter „{ access-title }“.
     .open = Öffnen
 setup-card-title = Grafikkarte
 setup-card-hint = Welche Grafikkarte das Modivi-Fenster zeichnet. Mit der schnellen läuft die 3D-Weltkarte flüssiger, aber Modivi braucht mehr Speicher, der Computer wird lauter und der Akku schneller leer. Auf das Spiel selbst hat das keinen Einfluss.
@@ -59,8 +59,8 @@ setup-memory-set = { $gb } GB einstellen
     .tip = Ich ändere nur den Speicher in deiner Installation im Launcher – du kannst es unter „{ history-title }“ rückgängig machen
 setup-memory-is = Schon eingestellt: { $gb } GB
 setup-memory-hint = Meistens reichen 4–6 GB, für große Modpacks und Shader 6–8. Mehr als die Hälfte vom [Arbeitsspeicher](term-ram) des Computers schlage ich nicht vor: Er braucht ihn auch selbst.
-setup-tour-title = Einführung
-setup-tour-again = Einführung noch einmal zeigen
+setup-tour-title = Rundgang
+setup-tour-again = Rundgang noch einmal zeigen
     .tip = Ein kurzer Rundgang durchs Fenster: was wo ist
 
 setup-wait-title = Vor dem Löschen warten
@@ -71,12 +71,12 @@ setup-wait-copies = Kopien in „{ history-title }“
     .text = Werden endgültig gelöscht: Diese Änderungen lassen sich danach nicht mehr rückgängig machen.
 
 setup-wait-space = { space-title }
-    .text = Endgültig gelöscht wird, was unter „{ space-free-title }“ angehakt ist: Caches von Mods, alte Spiel-Logs und Absturzberichte, alte Kopien.
+    .text = Endgültig gelöscht wird, was unter „{ space-free-title }“ angehakt ist: Caches von Mods, alte Protokolle des Spiels und Absturzberichte, alte Kopien.
 
 setup-wait-worlds = { space-what-world-backups }
     .text = Sie werden endgültig gelöscht. Aus einer gelöschten Kopie lässt sich eine Welt nicht mehr zurückholen.
 setup-wait-trim = { world_trim-title }
-    .text = Die weggeschnittenen Teile der Welt kommen ins Backup: Das Zuschneiden lässt sich unter „{ history-title }“ rückgängig machen.
+    .text = Die weggeschnittenen Teile der Welt kommen in die Sicherung: Das Zuschneiden lässt sich unter „{ history-title }“ rückgängig machen.
 
 setup-wait-name = { $card }: { $what }
 

@@ -70,10 +70,10 @@ space-what-crashes = Crash reports
 space-what-old-crashes = Old crash reports
     .tip = All crash reports but the last 10.
     .after = The last 10 reports stay.
-space-what-backups = Copies for “{ history-title }”
+space-what-backups = Backups for “{ history-title }”
     .tip = Modivi puts replaced and removed files here, so any change can be undone.
-space-what-old-backups = Copies older than a month
-    .tip = Copies of files from changes made more than a month ago.
+space-what-old-backups = Backups older than a month
+    .tip = Backups of files from changes made more than a month ago.
     .after = Those changes can no longer be undone in “{ history-title }”.
 space-what-icons = Mod icons
     .tip = A stock of pictures for the mod list.
@@ -159,7 +159,7 @@ space-ask = Delete { $size } for good?
 space-ask-go = { common-delete-forever }
 space-ask-wait = Wait a couple of seconds and look at what will go
 space-ask-game = Close the game first
-    .text = While the game is open, these files are in use. The button opens once the game is closed.
+    .text = While the game is open, these files are in use. The button unlocks once the game is closed.
 space-ask-setting = Change a setting of { $name }?
     .text = The old settings file is kept in “{ history-title }”: it can be put back.
     .ok = Change
@@ -167,7 +167,7 @@ space-ask-row = { $setting }: { $then }
 space-ask-was = Now: { $was }
 space-freed = Freed { $size }
 space-locked = Couldn't delete: the files are in use. Close the game and try again.
-space-not-batch = That isn't a copy from “{ history-title }”, so I won't delete it.
+space-not-batch = That isn't a backup from “{ history-title }”, so I won't delete it.
 
 space-hint-land = { $name } creates new land up to { $chunks } { $chunks ->
         [one] chunk
@@ -223,11 +223,11 @@ space-about-gen = The picture will be built up to { $n } { $n ->
 space-about-less = An area { $k } { $k ->
         [one] time
        *[other] times
-    } smaller than now: less room will go.
+    } smaller than now: it will take less space.
 space-about-more = An area { $k } { $k ->
         [one] time
        *[other] times
-    } bigger than now: more room will go.
+    } bigger than now: it will take more space.
 space-about-bit-less = A slightly smaller area than now.
 space-about-bit-more = A slightly bigger area than now.
 space-about-voxy-same = As far as Voxy draws.
@@ -311,7 +311,7 @@ space-why-trim = Trimming and these files
 space-home = { $size } can be freed: mods' caches and old files.
 
 space-big = Biggest mods and packs
-    .hint = If you don't need one of them, open it and click “Remove”.
+    .hint = If you don't need one of them, open it and click “{ pages-remove }”.
 
 space-others = Other launchers
     .about = Their games live in their own folders. To see a game in detail, open it here.

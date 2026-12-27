@@ -59,7 +59,7 @@ update-error-busy = GitHub가 기다려 달래요. 지금 이 컴퓨터에서 �
 
 update-error-sums = 이 버전에는 파일을 확인하는 목록이 없어요. 확인하지 못한 파일은 넣지 않아요
 
-update-error-damaged = 내려받은 파일이 GitHub에 있는 것과 달라요. 오는 길에 망가졌어요. 아무것도 바꾸지 않았어요
+update-error-damaged = 내려받은 파일이 GitHub에 있는 것과 달라요. 내려받는 중에 손상됐어요. 아무것도 바꾸지 않았어요
 
 update-error-folder = Modivi가 있는 폴더의 파일을 바꿀 권한이 없어요. GitHub 페이지에서 필요한 버전을 내려받아 지금 것과 바꿔 주세요
 
@@ -78,7 +78,7 @@ update-news-again = 이 글은 설정에서 다시 열 수 있어요.
 update-news-ok = 알겠어요
 
 update-back-title = 안정 버전 { $version }(으)로 돌아갈까요?
-update-back-stays = 모드, 월드, 설정, 복사본은 그대로 남아요. ‘{ history-title }’에 있는 변경은 { $version }에서도 되돌릴 수 있어요.
+update-back-stays = 모드, 세계, 설정, 사본은 그대로 남아요. ‘{ history-title }’에 있는 변경은 { $version }에서도 되돌릴 수 있어요.
 update-back-not = 베타 버전에만 있는 것은 { $version }에 없어요. 그것으로 한 일은 남아 있고, 그 버튼과 페이지는 새 안정 버전이 나오면 다시 쓸 수 있어요.
 update-back-queue = 먼저 차례를 기다리는 변경을 끝내거나 취소하세요. { $version }에서는 읽지 못할 수 있어요.
 update-back-go = { $version } 버전으로 돌아가기
@@ -107,7 +107,7 @@ update-line = { $beta ->
         [0] Modivi 버전: { $version }
        *[other] Modivi 버전: { $version } (베타)
     }
-    .tip = “{ update-section }” 열기
+    .tip = ‘{ update-section }’ 열기
 update-check = 지금 확인
     .tip = 새 버전이 있는지 GitHub에 물어보기
 

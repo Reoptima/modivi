@@ -11,7 +11,10 @@ recap-whose = { $world }, { $player }
 # $name: the player; $when: a day ("26 декабря 2026 г.") or recap-days.
 recap-by = { $name }, { $when }
 # $from: the day the player came to the world, $to: the day they last played.
-recap-days = { $from } – { $to }
+recap-days = { $same ->
+        [yes] { $from } – { $to } { $year }
+       *[no] { $from } { $since } – { $to } { $year }
+    }
 # Beside the number, which stands before these words. $mods: yes, some are of mods.
 recap-done = progrès { $mods ->
         [yes] dans le jeu et les mods
@@ -27,7 +30,7 @@ recap-number = { $what ->
             [minutes] Minutes dans le monde
            *[hours] Heures dans le monde
         }
-        [way] Parcouru
+        [way] Distance parcourue
         [foot] À pied
         [swum] À la nage
         [elytra] En élytres
@@ -165,13 +168,13 @@ recap-place-about = { $place ->
 # The place where most time was spent. $alone: yes, only one player has been in this world; no, several, and the time is of
 # them all.
 recap-loved-about = { $alone ->
-        [yes] là où tu passes le plus de temps
+        [yes] là où tu as passé le plus de temps
        *[no] là où on a passé le plus de temps
     }
 recap-own = Choisir une vue…
-recap-own-about = ouvrir le monde et en trouver une
-recap-shot = Capture du jeu…
-recap-shot-about = prise avec la touche F2
+recap-own-about = ouvrir le monde et la trouver
+recap-shot = Capture d'écran…
+recap-shot-about = prise dans le jeu (F2)
 # The same place from another side.
 recap-other = Autre angle
 # The hour on the picture: a button with a menu.
@@ -182,32 +185,32 @@ recap-hour = { $hour ->
        *[night] Nuit
     }
 # For a screen reader: the button above.
-recap-hour-is = Moment de la journée : { $hour }
+recap-hour-is = Moment de la journée : { $hour }
 recap-looking = Recherche d'une belle vue…
 recap-drawing = Dessin de la vue…
-recap-no-3d = La carte graphique ne peut pas dessiner ce monde en 3D : le fond peut être la carte ou une capture du jeu.
+recap-no-3d = La carte graphique ne peut pas dessiner ce monde en 3D : le fond peut être la carte ou une capture d'écran.
 # The snapshot chosen could not be taken. $error: why.
-recap-shot-bad = Cette capture n'a pas pu être ouverte : { $error }
+recap-shot-bad = Cette capture n'a pas pu être ouverte : { $error }
 recap-shot-kind = ce n'est pas une image PNG ou JPG
 recap-shot-big = l'image est trop grande
 # The title of the system's window that picks a file.
-recap-shot-pick = Capture du jeu
+recap-shot-pick = Capture d'écran
 
 ## Finding a view oneself, in the world's 3D map
 
 recap-own-hint = Trouve une vue qui te plaît. Sur l'image, il y aura ce qui est dans le cadre.
 recap-own-take = Prendre cette vue
-recap-own-leave = Revenir sans elle
+recap-own-leave = Revenir sans la prendre
 
 ## Done with it
 
 recap-copy = Copier
-recap-copied = L'image est copiée : tu peux la coller dans un chat.
+recap-copied = L'image est copiée : tu peux la coller dans un chat.
 recap-save = Enregistrer l'image
 # $file: the picture's name.
-recap-saved = L'image est dans « Téléchargements » : { $file }
-recap-save-failed = L'image n'a pas pu être enregistrée : { $error }
-recap-show = Afficher dans le dossier
+recap-saved = L'image est dans « Téléchargements » : { $file }
+recap-save-failed = L'image n'a pas pu être enregistrée : { $error }
+recap-show = Montrer dans le dossier
 # For a screen reader: the picture. $what: all that is written on it.
 recap-picture = Image. { $what }
 # The file's name after the world's: "Путешествие — Итоги мира.png".

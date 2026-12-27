@@ -58,7 +58,7 @@ pages-state-errors-text = J'ai trouvé { $n } { $n ->
             [1] Il a à droite un bouton qui le répare.
            *[other] Chacun a à droite un bouton qui le répare.
         }
-        [off] Chacun a un bouton à droite. Ce que Modivi ne peut pas réparer seul, le bouton le désactive : le mod reste en place et tu peux le réactiver.
+        [off] Chacun a un bouton à droite. Ce que Modivi ne peut pas réparer seul, le bouton le désactive : le mod reste en place et tu peux le réactiver.
        *[some] Là où il y a un bouton à droite, il répare le problème. Pour les autres, le problème lui-même dit quoi faire.
     }
 
@@ -70,28 +70,28 @@ pages-state-warns = Il y a des choses à arranger
 
 pages-state-warns-text = { $how ->
         [some] Le jeu va sûrement démarrer, mais il vaut mieux arranger certaines choses.
-       *[other] Le jeu va sûrement démarrer, mais il vaut mieux arranger certaines choses : chaque problème ci-dessous a un bouton.
+       *[other] Le jeu va sûrement démarrer, mais il vaut mieux arranger certaines choses : chaque problème ci-dessous a un bouton.
     }
-pages-off-tip = Modivi ne peut pas réparer ça tout seul. Le mod est désactivé et son fichier reste en place : tu peux le réactiver avec son interrupteur dans « { main-nav-build } ».
+pages-off-tip = Modivi ne peut pas réparer ça tout seul. Le mod est désactivé et son fichier reste en place : tu peux le réactiver avec son interrupteur dans « { main-nav-build } ».
 # Hovering "and 3 more" (causes-more) in a card about several mods. $names: all of them, one on a line.
 pages-rest = { $names }
 
 pages-state-missing = Jeu introuvable
-pages-state-missing-text = Choisis une version de Minecraft dans le lanceur et démarre-la au moins une fois.
+pages-state-missing-text = Choisis une version de Minecraft dans le launcher et démarre-la au moins une fois.
 pages-state-ok = Tout est prêt pour jouer
 
 pages-state-ok-text = Le jeu devrait démarrer sans mauvaise surprise.
 # The same, for a game without a mod loader while there are mods in the folder.
-pages-state-ok-plain = C'est le Minecraft normal qui démarrera : les mods restent dans leur dossier et ne marcheront pas.
+pages-state-ok-plain = C'est le Minecraft normal qui démarrera : les mods restent dans leur dossier et ne marcheront pas.
 # The same, for Forge on Minecraft 1.12 and older, whose mods Modivi cannot read.
-pages-state-ok-old = Aucun fichier abîmé. Modivi ne sait pas ce qui manque aux mods pour Minecraft 1.12 et avant : les mods eux-mêmes ne l’indiquent pas toujours.
+pages-state-ok-old = Aucun fichier abîmé. Modivi ne sait pas ce qui manque aux mods pour Minecraft 1.12 et avant : les mods eux-mêmes ne l'indiquent pas toujours.
 
 pages-home-play = Jouer
 
 pages-home-play-anyway = Jouer quand même
 
 pages-home-fix-all = Tout réparer
-    .tip = J’appliquerai les correctifs disponibles, sauf pour les mods épinglés et les changements déjà en attente.
+    .tip = J'appliquerai les correctifs disponibles, sauf pour les mods épinglés et les changements déjà en attente.
 # The same button when there is one problem: it has one button of its own, and this does the same.
 pages-home-fix-one = Réparer
 
@@ -103,7 +103,7 @@ pages-home-crash = Le jeu a planté le { $when }
     .text = L'analyse est prête : ce qui s'est cassé et ce que tu peux essayer.
     .button = Voir
 
-pages-ups-new = Nouvelles versions sorties : { $n }
+pages-ups-new = Nouvelles versions sorties : { $n }
     .text = Avant de mettre à jour, je vérifie lesquelles vont avec tes autres mods.
     .button = Vérifier et mettre à jour
 pages-ups-can = { $kind ->
@@ -129,14 +129,14 @@ pages-ups-can = { $kind ->
         }
     }
     .text = { $held ->
-        [0] Rien d'obligatoire. Avant de mettre à jour, je te montre ce qui est nouveau.
+        [0] Rien d'obligatoire. Avant de mettre à jour, je te montre les nouveautés.
         [one] { $held } autre nouvelle version ne va pas encore avec tes autres mods.
        *[other] { $held } autres nouvelles versions ne vont pas encore avec tes autres mods.
     }
     .button = Mettre à jour { $n }
-pages-ups-held = Nouvelles versions qui ne vont pas encore : { $n }
+pages-ups-held = Nouvelles versions qui ne vont pas encore : { $n }
     .text = Elles ne marchent pas avec tes autres mods. Dès que quelque chose de nouveau sort, je revérifie.
-    .button = Pourquoi ?
+    .button = Pourquoi ?
     .tip = Je te montre quels mods bloquent et ce que tu peux faire
 pages-ups-look = Voir
 pages-held = La nouvelle version ne va pas encore
@@ -146,7 +146,7 @@ pages-update-picked = { $n } sur { $all } { $all ->
         [one] mise à jour sélectionnée
        *[other] mises à jour sélectionnées
     }
-    .text = Avant de mettre à jour, je te montre ce qui est nouveau.
+    .text = Avant de mettre à jour, je te montre les nouveautés.
     .button = Mettre à jour la sélection { $n }
 
 pages-home-worlds = Tes mondes
@@ -160,7 +160,7 @@ pages-home-world-ok = Tous les mods sont là
     .tip = Tous les mods avec lesquels on a joué dans ce monde sont installés et activés.
 # A world played with mods, while the game shown has no mod loader. Short, as the two around it.
 pages-home-world-plain = Mods nécessaires
-    .tip = N'entre pas dans ce monde sans mods : tout ce qui vient d'eux y disparaîtra. Choisis d'abord en haut une version du jeu avec mods.
+    .tip = N'entre pas dans ce monde sans mods : tout ce qui vient d'eux y disparaîtra. Choisis d'abord en haut une version du jeu avec mods.
 
 pages-home-world-lacking = Il manque { $n } { $n ->
         [one] mod
@@ -168,9 +168,9 @@ pages-home-world-lacking = Il manque { $n } { $n ->
     }
     .tip = N'entre pas encore dans ce monde : tout ce qui vient de ces mods y disparaîtra. Il faut : { $names }. Le bouton qui répare ça est plus haut, dans « À faire ».
 
-pages-home-last = { $what } — { $when }
+pages-home-last = { $what } – { $when }
 
-pages-home-undo = Remettre
+pages-home-undo = Restaurer
     .tip = Remettre comme avant. D'abord, je te montre ce qui va revenir exactement.
 
 pages-home-history = Tout l'historique
@@ -180,16 +180,16 @@ pages-build-about = Tout ce qui est installé dans le jeu { $game }
 pages-build-add = Ajouter du nouveau
 # Next to it on the mods' tab: one's own .jar, picked in the system's window.
 pages-build-file = Mod depuis un fichier…
-    .tip = J'installe ton propre mod depuis un fichier .jar – par exemple un téléchargé sur le site de l'auteur. Je le vérifie d'abord, et ce n'est qu'après que je te demande. Tu peux aussi glisser le fichier dans la fenêtre.
+    .tip = J'installe ton propre mod depuis un fichier .jar – par exemple un fichier téléchargé sur le site de l'auteur. Je le vérifie d'abord, et ce n'est qu'après que je te demande. Tu peux aussi glisser le fichier dans la fenêtre.
 pages-build-file-pack = Pack de ressources depuis un fichier…
-    .tip = J'installe un pack de ressources depuis un fichier .zip – par exemple un téléchargé sur le site de l'auteur. Ton fichier reste où il est. Tu peux aussi glisser le fichier dans la fenêtre.
+    .tip = J'installe un pack de ressources depuis un fichier .zip – par exemple un fichier téléchargé sur le site de l'auteur. Ton fichier reste où il est. Tu peux aussi glisser le fichier dans la fenêtre.
 pages-build-file-shader = Shader depuis un fichier…
-    .tip = J'installe un shader depuis un fichier .zip – par exemple un téléchargé sur le site de l'auteur. Ton fichier reste où il est. Tu peux aussi glisser le fichier dans la fenêtre.
+    .tip = J'installe un shader depuis un fichier .zip – par exemple un fichier téléchargé sur le site de l'auteur. Ton fichier reste où il est. Tu peux aussi glisser le fichier dans la fenêtre.
 
 pages-show-updates-n = Avec mises à jour · { $n }
 
 pages-update-all = Tout mettre à jour { $n }
-    .tip = Je mettrai à jour les fichiers activés dans cet onglet. Je te montrerai d’abord les nouveautés.
+    .tip = Je mettrai à jour les fichiers activés dans cet onglet. Je te montrerai d'abord les nouveautés.
 
 pages-libraries-fold = Bibliothèques · { $n }
     .show = Afficher
@@ -242,7 +242,7 @@ pages-notes-folder = Dossier « { $folder } » dans le dossier « { $mods } 
 pages-notes-loader = { $loader } { $version } est sorti
     .why = Tu as { $have }.{ $how ->
         [launcher] {" "}C'est { $launcher } qui l'installe : tu peux le mettre à jour dans les réglages de l'instance.
-        [own] {" "}Cette version du jeu semble avoir été réglée à la main, alors Modivi n'y touche pas : l'installateur en met une nouvelle à côté, sans les ajouts d'ici.
+        [own] {" "}Cette version du jeu semble avoir été réglée à la main, alors Modivi n'y touche pas : l'installateur en met une nouvelle à côté, sans les ajouts d'ici.
        *[here] {""}
     } Ce n'est pas obligatoire, mais certains nouveaux mods en ont besoin
 
@@ -276,12 +276,12 @@ pages-issue-mod-page-tip = J'ouvre dans le navigateur le site indiqué dans le f
 pages-issue-loader-site = Site de { $loader }
 
 pages-issue-loader-site-tip = J'ouvre dans le navigateur le site de { $loader }. Télécharge-y l'installateur, lance-le et choisis { $place ->
-        [server] { common-install-server }, puis le dossier de ce serveur. L'installateur préviendra qu'il n'est pas vide : c'est normal
+        [server] { common-install-server }, puis le dossier de ce serveur. L'installateur préviendra qu'il n'est pas vide : c'est normal
        *[game] { common-install-client }
     }. Tes mods restent où ils sont.
     { $url }
 # The same, for Fabric and Quilt: their installers have no such button.
-pages-issue-loader-site-tip-own = J'ouvre dans le navigateur le site de { $loader }. Télécharge-y l'installateur et lance-le : la nouvelle version apparaîtra dans le launcher à côté de celle-ci. Tes mods restent où ils sont.
+pages-issue-loader-site-tip-own = J'ouvre dans le navigateur le site de { $loader }. Télécharge-y l'installateur et lance-le : la nouvelle version apparaîtra dans le launcher à côté de celle-ci. Tes mods restent où ils sont.
     { $url }
 
 pages-search-hint = { $tab ->
@@ -481,8 +481,8 @@ pages-crash-later = Après cela, le jeu s'est lancé, mais il n'y a pas encore e
 pages-crash-came-back = Ce plantage avait déjà disparu, puis il est revenu.
 
 pages-crash-details = Détails
-pages-crash-hide = Masquer sur l’accueil
-pages-crash-show = Afficher sur l’accueil
+pages-crash-hide = Masquer sur l'accueil
+pages-crash-show = Afficher sur l'accueil
 pages-crash-started = Le jeu a démarré depuis.
 
 pages-crash-shaders = Shaders pendant les plantages : { $list }
@@ -524,7 +524,7 @@ pages-changed-more = et { $n } { $n ->
 
 pages-tip-memory = Mettre { $gb } Go
 
-pages-tip-memory-tip = Je change la mémoire dans ton installation du launcher. Tu peux annuler dans « { history-title } »
+pages-tip-memory-tip = Je change la mémoire dans ta configuration du launcher. Tu peux annuler dans « { history-title } »
 
 pages-tip-copy-path = Copier le chemin
 

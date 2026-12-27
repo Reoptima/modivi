@@ -76,8 +76,8 @@ net-no-size = Größe unbekannt
 net-unreadable = konnte nicht gelesen werden
 
 net-file-failed = { $name }: { $why }
-net-why-offline = das Internet ist weg. „Wiederholen“ macht dort weiter, wo es abgebrochen ist.
-net-why-broke = die Verbindung ist dreimal abgebrochen. „Wiederholen“ macht dort weiter, wo es abgebrochen ist.
+net-why-offline = das Internet ist weg. „{ ui-retry }“ macht dort weiter, wo es abgebrochen ist.
+net-why-broke = die Verbindung ist dreimal abgebrochen. „{ ui-retry }“ macht dort weiter, wo es abgebrochen ist.
 net-why-broke-parts = die Verbindung ist dreimal abgebrochen. „{ queue-parts }“ macht dort weiter, wo es abgebrochen ist.
 net-why-down = { $site } antwortet gerade nicht. Versuch es in ein paar Minuten noch mal.
 net-why-closed = { $site } lässt dieses Netzwerk nicht rein.
@@ -93,15 +93,15 @@ net-say-closed = { $site } lässt dieses Netzwerk nicht rein.
 net-say-busy = { $site } bittet, eine Minute zu warten: zu viele Anfragen hintereinander.
 net-say-old = { $site } antwortet dieser Modivi-Version nicht mehr. Aktualisiere Modivi.
 net-say-clock = es lässt sich nicht prüfen, ob das { $site } ist: Die Uhr des Computers geht wohl falsch. Heute ist dort der { $day }.{ $month }.{ $year }. Prüf Datum und Uhrzeit.
-net-say-swapped = etwas zwischen Modivi und { $site } ersetzt die Verbindung: meist ein Virenscanner oder das Netzwerk in der Schule oder bei der Arbeit. Versuch es in einem anderen Netzwerk.
+net-say-swapped = etwas zwischen Modivi und { $site } greift in die Verbindung ein: Meist ist es ein Virenschutz oder das Netzwerk in der Schule oder bei der Arbeit. Versuch es in einem anderen Netzwerk.
 net-say-gone = bei { $site } gibt es das nicht: Vielleicht wurde es entfernt.
 net-say-odd = { $site } hat etwas Unverständliches geantwortet. Versuch es etwas später noch mal.
 
-net-install-there = Die Installation „{ $name }“ ist schon im Minecraft Launcher
+net-install-there = Die Installation „{ $name }“ ist schon im Minecraft-Launcher
 net-install-removed = Installation „{ $name }“ entfernt: Ihr Ordner ist in den Sicherungen von Modivi
-net-install-gone = Im Minecraft Launcher gibt es keine Installation „{ $name }“
+net-install-gone = Im Minecraft-Launcher gibt es keine Installation „{ $name }“
 net-install-open = Schließe zuerst das Spiel in der Installation „{ $name }“
-net-install-unsafe = Den Ordner „{ $path }“ räumt Modivi nicht als Ganzes weg: Er ist nicht der Ordner eines einzelnen Spiels. Entferne die Installation im Minecraft Launcher selbst und räume den Ordner selbst auf
+net-install-unsafe = Den Ordner „{ $path }“ räumt Modivi nicht als Ganzes weg: Er ist nicht der Ordner eines einzelnen Spiels. Entferne die Installation im Minecraft-Launcher selbst und räume den Ordner selbst auf
 
 net-settings-stale = Die Einstellungen in „{ $file }“ haben sich geändert. Ich habe sie so gelassen. Öffne die Einstellungen erneut.
 

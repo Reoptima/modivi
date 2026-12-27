@@ -40,9 +40,9 @@ updating-new = neuer Mod, nötig für: { $names }
 # The same mod as a screen reader says its tick.
 updating-new-line = { $name } { $version } installieren
 # On the right, where an update has its changes, if the mod's own words did not load.
-updating-new-about = Diese Mod hast du noch nicht. Ihre Beschreibung wurde nicht geladen.
+updating-new-about = Diesen Mod hast du noch nicht. Seine Beschreibung wurde nicht geladen.
 # Over it: a mod that is not here yet.
-updating-about = Was das für eine Mod ist: { $name }
+updating-about = Was das für ein Mod ist: { $name }
 # The title when not one can be updated.
 updating-none = Aktualisieren geht gerade nicht
 updating-checking = { $what ->
@@ -69,7 +69,7 @@ updating-not-read = Nicht alle Dateien konnten gelesen werden: { $errors }
 updating-doubt = Sobald die Dateien geladen sind, prüfe ich sie vollständig. Finde ich ein Problem, ersetze ich nichts und sage dir Bescheid.
 # On the right: what Modivi ticked or unticked itself, and why. $n: how many are in $names; $name: the one clicked.
 updating-said-added = Auch nötig: { $names }. Ohne { $n ->
-        [1] diese Mod
+        [1] diesen Mod
        *[other] diese Mods
     } lässt sich deine Auswahl nicht aktualisieren, deshalb { $n ->
         [1] ist sie
@@ -77,16 +77,16 @@ updating-said-added = Auch nötig: { $names }. Ohne { $n ->
     } schon angekreuzt.
 updating-said-on = { $what ->
         [new] Auch angekreuzt: { $names }. „{ $name }“ lässt sich nur zusammen mit { $n ->
-                [1] dieser Mod
+                [1] diesem Mod
                *[other] diesen Mods
             } installieren.
        *[old] Auch angekreuzt: { $names }. „{ $name }“ lässt sich nur zusammen mit { $n ->
-                [1] dieser Mod
+                [1] diesem Mod
                *[other] diesen Mods
             } aktualisieren.
     }
 updating-said-off = Auch abgewählt: { $names }. Ohne die neue Version von „{ $name }“ { $n ->
-        [1] lässt sich diese Mod
+        [1] lässt sich dieser Mod
        *[other] lassen sich diese Mods
     } nicht aktualisieren.
 # The same where the mod clicked is not in the game yet ($name).
@@ -102,15 +102,15 @@ updating-card = Wegen eines Konflikts gerade nicht aktualisierbar: { $n }
     .text = Die neuen Versionen dieser Mods funktionieren nicht mit dem, was du installiert hast. Aktualisierst du auch nur eine davon, startet das Spiel nicht. Sobald Versionen ohne Konflikt erscheinen, biete ich die Aktualisierung wieder an.
 # Over the mods in the way. $n: how many.
 updating-blockers = { $n ->
-        [1] Konflikt mit dieser Mod:
+        [1] Konflikt mit diesem Mod:
        *[other] Konflikt mit diesen Mods:
     }
 # Under such a mod. $n: how many updates.
 updating-holds = verhindert Aktualisierungen: { $n }
-updating-blocker-needed = Andere Mods brauchen diese Mod, deshalb kann sie nicht ausgeschaltet werden
+updating-blocker-needed = Andere Mods brauchen diesen Mod, deshalb kann er nicht ausgeschaltet werden
 updating-blocker-both = { $what ->
-        [new] Nicht nur diese Mod steht im Weg
-       *[old] Nicht nur diese Mod hält diese Aktualisierungen auf
+        [new] Nicht nur dieser Mod steht im Weg
+       *[old] Nicht nur dieser Mod hält diese Aktualisierungen auf
     }
 # The button beside it.
 updating-off = Ausschalten und { $n } aktualisieren
@@ -121,7 +121,7 @@ updating-keep = Nicht ausschalten
 updating-lacking = Gerade nicht aktualisierbar: { $n }
 # On the right until one is picked.
 updating-pick = { $what ->
-        [new] Klick links auf eine Mod: Hier steht dann, was sie ist oder was darin neu ist.
+        [new] Klick links auf einen Mod: Hier steht dann, was er ist oder was darin neu ist.
        *[old] Klick links auf einen Namen: Hier steht dann, was neu ist.
     }
 # At the bottom, beside the buttons.

@@ -18,7 +18,7 @@ windows-toast-trouble = { $what }
 windows-toast-troubles = { $what }
     새 문제 { $n }개. 첫 번째: { $problem }
 
-windows-toast-cancel = 취소
+windows-toast-cancel = 실행 취소
 
 windows-toast-undo-tip = 원래대로 되돌려요. 파일은 백업에서 기다리고 있어요
 
@@ -64,20 +64,20 @@ windows-viewer-next = 다음
 windows-toast-in = { $what } (‘{ $game }’)
 
 windows-way-own = 별도 설치 설정으로
-    .tip = 자기 폴더: 모드, 설정, 월드가 따로 있어요. 지금 게임은 그대로예요.
+    .tip = 자기 폴더: 모드, 설정, 세계가 따로 있어요. 지금 게임은 그대로예요.
 windows-way-add = 내 모드에 추가
-    .tip = 팩의 모드가 "{ $game }"의 내 모드 옆에 들어가요. 내 모드는 그대로 있어요.
+    .tip = 모드팩의 모드가 ‘{ $game }’의 내 모드 옆에 들어가요. 내 모드는 그대로 있어요.
 windows-way-advice = 추천
 windows-way-name = 이름
 windows-way-folder = 폴더
 windows-way-other-folder = 다른 폴더…
 windows-way-mine = 내 게임 설정 가져오기: 조작, 언어, 소리, 서버 목록
 windows-way-will = 이렇게 돼요
-windows-way-will-install = Minecraft 런처에 자기 게임 폴더가 있는 설치 설정 "{ $name }"이(가) 생겨요.
+windows-way-will-install = Minecraft 런처에 자기 게임 폴더가 있는 설치 설정 ‘{ $name }’이(가) 생겨요.
 windows-way-will-plain = 게임 자체는 처음 실행할 때 런처가 내려받아요.
 windows-way-will-loader = Modivi가 그곳에 Minecraft { $mc }용 { $loader } { $version }을(를) 설치해요. 게임 자체는 처음 실행할 때 런처가 내려받아요.
-windows-way-will-files = 팩 파일 { $n }개가 폴더에 들어가요.
-windows-way-will-remove = 이 설치 설정은 "{ games-title }"에서 통째로 치울 수 있어요. 아무것도 지워지지 않고 폴더는 백업으로 가요.
+windows-way-will-files = 모드팩 파일 { $n }개가 폴더에 들어가요.
+windows-way-will-remove = 이 설치 설정은 ‘{ games-title }’에서 통째로 치울 수 있어요. 아무것도 지워지지 않고 폴더는 백업으로 가요.
 windows-way-line = •  { $line }
 windows-way-what = 가져올 것: { $total }개 중 { $n }개
 windows-way-launcher = Minecraft 런처가 열려 있으면 닫아 주세요. 런처가 설치 설정 목록을 다시 써요.
@@ -85,16 +85,16 @@ windows-way-ok = 설치 설정 만들기
 windows-toast-show = 보기
 windows-way-where = 어디서 플레이할까요
 windows-way-official = { games-official }
-windows-way-will-modrinth = Modrinth App이 아직 이 게임을 설치하지 않아서, Modrinth App이 직접 팩을 열고 게임을 설치한 뒤 바로 설치 설정을 만들어요.
-windows-way-will-theirs = 모드와 게임 자체는 { $launcher }이(가) 내려받아요. 새 인스턴스는 Modivi로 돌아오면 "{ games-title }"에 나타나요. 치우는 건 { $launcher }에서 해요.
+windows-way-will-modrinth = Modrinth App이 아직 이 게임을 설치하지 않아서, Modrinth App이 직접 모드팩을 열고 게임을 설치한 뒤 바로 인스턴스를 만들어요.
+windows-way-will-theirs = 모드와 게임 자체는 { $launcher }이(가) 내려받아요. 새 인스턴스는 Modivi로 돌아오면 ‘{ games-title }’에 나타나요. 치우는 건 { $launcher }에서 해요.
 windows-way-open = { $launcher }에서 열기
-windows-way-opened = { $launcher }을(를) 팩과 함께 여는 중이에요
-windows-way-not-opened = { $launcher }을(를) 열지 못했어요
-windows-way-will-install-in = { $launcher }에 설치 설정 "{ $name }"이(가) 생겨요.
+windows-way-opened = { $launcher }을(를) 모드팩과 함께 여는 중이에요
+windows-way-not-opened = 안 됐어요: { $launcher }을(를) 열지 못했어요
+windows-way-will-install-in = { $launcher }에 인스턴스 ‘{ $name }’이(가) 생겨요.
 windows-way-will-their-loader = Minecraft { $mc }용 { $loader } { $version }와(과) 게임 자체는 처음 실행할 때 { $launcher }이(가) 내려받아요.
 windows-way-will-their-plain = 게임 자체는 처음 실행할 때 { $launcher }이(가) 내려받아요.
-windows-way-will-remove-in = 이 설치 설정은 { $launcher }에서 치울 수 있어요.
-windows-way-close = { $launcher }이(가) 열려 있으면 닫아 주세요. Modivi가 새 설치 설정을 목록에 써요.
-windows-way-will-their-ready = { $launcher }에 { $loader } { $version }가 들어간 Minecraft { $mc }이(가) 이미 있어요. 설치 설정은 바로 플레이할 수 있어요.
+windows-way-will-remove-in = 이 인스턴스는 { $launcher }에서 치울 수 있어요.
+windows-way-close = { $launcher }이(가) 열려 있으면 닫아 주세요. Modivi가 새 인스턴스를 목록에 써요.
+windows-way-will-their-ready = { $launcher }에 { $loader } { $version }이(가) 들어간 Minecraft { $mc }이(가) 이미 있어요. 인스턴스는 바로 플레이할 수 있어요.
 
-windows-way-archive = 런처는 Modrinth 외부의 모드까지 포함한 전체 압축 파일을 열어요. Modivi는 백신 검사를 하지 않아요. 신뢰하는 팩만 여세요.
+windows-way-archive = 런처는 Modrinth 외부의 모드까지 포함한 전체 압축 파일을 열어요. Modivi는 백신 검사를 하지 않아요. 신뢰하는 모드팩만 여세요.

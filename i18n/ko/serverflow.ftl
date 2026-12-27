@@ -13,4 +13,4 @@ serverflow-retry = 선택한 서버 확인
 serverflow-online = 온라인
 serverflow-all = 모두 확인
 serverflow-no-answer = 응답 없음
-serverflow-advice = 버전이 같아도 접속할 수 없을 수 있어요. 서버 관리자에게 필요한 모드를 물어보세요.
+serverflow-advice = 버전이 같다고 꼭 들어갈 수 있는 것은 아니에요. 서버가 필요한 모드를 알려 주지 않았으니 서버 주인에게 물어보세요.

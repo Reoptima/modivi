@@ -56,12 +56,12 @@ own_server-eula-open = Abrir eula.txt
 own_server-again = { common-check-again }
     .tip = Leer la carpeta del servidor de nuevo y preguntar si está iniciado
 own_server-world = Abrir el mundo
-    .tip = El mapa del mundo de este servidor, sus jugadores y sus progresos. Aquí el mundo solo se mira: Modivi no cambia nada en él.
+    .tip = El mapa del mundo de este servidor, sus jugadores y sus progresos. Aquí el mundo solo se puede ver: Modivi no cambia nada en él.
 own_server-folder = Abrir la carpeta
 own_server-history = { history-title }
     .tip = Lo que Modivi cambió en este servidor. Cada cambio se puede deshacer.
 # $n: how many problems.
-own_server-problems = Lo que le molesta al servidor ({ $n })
+own_server-problems = Problemas del servidor ({ $n })
 
 ## The server against the player's game, the client
 own_server-verdict-in = El [modpack de cliente](term-client-pack) coincide con el servidor: los jugadores podrán entrar con él
@@ -92,9 +92,9 @@ own_server-game-apart = El servidor tiene { $server } y el cliente { $mine }. Pr
 # $engine: the server's loader.
 own_server-loader-where = Modivi no cambia el cargador del servidor. Se instala con el instalador para servidores de la web de { $engine }.
 own_server-loader-none = El servidor no tiene [cargador de mods](term-loader). Se instala con un instalador para servidores, por ejemplo el de la web de Fabric. Modivi no lo toca.
-own_server-to-server = Subir al servidor
+own_server-to-server = Sincronizar con el cliente
     .tip = Poner en el servidor los mods del modpack de cliente que necesita, cambiar las otras versiones por las tuyas y quitar los mods del lado del cliente. Antes te enseño una lista con casillas.
-    .ok = Subir
+    .ok = Sincronizar
     .note = Cambiaré cosas en la carpeta del servidor “{ $name }”. Todo lo reemplazado o quitado va a una copia: puedes deshacerlo en “{ history-title }” de este servidor.
 own_server-to-game = Traer del servidor
     .tip = Poner en el cliente los mods del servidor que no tiene y sus versiones más nuevas. Antes te enseño una lista con casillas.
@@ -106,7 +106,7 @@ own_server-nothing = No hay nada que cambiar: ya coincide todo
 # A batch for a server that is running. $name: the server's folder.
 own_server-running = El servidor “{ $name }” está iniciado
     .ok = { own_server-again }
-    .note = Mientras el servidor está iniciado, los mods no se cambian: los tiene agarrados y los nuevos solo funcionarían tras reiniciarlo. Detén el servidor y luego pulsa “{ own_server-again }”.
+    .note = Mientras el servidor está iniciado, los mods no se cambian: los tiene en uso y los nuevos solo funcionarían tras reiniciarlo. Detén el servidor y luego pulsa “{ own_server-again }”.
 
 ## The groups of mods, folded, by where they run; $n: how many in each
 own_server-group-both = Cliente y servidor ({ $n })

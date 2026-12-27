@@ -38,7 +38,7 @@ settings-check-keep = Restaurar
     .tip = Dejarlo como estaba: { $value }
 settings-check-new = Ajuste nuevo: { $value }
 settings-check-gone = Quitado del archivo, era: { $value }
-settings-check-text-only = Se cambió el texto de «{ $file }».
+settings-check-text-only = Se cambió el texto de “{ $file }”.
 
 settings-none = Este mod no tiene archivos de ajustes que Modivi sepa cambiar.
 settings-nothing-found = No se encontró nada.

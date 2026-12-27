@@ -56,7 +56,7 @@ own_server-eula-open = Abrir o eula.txt
 own_server-again = { common-check-again }
     .tip = Ler a pasta do servidor mais uma vez e perguntar se ele está iniciado
 own_server-world = Abrir o mundo
-    .tip = O mapa do mundo deste servidor, os jogadores e os progressos deles. Aqui o mundo é só para olhar: o Modivi não muda nada nele.
+    .tip = O mapa do mundo deste servidor, os jogadores e os progressos deles. Aqui o mundo é só para ver: o Modivi não muda nada nele.
 own_server-folder = Abrir a pasta
 own_server-history = { history-title }
     .tip = O que o Modivi mudou neste servidor. Toda mudança pode ser desfeita.
@@ -92,9 +92,9 @@ own_server-game-apart = O servidor tem { $server }, e o cliente tem { $mine }. P
 # $engine: the server's loader.
 own_server-loader-where = O Modivi não muda o carregador do servidor. Ele é instalado com o instalador para servidor do site de { $engine }.
 own_server-loader-none = O servidor não tem [carregador de mods](term-loader). Ele é instalado com um instalador para servidor, por exemplo o do site do Fabric. O Modivi não mexe nele.
-own_server-to-server = Enviar para o servidor
+own_server-to-server = Sincronizar com o cliente
     .tip = Colocar no servidor os mods do modpack do cliente de que ele precisa, trocar as outras versões pelas suas e tirar os mods do lado do cliente. Antes eu mostro uma lista com caixinhas.
-    .ok = Enviar
+    .ok = Sincronizar
     .note = Vou mudar a pasta do servidor “{ $name }”. Tudo o que for trocado ou tirado vai para uma cópia: dá para desfazer em “{ history-title }” deste servidor.
 own_server-to-game = Trazer do servidor
     .tip = Colocar no cliente os mods do servidor que ele não tem e as versões mais novas deles. Antes eu mostro uma lista com caixinhas.
@@ -158,8 +158,8 @@ own_server-plugins-none = A pasta plugins ainda está vazia.
 own_server-plugins-update-all = Atualizar todos ({ $n })
     .tip = Versões novas do Modrinth para este servidor. Primeiro mostro o que há de novo nelas.
 # The tip of a plugin's switch.
-own_server-plugin-is-on = O plugin está ligado. Um desligado fica na pasta, o servidor só não o carrega.
-own_server-plugin-is-off = O plugin está desligado. Ligue-o e o servidor o carregará na próxima inicialização.
+own_server-plugin-is-on = O plugin está ativado. Um desativado fica na pasta, o servidor só não o carrega.
+own_server-plugin-is-off = O plugin está desativado. Ative-o e o servidor o carregará na próxima inicialização.
 # Under a plugin's name, after its version.
 own_server-plugin-for-paper = só para o Paper
 own_server-plugin-not-on-modrinth = não está no Modrinth

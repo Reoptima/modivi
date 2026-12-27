@@ -11,7 +11,10 @@ recap-whose = { $world }, { $player }
 # $name: the player; $when: a day ("26 декабря 2026 г.") or recap-days.
 recap-by = { $name }, { $when }
 # $from: the day the player came to the world, $to: the day they last played.
-recap-days = { $from } – { $to }
+recap-days = { $same ->
+        [yes] { $from } – { $to } de { $year }
+       *[no] { $from } de { $since } – { $to } de { $year }
+    }
 # Beside the number, which stands before these words. $mods: yes, some are of mods.
 recap-done = { $n ->
         [one] progresso
@@ -30,7 +33,7 @@ recap-number = { $what ->
             [minutes] Minutos no mundo
            *[hours] Horas no mundo
         }
-        [way] Percorrido
+        [way] Distância percorrida
         [foot] A pé
         [swum] Nadando
         [elytra] Com élitros
@@ -41,7 +44,7 @@ recap-number = { $what ->
         [diamonds] Minério de diamante minerado
         [mobs] Criaturas derrotadas
         [deaths] Mortes
-        [jumps] Pulos
+        [jumps] Saltos
         [bred] Animais acasalados
         [fish] Peixes pescados
         [trades] Trocas com aldeões
@@ -108,8 +111,8 @@ recap-under = { $what ->
            *[other] mortes
         }
         [jumps] { $n ->
-            [one] pulo
-           *[other] pulos
+            [one] salto
+           *[other] saltos
         }
         [bred] { $n ->
             [one] animal acasalado
@@ -173,8 +176,8 @@ recap-loved-about = { $alone ->
     }
 recap-own = Escolher uma vista…
 recap-own-about = abrir o mundo e achar uma
-recap-shot = Captura do jogo…
-recap-shot-about = feita com a tecla F2
+recap-shot = Captura de tela…
+recap-shot-about = feita no jogo (F2)
 # The same place from another side.
 recap-other = Outro ângulo
 # The hour on the picture: a button with a menu.
@@ -188,13 +191,13 @@ recap-hour = { $hour ->
 recap-hour-is = Hora do dia: { $hour }
 recap-looking = Procurando uma vista bonita…
 recap-drawing = Desenhando a vista…
-recap-no-3d = A placa de vídeo não consegue desenhar este mundo em 3D, então o fundo pode ser o mapa ou uma captura do jogo.
+recap-no-3d = A placa de vídeo não consegue desenhar este mundo em 3D, então o fundo pode ser o mapa ou uma captura de tela.
 # The snapshot chosen could not be taken. $error: why.
 recap-shot-bad = Não foi possível abrir esta captura: { $error }
 recap-shot-kind = não é uma imagem PNG ou JPG
 recap-shot-big = a imagem é grande demais
 # The title of the system's window that picks a file.
-recap-shot-pick = Captura do jogo
+recap-shot-pick = Captura de tela
 
 ## Finding a view oneself, in the world's 3D map
 

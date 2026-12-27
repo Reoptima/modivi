@@ -7,7 +7,7 @@ causes-missing = Brakuje moda „{ $mod }”{ $version ->
 # Under it. $names: the mods that need it. $search: "failed" when Modrinth was asked and did not find it, "unfit" when it has no version
 # for this game, else "none".
 causes-needed = Potrzebują go mody: { $names }.{ $search ->
-        [failed] {" "}Nie udało się go znaleźć na Modrinth – poszukaj po nazwie.
+        [failed] {" "}Nie udało się go znaleźć na Modrinth — poszukaj po nazwie.
         [unfit] {" "}Na Modrinth nie ma wersji pasującej do twojej gry.
        *[none] {""}
     }

@@ -6,32 +6,32 @@ dropped-reading = ファイルを読んで、Modrinthに聞いています…
 
 dropped-careful = 気をつけて
 
-dropped-no-loader = このゲームには[Modローダー](term-loader)（Fabric、Quilt、NeoForge、Forge）がないので、Modは動きません。ホームでローダーのあるゲームをえらんでください。
+dropped-no-loader = このゲームには[Modローダー](term-loader)（Fabric、Quilt、NeoForge、Forge）がないので、Modは動きません。ホームでローダーのあるゲームを選んでください。
 
-dropped-offline = いまModrinthが答えないので、ファイルに書いてあることだけをチェックしました。
+dropped-offline = 今Modrinthが答えないので、ファイルに書いてあることだけをチェックしました。
 
-dropped-unchecked = ウイルス対策ソフトがオフか入っていないので、Modrinth 以外のファイルはチェックできません。
+dropped-unchecked = ウイルス対策ソフトがオフか入っていないので、Modrinth以外のファイルはチェックできません。
 
 
-dropped-copy = ファイルを mods フォルダーにコピーします。元のファイルはそのまま残ります。
+dropped-copy = ファイルをmodsフォルダーにコピーします。元のファイルはそのまま残ります。
 
 dropped-ok = 入れる（{ $n }）
 
-dropped-nothing = 入れるものがありません。入れるものをえらんでください。
+dropped-nothing = 入れるものがありません。入れるものを選んでください。
 
-dropped-by = バージョン { $version } · { $author }
+dropped-by = バージョン{ $version } · { $author }
 
-dropped-version = バージョン { $version }
+dropped-version = バージョン{ $version }
 
 dropped-have = このModはもう入っています。何もしなくて大丈夫です。
 
 dropped-off = このModはもうありますが、オフになっています。
 
-dropped-replaces = バージョン { $version } のかわりに入ります。古いほうはバックアップに入ります。
+dropped-replaces = バージョン{ $version }の代わりに入ります。古いほうはバックアップに入ります。
 
 dropped-same = これと同じバージョン（{ $version }）がもう入っています。
 
-dropped-older = バージョン { $version } がもう入っていて、このファイルより新しいです。
+dropped-older = バージョン{ $version }がもう入っていて、このファイルより新しいです。
 
 dropped-fits = あなたのゲーム（{ $game }）に合っています。
 
@@ -41,13 +41,13 @@ dropped-how-file = このファイルを入れる
 
 dropped-how-on = オンにする
 
-dropped-how-modrinth = Modrinthからバージョン { $version } をダウンロード（あなたのゲーム用）
+dropped-how-modrinth = Modrinthからバージョン{ $version }をダウンロード（あなたのゲーム用）
 
 dropped-how-skip = 入れない
 
-dropped-also = いっしょに：
+dropped-also = 一緒に：
 
-dropped-unknown = Modrinthはこのファイルを知りません。どこから来たか分かるときだけ入れてください。
+dropped-unknown = Modrinthはこのファイルを知りません。どこから来たかわかるときだけ入れてください。
 
 dropped-server = このModはサーバーでだけ使います。ゲームの中では何もしません。
 
@@ -59,6 +59,6 @@ dropped-name-taken = modsフォルダーには、同じファイル名の別のM
 
 dropped-twice = これらのファイルの中に、このModのもっと新しいバージョンがあります。そちらを入れて、これは飛ばします。
 
-dropped-broken = ファイルが開けません。ダウンロードがとちゅうで止まったのかもしれません。
+dropped-broken = ファイルが開けません。ダウンロードが途中で止まったのかもしれません。
 
 dropped-not-mod = これはゲームのModではありません。ファイルにModの説明がありません。

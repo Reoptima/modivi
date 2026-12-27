@@ -78,7 +78,7 @@ update-news-again = Puedes volver a abrir este artículo en los ajustes.
 update-news-ok = Entendido
 
 update-back-title = ¿Volver a la versión estable { $version }?
-update-back-stays = Tus mods, mundos, ajustes y copias se quedan como están. Todo lo que aparece en «{ history-title }» también se podrá deshacer en { $version }.
+update-back-stays = Tus mods, mundos, ajustes y copias se quedan como están. Todo lo que aparece en “{ history-title }” también se podrá deshacer en { $version }.
 update-back-not = Lo que solo existe en la versión beta no está en { $version }. Lo que hiciste con ello se queda; esos botones y páginas volverán cuando salga una nueva versión estable.
 update-back-queue = Primero termina o descarta los cambios que están en cola: puede que { $version } no los entienda.
 update-back-go = Volver a { $version }
@@ -91,7 +91,7 @@ update-auto = Avisarme de nuevas versiones de Modivi
 update-auto-hint = Una vez al día le pregunto a GitHub si salió una nueva versión. Solo la descargo si tú haces clic en “Actualizar”.
 
 update-betas = Ofrecer también las versiones beta de Modivi
-update-betas-hint = Las beta están casi listas, pero a veces tienen errores. Sin la marca, solo ofrezco versiones estables.
+update-betas-hint = Las betas están casi listas, pero a veces tienen errores. Sin la marca, solo ofrezco versiones estables.
 update-betas-stays = Modivi se quedará en esta versión beta hasta que salga una versión estable más nueva.
 update-back = Volver a la estable { $version }
     .tip = Primero te digo qué cambia y te pregunto
@@ -107,7 +107,7 @@ update-line = { $beta ->
         [0] Versión de Modivi: { $version }
        *[other] Versión de Modivi: { $version } (beta)
     }
-    .tip = Abrir «{ update-section }»
+    .tip = Abrir “{ update-section }”
 update-check = Comprobar ahora
     .tip = Preguntar a GitHub si hay una nueva versión
 

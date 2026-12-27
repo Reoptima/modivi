@@ -47,8 +47,8 @@ settings-tip-range = Pode ir de { $from } a { $to }
 settings-tip-default = Padrão: { $value }
 settings-default = Padrão
     .tip = Voltar ao que o mod pensou: { $value }
-settings-on = ligado
-settings-off = desligado
+settings-on = ativado
+settings-off = desativado
 settings-more = Mostrar mais { $n }
 settings-as-text = Como texto
     .tip = Mostrar o arquivo inteiro como está escrito e corrigir à mão
@@ -91,7 +91,7 @@ settings-all-shaders = Shaders
 # Over a server's own files (server.properties and the like), in the list of a server's settings.
 settings-all-server = Arquivos do servidor
 settings-all-other = Outros arquivos
-    .text = Não deu para ligar estes arquivos a um mod pelo nome.
+    .text = Não deu para associar estes arquivos a um mod pelo nome.
 settings-all-files = { $n ->
         [one] { $n } arquivo de configuração
        *[other] { $n } arquivos de configuração

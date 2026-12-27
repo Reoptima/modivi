@@ -16,7 +16,7 @@ stage-busy = { $what ->
    *[old] 保持原样：{ $names }。它们需要“{ $name }”的新版本，但新版本没能放入。
 }
 # Mods that were to be switched off for updates, which did not go in after all. $names: these mods.
-stage-idle = 保持启用：{ $names }。原本要为之停用它们的更新没有装上。
+stage-idle = 保持启用：{ $names }。原本要为之关闭它们的更新没有装上。
 # A move to another version of the game did not happen: files did not download. $lost: which.
 stage-move-lost = 游戏仍为原来的版本，没有任何改动。未能下载：{ $lost }。
 # The same: the new files, once downloaded, would bring a problem. $problem: the problem, a sentence.

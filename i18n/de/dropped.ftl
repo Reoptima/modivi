@@ -30,7 +30,7 @@ dropped-have = Dieser Mod ist schon installiert, es gibt nichts zu tun.
 
 dropped-off = Du hast diesen Mod schon, aber er ist ausgeschaltet.
 
-dropped-replaces = Er kommt anstelle von Version { $version }, die alte wandert ins Backup.
+dropped-replaces = Er kommt anstelle von Version { $version }, die alte kommt in die Sicherung.
 
 dropped-same = Du hast schon genau diese Version ({ $version }).
 
@@ -54,7 +54,7 @@ dropped-unknown = Modrinth kennt diese Datei nicht. Installiere sie nur, wenn du
 
 dropped-server = Dieser Mod wird nur auf einem Server gebraucht: im Spiel selbst tut er nichts.
 
-dropped-newer-online = Auf Modrinth gibt es eine neuere Version, { $version }. Die kannst du später mit dem Knopf Aktualisieren holen.
+dropped-newer-online = Auf Modrinth gibt es eine neuere Version, { $version }. Die kannst du später mit dem Knopf „Aktualisieren“ holen.
 
 dropped-odd-name = Die Datei hat einen seltsamen Namen, deshalb installiere ich sie nicht.
 

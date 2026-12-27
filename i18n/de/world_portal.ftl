@@ -141,7 +141,7 @@ world_portal-break = Baue ich ab
 world_portal-own = Baue hier mein eigenes
     .tip = Fügt dem Plan ein neues Portal 2 × 3 in einem Rahmen 4 × 5 an diesem Punkt hinzu. Verschieb es mit den Feldern oder mit „{ world_portal-own-elsewhere }“.
 world_portal-along = Entlang { $axis }
-world_portal-floor-fair = Dort war noch niemand: Im fairen Spiel zeigt Modivi nicht, welcher Boden dort ist
+world_portal-floor-fair = Dort war noch niemand: Im Fair Play zeigt Modivi nicht, welcher Boden dort ist
 world_portal-floor-here = Steht auf dem Boden: Y { $y }
 world_portal-floor = Boden in der Nähe: Y { $y }, { $n } { $way ->
         [higher] höher
@@ -213,7 +213,7 @@ world_portal-note-way = { $how ->
         } von dem Punkt entfernt, zu dem dein Portal führt
     }
 world_portal-note-take = Nimm Feuerzeug oder Feuerkugel und 10 Obsidian mit. Wenn du das Portal auf der anderen Seite abbaust, gibt es keinen Weg zurück, bis du ein neues entzündest.
-world_portal-note-pick = Am schnellsten baut eine Diamantspitzhacke oder Netheritspitzhacke den Rahmen ab — etwa 9 Sekunden pro Block; eine Eisenspitzhacke braucht etwa 40 Sekunden, die bloße Hand etwa 4 Minuten. Bau einen beliebigen Block des Rahmens ab, nur keine Ecke.
+world_portal-note-pick = Am schnellsten baut eine Diamantspitzhacke oder Netheritspitzhacke den Rahmen ab – etwa 9 Sekunden pro Block; eine Eisenspitzhacke braucht etwa 40 Sekunden, die bloße Hand etwa 4 Minuten. Bau einen beliebigen Block des Rahmens ab, nur keine Ecke.
 world_portal-note-order = Bau und entzünde zuerst dein Portal, dann bau dieses ab: So gibt es immer einen Weg zurück.
 world_portal-saved = Alles ist so wie beim letzten Speichern der Welt. Nur Oberwelt und Nether zählen: Das Ende und die Dimensionen von Mods berechnet Modivi nicht.
 world_portal-live = Das Spiel ist offen: Es speichert die Welt alle 5 Minuten und im Einzelspieler auch in der Pause (Esc). Ein Portal, das du gerade entzündet oder abgebaut hast, sieht Modivi nach dem Speichern.
@@ -236,23 +236,23 @@ world_portal-route-of = Ort { $n } des Wegs durch den Nether
 world_portal-route-pair = { $how ->
         [ok] Das Paar passt: im Nether bei x { $x }, y { $y }, z { $z }
         [own] Das Paar passt: im Nether dein neues Portal bei x { $x }, y { $y }, z { $z }
-        [new] Im Nether gibt es noch kein Portal: das Spiel baut ein neues bis zu 16 Blöcke von x { $x }, y { $y }, z { $z } entfernt. Wo genau, lässt sich vorher nicht sagen
-        [cross] Das Paar passt nicht: im Nether führt das Spiel zum Portal von Ort { $other } bei x { $x }, y { $y }, z { $z }
-        [cross-back] Das Paar passt nicht: zurück führt das Spiel zu Ort { $other }
-        [back] Das Paar passt nicht: zurück führt das Spiel zum Portal bei x { $x }, y { $y }, z { $z }, ein [Portal in eine Richtung](term-portal-one-way)
-        [back-new] Das Paar passt nicht: zurück baut das Spiel ein neues Portal bei x { $x }, z { $z }, ein [Portal in eine Richtung](term-portal-one-way)
-        [either] Im Nether eines von zwei gleich nahen Portalen bei x { $x }, y { $y }, z { $z }: welches das Spiel nimmt, lässt sich vorher nicht sagen
-       *[depends] Wohin das Portal führt, hängt davon ab, wo du darin stehst: siehe „{ world_portal-route-details }“
+        [new] Im Nether gibt es noch kein Portal: Das Spiel baut ein neues bis zu 16 Blöcke von x { $x }, y { $y }, z { $z } entfernt. Wo genau, lässt sich vorher nicht sagen
+        [cross] Das Paar passt nicht: Im Nether führt das Spiel zum Portal von Ort { $other } bei x { $x }, y { $y }, z { $z }
+        [cross-back] Das Paar passt nicht: Zurück führt das Spiel zu Ort { $other }
+        [back] Das Paar passt nicht: Zurück führt das Spiel zum Portal bei x { $x }, y { $y }, z { $z }, ein [Portal in eine Richtung](term-portal-one-way)
+        [back-new] Das Paar passt nicht: Zurück baut das Spiel ein neues Portal bei x { $x }, z { $z }, ein [Portal in eine Richtung](term-portal-one-way)
+        [either] Im Nether eines von zwei gleich nahen Portalen bei x { $x }, y { $y }, z { $z }: Welches das Spiel nimmt, lässt sich vorher nicht sagen
+       *[depends] Wohin das Portal führt, hängt davon ab, wo du darin stehst: Siehe „{ world_portal-route-details }“
     }
 world_portal-route-passed = { $far ->
-        [yes] Dein neues Portal findet das Spiel nicht: es ist mehr als 16 Blöcke vom Punkt x { $x }, z { $z } entfernt
-       *[no] Dein neues Portal nimmt das Spiel nicht: das Portal bei x { $x }, y { $y }, z { $z } liegt näher am Punkt
+        [yes] Dein neues Portal findet das Spiel nicht: Es ist mehr als 16 Blöcke vom Punkt x { $x }, z { $z } entfernt
+       *[no] Dein neues Portal nimmt das Spiel nicht: Das Portal bei x { $x }, y { $y }, z { $z } liegt näher am Punkt
     }
-world_portal-route-cross = Die Enden kommen durcheinander: die Quadrate, in denen das Spiel die Portale von Ort 1 und 2 im Nether sucht, überschneiden sich.
+world_portal-route-cross = Die Enden kommen durcheinander: Die Quadrate, in denen das Spiel die Portale von Ort 1 und 2 im Nether sucht, überschneiden sich.
 world_portal-route-fragile = Die Suchquadrate von Ort 1 und 2 im Nether überschneiden sich. Solange das Portal von Ort { $n } im Nether steht, passen die Paare. Baust du es ab, führt Ort { $n } zum Portal von Ort { $other }.
 world_portal-route-edge = { $way ->
-        [there] Der Punkt von Ort { $n } im Nether stößt an den Weltrand: das Spiel hält ihn am Rand.
-       *[back] Der Rückweg von Ort { $n } stößt an den Weltrand: das Spiel hält den Punkt am Rand, und das Paar passt vielleicht nicht.
+        [there] Der Punkt von Ort { $n } im Nether stößt an den Weltrand: Das Spiel hält ihn am Rand.
+       *[back] Der Rückweg von Ort { $n } stößt an den Weltrand: Das Spiel hält den Punkt am Rand, und das Paar passt vielleicht nicht.
     }
 world_portal-route-title = Der Weg im Nether
 world_portal-route-straight = Geradeaus: { $n } { $n ->
@@ -273,7 +273,7 @@ world_portal-route-height = { $way ->
         [up] { $n } hoch
         [down] { $n } runter
        *[flat] Eben
-    }: die Portale im Nether liegen auf Höhe { $a } und { $b }
+    }: Die Portale im Nether liegen auf Höhe { $a } und { $b }
 world_portal-route-height-unknown = Die Höhe des Wegs steht fest, sobald die Portale im Nether da sind
 world_portal-route-axes = Entlang x und z: { $n } { $n ->
         [one] Block
@@ -285,14 +285,14 @@ world_portal-route-axes = Entlang x und z: { $n } { $n ->
         [s] Süden
        *[n] Norden
     } bis z { $z }
-world_portal-route-compare = Durch den Nether { $k }-mal kürzer: geradeaus durch die Oberwelt sind es { $w } { $w ->
+world_portal-route-compare = Durch den Nether { $k }-mal kürzer: Geradeaus durch die Oberwelt sind es { $w } { $w ->
         [one] Block
        *[other] Blöcke
     }
 world_portal-route-compare-not = { $way ->
         [little] Durch den Nether nur wenig kürzer
        *[not] Durch den Nether nicht kürzer
-    }: geradeaus durch die Oberwelt sind es { $w } { $w ->
+    }: Geradeaus durch die Oberwelt sind es { $w } { $w ->
         [one] Block
        *[other] Blöcke
     }
@@ -323,7 +323,7 @@ world_portal-route-over = { $n } { $n ->
     } durch die Oberwelt
 world_portal-route-overlap = Die Quadrate überschneiden sich
 world_portal-route-ok = Beide Paare passen
-world_portal-route-bad = Ort { $n }: das Paar passt nicht
+world_portal-route-bad = Ort { $n }: Das Paar passt nicht
 
 ## «Поставь …»
 world_portal-put = { $what ->

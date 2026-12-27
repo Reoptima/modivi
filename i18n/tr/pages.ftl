@@ -205,7 +205,7 @@ pages-notes-folder = “{ $mods }” klasörünün içindeki “{ $folder }” k
 pages-notes-loader = { $loader } { $version } çıktı
     .why = Sende { $have } var.{ $how ->
         [launcher] {" "}Onu { $launcher } kuruyor: oyun örneğinin ayarlarından güncelleyebilirsin.
-        [own] {" "}Bu oyun sürümü elle ayarlanmış gibi görünüyor, bu yüzden Modivi onu değiştirmez: yükleyici, yanına buradaki eklemeler olmadan yeni bir sürüm kurar.
+        [own] {" "}Bu oyun sürümü elle ayarlanmış gibi görünüyor, bu yüzden Modivi onu değiştirmez: kurulum programı, yanına buradaki eklemeler olmadan yeni bir sürüm kurar.
        *[here] {""}
     } Güncellemek şart değil ama bazı yeni modlar onu ister
 
@@ -235,13 +235,13 @@ pages-issue-mod-page-tip = Modun dosyasında yazan siteyi tarayıcıda açarım:
 
 pages-issue-loader-site = { $loader } sitesi
 
-pages-issue-loader-site-tip = Tarayıcıda { $loader } sitesini açarım. Oradan yükleyiciyi indir, çalıştır ve { $place ->
-        [server] { common-install-server } düğmesini, sonra bu sunucunun klasörünü seç. Yükleyici klasörün boş olmadığını söyler: sorun değil
+pages-issue-loader-site-tip = Tarayıcıda { $loader } sitesini açarım. Oradan kurulum programını indir, çalıştır ve { $place ->
+        [server] { common-install-server } düğmesini, sonra bu sunucunun klasörünü seç. Kurulum programı klasörün boş olmadığını söyler: sorun değil
        *[game] { common-install-client } düğmesini seç
     }. Modların yerinde kalır.
     { $url }
 # The same, for Fabric and Quilt: their installers have no such button.
-pages-issue-loader-site-tip-own = Tarayıcıda { $loader } sitesini açarım. Oradan yükleyiciyi indir ve çalıştır: yeni sürüm başlatıcıda bunun yanında görünür. Modların yerinde kalır.
+pages-issue-loader-site-tip-own = Tarayıcıda { $loader } sitesini açarım. Oradan kurulum programını indir ve çalıştır: yeni sürüm başlatıcıda bunun yanında görünür. Modların yerinde kalır.
     { $url }
 
 pages-search-hint = { $tab ->
@@ -345,7 +345,7 @@ pages-row-spare = fazla kopya: yanında { $version } var — oyun sadece birini 
 pages-row-not-mod = bir moda benzemiyor — oyun onu yüklemez
 pages-row-not-mod-why = bir moda benzemiyor — oyun onu yüklemez ({ $why })
 
-pages-row-unused = şu an kimsenin işine yaramıyor
+pages-row-unused = şu an hiçbir modun ihtiyacı yok
 
 pages-row-needed = şunlar için gerekli: { $names }
 
@@ -478,7 +478,7 @@ pages-changed-more = ve { $n } değişiklik daha
 
 pages-tip-memory = { $gb } GB ver
 
-pages-tip-memory-tip = Başlatıcıdaki kurulumunun belleğini değiştiririm. “{ history-title }”nden geri alabilirsin
+pages-tip-memory-tip = Başlatıcıdaki yüklemenin belleğini değiştiririm. “{ history-title }”nden geri alabilirsin
 
 pages-tip-copy-path = Yolu kopyala
 
@@ -540,6 +540,6 @@ pages-settings-mod-tip = Bu modun ayarları — modun kendisindekilerin aynısı
 
 pages-settings-shader-tip = Bu shader'ın ayarları — Iris'tekilerin aynısı
 
-pages-one-shader = Bir gölgelendirici seç. Aynı anda yalnızca biri çalışabilir.
+pages-one-shader = Bir shader seç. Aynı anda yalnızca biri çalışabilir.
 
 pages-fix-wait = Düzeltmeler zaten sırada veya mod sürümleri sabitlenmiş.

@@ -11,11 +11,14 @@ recap-whose = { $world }, { $player }
 # $name: the player; $when: a day ("26 декабря 2026 г.") or recap-days.
 recap-by = { $name }, { $when }
 # $from: the day the player came to the world, $to: the day they last played.
-recap-days = { $from } – { $to }
+recap-days = { $same ->
+        [yes] { $from } – { $to } { $year }
+       *[no] { $from } { $since } – { $to } { $year }
+    }
 # Beside the number, which stands before these words. $mods: yes, some are of mods.
-recap-done = gelişim, { $mods ->
-        [yes] oyunda ve modlarda
-       *[no] oyunda
+recap-done = { $mods ->
+        [yes] gelişim (modlar dahil)
+       *[no] gelişim
     }
 
 ## The numbers
@@ -36,7 +39,7 @@ recap-number = { $what ->
         [rail] Vagonla
         [mined] Kazılan blok
         [diamonds] Kazılan elmas cevheri
-        [mobs] Yenilen canlı
+        [mobs] Alt edilen canlı
         [deaths] Ölüm
         [jumps] Zıplama
         [bred] Çiftleştirilen hayvan
@@ -84,7 +87,7 @@ recap-under = { $what ->
         }
         [mined] blok kazıldı
         [diamonds] elmas cevheri kazıldı
-        [mobs] canlı yenildi
+        [mobs] canlı alt edildi
         [deaths] ölüm
         [jumps] zıplama
         [bred] hayvan çiftleştirildi
@@ -135,10 +138,10 @@ recap-loved-about = { $alone ->
         [yes] en uzun kaldığın yer
        *[no] en çok zaman geçirilen yer
     }
-recap-own = Manzarayı seç…
+recap-own = Manzara seç…
 recap-own-about = dünyayı aç ve bir manzara bul
-recap-shot = Oyundan ekran görüntüsü…
-recap-shot-about = F2 tuşuyla alınan
+recap-shot = Ekran görüntüsü…
+recap-shot-about = oyunda alınan (F2)
 # The same place from another side.
 recap-other = Başka açı
 # The hour on the picture: a button with a menu.
@@ -152,19 +155,19 @@ recap-hour = { $hour ->
 recap-hour-is = Günün saati: { $hour }
 recap-looking = Güzel bir manzara aranıyor…
 recap-drawing = Manzara çiziliyor…
-recap-no-3d = Ekran kartı bu dünyayı 3D çizemiyor; arka plan harita ya da oyundan bir ekran görüntüsü olabilir.
+recap-no-3d = Ekran kartı bu dünyayı 3D çizemiyor; arka plan harita ya da bir ekran görüntüsü olabilir.
 # The snapshot chosen could not be taken. $error: why.
 recap-shot-bad = Bu ekran görüntüsü açılamadı: { $error }
 recap-shot-kind = bu bir PNG ya da JPG resmi değil
 recap-shot-big = resim çok büyük
 # The title of the system's window that picks a file.
-recap-shot-pick = Oyundan ekran görüntüsü
+recap-shot-pick = Ekran görüntüsü
 
 ## Finding a view oneself, in the world's 3D map
 
 recap-own-hint = Beğendiğin bir manzara bul. Resme çerçevenin içindekiler girecek.
-recap-own-take = Bu manzarayı al
-recap-own-leave = Almadan dön
+recap-own-take = Bu manzarayı kullan
+recap-own-leave = Seçmeden dön
 
 ## Done with it
 

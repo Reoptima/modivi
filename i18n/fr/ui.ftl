@@ -8,11 +8,14 @@ ui-key-command = { $os ->
 }
 ui-key-shift = Maj
 
-ui-short-list = { $names } et { $rest } autres
+ui-short-list = { $names } et { $rest } { $rest ->
+        [one] autre
+       *[other] autres
+    }
 # For a screen reader: a tab or a row of the side menu with the number it shows ("Моды, 101").
 ui-tab-count = { $label }, { $n }
 # The same for a tab where something can be updated, and its hint. $ups: how many.
-ui-tab-ups = { $label }, { $n }, mises à jour : { $ups }
+ui-tab-ups = { $label }, { $n }, mises à jour : { $ups }
 # For a screen reader, on a button that comes on by itself after a wait. $n: the seconds.
 ui-wait-button = Sera disponible dans { $n } { $n ->
         [one] seconde
@@ -25,7 +28,7 @@ ui-wait-early = Patiente encore { $n } { $n ->
     } : le bouton marchera quand la ligne dessus sera pleine.
 ui-waiting = Patiente un peu
 # A text size in per cent, on its chip (the settings, «Специальные возможности»).
-ui-text-step = { $n } %
+ui-text-step = { $n } %
 ui-back-keys = Tu peux aussi appuyer sur Alt + flèche gauche, ou sur le bouton latéral « retour » de la souris.
 
 ui-failed-start = Ça n'a pas marché
@@ -91,7 +94,10 @@ ui-size-mb = { $n } Mo
 
 ui-size-kb = { $n } Ko
 
-ui-day = { $day } { $month ->
+ui-day = { $day ->
+        [1] 1er
+       *[other] { $day }
+    } { $month ->
         [1] janvier
         [2] février
         [3] mars
@@ -135,4 +141,4 @@ ui-details = Détails
 ui-copy = Copier
 
 ui-wait-skip = Ne plus attendre
-    .tip = Le bouton marchera tout de suite, et la question restera. Tu peux remettre l'attente dans « { setup-title } ».
+    .tip = Le bouton marchera tout de suite, et la question restera. Tu peux remettre l'attente dans « { setup-title } ».

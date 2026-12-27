@@ -76,7 +76,7 @@ main-offline-closed = Modrinth가 이 네트워크의 접속을 받아 주지 �
 main-offline-busy = Modrinth가 1분만 기다려 달래요. 업데이트는 확인하지 못했어요
 main-offline-old = Modrinth가 이 버전의 Modivi에는 더 이상 응답하지 않아요. Modivi를 업데이트하세요
 main-offline-clock = 컴퓨터 시계가 맞지 않는 것 같아요. 업데이트는 확인하지 못했어요
-main-offline-swapped = 무언가가 Modrinth 연결을 바꿔치기하고 있어요(백신, 학교나 회사 네트워크). 업데이트는 확인하지 못했어요
+main-offline-swapped = 무언가가 Modrinth 연결을 가로채고 있어요(백신, 학교나 회사 네트워크). 업데이트는 확인하지 못했어요
 main-offline-remembered = 모드는 마지막으로 Modrinth에 확인했을 때({ $ago })의 정보로 보여 줘요.
 
 main-nav-home = 내 게임
@@ -94,14 +94,14 @@ main-running = 지금 게임이 열려 있어요
 
 main-loading = 설치된 것을 살펴보는 중…
 
-main-loader = { $loader }를 업데이트할까요? (버전 { $version })
+main-loader = { $loader }을(를) 업데이트할까요? (버전 { $version })
     .ok = 업데이트
     .note = { $name } 설치 프로그램과 똑같이 할게요. 새 버전을 추가하고, 런처에서 내 설치 설정이 그 버전을 쓰게 바꿔요. 모드는 그대로 있어요.
     .note-own = 이 버전의 파일에서 { $name } 부분만 바꾸고, 나머지는 그대로 둘게요. 이 버전을 실행하는 모든 설치 설정에 새 로더가 적용돼요. 모드는 있던 자리에 그대로 남아요.
 
 main-memory = 게임 메모리를 { $gb } GB로 할까요?
     .ok = 정하기
-    .note = Minecraft 런처의 내 설치에서 메모리만 바꿀게요. ‘[JVM 인수](term-jvm-args)’의 -Xmx 뒤 숫자예요. 나머지는 그대로예요.
+    .note = Minecraft 런처의 내 설치 설정에서 메모리만 바꿀게요. ‘[JVM 인수](term-jvm-args)’의 -Xmx 뒤 숫자예요. 나머지는 그대로예요.
 
 main-close-launcher = 그 전에 Minecraft 런처를 닫아 주세요. 안 그러면 런처가 설정을 덮어쓸 수 있어요. 모든 건 ‘{ history-title }’에서 되돌릴 수 있어요.
 
@@ -189,16 +189,16 @@ main-check-button = 버튼
 main-task-install = { $name } 설치
 main-task-installs = 모드 { $n }개 설치
 main-task-updates = 모드 { $n }개 업데이트
-main-task-undo = 되돌리기
+main-task-undo = { history-undo }
 main-task-changes = 변경 { $n }개
-main-why-version = 이건 게임 { $was }용이었는데, 지금은 { $now }가 설치되어 있어요. 모드 목록을 확인하세요. 새 버전용 업데이트가 거기 있을 거예요.
+main-why-version = 이건 게임 { $was }용이었는데, 지금은 { $now }이(가) 설치되어 있어요. 모드 목록을 확인하세요. 새 버전용 업데이트가 거기 있을 거예요.
 
 main-play-after = 먼저 대기열에 있는 것을 설치한 다음 런처를 알아서 열게요.
 main-play-after-set = 다 설치되면 게임이 알아서 열려요. 한 번 더 누르면 열지 않을게요.
 main-game-named = 설치 설정: { $game }
-main-why-needed = 이제 "{ $name }"이(가) 필요한 모드: { $users }. 그래도 빼려면 모드 목록에서 "빼기"를 한 번 더 누르세요.
+main-why-needed = 이제 ‘{ $name }’이(가) 필요한 모드: { $users }. 그래도 빼려면 모드 목록에서 ‘{ pages-remove }’를 한 번 더 누르세요.
 
-main-task-new-install = 설치 설정 "{ $name }" 만들기
+main-task-new-install = 설치 설정 ‘{ $name }’ 만들기
 
 main-why-undo-before = 이 앞의 변경이 끝까지 되돌려지지 않아서, 파일이 섞이지 않도록 나머지는 건드리지 않았어요. 되돌리지 않은 것: 변경 { $n }개. ‘{ history-title }’에서 다시 되돌릴 수 있어요.
 

@@ -30,7 +30,7 @@ advancements-look = { $look ->
 ## The tab
 
 advancements-reading = Reading the advancements of the game and mods…
-advancements-lost = The game’s file was not found, and the names and conditions of advancements are in it. Start the game once and open the world again.
+advancements-lost = The game's file was not found, and the names and conditions of advancements are in it. Start the game once and open the world again.
 advancements-old = This version of the game has no such advancements yet: they appeared in version 1.12.
 advancements-empty = This game has no advancements with a name.
 advancements-page-left = What is left

@@ -54,7 +54,7 @@ history-settings = Configurações de mods mudadas: { $n } { $n ->
         [1] arquivo
        *[other] arquivos
     }
-history-options = Configurações do jogo mudadas
+history-options = Opções do jogo mudadas
 # Settings changed, saying whose and which: $what is history-what-settings-of, -named or history-what-options-of.
 history-settings-said = Alterado: { $what }
 history-launcher = Instalação do jogo no launcher mudada
@@ -132,7 +132,7 @@ history-what-settings = configurações de mods: { $n } { $n ->
         [1] arquivo
        *[other] arquivos
     }
-history-what-options = configurações do jogo
+history-what-options = opções do jogo
 history-what-launcher = instalação do jogo no launcher
 
 history-what-world = mundo “{ $name }”
@@ -149,7 +149,7 @@ history-part-datapacks = pacotes de dados
 history-part-plugins = plugins
 history-part-worlds = mundos
 history-part-settings = configurações de mods
-history-part-options = configurações do jogo
+history-part-options = opções do jogo
 history-part-launcher = launcher
 history-part-other = outros arquivos
 
@@ -166,7 +166,7 @@ history-delete-shared = Apagar a cópia para sempre — libera { $size }?
     .text = Parte dos arquivos dela também está no registro de { $when }: lá eles ficam, e esse registro ainda pode ser desfeito. Os mods, mundos e configurações em si não mudam, mas esta mudança não vai mais poder ser desfeita.
 history-delete-go = { common-delete-forever }
 
-history-unfinished = não terminado: o Modivi foi fechado no meio das mudanças. "Desfazer" também remove o que já tinha sido instalado.
+history-unfinished = não terminado: o Modivi foi fechado no meio das mudanças. “{ history-undo }” também remove o que já tinha sido instalado.
 
 history-bulk-hint = — marque algumas para voltar várias de uma vez ou apagar as cópias delas
 
@@ -205,7 +205,7 @@ history-what-settings-named = configurações de { $names }
 # One mod's settings changed: $name, the mod; $what, its settings (history-said-setting), the first few.
 history-what-settings-of = configurações de { $name } — { $what }
 # The game's own settings (options.txt) changed: $what, as in history-what-settings-of.
-history-what-options-of = configurações do jogo — { $what }
+history-what-options-of = opções do jogo — { $what }
 # One setting with its value before and after. $name: as the settings editor shows it.
 history-said-setting = { $name }: { $from } → { $to }
 # The game's own setting «simulationDistance» in options.txt, by its name in the game.

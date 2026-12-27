@@ -13,7 +13,7 @@ dropped-no-loader = Este juego no tiene [cargador de mods](term-loader) (Fabric,
 
 dropped-offline = Modrinth no responde ahora, así que solo revisé lo que dicen los propios archivos.
 
-dropped-unchecked = El antivirus está apagado o no hay ninguno, así que no puede revisar los archivos que no son de Modrinth.
+dropped-unchecked = El antivirus está desactivado o no hay ninguno, así que no puede revisar los archivos que no son de Modrinth.
 
 
 dropped-copy = Copiaré los archivos en la carpeta mods. Los originales quedarán en su sitio.

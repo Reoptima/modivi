@@ -54,7 +54,7 @@ page-fact-addons = Eklentiler
 
 page-fact-needed-by = Şunlar için gerekli
 
-page-fact-requires = Kendisi şunları ister
+page-fact-requires = Şunları gerektiriyor
 
 page-fact-world = Dünya
 

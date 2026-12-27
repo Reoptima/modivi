@@ -48,7 +48,7 @@ common-bulk-picked = 已选：{ $n }
 common-bulk-clear = 取消选择
 
 # Undo or delete a backup that is no longer there.
-common-backup-missing = 此备份不可用。它可能已被删除，或者更改已撤销。
+common-backup-missing = 此副本不可用。它可能已被删除，或者更改已撤销。
 
 # Gallery and mod screenshots.
 common-picture = 第 { $n } 张图片，共 { $total } 张
@@ -57,4 +57,4 @@ common-picture = 第 { $n } 张图片，共 { $total } 张
 common-delete-forever = 永久删除
 
 # Shared action on two pages.
-common-check-again = 再查一次
+common-check-again = 重新检查

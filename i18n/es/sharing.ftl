@@ -13,7 +13,7 @@ sharing-picture-make = Hacer la imagen
 
 sharing-wifi = Por Wi-Fi, a un ordenador cercano
 
-sharing-wifi-hint = Si están en la misma red Wi-Fi. Se pasa todo, incluso los mods que no son de Modrinth. En el otro ordenador se abre “Tomar el de otro” y “Por Wi-Fi”.
+sharing-wifi-hint = Si los dos ordenadores están en la misma red Wi-Fi. Se pasa todo, incluso los mods que no son de Modrinth. En el otro ordenador se abre “Tomar el de otro” y “Por Wi-Fi”.
 
 sharing-wifi-start = Compartir por Wi-Fi
 
@@ -44,7 +44,7 @@ sharing-server-own = ¿El servidor está en este ordenador? Abre “{ own_server
 
 sharing-server-done = Mods para el servidor preparados: { $folder }
 
-sharing-server-failed = No se pudieron preparar los mods para el servidor: { $error }
+sharing-server-failed = No se pudo preparar el paquete de mods del servidor: { $error }
 
 sharing-take-wifi = Por Wi-Fi
 
@@ -115,7 +115,7 @@ sharing-give-title = Compartiendo por Wi-Fi
 
 sharing-give-code = Código del modpack
 
-sharing-give-how = En el otro ordenador abre Modivi y luego “Más”, “Compartir modpack”, la pestaña “Tomar el de otro” y “Por Wi-Fi”. Ahí estará este modpack con el código { $code }.
+sharing-give-how = En el otro ordenador abre Modivi y luego “{ main-nav-more }”, “{ sharing-title }”, la pestaña “{ sharing-take }” y “{ sharing-take-wifi }”. Ahí estará este modpack con el código { $code }.
 
 sharing-give-waiting = Esperando a que tomen el modpack…
 
@@ -132,9 +132,9 @@ sharing-cancel = Cancelar
 sharing-give-trouble = ¿Los otros ordenadores no te ven?
 
 sharing-give-trouble-text = { $os ->
-    [windows] Comprueba que los dos estén en la misma red Wi-Fi y que no sea una red de invitados. Si Windows preguntó por la red y se pulsó “{ $cancel }”, permite a Modivi usar la red en la configuración de Windows: busca Modivi en la lista y marca las dos casillas. Para eso hacen falta permisos de administrador en este equipo.
-    [macos] Comprueba que los dos estén en la misma red Wi-Fi y que no sea una red de invitados. Si macOS preguntó por la red y se rechazaron las conexiones, permíteselas a Modivi en la configuración del cortafuegos de macOS. Para eso hacen falta permisos de administrador en este equipo.
-   *[other] Comprueba que los dos estén en la misma red Wi-Fi y que no sea una red de invitados. Si el equipo tiene un cortafuegos activado (por ejemplo, ufw o firewalld), permite en él las conexiones entrantes de Modivi.
+    [windows] Comprueba que los dos estén en la misma red Wi-Fi y que no sea una red de invitados. Si Windows preguntó por la red y se pulsó “{ $cancel }”, permite a Modivi usar la red en la configuración de Windows: busca Modivi en la lista y marca las dos casillas. Para eso hacen falta permisos de administrador en este ordenador.
+    [macos] Comprueba que los dos estén en la misma red Wi-Fi y que no sea una red de invitados. Si macOS preguntó por la red y se rechazaron las conexiones, permíteselas a Modivi en la configuración del cortafuegos de macOS. Para eso hacen falta permisos de administrador en este ordenador.
+   *[other] Comprueba que los dos estén en la misma red Wi-Fi y que no sea una red de invitados. Si el ordenador tiene un cortafuegos activado (por ejemplo, ufw o firewalld), permite en él las conexiones entrantes de Modivi.
 }
 
 sharing-give-settings = Abrir la configuración de Windows
@@ -220,7 +220,7 @@ sharing-get-cancel = Cancelar del todo
 
 sharing-pick-title = Qué incluir en el modpack
 
-sharing-pick-hint = Quita las marcas de lo que no quieras compartir, o pulsa “Desmarcar todo” y marca solo lo que necesites. Lo que hace falta para que funcionen los mods marcados lo incluiré yo.
+sharing-pick-hint = Quita las marcas de lo que no quieras compartir, o pulsa “{ windows-untick-all }” y marca solo lo que necesites. Lo que hace falta para que funcionen los mods marcados lo incluiré yo.
 
 sharing-pick-find = Buscar…
 
@@ -271,11 +271,11 @@ sharing-world-take-choose = Elegir archivo del mundo…
 sharing-world-import = ¿Instalar el mundo “{ $world }” con sus mods?
     .alone = ¿Instalar el mundo “{ $world }”?
 
-sharing-way-why-game = El pack es para «{ $theirs }» y tú tienes «{ $mine }»: por eso, como instalación aparte. Tu juego y sus mundos no cambian.
-sharing-way-why-mods = «{ $game }» ya tiene sus propios mods, y el pack se armó sin ellos: por eso, como instalación aparte.
+sharing-way-why-game = El modpack es para “{ $theirs }” y tú tienes “{ $mine }”: por eso, como instalación aparte. Tu juego y sus mundos no cambian.
+sharing-way-why-mods = “{ $game }” ya tiene sus propios mods, y el modpack se hizo sin ellos: por eso, como instalación aparte.
 sharing-way-name = { $name } { $mc }
 sharing-way-pick = Dónde crear la carpeta de la nueva instalación
 
 sharing-get-blocked = Archivos bloqueados por el antivirus: { $n }. No volveré a descargarlos.
 
-sharing-changed-pack = Si el paquete cambió, cancela la transferencia y vuelve a elegirlo.
+sharing-changed-pack = Si el modpack cambió, cancela la transferencia y vuelve a elegirlo.

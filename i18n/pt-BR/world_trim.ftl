@@ -74,15 +74,15 @@ world_trim-margin = { $n ->
     }
     .tip = Lugares onde os jogadores passaram pelo menos o tempo acima. A terra ao redor deles se vê de lá, e o jogo e os mods a criam de qualquer jeito ao redor do jogador. As bordas inacabadas saem aqui também.
 world_trim-margin-from = { $who ->
-        [mod] { $name } cria terra até { $far } { $far ->
+        [mod] { $name } cria terreno até { $far } { $far ->
                 [one] chunk
                *[other] chunks
             } ao redor do jogador.
-        [lan] { $name } cria terra até { $far } { $far ->
+        [lan] { $name } cria terreno até { $far } { $far ->
                 [one] chunk
                *[other] chunks
             } ao redor do jogador quando o mundo é aberto com “Abrir em LAN” ou roda num servidor.
-       *[game] O jogo cria terra até { $far } { $far ->
+       *[game] O jogo cria terreno até { $far } { $far ->
                 [one] chunk
                *[other] chunks
             } ao redor do jogador: é a configuração “Distância de renderização”.
@@ -109,7 +109,7 @@ world_trim-tool-cut = Tirar
 world_trim-tool-erase = Apagar marcas
 world_trim-brush = Pincel:
 world_trim-brush-frame = Moldura
-    .tip = Arraste uma moldura ou clique em dois cantos. Pressione Enter em cada canto. As setas movem o centro em um chunk. Esc cancela o primeiro canto.
+    .tip = Arraste uma moldura ou clique em dois cantos. No teclado, pressione Enter em cada canto. As setas movem o centro em um chunk. Esc cancela o primeiro canto.
 world_trim-hand-count = Fixados: { $keep }, tirar à mão: { $cut }
 world_trim-hand-clear = Limpar as marcas
 # «Отменить» and «Повторить» over the map on the trim's tab: the trim's choices (marks by hand, the way,
@@ -204,7 +204,7 @@ world_trim-ask-what = Em “{ $place }” { $n ->
     }. O terreno do mundo fica { $size } menor.
 world_trim-ask-all = Todas as dimensões serão aparadas. Os chunks protegidos ficam em todas as dimensões. A seleção manual para remoção só vale aqui.
 world_trim-ask-again = Quando alguém voltar a esses lugares, o jogo vai criá-los de novo, como eram antes dos jogadores: sem construções nem rastros.
-world_trim-ask-backup = Os arquivos antigos vão para o backup. O espaço em disco é liberado quando você apagar esse backup em “{ history-title }” ou em “Espaço em disco”.
+world_trim-ask-backup = Os arquivos antigos vão para o backup. O espaço em disco é liberado quando você apagar esse backup em “{ history-title }” ou em “{ space-title }”.
 world_trim-ask-undo = Dá para desfazer em “{ history-title }”. De preferência antes de jogar de novo neste mundo: desfazer devolve essas partes do mundo inteiras, como estão agora.
 world_trim-ask-go = Aparar
 world_trim-ask-wait = Espere alguns segundos e olhe mais uma vez o que vai sair

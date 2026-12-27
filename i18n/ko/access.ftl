@@ -3,7 +3,7 @@
 
 # The section's name, as Minecraft and Windows have it: the page, its card in «Ещё», the welcome, the search.
 access-title = 접근성
-access-about = Modivi가 글자, 색, 움직임을 어떻게 보여 줄지 정해요. ‘{ common-as-system }’은 컴퓨터 설정을 따라요.
+access-about = Modivi가 글자, 색, 움직임을 어떻게 보여 줄지 정해요. ‘{ common-as-system }’는 컴퓨터 설정을 따라요.
 
 ## The choices of a part ({ common-as-system } comes first)
 access-on = 켜기
@@ -45,7 +45,7 @@ access-welcome-use = Modivi에서도 쓰기
 # For a screen reader: the same tick, with what it is about.
 access-welcome-use-for = Modivi에서도 쓰기: { $what }
 # $n: the system's text size in per cent.
-access-welcome-text = 큰 글자: { $n }%
+access-welcome-text = { access-text }: { $n }%
 # $n: seconds.
 access-welcome-notices = 알림을 더 오래 표시: { $n }초
     .text = Modivi 메시지도 더 오래 보여요.

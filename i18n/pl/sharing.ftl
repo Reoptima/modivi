@@ -118,7 +118,7 @@ sharing-give-title = Udostępniam przez Wi-Fi
 
 sharing-give-code = Kod modpacka
 
-sharing-give-how = Na drugim komputerze otwórz Modivi, potem „Więcej”, „Udostępnij modpack”, kartę „Weź cudzy” i „Przez Wi-Fi”. Będzie tam ten modpack z kodem { $code }.
+sharing-give-how = Na drugim komputerze otwórz Modivi, potem „{ main-nav-more }”, „{ sharing-title }”, kartę „{ sharing-take }” i „{ sharing-take-wifi }”. Będzie tam ten modpack z kodem { $code }.
 
 sharing-give-waiting = Czekam, aż ktoś weźmie modpack…
 
@@ -223,7 +223,7 @@ sharing-get-cancel = Anuluj całkiem
 
 sharing-pick-title = Co dodać do modpacka
 
-sharing-pick-hint = Odznacz to, czym nie chcesz się dzielić — albo naciśnij „Odznacz wszystko” i zaznacz tylko to, co trzeba. To, bez czego zaznaczone mody się nie uruchomią, dodam automatycznie.
+sharing-pick-hint = Odznacz to, czym nie chcesz się dzielić — albo naciśnij „{ windows-untick-all }” i zaznacz tylko to, co trzeba. To, bez czego zaznaczone mody się nie uruchomią, dodam automatycznie.
 
 sharing-pick-find = Szukaj…
 
@@ -274,11 +274,11 @@ sharing-world-take-choose = Wybierz plik świata…
 sharing-world-import = Zainstalować świat „{ $world }” z modami?
     .alone = Zainstalować świat „{ $world }”?
 
-sharing-way-why-game = Paczka jest dla „{ $theirs }”, a ty masz „{ $mine }”: dlatego jako osobna instalacja. Twoja gra i jej światy się nie zmienią.
-sharing-way-why-mods = „{ $game }” ma już własne mody, a paczkę składano bez nich: dlatego jako osobna instalacja.
+sharing-way-why-game = Modpack jest dla „{ $theirs }”, a ty masz „{ $mine }”: dlatego jako osobna instalacja. Twoja gra i jej światy się nie zmienią.
+sharing-way-why-mods = „{ $game }” ma już własne mody, a modpack składano bez nich: dlatego jako osobna instalacja.
 sharing-way-name = { $name } { $mc }
 sharing-way-pick = Gdzie utworzyć folder nowej instalacji
 
 sharing-get-blocked = Pliki zablokowane przez antywirusa: { $n }. Nie pobiorę ich ponownie.
 
-sharing-changed-pack = Jeśli paczka się zmieniła, anuluj pobieranie i wybierz ją ponownie.
+sharing-changed-pack = Jeśli modpack się zmienił, anuluj pobieranie i wybierz go ponownie.

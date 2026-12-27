@@ -49,7 +49,7 @@ pages-off-tip = Modivi no puede arreglar esto solo. El mod se desactiva y su arc
 # Hovering "and 3 more" (causes-more) in a card about several mods. $names: all of them, one on a line.
 pages-rest = { $names }
 pages-state-missing = No se encontró el juego
-pages-state-missing-text = Elige una versión de Minecraft en el lanzador e iníciala al menos una vez.
+pages-state-missing-text = Elige una versión de Minecraft en el launcher e iníciala al menos una vez.
 pages-state-ok = Todo listo para jugar
 pages-state-ok-text = El juego debería arrancar sin sorpresas.
 # The same, for a game without a mod loader while there are mods in the folder.
@@ -108,8 +108,8 @@ pages-held = La versión nueva todavía no encaja
     .tip = La versión { $version } no funciona con tus otros mods. Haz clic y te muestro por qué
 # The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
 pages-update-picked = { $n } de { $all } { $all ->
-        [one] actualización elegida
-       *[other] actualizaciones elegidas
+        [one] actualización seleccionada
+       *[other] actualizaciones seleccionadas
     }
     .text = Antes de actualizar te mostraré las novedades.
     .button = Actualizar elegidos { $n }
@@ -203,8 +203,8 @@ pages-notes-stray = Está en la carpeta “{ $folder }”. El juego no lo necesi
 pages-notes-gone = Activado en el juego, pero falta su archivo. Al iniciarse, el propio juego lo quitará de la lista
 pages-notes-similar-tip = Abriré la página del mod donde están los mods parecidos
 pages-remove-tip = { $n ->
-    [1] El archivo no se borra: puedes dejarlo como estaba en “{ history-title }”
-   *[other] Los archivos no se borran: puedes dejarlos como estaban en “{ history-title }”
+    [1] El archivo no se borra: puedes recuperarlo en “{ history-title }”
+   *[other] Los archivos no se borran: puedes recuperarlos en “{ history-title }”
 }
 pages-issue-mod-page = Web del mod
 pages-issue-mod-page-tip = Abriré en el navegador el sitio que indica el propio archivo del mod:
@@ -304,7 +304,7 @@ pages-row-not-mod = no parece un mod: el juego no lo cargará
 pages-row-not-mod-why = no parece un mod: el juego no lo cargará ({ $why })
 pages-row-unused = ahora no lo necesita nadie
 pages-row-needed = hace falta para: { $names }
-pages-row-remove-tip = Lo pondré en la copia de seguridad: puedes dejarlo como estaba en “{ history-title }”
+pages-row-remove-tip = Lo pondré en la copia de seguridad: puedes recuperarlo en “{ history-title }”
 # For a screen reader: a row of a list, said as the button that opens its page. $name; $version when $known is
 # yes; $on: no when it is switched off (then said with the grey mark of the row).
 pages-row-name = { $known ->

@@ -68,7 +68,7 @@ copies_view-ask-as = { $days ->
     }
 copies_view-ask-lost = Alles, was nach dem { $when } in der Welt gemacht wurde, verschwindet daraus: neue Bauten, Gegenstände, erkundetes Land.
 copies_view-ask-same = Die Welt hat sich seitdem nicht geändert: Sie ist jetzt genauso wie in der Kopie.
-copies_view-ask-backup = Die jetzige Welt kommt als Ganzes ins Backup. Wenn du es dir anders überlegst, hol sie unter „{ history-title }“ zurück.
+copies_view-ask-backup = Die jetzige Welt kommt als Ganzes in die Sicherung. Wenn du es dir anders überlegst, hol sie unter „{ history-title }“ zurück.
 # In place of when it was last played: the game has no such world.
 copies_view-ask-gone = Die Welt ist nicht im Spiel
 copies_view-ask-appears = Die Welt erscheint wieder in der Weltenliste des Spiels. Wenn du es dir anders überlegst, mach das unter „{ history-title }“ rückgängig.

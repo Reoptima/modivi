@@ -31,7 +31,7 @@ catalog-found = Encontrados: { $count }
 catalog-found-new = Ainda não instalados: { $count }
 
 catalog-hide = Esconder o que está instalado
-    .tip = Não mostrar o que já está neste jogo, mesmo desligado. Reconheço pelo projeto no Modrinth, não pelo nome do arquivo.
+    .tip = Não mostrar o que já está neste jogo, mesmo desativado. Reconheço pelo projeto no Modrinth, não pelo nome do arquivo.
 
 catalog-filters = Filtros
 

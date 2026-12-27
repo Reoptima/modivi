@@ -89,13 +89,13 @@ ui-day = { $month }月{ $day }日
 
 ui-ago-now = 刚刚
 
-ui-ago-minutes = { $n }分钟前
+ui-ago-minutes = { $n } 分钟前
 
-ui-ago-hours = { $n }小时前
+ui-ago-hours = { $n } 小时前
 
-ui-ago-days = { $n }天前
+ui-ago-days = { $n } 天前
 
-ui-files = { $n }个文件
+ui-files = { $n } 个文件
 
 ui-size-mb-tenths = { $whole }.{ $tenth } MB
 ui-retry = 重试

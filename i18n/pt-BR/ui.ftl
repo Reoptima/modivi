@@ -64,7 +64,10 @@ ui-size-gb = { $whole },{ $tenth } GB
 ui-size-mb = { $n } MB
 ui-size-kb = { $n } KB
 
-ui-day = { $day } de { $month ->
+ui-day = { $day ->
+        [1] 1º
+       *[other] { $day }
+    } de { $month ->
         [1] janeiro
         [2] fevereiro
         [3] março
@@ -105,4 +108,4 @@ ui-details = Detalhes
 ui-copy = Copiar
 
 ui-wait-skip = Não esperar mais
-    .tip = O botão vai funcionar na hora, e a pergunta continua. Dá para ligar a espera de novo em “{ setup-title }”.
+    .tip = O botão vai funcionar na hora, e a pergunta continua. Dá para ativar a espera de novo em “{ setup-title }”.

@@ -21,7 +21,7 @@ windows-toast-trouble = { $what }
 windows-toast-troubles = { $what }
     New problems: { $n }. The first: { $problem }
 
-windows-toast-cancel = Cancel
+windows-toast-cancel = Undo
 
 windows-toast-undo-tip = Put it back as it was: the files are waiting in the backup
 
@@ -87,21 +87,21 @@ windows-toast-in = { $what } (in “{ $game }”)
 windows-way-own = As a separate installation
     .tip = Its own folder: its own mods, settings and worlds. Your game stays as it is.
 windows-way-add = Add to my mods
-    .tip = The pack's mods go next to yours in "{ $game }". Your mods stay.
+    .tip = The pack's mods go next to yours in “{ $game }”. Your mods stay.
 windows-way-advice = recommended
 windows-way-name = Name
 windows-way-folder = Folder
 windows-way-other-folder = Another folder…
 windows-way-mine = Take my game settings: controls, language, sound and the server list
 windows-way-will = What happens
-windows-way-will-install = The Minecraft Launcher gets an installation "{ $name }" with its own game folder.
+windows-way-will-install = The Minecraft Launcher gets an installation “{ $name }” with its own game folder.
 windows-way-will-plain = The launcher downloads the game itself on the first start.
 windows-way-will-loader = Modivi puts { $loader } { $version } for Minecraft { $mc } there. The launcher downloads the game itself on the first start.
 windows-way-will-files = { $n ->
     [one] { $n } file of the pack goes
    *[other] { $n } files of the pack go
 } into the folder.
-windows-way-will-remove = You can remove this whole installation in "{ games-title }": nothing is deleted, the folder goes to the backups.
+windows-way-will-remove = You can remove this whole installation in “{ games-title }”: nothing is deleted, the folder goes to the backups.
 windows-way-line = •  { $line }
 windows-way-what = What to take: { $n } of { $total }
 windows-way-launcher = Close the Minecraft Launcher if it's open: it writes its list of installations over the file.
@@ -114,11 +114,11 @@ windows-way-will-theirs = { $launcher } downloads the mods and the game itself. 
 windows-way-open = Open in { $launcher }
 windows-way-opened = { $launcher } is opening with the pack
 windows-way-not-opened = Couldn't open { $launcher }
-windows-way-will-install-in = { $launcher } gets an installation "{ $name }".
+windows-way-will-install-in = { $launcher } gets an installation “{ $name }”.
 windows-way-will-their-loader = { $launcher } downloads { $loader } { $version } for Minecraft { $mc } and the game itself on the first start.
 windows-way-will-their-plain = { $launcher } downloads the game itself on the first start.
 windows-way-will-remove-in = You can remove this installation in { $launcher } itself.
 windows-way-close = Close { $launcher } if it's open: Modivi writes the new installation into its list.
 windows-way-will-their-ready = { $launcher } already has Minecraft { $mc } with { $loader } { $version }: the installation is ready to play at once.
 
-windows-way-archive = The launcher will open the whole archive, including mods from outside Modrinth. Modivi won’t scan them with an antivirus. Only open packs you trust.
+windows-way-archive = The launcher will open the whole archive, including mods from outside Modrinth. Modivi won't scan them with an antivirus. Only open packs you trust.

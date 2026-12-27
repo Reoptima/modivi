@@ -1,6 +1,6 @@
 # Texts of src/game/causes.rs: problems with one cause, told as one card.
 # A card for several mods that lack the same one. $mod: that one; $version: the version its button brings, "none" where any will do.
-causes-missing = Falta el mod «{ $mod }»{ $version ->
+causes-missing = Falta el mod “{ $mod }”{ $version ->
         [none] {""}
        *[other] {" "}en la versión { $version }
     }
@@ -12,9 +12,9 @@ causes-needed = Lo necesitan estos mods: { $names }.{ $search ->
        *[none] {""}
     }
 # Its button, where another mod needs another version. $mod: the mod; $version: the version it downloads.
-causes-download = Descargar «{ $mod }» { $version }
+causes-download = Descargar “{ $mod }” { $version }
 # A card for several mods that need another version of the same mod, or of the loader ($mod).
-causes-version = Varios mods necesitan otra versión de «{ $mod }»
+causes-version = Varios mods necesitan otra versión de “{ $mod }”
 # Under it. $names: those mods.
 causes-version-needed = La necesitan estos mods: { $names }.
 # The titles of cards about several files; their names are under the title. $n: how many, two or more.

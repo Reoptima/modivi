@@ -31,7 +31,7 @@ speed-mods-about = { $mac ->
 speed-asking = 正在 Modrinth 上查看 { $game } 有哪些……
 speed-no-loader = 模组要和模组加载器（Fabric、NeoForge 等）一起装。这个游戏版本没有加载器。
 speed-offline = 没能询问 Modrinth。请检查网络。
-    .button = 再试一次
+    .button = 重试
 speed-all-set = 对速度重要的模组都已经装好了。
 # $names: the mods for speed that are here.
 speed-already = 已经装了：{ $names }

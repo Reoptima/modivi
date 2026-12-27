@@ -1,5 +1,5 @@
 hint_view-blocks = “{ $name }” tüm dünyada aransın mı?
-    .text = Oyunda böyle bir ipucu yok: Modivi bu boyutta oyunun şimdiye kadar oluşturduğu tüm chunk’ları okur ve { $n ->
+    .text = Oyunda böyle bir ipucu yok: Modivi bu boyutta oyunun şimdiye kadar oluşturduğu tüm yığınları okur ve { $n ->
         [1] bu bloğun nerede olduğunu haritada gösterir. Onu kendin bulmanın keyfini kaçırabilir.
        *[other] bu blokların nerede olduğunu haritada gösterir. Onları kendin bulmanın keyfini kaçırabilir.
     }
@@ -10,7 +10,7 @@ hint_view-blocks-more = ve { $n } tane daha
 
 # The question before telling what the game will put in containers nobody opened yet (`world/loot`).
 hint_view-loot = Açılmamış kaplarda ne olduğunu öğrenmek ister misin?
-    .text = Oyunda böyle bir ipucu yok: Modivi ganimeti, kap açıldığında oyunun yapacağı gibi hesaplar ve kabın penceresinde, 3D’de üzerine gelince ve eşya aramasında gösterir. Onu kendin bulmanın keyfini kaçırabilir.
+    .text = Oyunda böyle bir ipucu yok: Modivi ganimeti, kap açıldığında oyunun yapacağı gibi hesaplar ve kabın penceresinde, 3D'de üzerine gelince ve eşya aramasında gösterir. Onu kendin bulmanın keyfini kaçırabilir.
 hint_view-loot-go = Öğren
 hint_view-no = Gerek yok
 

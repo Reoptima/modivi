@@ -13,4 +13,4 @@ serverflow-retry = Auswahl prüfen
 serverflow-online = Erreichbar
 serverflow-all = Alle prüfen
 serverflow-no-answer = Keine Antwort
-serverflow-advice = Die gleiche Version garantiert keinen Zugang. Frag den Betreiber nach den benötigten Mods.
+serverflow-advice = Die Spielversion allein sagt nicht alles. Der Server hat nicht mitgeteilt, welche Mods nötig sind. Frag den Betreiber.

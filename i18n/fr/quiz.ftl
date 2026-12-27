@@ -3,13 +3,13 @@
 quiz-title = Choisir des mods
 quiz-about = Quelques questions, et Modivi choisit des mods selon ta façon de jouer. Il n'installe que ce qui manque encore.
 quiz-step = Étape { $n } sur 2 : { $name }
-quiz-step-loader = Loader
+quiz-step-loader = Chargeur
 quiz-step-wishes = Ce que tu veux dans le jeu
 quiz-next = Suivant
 
-quiz-loader-question = Quel loader de mods installer ?
-quiz-loader-about = Le loader est ce qui fait tourner les mods. Chaque mod est fait pour son loader, donc ce choix décide des mods que tu peux installer.
-quiz-mod-first = « { $name } » a besoin d'un loader de mods, et ce jeu n'en a pas encore. Installe le loader ici, puis retourne dans « { main-nav-catalog } » pour le mod.
+quiz-loader-question = Quel chargeur de mods installer ?
+quiz-loader-about = Le chargeur est ce qui fait tourner les mods. Chaque mod est fait pour son chargeur, donc ce choix décide des mods que tu peux installer.
+quiz-mod-first = « { $name } » a besoin d'un chargeur de mods, et ce jeu n'en a pas encore. Installe le chargeur ici, puis retourne dans « { main-nav-catalog } » pour le mod.
 quiz-recommended = Recommandé
 quiz-count = Mods pour Minecraft { $mc } sur Modrinth : { $count }.
 quiz-count-most = Le plus de mods pour Minecraft { $mc } sur Modrinth : { $count }.
@@ -20,12 +20,12 @@ quiz-fabric-guide = Comment l'installer et où trouver des mods
 quiz-neoforge-old = NeoForge a le plus de mods pour Minecraft 1.21.1 : { $count }.
 quiz-neoforge-big = Beaucoup de grands mods de technique et de magie sont faits pour lui et pour Forge : Create, Mekanism, Applied Energistics 2. Pour les nouvelles versions du jeu, ils sortent en général plus tard.
 quiz-neoforge-how = S'installe avec son propre installateur, depuis le site de NeoForge. Une fois installé, Modivi le remarquera et reviendra à ces questions.
-quiz-quilt = Une branche de Fabric : il fait tourner la plupart des mods Fabric, et les mods prennent chez lui Fabric API. Le loader est en bêta depuis 2022 ; Quilt a arrêté sa propre bibliothèque, QSL, en décembre 2025. Modivi l'installe tout seul.
-quiz-forge = Le loader dont NeoForge s'est séparé en 2023. Surtout utile pour les anciens modpacks. S'installe avec son propre installateur, depuis son site.
+quiz-quilt = Une branche de Fabric : il fait tourner la plupart des mods Fabric, et les mods prennent chez lui Fabric API. Le chargeur est en bêta depuis 2022 ; Quilt a arrêté sa propre bibliothèque, QSL, en décembre 2025. Modivi l'installe tout seul.
+quiz-forge = Le chargeur dont NeoForge s'est séparé en 2023. Surtout utile pour les anciens modpacks. S'installe avec son propre installateur, depuis son site.
 quiz-forge-old = Forge a le plus de mods pour Minecraft 1.20.1 : { $count }.
-quiz-more-loaders = Deux autres loaders : Quilt et Forge
+quiz-more-loaders = Deux autres chargeurs : Quilt et Forge
 quiz-no-numbers = Impossible de savoir pour l'instant combien de mods a chacun : Modrinth n'a pas répondu.
-quiz-loader-bar = Loader : { $loader }
+quiz-loader-bar = Chargeur : { $loader }
 
 quiz-with = Vas-tu jouer avec d'autres ?
     .hint = Si c'est seulement en Solo, ne coche rien.
@@ -45,7 +45,7 @@ quiz-new = Du nouveau dans le jeu
     .text = Créatures, blocs, aventures. Tes mondes vont dépendre de ces mods.
 
 quiz-list = Ce que j'installe
-quiz-group = { $wish } : { $n } sur { $all } — { $names }
+quiz-group = { $wish } : { $n } sur { $all } – { $names }
 # The same while the fold is open: its mods are shown under it.
 quiz-group-open = { $wish } : { $n } sur { $all }
 quiz-group-none = { $wish } : rien à installer
@@ -94,7 +94,7 @@ quiz-server-jei = Sur un serveur, les recettes ne s'affichent que si JEI y est i
 quiz-server-minimap = Certains serveurs n'autorisent pas à afficher les autres joueurs et les créatures sur la carte.
 
 quiz-bar-first = Installe d'abord { $loader }
-quiz-by-hand = Télécharge l'installateur depuis le site de { $loader }, ouvre-le, choisis { common-install-client } et confirme. L'installateur est un fichier .jar ; s'il ne s'ouvre pas, il n'y a pas Java sur l'ordinateur, et il vaut mieux choisir Fabric. Une fois le loader installé, Modivi le remarquera et ouvrira cette liste.
+quiz-by-hand = Télécharge l'installateur depuis le site de { $loader }, ouvre-le, choisis { common-install-client } et confirme. L'installateur est un fichier .jar ; s'il ne s'ouvre pas, il n'y a pas Java sur l'ordinateur, et il vaut mieux choisir Fabric. Une fois le chargeur installé, Modivi le remarquera et ouvrira cette liste.
 quiz-pick-fabric = Choisir Fabric
 
 quiz-bar = { $n ->
@@ -116,9 +116,9 @@ quiz-after = Après l'installation
 
 quiz-ask-safe = Les mods de ces ensembles n'ajoutent ni blocs ni objets, donc tes mondes n'en dépendent pas : tu pourras désactiver n'importe lequel plus tard. Et si quelque chose ne te plaît pas, tout revient dans « { history-title } ».
 
-quiz-other-no-loader = Cette instance n'a pas de loader de mods. C'est { $launcher } qui l'installe : dans les réglages de cette instance, ou dans une nouvelle instance avec Fabric. Une fois le loader là-bas, reviens ici et Modivi choisira des mods.
-quiz-has-loader = Loader : { $loader } { $version }, Minecraft { $mc }.
-quiz-loader-there = C'est { $launcher } qui change le loader, dans les réglages de l'instance.
+quiz-other-no-loader = Cette instance n'a pas de chargeur de mods. C'est { $launcher } qui l'installe : dans les réglages de cette instance, ou dans une nouvelle instance avec Fabric. Une fois le chargeur là-bas, reviens ici et Modivi choisira des mods.
+quiz-has-loader = Chargeur : { $loader } { $version }, Minecraft { $mc }.
+quiz-loader-there = C'est { $launcher } qui change le chargeur, dans les réglages de l'instance.
 
 quiz-offer = Choisir d'autres mods ?
     .text = Quelques questions, et Modivi propose des mods pour la vitesse, l'apparence, le confort et le jeu entre amis. Il n'installe que ce qui manque encore.

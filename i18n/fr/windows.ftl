@@ -1,6 +1,6 @@
 
 
-windows-undo = Annuler
+windows-undo = Restaurer
 
 windows-tick-all = Tout cocher
 
@@ -19,7 +19,7 @@ windows-toast-trouble = { $what }
     Il y a un nouveau problème. { $problem }
 # The same with several new problems. $n: how many; $problem: the first.
 windows-toast-troubles = { $what }
-    Nouveaux problèmes : { $n }. Le premier : { $problem }
+    Nouveaux problèmes : { $n }. Le premier : { $problem }
 
 windows-toast-cancel = Rétablir
 
@@ -32,7 +32,7 @@ windows-undo-title = Remettre comme avant ?
 windows-undo-toast-note = Ce qui est apparu après ce changement ne sera pas supprimé – cela ira dans la sauvegarde.
 
 windows-news = Ce qui est nouveau :
-windows-news-of = Nouveautés : { $name }
+windows-news-of = Nouveautés : { $name }
 windows-news-fold = Nouveautés
 
 windows-careful = Attention
@@ -41,8 +41,8 @@ windows-kept = Je laisse tel quel ({ $n })
 
 windows-close-launcher = Avant, ferme le jeu et le launcher Minecraft.
 
-windows-close-game = Le jeu est ouvert en ce moment : tout sera mis en place quand tu le fermeras. Si quelque chose se passe mal, tu peux tout annuler dans « { history-title } ».
-windows-back-anytime = Si quelque chose se passe mal, tu peux tout annuler dans « { history-title } ».
+windows-close-game = Le jeu est ouvert en ce moment : tout sera mis en place quand tu le fermeras. Si quelque chose se passe mal, tu peux tout annuler dans « { history-title } ».
+windows-back-anytime = Si quelque chose se passe mal, tu peux tout annuler dans « { history-title } ».
 windows-close-server = Avant, arrête le serveur. Si quelque chose se passe mal, tu peux tout annuler dans « { history-title } » de ce serveur.
 
 windows-ok-count = { $ok } ({ $n })
@@ -85,43 +85,43 @@ windows-danger = { $n ->
 windows-viewer-count = { $n } sur { $all }
 
 windows-viewer-next = Suivant
-windows-toast-in = { $what } (dans « { $game } »)
+windows-toast-in = { $what } (dans « { $game } »)
 
 windows-way-own = Comme configuration à part
-    .tip = Son propre dossier : ses propres mods, réglages et mondes. Ton jeu ne change pas.
+    .tip = Son propre dossier : ses propres mods, réglages et mondes. Ton jeu ne change pas.
 windows-way-add = Ajouter à mes mods
-    .tip = Les mods du pack s'ajoutent aux tiens dans « { $game } ». Tes mods restent.
+    .tip = Les mods du modpack s'ajoutent aux tiens dans « { $game } ». Tes mods restent.
 windows-way-advice = conseillé
 windows-way-name = Nom
 windows-way-folder = Dossier
 windows-way-other-folder = Autre dossier…
-windows-way-mine = Reprendre mes réglages de jeu : touches, langue, son et liste des serveurs
+windows-way-mine = Reprendre mes options du jeu : touches, langue, son et liste des serveurs
 windows-way-will = Ce qui va se passer
-windows-way-will-install = Le launcher Minecraft aura une configuration « { $name } » avec son propre dossier de jeu.
+windows-way-will-install = Le launcher Minecraft aura une configuration « { $name } » avec son propre dossier de jeu.
 windows-way-will-plain = Le launcher télécharge le jeu lui-même au premier lancement.
 windows-way-will-loader = Modivi y installe { $loader } { $version } pour Minecraft { $mc }. Le launcher télécharge le jeu lui-même au premier lancement.
 windows-way-will-files = { $n ->
-    [one] { $n } fichier du pack va
-   *[other] { $n } fichiers du pack vont
+    [one] { $n } fichier du modpack va
+   *[other] { $n } fichiers du modpack vont
 } dans le dossier.
-windows-way-will-remove = Tu peux retirer toute cette configuration dans « { games-title } » : rien n'est supprimé, le dossier part dans les sauvegardes.
+windows-way-will-remove = Tu peux retirer toute cette configuration dans « { games-title } » : rien n'est supprimé, le dossier part dans les sauvegardes.
 windows-way-line = •  { $line }
-windows-way-what = À prendre : { $n } sur { $total }
-windows-way-launcher = Ferme le launcher Minecraft s'il est ouvert : il réécrit sa liste de configurations.
+windows-way-what = À prendre : { $n } sur { $total }
+windows-way-launcher = Ferme le launcher Minecraft s'il est ouvert : il réécrit sa liste de configurations.
 windows-way-ok = Créer la configuration
 windows-toast-show = Afficher
 windows-way-where = Où jouer
 windows-way-official = { games-official }
-windows-way-will-modrinth = La Modrinth App n'a pas encore installé ce jeu chez toi : c'est donc elle qui ouvre le pack, installe le jeu et en fait tout de suite une configuration.
-windows-way-will-theirs = { $launcher } télécharge les mods et le jeu lui-même. La nouvelle installation apparaît dans « { games-title } » quand tu reviens dans Modivi ; on la retire dans { $launcher } même.
+windows-way-will-modrinth = La Modrinth App n'a pas encore installé ce jeu chez toi : c'est donc elle qui ouvre le modpack, installe le jeu et en fait tout de suite une instance.
+windows-way-will-theirs = { $launcher } télécharge les mods et le jeu lui-même. La nouvelle instance apparaît dans « { games-title } » quand tu reviens dans Modivi ; on la retire dans { $launcher } même.
 windows-way-open = Ouvrir dans { $launcher }
-windows-way-opened = { $launcher } s'ouvre avec le pack
-windows-way-not-opened = Impossible d'ouvrir { $launcher }
-windows-way-will-install-in = { $launcher } aura une configuration « { $name } ».
+windows-way-opened = { $launcher } s'ouvre avec le modpack
+windows-way-not-opened = Ça n'a pas marché : { $launcher } ne s'est pas ouvert
+windows-way-will-install-in = { $launcher } aura une instance « { $name } ».
 windows-way-will-their-loader = { $launcher } télécharge { $loader } { $version } pour Minecraft { $mc } et le jeu lui-même au premier lancement.
 windows-way-will-their-plain = { $launcher } télécharge le jeu lui-même au premier lancement.
-windows-way-will-remove-in = Tu peux retirer cette configuration dans { $launcher } même.
-windows-way-close = Ferme { $launcher } s'il est ouvert : Modivi écrit la nouvelle configuration dans sa liste.
-windows-way-will-their-ready = { $launcher } a déjà Minecraft { $mc } avec { $loader } { $version } : la configuration est tout de suite prête à jouer.
+windows-way-will-remove-in = Tu peux retirer cette instance dans { $launcher } même.
+windows-way-close = Ferme { $launcher } s'il est ouvert : Modivi écrit la nouvelle instance dans sa liste.
+windows-way-will-their-ready = { $launcher } a déjà Minecraft { $mc } avec { $loader } { $version } : la configuration est tout de suite prête à jouer.
 
-windows-way-archive = Le lanceur ouvrira toute l’archive, y compris les mods hors Modrinth. Modivi ne les analysera pas avec un antivirus. N’ouvre que les packs de confiance.
+windows-way-archive = Le launcher ouvrira toute l'archive, y compris les mods hors Modrinth. Modivi ne les analysera pas avec un antivirus. N'ouvre que les packs de confiance.

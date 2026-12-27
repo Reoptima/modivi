@@ -15,7 +15,7 @@ starter-gain-undo = Wszystko można cofnąć
 starter-not-ready = Dla { $loader } nie ma jeszcze odpowiedniej wersji gry
 
 starter-first = Najpierw otwórz launcher Minecraft
-    .text = Wygląda na to, że launcher Minecraft nie był tu jeszcze ani razu otwierany. Otwórz go, zaloguj się na swoje konto i zamknij. Potem Modivi będzie mogło zainstalować mody.
+    .text = Wygląda na to, że launcher Minecraft nie był tu jeszcze ani razu otwierany. Otwórz go, zaloguj się na swoje konto i zamknij. Potem Modivi będzie mógł zainstalować mody.
     .open = Otwórz launcher
     .get = Jeśli nie masz launchera, zainstaluj go ze strony minecraft.net albo z Microsoft Store.
 

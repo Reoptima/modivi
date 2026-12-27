@@ -9,7 +9,7 @@ server-address = Server address
 
 server-empty = There are no servers in the game yet.
 
-server-empty-how = Type an address above, or add the server in the game itself: press “Multiplayer”, then “Add Server”. Then press “Check again” here.
+server-empty-how = Type an address above, or add the server in the game itself: press “Multiplayer”, then “Add Server”. Then press “{ common-check-again }” here.
 
 server-asking = Asking the server…
 

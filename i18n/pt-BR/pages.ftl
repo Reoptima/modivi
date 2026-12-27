@@ -108,8 +108,8 @@ pages-held = A versão nova ainda não serve
     .tip = A versão { $version } não funciona com seus outros mods. Clique e eu mostro por quê
 # The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
 pages-update-picked = { $n } de { $all } { $all ->
-        [1] atualização escolhida
-       *[other] atualizações escolhidas
+        [1] atualização selecionada
+       *[other] atualizações selecionadas
     }
     .text = Antes de atualizar, eu mostro o que há de novo.
     .button = Atualizar escolhidos { $n }
@@ -227,7 +227,7 @@ pages-search-hint = { $tab ->
    *[mods] Procurar nos mods ({ $keys })
 }
 pages-found = Mostrando { $shown } de { $all }
-pages-found-layout = Mostrando { $shown } de { $all }. Parece que outro layout de teclado estava ligado: procurando “{ $query }”.
+pages-found-layout = Mostrando { $shown } de { $all }. Parece que outro layout de teclado estava ativado: procurando “{ $query }”.
 pages-show-all = Todos
 pages-show-updates = Com atualizações
 pages-show-off = Desativados
@@ -265,10 +265,10 @@ pages-empty-find = { $tab ->
    *[mods] Encontrar mods
 }
 pages-empty-found = { $tab ->
-    [packs] Nenhum pacote de recursos combina com “{ $query }”
-    [shaders] Nenhum shader combina com “{ $query }”
-    [datapacks] Nenhum pacote de dados combina com “{ $query }”
-   *[mods] Nenhum mod combina com “{ $query }”
+    [packs] Nenhum pacote de recursos corresponde a “{ $query }”
+    [shaders] Nenhum shader corresponde a “{ $query }”
+    [datapacks] Nenhum pacote de dados corresponde a “{ $query }”
+   *[mods] Nenhum mod corresponde a “{ $query }”
 }
     .text = Confira como está escrito ou procure algo novo no Modrinth.
 pages-empty-found-in = { $tab ->
@@ -341,7 +341,7 @@ pages-crash-startup = O jogo não abriu{ $n ->
         [1] {""}
        *[other] {" "}{ $n } vezes
     }
-pages-crash-driver = Quebrou o driver da placa de vídeo{ $n ->
+pages-crash-driver = O driver da placa de vídeo falhou{ $n ->
         [1] {""}
        *[other] {" "}{ $n } vezes
     }
@@ -362,7 +362,7 @@ pages-crash-where = Onde quebrou: { $kind ->
     } “{ $name }”
 pages-crash-suspects = Quem está envolvido
 pages-crash-pack = pacote de recursos: muda justamente aquilo em que o jogo quebrou, e estava ativado na hora
-pages-crash-pack-off-tip = Vou desativar o pacote nas configurações do jogo. Para ativar de volta, é só um botão
+pages-crash-pack-off-tip = Vou desativar o pacote nas opções do jogo. Para ativar de volta, é só um botão
 pages-crash-calm = Depois disso você jogou mais { $n } { $n ->
         [1] vez
        *[other] vezes

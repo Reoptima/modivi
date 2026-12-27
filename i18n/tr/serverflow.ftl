@@ -13,4 +13,4 @@ serverflow-retry = Seçileni kontrol et
 serverflow-online = Çevrimiçi
 serverflow-all = Tümünü kontrol et
 serverflow-no-answer = Yanıt yok
-serverflow-advice = Aynı sürüm girişi garantilemez. Hangi modların gerektiğini sunucu sahibine sor.
+serverflow-advice = Oyun sürümü tek başına yeterli değil. Sunucu hangi modların gerektiğini bildirmedi. Sahibine sor.

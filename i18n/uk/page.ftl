@@ -62,7 +62,7 @@ page-fact-addons = Доповнення
 
 page-fact-needed-by = Потрібен для
 
-page-fact-requires = Сам вимагає
+page-fact-requires = Потребує
 
 page-fact-world = Світ
 

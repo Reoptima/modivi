@@ -181,22 +181,22 @@ history-delete-shared = Usunąć kopię na zawsze — zwolni się { $size }?
     .text = Część jej plików jest też we wpisie z { $when }: tam zostaną i ten wpis nadal będzie można cofnąć. Same mody, światy i ustawienia się nie zmienią, ale tej zmiany nie da się już cofnąć.
 history-delete-go = { common-delete-forever }
 
-history-unfinished = nie dokończono: Modivi zamknięto w trakcie zmian. „Cofnij” usunie też to, co zdążyło się zainstalować.
+history-unfinished = nie dokończono: Modivi zamknięto w trakcie zmian. „{ history-undo }” usunie też to, co zdążyło się zainstalować.
 
-history-bulk-hint = — zaznacz, żeby przywrócić kilka naraz albo usunąć ich kopie
+history-bulk-hint = — zaznacz, żeby cofnąć kilka naraz albo usunąć ich kopie
 
 history-bulk-undo = Przywróć jak było ({ $n })
-    .tip = Przywrócić zaznaczone zmiany po kolei, od najnowszej do najstarszej
+    .tip = Cofnąć zaznaczone zmiany po kolei, od najnowszej do najstarszej
 
 history-bulk-delete = Usuń kopie ({ $n })
     .tip = Usunąć na zawsze kopie zaznaczonych zmian. Tych zmian nie da się już wtedy cofnąć
 
-history-undo-many = Przywrócić jak było { $n } { $n ->
+history-undo-many = Cofnąć { $n } { $n ->
         [one] zmianę
         [few] zmiany
        *[many] zmian
     }?
-    .note = Wrócą po kolei, od najnowszej do najstarszej. Jeśli któraś nie wróci do końca, reszty nie ruszę, żeby nie pomieszać plików. Pliki, które pojawiły się po tych zmianach, nie zostaną usunięte: też trafią do kopii.
+    .note = Cofną się po kolei, od najnowszej do najstarszej. Jeśli którejś nie uda się cofnąć do końca, reszty nie ruszę, żeby nie pomieszać plików. Pliki, które pojawiły się po tych zmianach, nie zostaną usunięte: też trafią do kopii.
 
 history-undo-task = Przywróć jak było: { $what }
 
@@ -209,7 +209,7 @@ history-delete-many = Usunąć na zawsze kopie { $n } { $n ->
 
 history-newer-change = Niektóre pliki zmieniły się ponownie. Przywrócenie tylko starej kopii może pozostawić dwie wersje w grze.
 
-history-instance-limit = Instalacja zniknie z Modrinth App. Ponowne cofnięcie przywróci tylko pliki.
+history-instance-limit = Wpis instancji zniknie z Modrinth App. Ponowne cofnięcie przywróci tylko pliki.
 
 ## What a batch said of itself (written with it): its changes with versions, and why
 # $name: a mod, pack or loader; $from, $to: its versions before and after.

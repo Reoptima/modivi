@@ -13,10 +13,10 @@ wait-count = { $n ->
     }
 
 wait-page = Esperar a los mods
-    .about = Marca los mods sin los que no vas a pasar, y en «{ main-nav-home }» verás cuáles ya han salido para la { $version }.
+    .about = Marca los mods sin los que no vas a pasar, y en “{ main-nav-home }” verás cuáles ya han salido para la { $version }.
     .go = Esperar la { $version }…
 wait-page-next = Esperar la próxima versión
-    .about = Cuando salga una versión nueva de Minecraft, en «{ main-nav-home }» verás qué mods están listos para ella.
+    .about = Cuando salga una versión nueva de Minecraft, en “{ main-nav-home }” verás qué mods están listos para ella.
     .go = Esperar la próxima
 wait-page-waiting = Esperando { $n } { $n ->
         [one] mod
@@ -27,7 +27,7 @@ wait-who = Elegir mods…
 wait-stop = Dejar de esperar
 
 wait-choose = Esperar Minecraft { $version }
-    .about = Marca los mods sin los que no vas a pasar. Cuando todos los marcados hayan salido para la { $version }, en «{ main-nav-home }» aparecerá el botón para pasar.
+    .about = Marca los mods sin los que no vas a pasar. Cuando todos los marcados hayan salido para la { $version }, en “{ main-nav-home }” aparecerá el botón para pasar.
     .ok = Esperar
 wait-choose-ready = { $n ->
         [one] { $n } mod de { $all } ya está listo

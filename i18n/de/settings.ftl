@@ -12,7 +12,7 @@ settings-all-about = Die Einstellungsdateien aller Mods und die Shader. Kaputte 
 settings-search = Einstellung suchen
 settings-loading = Einstellungen werden gelesen …
 settings-save = Speichern
-    .tip = Zeigt zuerst, was sich ändert. Die alte Datei kommt ins Backup und lässt sich zurückholen.
+    .tip = Zeigt zuerst, was sich ändert. Die alte Datei kommt in die Sicherung und lässt sich zurückholen.
 settings-undo = Änderungen verwerfen
     .tip = Alles so zurückstellen, wie es jetzt in der Datei steht
 settings-changed = { $n ->
@@ -65,7 +65,7 @@ settings-broken-text = Fehler in Zeile { $line }: { $why }. Solange die Datei so
 settings-back-good = Wiederherstellen
     .tip = Die letzte heile Kopie dieser Datei zurücklegen – Modivi hebt sie selbst auf
 settings-reset = Zurücksetzen
-    .tip = Die Datei ins Backup legen: Der Mod schreibt sie beim Spielstart neu, so wie gedacht
+    .tip = Die Datei in die Sicherung legen: Der Mod schreibt sie beim Spielstart neu, so wie gedacht
 settings-mend = Von Hand korrigieren
 
 settings-why-empty = die Datei ist leer

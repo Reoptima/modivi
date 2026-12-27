@@ -17,7 +17,7 @@ answers-crash = 为什么游戏启动不了？
     .answer = 先在“{ main-nav-home }”查看启动错误。如果游戏已关闭，请查看最近的崩溃记录。
     .steps = 点击“{ main-refresh }”，对照模组要求检查游戏版本和加载器。
         打开“{ main-nav-crashes }”，对照出错时间和最近的改动。若刚更新过，请查看“{ history-title }”。
-    .note = Modivi 在本机分析报告和日志。有些故障没有记录，请核对所选的游戏实例。从主页隐藏提醒会保留报告。
+    .note = Modivi 在本机分析报告和日志。有些故障没有记录，请核对所选的游戏配置。从主页隐藏提醒会保留报告。
     .open = { tour-open } · { main-nav-crashes }
 
 answers-undo = 如何恢复旧版模组？
@@ -60,12 +60,12 @@ answers-issues = 别人遇到过这次崩溃吗？
     .note = GitHub 只会收到错误关键词和方法名，不会收到完整日志。如果没有结果，请检查最近的改动。
     .open = { tour-open } · { main-nav-crashes }
 
-answers-game = 如何切换 Minecraft 实例？
-    .words = { games-title } 配置文件 文件夹 启动器 prism modrinth 模组不见了
-    .answer = 所选实例决定显示哪些模组、世界和备份。
-    .steps = 有多个实例时，点击“{ main-play }”上方的游戏名称，核对启动器和版本。
-        点击目标实例旁的“{ games-show }”，再检查“{ main-nav-build }”。
-    .note = 若没有该实例，请先在启动器中创建，再点击“{ games-again }”。
+answers-game = 如何切换 Minecraft 配置？
+    .words = { games-title } 实例 配置文件 文件夹 启动器 prism modrinth 模组不见了
+    .answer = 所选配置决定显示哪些模组、世界和备份。
+    .steps = 有多个配置时，点击“{ main-play }”上方的游戏名称，核对启动器和版本。
+        点击目标配置旁的“{ games-show }”，再检查“{ main-nav-build }”。
+    .note = 若没有该配置，请先在启动器中创建，再点击“{ games-again }”。
     .open = { tour-open } · { games-title }
 
 answers-quiz = 新手该选哪些模组？
@@ -84,11 +84,11 @@ answers-catalog = 怎么按名称安装模组？
     .note = 没有结果时，请试试“{ catalog-reset }”并检查“{ catalog-hide }”。作者可能暂未支持你的加载器。
     .open = { tour-open } · { main-nav-catalog }
 
-answers-mods = 如何暂时禁用模组？
-    .words = { main-nav-build } 启用 关闭 移除 删除 已安装 jar 更新
+answers-mods = 如何暂时关闭模组？
+    .words = { main-nav-build } 启用 禁用 关闭 移除 删除 已安装 jar 更新
     .answer = 关掉开关会保留文件，下次启动时游戏会跳过该模组。
     .steps = 在“{ main-nav-build }”关闭模组旁的开关，阅读有关世界的警告。
-        在“{ pages-show-off }”找到它并重新开启。模组页面还有“{ pages-other-versions }”。
+        在“{ pages-show-off }”找到它并重新启用。模组页面还有“{ pages-other-versions }”。
         要更新模组，请选择“{ pages-show-updates }”，安装前先查看更新说明。
     .note = 不要打开依赖该模组的世界，否则方块和物品可能永久消失。
     .open = { tour-open } · { main-nav-build }
@@ -97,7 +97,7 @@ answers-upgrade = 更新 Minecraft 后模组还能用吗？
     .words = { pages-tab-upgrade } 升级 兼容 更换版本 迁移
     .answer = 可以先检查兼容版本，无需安装。
     .steps = 在“{ main-nav-more }”打开“{ pages-tab-upgrade }”，选择目标版本并点击“{ upgrade-check }”。
-        查看哪些模组会被禁用。如果世界依赖它们，请暂缓升级。
+        查看哪些模组会被关闭。如果世界依赖它们，请暂缓升级。
     .note = 第三方启动器管理的实例需要在对应启动器里更改版本。
     .open = { tour-open } · { pages-tab-upgrade }
 
@@ -114,11 +114,11 @@ answers-map = 如何查看世界地图？
     .answer = 地图根据这台电脑上保存的地形绘制。
     .steps = 在“{ main-nav-home }”的“{ pages-home-worlds }”中选择一个世界。
         在“{ world-tab-map }”选择维度并放大目标位置。打开“{ world_map-3d }”查看立体地形。
-    .note = 未探索区域可能是空白。如果找不到世界，请检查实例和游戏文件夹。
+    .note = 未探索区域可能是空白。如果找不到世界，请检查配置和游戏文件夹。
     .open = { tour-open } · { main-nav-home }
 
 answers-trim = 如何缩小世界存档？
-    .words = { main-nav-home } 裁剪 删除 地形 区块 区域 清理
+    .words = { main-nav-home } 修剪 裁剪 删除 地形 区块 区域 清理
     .answer = 所选区域内的建筑也会被删除。下次到访时地形会重新生成。
     .steps = 关闭游戏，在“{ main-nav-home }”打开世界，选择“{ world-tab-trim }”，逐个检查维度。
         用“{ world_trim-tool-keep }”保护建筑。点击“{ world_trim-go }”，确认前再检查计划。
@@ -202,5 +202,5 @@ answers-search = 怎么快速打开页面？
     .answer = 全局搜索可查找页面、模组和设置。帮助有独立搜索。
     .steps = 关闭帮助。点击“{ search-button }”或按 { $keys }，输入关键词。
         用方向键选择并按回车键。以 @sodium 开头可限定搜索该模组。
-    .note = 搜索设置请至少输入两个汉字。没有结果时检查所选实例。
+    .note = 搜索设置请至少输入两个汉字。没有结果时检查所选配置。
     .open = { tour-open } · { search-button }

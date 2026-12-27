@@ -1,6 +1,6 @@
 main-logo-tip = Modivi 来自拉丁语 modus vivendi，意思是“相处的方式”：让模组们和睦相处
 
-main-help-tip = 怎么使用这个程序：简短的新手教程
+main-help-tip = 怎么使用这个程序：简短的新手导览
 
 main-lang-tip = 窗口语言
 
@@ -24,7 +24,7 @@ main-play-lost = 我会打开 { $launcher ->
         [curseforge] CurseForge App
         [atlauncher] ATLauncher
        *[official] Minecraft 启动器
-    }。不过先别进入{ $place }：你在那里玩过“{ $name }”，现在它不在了，属于它的东西都会消失。怎么修好，去“我的游戏”页面看看吧。
+    }。不过先别进入{ $place }：你在那里玩的时候装着“{ $name }”，现在它不在了，属于它的东西都会消失。怎么修好，去“我的游戏”页面看看吧。
 
 main-play-errors = 我会打开 { $launcher ->
         [prism] Prism Launcher
@@ -76,7 +76,7 @@ main-offline-closed = Modrinth 不让这个网络连接——没有检查更新
 main-offline-busy = Modrinth 让你等一分钟——没有检查更新
 main-offline-old = Modrinth 不再回应这个版本的 Modivi——请更新 Modivi
 main-offline-clock = 电脑的时钟好像不对——没有检查更新
-main-offline-swapped = 有东西在替换与 Modrinth 的连接（杀毒软件、学校或公司的网络）——没有检查更新
+main-offline-swapped = 有东西在拦截与 Modrinth 的连接（杀毒软件、学校或公司的网络）——没有检查更新
 main-offline-remembered = 模组显示的是上次问 Modrinth 时（{ $ago }）的信息。
 
 main-nav-home = 我的游戏
@@ -101,7 +101,7 @@ main-loader = 把 { $loader } 更新到 { $version }？
 
 main-memory = 给游戏设置 { $gb } GB 内存？
     .ok = 设置
-    .note = 我只会修改你在 Minecraft 启动器里那个安装的内存（在“[JVM 参数](term-jvm-args)”里，-Xmx 后面的数字）。其他都保持原样。
+    .note = 我只会修改你在 Minecraft 启动器里那个配置的内存（在“[JVM 参数](term-jvm-args)”里，-Xmx 后面的数字）。其他都保持原样。
 
 main-close-launcher = 请先关掉 Minecraft 启动器，否则它可能会覆盖自己的设置。所有改动都可以在“{ history-title }”里恢复。
 
@@ -131,7 +131,7 @@ main-off-files = 关闭 { $n } 个文件？
 
 main-needed-by = 这些模组需要“{ $name }”：{ $users }。没有它，它们就不能用了。
 
-main-worlds-risk = 你在{ $place }中玩过“{ $name }”。如果没有它就进入那里，里面属于它的东西（建筑、物品、生物）会永久消失。只要你不进去，就什么都不会丢：可以把它重新启用。
+main-worlds-risk = 你在{ $place }里玩的时候装着“{ $name }”。如果没有它就进入那里，里面属于它的东西（建筑、物品、生物）会永久消失。只要你不进去，就什么都不会丢：可以把它重新启用。
 
 main-update-line = { $name }：从 { $from } 升到 { $to }
 # Several kinds of change at once: each one is a ticked line under it. $n: how many changes.
@@ -196,7 +196,7 @@ main-why-version = 这是给游戏 { $was } 准备的，但现在装的是 { $no
 main-play-after = 先把队列里的装好，然后我会自己打开启动器。
 main-play-after-set = 全部装好后游戏会自己打开。再点一次就不打开了。
 main-game-named = 配置：{ $game }
-main-why-needed = 现在需要“{ $name }”的有：{ $users }。如果还是要移除它，请在模组列表里再点一次“移除”。
+main-why-needed = 现在需要“{ $name }”的有：{ $users }。如果还是要移除它，请在模组列表里再点一次“{ pages-remove }”。
 
 main-task-new-install = 创建配置“{ $name }”
 

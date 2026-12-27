@@ -19,7 +19,7 @@ page-news-more = Y { $n } { $n ->
 
 page-author = autor: { $name }
 
-page-remove-tip = El archivo irá a la copia de seguridad: puedes dejarlo como estaba en “{ history-title }”
+page-remove-tip = El archivo irá a la copia de seguridad: puedes recuperarlo en “{ history-title }”
 
 page-versions-tip = Instalar otra versión, por ejemplo volver a la anterior
 page-versions-new-tip = Elegir una versión antes de instalar

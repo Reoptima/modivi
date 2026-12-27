@@ -43,9 +43,9 @@ scan-fix-download = Download “{ $name }”
 
 scan-fix-replace = Replace with { $version }
 
-scan-library-off = Your mods need “{ $name }”. It’s turned off.
-scan-library-choice = Couldn’t choose a mod for “{ $mod }”. Check the disabled mods in the list.
-scan-enable-changed = Couldn’t turn on the mod. Check the game and files again.
+scan-library-off = Your mods need “{ $name }”. It's turned off.
+scan-library-choice = Couldn't choose a mod for “{ $mod }”. Check the disabled mods in the list.
+scan-enable-changed = Couldn't turn on the mod. Check the game and files again.
 scan-fix-enable = Turn on “{ $name }”
 scan-fix-off = Turn off “{ $name }”
 # Beside a resource pack made for another game version that is on.
@@ -78,7 +78,7 @@ scan-not-a-mod = “{ $file }” doesn't look like a mod, so the game won't load
 
 scan-not-a-mod-why = “{ $file }” doesn't look like a mod, so the game won't load it ({ $why }).
 
-scan-wrong-loader = “{ $name }” is made for { $wants }. It won’t work with { $have } in the selected game.
+scan-wrong-loader = “{ $name }” is made for { $wants }. It won't work with { $have } in the selected game.
 # Multiple loaders and no reliable last launch.
 scan-choose-game = Choose a game version at the top of the window to check your mods. Modivi could not tell which version you last played.
 
@@ -103,7 +103,7 @@ scan-dep-version = “{ $name }” needs a different version of “{ $dep }”: 
     }
 # One version of $mod can be put in for the mods that need it, and it does not suit $name. $rule: the versions $name takes;
 # $other: the version the others take.
-scan-dep-apart = “{ $name }” only works with a different version of “{ $mod }”: it needs { $rule }, while the other mods need { $other }. It won’t start together with them.
+scan-dep-apart = “{ $name }” only works with a different version of “{ $mod }”: it needs { $rule }, while the other mods work with { $other }. It won't start together with them.
 scan-dep-optional = “{ $name }” doesn't work with every version of “{ $dep }”: it takes { $rule }, but you have { $have }. The game won't start with the two together.
 
 scan-rule-or = {" "}or{" "}

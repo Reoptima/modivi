@@ -11,7 +11,10 @@ recap-whose = { $world }, { $player }
 # $name: the player; $when: a day ("26 декабря 2026 г.") or recap-days.
 recap-by = { $name }, { $when }
 # $from: the day the player came to the world, $to: the day they last played.
-recap-days = { $from } – { $to }
+recap-days = { $same ->
+        [yes] { $from } – { $to } de { $year }
+       *[no] { $from } de { $since } – { $to } de { $year }
+    }
 # Beside the number, which stands before these words. $mods: yes, some are of mods.
 recap-done = { $n ->
         [one] progreso
@@ -135,8 +138,8 @@ recap-numbers = Cifras
 recap-numbers-none = El juego aún no ha contado nada de este jugador. Las cifras aparecerán tras los primeros minutos en el mundo.
 recap-feats-none = Este jugador aún no tiene progresos.
 # Over the list. $most: no more find room on the picture.
-recap-picked = { $n } de { $most } elegidos
-recap-picked-all = { $most } de { $most } elegidos, no caben más
+recap-picked = Selección: { $n } de { $most }
+recap-picked-all = Selección: { $most } de { $most }, no caben más
 # Under an achievement's name. $day: "19 ноября"; $mod: whose it is.
 recap-feat-from = { $day } · { $mod }
 
@@ -173,8 +176,8 @@ recap-loved-about = { $alone ->
     }
 recap-own = Elegir una vista…
 recap-own-about = abrir el mundo y buscarla
-recap-shot = Captura del juego…
-recap-shot-about = hecha con la tecla F2
+recap-shot = Captura de pantalla…
+recap-shot-about = hecha en el juego (F2)
 # The same place from another side.
 recap-other = Otro ángulo
 # The hour on the picture: a button with a menu.
@@ -188,13 +191,13 @@ recap-hour = { $hour ->
 recap-hour-is = Hora del día: { $hour }
 recap-looking = Buscando una buena vista…
 recap-drawing = Dibujando la vista…
-recap-no-3d = La tarjeta gráfica no puede dibujar este mundo en 3D, así que el fondo puede ser el mapa o una captura del juego.
+recap-no-3d = La tarjeta gráfica no puede dibujar este mundo en 3D, así que el fondo puede ser el mapa o una captura de pantalla.
 # The snapshot chosen could not be taken. $error: why.
 recap-shot-bad = No se pudo abrir esta captura: { $error }
 recap-shot-kind = no es una imagen PNG o JPG
 recap-shot-big = la imagen es demasiado grande
 # The title of the system's window that picks a file.
-recap-shot-pick = Captura del juego
+recap-shot-pick = Captura de pantalla
 
 ## Finding a view oneself, in the world's 3D map
 

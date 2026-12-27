@@ -123,11 +123,11 @@ study_view-things-note = Razem z zawartością shulkerów. Kliknij przedmiot, a 
 study_view-ore-range = Y { $from }…{ $to }
 study_view-ore-most = najwięcej na { $at }
 study_view-ore-by-height = { $name } według wysokości
-study_view-ore-deep = W tym w łupku głębinowym: { $n }
+study_view-ore-deep = W tym w łupku: { $n }
 study_view-ore-all = Pokaż wszystkie rudy
 study_view-ore-note = W ramce widać tylko rudę. Kliknij rudę: zostanie tylko ona, a niżej zobaczysz, na jakich wysokościach leży.
 
-study_view-mobs = Zwierzęta i moby
+study_view-mobs = Zwierzęta i inne stworzenia
 study_view-young = { $n ->
         [one] { $n } młode
         [few] { $n } młode

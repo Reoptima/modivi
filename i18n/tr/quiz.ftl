@@ -19,16 +19,16 @@ quiz-fabric-modivi = Modivi onu Fabric API ile birlikte kendisi kurar ve aynı �
 quiz-fabric-guide = Nasıl kurulur ve modlar nerede bulunur
 quiz-neoforge-old = NeoForge için en çok mod Minecraft 1.21.1'de: { $count }.
 quiz-neoforge-big = Teknoloji ve büyüyle ilgili birçok büyük mod onun ve Forge için yapılmıştır: Create, Mekanism, Applied Energistics 2. Oyunun yeni sürümleri için genelde daha geç çıkarlar.
-quiz-neoforge-how = NeoForge sitesindeki kendi yükleyicisiyle kurulur. Kurulunca Modivi onu fark eder ve bu sorulara döner.
+quiz-neoforge-how = NeoForge sitesindeki kendi kurulum programıyla kurulur. Kurulunca Modivi onu fark eder ve bu sorulara döner.
 quiz-quilt = Fabric'ten ayrılan bir yükleyici: Fabric modlarının çoğunu çalıştırır, modlar Fabric API'yi ondan alır. Yükleyici 2022'den beri beta sürümünde; Quilt kendi kütüphanesi QSL'yi Aralık 2025'te kapattı. Modivi onu kendisi kurar.
-quiz-forge = NeoForge'un 2023'te ayrıldığı yükleyici. Daha çok eski mod paketleri için gerekir. Sitesindeki kendi yükleyicisiyle kurulur.
+quiz-forge = NeoForge'un 2023'te ayrıldığı yükleyici. Daha çok eski mod paketleri için gerekir. Sitesindeki kendi kurulum programıyla kurulur.
 quiz-forge-old = Forge için en çok mod Minecraft 1.20.1'de: { $count }.
 quiz-more-loaders = İki yükleyici daha: Quilt ve Forge
 quiz-no-numbers = Her birinde kaç mod olduğu şu an öğrenilemiyor: Modrinth yanıt vermedi.
 quiz-loader-bar = Yükleyici: { $loader }
 
 quiz-with = Başkalarıyla oynayacak mısın?
-    .hint = Yalnızca Tek Oyunculu oynuyorsan hiçbir şey işaretleme.
+    .hint = Yalnızca tek başına oynuyorsan hiçbir şey işaretleme.
 quiz-host = Arkadaşlar için dünyam
     .text = Oyunda bu “Yerel Ağda Paylaş” düğmesi: arkadaşların yakındaki Wi-Fi'den ya da internetten girer.
 quiz-server = Bir sunucuda
@@ -42,7 +42,7 @@ quiz-prettier = Daha güzel
 quiz-handier = Daha kullanışlı
     .text = Harita, tarifler, ipuçları, envanter.
 quiz-new = Oyunda yeni şeyler
-    .text = Yaratıklar, bloklar, maceralar. Dünyaların bu modlara bağlı hâle gelir.
+    .text = Canlılar, bloklar, maceralar. Dünyaların bu modlara bağlı hâle gelir.
 
 quiz-list = Kuracaklarım
 quiz-group = { $wish }: { $all } içinden { $n } — { $names }
@@ -84,17 +84,17 @@ quiz-mod-lights = Elindeki meşale de etrafı aydınlatır, yalnızca yere konan
 quiz-mod-minimap = Ekranın köşesinde küçük bir harita.
 quiz-mod-worldmap = Şimdiye kadar keşfettiğin her yerin büyük haritası.
 quiz-mod-jei = Bütün eşyaların tarifleri: neyin neyden yapıldığı.
-quiz-mod-jade = Ekranın üstünde bir ipucu: önündeki blok ya da yaratık ne.
+quiz-mod-jade = Ekranın üstünde bir ipucu: önündeki blok ya da canlı ne.
 quiz-mod-appleskin = Yiyeceğin ne kadar doyurduğunu gösterir.
 quiz-mod-mousetweaks = Envanterdeki eşyaları fare ve tekerlekle daha hızlı taşı.
 quiz-mod-zoomify = Dürbün gibi yakınlaştırma, tek tuşla.
 quiz-mod-e4mc = Dünyana, arkadaşlarının internetten gireceği bir adres verir; modem ayarı gerekmez. Bağlantı, modun yapımcısının sunucularından geçer.
 quiz-mod-voice = Dünyanda oynayanlarla sesli konuşma. Yakındaki Wi-Fi'den yerel ağda paylaşılan dünyada çalışır; ses e4mc üzerinden geçmez. Kendiliğinden işaretli değil: sesli konuşmak istiyorsan işaretle.
 quiz-server-jei = Sunucuda tarifler yalnızca JEI orada da kuruluysa görünür.
-quiz-server-minimap = Bazı sunucular haritada diğer oyuncuları ve yaratıkları göstermeye izin vermez.
+quiz-server-minimap = Bazı sunucular haritada diğer oyuncuları ve canlıları göstermeye izin vermez.
 
 quiz-bar-first = Önce { $loader } kur
-quiz-by-hand = Yükleyiciyi { $loader } sitesinden indir, aç, { common-install-client } seç ve onayla. Yükleyici bir .jar dosyasıdır; açılmazsa bilgisayarda Java yok demektir, o zaman Fabric'i seçmek daha kolay. Yükleyici kurulunca Modivi onu fark eder ve bu listeyi açar.
+quiz-by-hand = Kurulum programını { $loader } sitesinden indir, aç, { common-install-client } seç ve onayla. Kurulum programı bir .jar dosyasıdır; açılmazsa bilgisayarda Java yok demektir, o zaman Fabric'i seçmek daha kolay. Yükleyici kurulunca Modivi onu fark eder ve bu listeyi açar.
 quiz-pick-fabric = Fabric'i seç
 
 quiz-bar = { $loader } ve Minecraft { $mc } için { $n } mod
@@ -108,14 +108,14 @@ quiz-after = Kurduktan sonra
     .share = { sharing-title }
     .server = { server-title }
 
-quiz-ask-safe = Bu setlerin modları yeni blok ya da eşya eklemez; bu yüzden dünyaların onlara bağlı olmaz: istediğini sonra kapatabilirsin. Bir şey hoşuna gitmezse her şey “{ history-title }” içinden geri gelir.
+quiz-ask-safe = Bu setlerin modları yeni blok ya da eşya eklemez; bu yüzden dünyaların onlara bağlı olmaz: istediğini sonra kapatabilirsin. Bir şey hoşuna gitmezse her şeyi “{ history-title }” içinden geri alabilirsin.
 
 quiz-other-no-loader = Bu oyun örneğinde mod yükleyicisi yok. Onu { $launcher } kurar: bu örneğin ayarlarında ya da Fabric'li yeni bir örnekte. Yükleyici orada olunca buraya dön; Modivi modları seçer.
 quiz-has-loader = Yükleyici: { $loader } { $version }, Minecraft { $mc }.
 quiz-loader-there = Yükleyiciyi { $launcher } değiştirir, örneğin ayarlarında.
 
 quiz-offer = Daha çok mod seçilsin mi?
-    .text = Birkaç soru, ve Modivi hız, görünüm, kolaylık ve arkadaşlarla oynamak için modlar önerir. Yalnızca henüz olmayanları kurar.
+    .text = Birkaç sorudan sonra Modivi hız, görünüm, kolaylık ve arkadaşlarla oynamak için modlar önerir. Yalnızca henüz olmayanları kurar.
     .later = Şimdi değil
     .never = Bir daha sorma
 

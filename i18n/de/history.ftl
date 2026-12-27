@@ -118,7 +118,7 @@ history-what-files-named = { $kind ->
             [one] Datenpaket
            *[other] Datenpakete
         }
-    } — { $names }
+    } – { $names }
 
 history-what-file = { $kind ->
         [mod] Mod
@@ -203,13 +203,13 @@ history-said-memory = Spielspeicher von { $from } auf { $to } GB
 # Whose settings changed: $names, the mods (or shader packs) by name, «Sodium, Iris».
 history-what-settings-named = Einstellungen von { $names }
 # One mod's settings changed: $name, the mod; $what, its settings (history-said-setting), the first few.
-history-what-settings-of = Einstellungen von { $name } — { $what }
+history-what-settings-of = Einstellungen von { $name } – { $what }
 # The game's own settings (options.txt) changed: $what, as in history-what-settings-of.
-history-what-options-of = Spieleinstellungen — { $what }
+history-what-options-of = Spieleinstellungen – { $what }
 # One setting with its value before and after. $name: as the settings editor shows it.
 history-said-setting = { $name }: { $from } → { $to }
 # The game's own setting «simulationDistance» in options.txt, by its name in the game.
-history-option-simulation = Simulationsdistanz
+history-option-simulation = Simulationsweite
 # A version taken back to an earlier one. $what: which (history-said-version, joined).
 history-rolled-back = Frühere Versionen zurückgeholt: { $what }
 # The problems the change mended, as the window told them then. $why: them, joined.

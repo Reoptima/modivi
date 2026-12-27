@@ -1,7 +1,7 @@
 blocks_view-found = { $more ->
         [0] { $name }
        *[other] { $name } ve { $more } tane daha
-    }: { $places_shown } chunk’ta { $blocks_shown } blok
+    }: { $places_shown } yığında { $blocks_shown } blok
 
 blocks_view-not-yet = { $more ->
         [0] { $name }

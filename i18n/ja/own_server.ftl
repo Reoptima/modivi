@@ -5,24 +5,24 @@
 # language, with the same id. A line of a text may not start with "[".
 
 own_server-title = 自分のサーバー
-own_server-about = このパソコンのフォルダーにあるサーバーです。ModiviがサーバーのModとクライアント用Modパックをくらべて、同期するのを手つだいます。
+own_server-about = このパソコンのフォルダーにあるサーバーです。ModiviがサーバーのModとクライアント用Modパックを比べて、同期するのを手つだいます。
 own_server-empty = サーバーのフォルダーをModiviに教えてください
-    .text = [server.properties](term-properties)、mods フォルダー、起動ファイルがあります。Modivi は結果を modivi フォルダーに保存し、サーバーは起動しません。
-own_server-add-first = サーバーのフォルダーをえらぶ
+    .text = [server.properties](term-properties)、modsフォルダー、起動ファイルがあります。Modiviは結果をmodiviフォルダーに保存し、サーバーは起動しません。
+own_server-add-first = サーバーのフォルダーを選ぶ
 own_server-add = サーバーを追加
-    .tip = ほかのサーバーのフォルダーをえらびます
+    .tip = ほかのサーバーのフォルダーを選びます
 own_server-forget = リストから外す
     .tip = サーバーが消えるのは、このリストからだけです。フォルダーとファイルはそのままです。
 own_server-pick = サーバーはどこにありますか？
 own_server-reading = サーバーのフォルダーを読んでいます…
-own_server-checking = サーバーのModをしらべています…
+own_server-checking = サーバーのModを調べています…
 own_server-gone = { $folder }にはもうサーバーがありません。フォルダーが動かされたか、消されました。
 
 own_server-is-game = ゲームのフォルダーです。サーバーではありません
-    .text = { $folder }にはクライアントのファイルが入っています。サーバーなら、[server.properties](term-properties)があるフォルダーをえらんでください。
+    .text = { $folder }にはクライアントのファイルが入っています。サーバーなら、[server.properties](term-properties)があるフォルダーを選んでください。
 own_server-as-game = ゲームとして開く
 own_server-not-server = ここにはサーバーがありません
-    .text = { $folder }には、[server.properties](term-properties)も、サーバーが作るファイルもありません。サーバーを起動しているフォルダーをえらんでください。
+    .text = { $folder }には、[server.properties](term-properties)も、サーバーが作るファイルもありません。サーバーを起動しているフォルダーを選んでください。
 own_server-both = ここにはゲームもサーバーもあります
     .text = { $folder }には、クライアントとサーバーのファイルが両方入っています。このフォルダーをサーバーとして開きますか？
     .ok = サーバーとして開く
@@ -36,54 +36,54 @@ own_server-runs-unknown = { $engine } · ゲームのバージョンがわかり
 # The game's own server, without a mod loader, while there are mods in its folder.
 own_server-mods-idle = サーバーに[Modローダー](term-loader)がありません。Modはフォルダーに残りますが、動きません。
 own_server-answers = サーバーは[{ $address }](term-address)で答えています。プレイヤーは{ $max }人中{ $online }人です
-    .note = サーバーが起動しているあいだ、Modiviはサーバーのファイルを変えません。見たり、くらべたりはできます。
+    .note = サーバーが起動しているあいだ、Modiviはサーバーのファイルを変えません。見たり、比べたりはできます。
 own_server-held = サーバーが起動しています。ファイルは使用中です
 own_server-silent = [{ $address }](term-address)から答えがありません。サーバーは停止しています
 own_server-eula-none = このサーバーは、まだ一度も起動されていません。最初に起動すると、eula.txtというファイルを作って、すぐ止まります。これは、[EULA](term-eula)（Minecraftの使用許諾）に同意してほしいという合図です。
-own_server-eula-false = eula.txtにeula=trueと書いていないと、サーバーは起動しません。こう書くのが[EULA](term-eula)への同意になります。内容を読んで、同意するなら自分で書きかえてください。Modiviは代わりに同意しません。
+own_server-eula-false = eula.txtにeula=trueと書いていないと、サーバーは起動しません。こう書くのが[EULA](term-eula)への同意になります。内容を読んで、同意するなら自分で書き換えてください。Modiviは代わりに同意しません。
 own_server-eula-read = EULAを読む
 own_server-eula-open = eula.txtを開く
     .tip = ファイルが文字を書くプログラムで開きます。そこでfalseをtrueに変えて、保存してください
 own_server-again = { common-check-again }
-    .tip = サーバーのフォルダーをもう一度読んで、起動しているかをたしかめます
+    .tip = サーバーのフォルダーをもう一度読んで、起動しているかを確かめます
 own_server-world = ワールドを開く
-    .tip = このサーバーのワールドの地図と、プレイヤー、その進捗が見られます。ここでは見るだけで、Modiviはワールドを何も変えません。
+    .tip = このサーバーのワールドのマップ、プレイヤーとその進捗を見られます。見るだけなので、Modiviはワールドの中身を何も変えません。
 own_server-folder = フォルダーを開く
 own_server-history = { history-title }
-    .tip = このサーバーでModiviが変えたことです。どの変更も元にもどせます。
+    .tip = このサーバーでModiviが変えたことです。どの変更も元に戻せます。
 own_server-problems = サーバーのじゃまになっていること（{ $n }）
 
 own_server-verdict-in = [クライアント用Modパック](term-client-pack)とサーバーは同じです。このModパックがあれば、プレイヤーは入れます
-own_server-verdict-maybe = Modは同じですが、{ $n }個のModはバージョンがちがいます。サーバーに入れないかもしれません
+own_server-verdict-maybe = Modは同じですが、{ $n }個のModはバージョンが違います。サーバーに入れないかもしれません
 own_server-verdict-out = この[クライアント用Modパック](term-client-pack)では、サーバーに入れません
-own_server-verdict-game = サーバーは、ゲームのバージョンか[Modローダー](term-loader)がちがいます
+own_server-verdict-game = サーバーは、ゲームのバージョンか[Modローダー](term-loader)が違います
 own_server-count-not-on-server = クライアント用Modパックのうち、サーバーにないModが{ $n }個あります
 own_server-count-not-mine = サーバーにあって、クライアント用ModパックにないModが{ $n }個あります
-own_server-count-other = バージョンがちがうModが{ $n }個あります
+own_server-count-other = バージョンが違うModが{ $n }個あります
 own_server-mine = クライアント用Modパックは、あなたのゲームのModです：{ $game }
 own_server-asking-modrinth = どのModが[クライアント専用](term-client-mod)で、どれが[サーバー専用](term-server-mod)かを、Modrinthにもきいています…
-own_server-game-apart = サーバーは{ $server }で、クライアントは{ $mine }です。まず、ゲームのバージョンと[Modローダー](term-loader)を同じにする必要があります。ちがうバージョンのModは、そこでは動きません。
+own_server-game-apart = サーバーは{ $server }で、クライアントは{ $mine }です。まず、ゲームのバージョンと[Modローダー](term-loader)を同じにする必要があります。違うバージョンのModは、そこでは動きません。
 own_server-loader-where = Modiviはサーバーのローダーを変えません。{ $engine }のサイトにある、サーバー用のインストーラーで入れます。
 own_server-loader-none = サーバーに[Modローダー](term-loader)がありません。サーバー用のインストーラーで入れます。たとえばFabricのサイトにあります。Modiviはさわりません。
 own_server-to-server = サーバーに同期
-    .tip = クライアント用Modパックのうち、サーバーに必要なModをサーバーに入れて、ちがうバージョンは入れかえて、クライアント専用のModを外します。先にチェックのついたリストを見せます。
+    .tip = クライアント用Modパックのうち、サーバーに必要なModをサーバーに入れて、違うバージョンは入れ替えて、クライアント専用のModを外します。先にチェックのついたリストを見せます。
     .ok = 同期する
-    .note = サーバーのフォルダー「{ $name }」を変えます。入れかえたものや外したものはコピーに入ります。このサーバーの「{ history-title }」で元にもどせます。
+    .note = サーバーのフォルダー「{ $name }」を変えます。入れ替えたものや外したものはコピーに入ります。このサーバーの「{ history-title }」で元に戻せます。
 own_server-to-game = サーバーから取り込む
     .tip = サーバーにあって、クライアントにないModと、その新しいバージョンを、クライアントに入れます。先にチェックのついたリストを見せます。
     .ok = 取り込む
-    .note = サーバーのフォルダー「{ $name }」からModを持ってきて、あなたのゲームに入れます。「{ history-title }」で元にもどせます。
+    .note = サーバーのフォルダー「{ $name }」からModを持ってきて、あなたのゲームに入れます。「{ history-title }」で元に戻せます。
 own_server-share = クライアント用Modパックを共有
-    .tip = クライアント用Modパックを、ファイル、画像、Wi-Fiでプレイヤーにわたします。サーバーと同じなら、そのModパックで入れます。
-own_server-nothing = 変えるものはありません。もう全部同じです
+    .tip = クライアント用Modパックを、ファイル、画像、Wi-Fiでプレイヤーに渡します。サーバーと同じなら、そのModパックで入れます。
+own_server-nothing = 変えるものはありません。もうすべて同じです
 own_server-running = サーバー「{ $name }」が起動しています
     .ok = { own_server-again }
-    .note = サーバーが起動しているあいだ、Modは変えません。サーバーがModをつかんでいて、新しいModは再起動してからでないと動かないからです。サーバーを止めてから「{ own_server-again }」をおしてください。
+    .note = サーバーが起動しているあいだ、Modは変えません。サーバーがModをつかんでいて、新しいModは再起動してからでないと動かないからです。サーバーを止めてから「{ own_server-again }」を押してください。
 
 own_server-group-both = クライアントとサーバーの両方に必要（{ $n }）
     .text = このModは、[クライアント](term-client)とサーバーで同じバージョンにしないと、サーバーに入れません。
 own_server-group-server = サーバー専用Mod（{ $n }）
-    .text = [サーバー専用Mod](term-server-mod)はサーバーだけで動きます。クライアントになくて、だいじょうぶです。
+    .text = [サーバー専用Mod](term-server-mod)はサーバーだけで動きます。クライアントになくて、大丈夫です。
 own_server-group-game = クライアント専用Mod（{ $n }）
     .text = [クライアント専用Mod](term-client-mod)はゲームの中だけで動きます。サーバーには必要ありません。
 own_server-group-unknown = 環境が不明（{ $n }）
@@ -94,12 +94,12 @@ own_server-row-not-on-server = { $name }：サーバーにありません
 own_server-row-not-mine = { $name }：クライアントにはありません
 own_server-row-same = 同じ（{ $n }）：{ $names }
 own_server-row-extra = { $name }は、サーバーにある[クライアント専用Mod](term-client-mod)です。サーバーが起動しなくなるかもしれません
-own_server-row-skipped = { $name }は、サーバーにある[クライアント専用Mod](term-client-mod)です。サーバーは読み込まないので、外してもだいじょうぶです
+own_server-row-skipped = { $name }は、サーバーにある[クライアント専用Mod](term-client-mod)です。サーバーは読み込まないので、外しても大丈夫です
 own_server-row-unsure-mine = { $name }：クライアントにあって、サーバーにはありません
 own_server-row-unsure-theirs = { $name }：サーバーにあって、クライアントにはありません
 
 own_server-group-put = サーバーに入れる
-own_server-group-swap = サーバーはバージョンがちがいます。クライアントのを入れる
+own_server-group-swap = サーバーはバージョンが違います。クライアントのを入れる
 own_server-group-extra = クライアント専用Mod。サーバーから外す
 own_server-group-out = サーバーにしかないけれど、クライアントにも必要。サーバーから外す
 own_server-group-unsure = 環境が不明。サーバーに入れる
@@ -119,7 +119,7 @@ own_server-kept = { $name }：サーバー専用Modなので、そのままで�
 ## A plugin server's plugins (Paper, Spigot, Purpur). $n: how many.
 own_server-plugins = プラグイン（{ $n }）
 own_server-plugins-none = pluginsフォルダーはまだ空です。
-own_server-plugins-update-all = すべて更新（{ $n }）
+own_server-plugins-update-all = すべてアップデート（{ $n }）
     .tip = このサーバー用の、Modrinthにある新しいバージョンです。先に、何が新しくなるかを見せます。
 # The tip of a plugin's switch.
 own_server-plugin-is-on = プラグインはオンです。オフにしたものはフォルダーに残り、サーバーが読み込まないだけです。
@@ -129,7 +129,7 @@ own_server-plugin-for-paper = Paper専用
 own_server-plugin-not-on-modrinth = Modrinthにありません
 own_server-plugin-settings = 設定
 # $version: the new version.
-own_server-plugin-update = { $version }に更新
+own_server-plugin-update = { $version }にアップデート
 own_server-settings = サーバーの設定
     .tip = サーバーのプロパティ（server.properties）など、サーバーの設定ファイルも、Modの設定と同じウィンドウで開けます
     .mods = サーバーのプロパティ（server.properties）と、サーバーのModのconfigフォルダーにある設定を、ゲームのModの設定と同じウィンドウで開けます

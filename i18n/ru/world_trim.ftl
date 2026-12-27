@@ -189,7 +189,7 @@ world_trim-plan-backup = Старые файлы сначала лягут в б
 world_trim-plan-unreadable = Не получилось прочитать чанков: { $n }. Их не трогаем.
 # $n: how many chunks marked by hand have something speaking against taking them.
 world_trim-warn = { $n ->
-        [one] В отмеченном вручную месте есть важное
+        [1] В отмеченном вручную месте есть важное
        *[other] В отмеченных вручную местах есть важное
     }
 # $time: "40 мин", "3 ч".

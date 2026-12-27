@@ -9,13 +9,13 @@ setup-theme-light = Claro
 setup-theme-dark = Escuro
 setup-playful = Animações divertidas
     .text = Os interruptores pulam como mola, a luz das abas se estica depois do clique, as marcas se desenham sozinhas, os números saltam, a espera mostra um quadradinho como ao criar um mundo e, quando tudo está consertado, saem faíscas. Janelas e listas aparecem suaves de qualquer jeito: assim dá para ver o que mudou.
-setup-playful-calm = Agora não aparecem: “{ access-calm }” está ligado em “{ access-title }”.
-setup-playful-system = Agora não aparecem: os efeitos de animação estão desligados no sistema.
+setup-playful-calm = Agora não aparecem: “{ access-calm }” está ativado em “{ access-title }”.
+setup-playful-system = Agora não aparecem: os efeitos de animação estão desativados no sistema.
 setup-festive = Visual de festas
     .text = De 15 de dezembro a 14 de janeiro há neve sobre a palavra Modivi no menu. No modo de alto contraste ela não aparece.
 setup-look-hint = “Como no computador” é claro ou escuro, como está escolhido nas configurações do computador.
 # The line under the look in the settings: it opens «Специальные возможности».
-setup-access = Alto contraste, texto maior e menos movimento ficam em “{ access-title }”.
+setup-access = Alto contraste, tamanho do texto e menos movimento ficam em “{ access-title }”.
     .open = Abrir
 setup-card-title = Placa de vídeo
 setup-card-hint = Qual placa de vídeo desenha a janela do Modivi. Com a rápida, o mapa 3D do mundo fica mais fluido, mas o Modivi ocupa mais memória, o computador faz mais barulho e a bateria acaba mais rápido. O jogo em si não muda.
@@ -71,7 +71,7 @@ setup-wait-copies = Cópias em “{ history-title }”
     .text = Apagadas para sempre: não dá mais para desfazer essas mudanças.
 
 setup-wait-space = { space-title }
-    .text = O que está marcado em “{ space-free-title }” é apagado para sempre: caches de mods, logs antigos do jogo e relatórios de travamentos, cópias antigas.
+    .text = O que está marcado em “{ space-free-title }” é apagado para sempre: caches de mods, logs antigos do jogo e relatórios de crashes, cópias antigas.
 
 setup-wait-worlds = { space-what-world-backups }
     .text = São apagadas para sempre. Não dá mais para trazer um mundo de volta de uma cópia apagada.

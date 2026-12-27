@@ -104,7 +104,7 @@ world_find-spawners = { world_layers-layer-spawners } ({ $n })
 ## Structures beside the map
 world_find-structures-tip = Click one: I'll show them all on the map
 
-world_find-things-reading = Reading the world’s chests: { $n }%
+world_find-things-reading = Reading the world's chests: { $n }%
 world_find-things-full = This world has a great many items: not all of them are here
 world_find-sells = Sold: { $name }
 world_find-buys = Bought: { $name }
@@ -128,14 +128,14 @@ world_find-spot-price = { $n } { $n ->
         [one] emerald
        *[other] emeralds
     } · { $at }
-world_find-then-mobs = Then on mobs, nearest first
+world_find-then-mobs = Then what mobs carry, nearest first
 world_find-more-places = { $n ->
         [one] { $n } more place
        *[other] { $n } more places
     }
 world_find-more-kinds = And { $n } more: type a longer word
 world_find-ahead = Look ahead
-    .tip = What the next villagers will sell, worked out from the world’s seed
+    .tip = What the next villagers will sell, worked out from the world's seed
 world_find-ahead-line = { $work }, { $level }, no. { $n } · { $price }
 
 world_find-hidden = { $n } more — in other mods

@@ -40,7 +40,7 @@ world_map-lists = Списки
     .tip = Гравці, мітки, споруди, цінне й сліди гравців
 # For a screen reader: the map's name, and what is said after it.
 world_map-map = Мапа світу
-    .tip = Стрілки рухають мапу, плюс і мінус наближають і віддаляють, Home — до гравця, M — обʼємний вигляд. Усе, що є на мапі, є і в «Списках».
+    .tip = Стрілки рухають мапу, плюс і мінус наближають і віддаляють, Home — до гравця, M — об’ємний вигляд. Усе, що є на мапі, є і в «Списках».
 # Instead of the map, for a world without land the map can read: none saved at all, or only the region files of
 # the games before 1.2 (`.mcr`).
 world_map-empty = У цьому світі немає збереженої землі — мапі нічого показати.
@@ -71,16 +71,16 @@ world_map-height-y = Y { $y }
 ## The map in 3D, a pilot (`world/solid_view.rs`): a square of chunks around the chunk picked, drawn in blocks
 # The square button over the map that opens it; in 3D the same button goes back. "3D" is the sign on the button.
 world_map-3d = 3D
-    .tip = Обʼємний вигляд (M): ділянка навколо вибраного чанка (проба)
+    .tip = Об’ємний вигляд (M): ділянка навколо вибраного чанка (проба)
     .back = Назад до мапи (M або Esc)
 # For a screen reader: the view's name, and what is said after it.
-world_map-3d-view = Ділянка світу в обʼємі
+world_map-3d-view = Ділянка світу в об’ємі
     .tip = Стрілки та W A S D зсувають, Q та E повертають, R та F нахиляють, плюс і мінус наближають і віддаляють, C — наблизити погляд, M або Esc — назад до мапи.
 # Along the view's bottom.
 world_map-3d-hint = Тягни мишкою — зсунеться, правою кнопкою — повернеться, коліщатко — ближче й далі. C — наблизити погляд, M — до мапи.
 world_map-3d-making = Збираю ділянку…
 world_map-3d-empty = Тут немає збереженої землі — нічого показати.
-world_map-3d-unsupported = Відеокарта цього компʼютера не може показати обʼємний вигляд.
+world_map-3d-unsupported = Відеокарта цього комп’ютера не може показати об’ємний вигляд.
 # The square's size: $n chunks along each side.
 world_map-3d-side = { $n } × { $n }
     .tip = Показати ділянку { $n } × { $n } { $n ->
@@ -114,7 +114,7 @@ world_map-3d-fly = Політ
     .tip = Летіти самому, як спостерігач у грі: W A S D, пробіл — вгору, Shift — вниз
 # A tick while flying: off, one walks.
 world_map-3d-through = Крізь блоки
-    .tip = Зніми позначку (або натисни N) — політ як у творчому режимі: стіни не пускають, пробіл двічі — стати на ноги чи злетіти.
+    .tip = Зніми галочку (або натисни N) — політ як у творчому режимі: стіни не пускають, пробіл двічі — стати на ноги чи злетіти.
 # How the land is shown in 3D, in the layers' panel: less for the computer to do, as usual, all there is; one by one.
 world_map-3d-looks = Вигляд у 3D
     .tip = Небо й час доби, гарна графіка, що показувати і якість.
@@ -144,7 +144,7 @@ world_map-3d-roof = Дах Незеру
 world_map-3d-thing-baby = Дитинча
 world_map-3d-thing-tame = Приручено
 world_map-3d-thing-health = Здоров’я: { $n }
-world_map-3d-thing-wears = Надягнено: { $list }
+world_map-3d-thing-wears = Вдягнено: { $list }
 world_map-3d-thing-inside = Усередині: { $list }
 world_map-3d-hour = Час доби
     .tip = Лише в цьому вигляді: у самому світі нічого не змінюється.
@@ -176,8 +176,8 @@ world_map-3d-chest-player = Гравець
 world_map-3d-chest-worn = Вдягнено
 world_map-3d-chest-hand = Друга рука
 world_map-3d-chest-carried = Інвентар
-world_map-3d-chest-ender = Ендер-скриня
-world_map-3d-chest-ender-of = Ендер-скриня: { $who }
+world_map-3d-chest-ender = Скриня Енду
+world_map-3d-chest-ender-of = Скриня Енду: { $who }
 world_map-3d-chest-more = Руки та решта
 world_map-3d-chest-taken = Зайнято { $n } з { $all }
 world_map-3d-chest-hint = Клітинки в кутку речі — у ній щось лежить. Клацни, щоб відкрити; Esc — назад.
@@ -227,26 +227,26 @@ world_map-3d-faster = Швидше (плюс або коліщатко)
 world_map-3d-slower = Повільніше (мінус або коліщатко)
 # Along the view's bottom while flying and walking (how fast is in the place line: world_map-3d-place-fly).
 world_map-3d-fly-hint =
-    Клацни по виду — мишка дивитиметься, Esc — відпустити. W A S D — летіти, пробіл і Shift — вгору й вниз, Ctrl — швидше, коліщатко — швидкість, C — наблизити погляд, M — до мапи. { $mode ->
+    Клацни на вигляд, щоб озиратися мишкою, Esc — відпустити її. W A S D — летіти, пробіл і Shift — вгору й вниз, Ctrl — швидше, коліщатко — швидкість, C — наблизити погляд, M — до мапи. { $mode ->
         [through] N — між блоками, як у творчому режимі.
        *[soars] Пробіл двічі — йти, N — крізь блоки.
     }
-world_map-3d-walk-hint = Клацни по виду — мишка дивитиметься, Esc — відпустити. W A S D — йти, пробіл — стрибок, Ctrl — бігти, Shift — підкрадатися, C — наблизити погляд, M — до мапи. Пробіл двічі — летіти, N — крізь блоки.
+world_map-3d-walk-hint = Клацни на вигляд, щоб озиратися мишкою, Esc — відпустити її. W A S D — йти, пробіл — стрибок, Ctrl — бігти, Shift — крастися, C — наблизити погляд, M — до мапи. Пробіл двічі — летіти, N — крізь блоки.
 # The card of a block pointed at in 3D: its place; whose respawn point a bed is ($who: the player's name); a
 # container never opened (a structure's chest), or empty; more kinds of things than shown ($n).
 world_map-3d-ripe = Достиг
 world_map-3d-grown = Виріс на { $n } %
 world_map-3d-power = Сигнал: { $n } з 15
 world_map-3d-honey = Мед: { $n } з { $all }
-world_map-3d-zoom = Наблизити погляд (тримай C, колесо — сильніше)
+world_map-3d-zoom = Наблизити погляд (тримай C, коліщатко — сильніше)
 world_map-3d-gate-none = Ніхто ще не був там, куди веде цей портал: { $place }.
 world_map-3d-gate-click = Клацни — пройти крізь портал
 world_map-3d-gate-right = Влети або натисни праву кнопку — пройти крізь портал
-world_map-3d-live = Світ відкрито в грі: вид оновлюється, коли гра зберігає.
-    .server = Сервер запущений: вид оновлюється, коли він зберігає світ.
+world_map-3d-live = Світ відкрито в грі: вигляд оновлюється, коли гра зберігає.
+    .server = Сервер запущений: вигляд оновлюється, коли він зберігає світ.
 world_map-3d-at = x { $x }, y { $y }, z { $z }
 world_map-3d-respawn = Тут відроджується { $who }
-world_map-3d-respawn-someone = Тут чиясь точка відродження (ім'я гравця невідоме)
+world_map-3d-respawn-someone = Тут чиясь точка відродження (ім’я гравця невідоме)
 world_map-3d-loot = Ще не відкривали: гра покладе здобич, коли відкриють.
 world_map-3d-empty-inside = Всередині порожньо
 world_map-3d-more = …і ще { $n }

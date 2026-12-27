@@ -22,7 +22,7 @@ world_side-player-mode = { $mode ->
 world_side-player-played = In dieser Welt: { $time }
 world_side-player-went = Strecke: { $km } km zu Fuß, schwimmend, reitend und fliegend
 world_side-player-mined = Abgebaute Blöcke: { $n }, davon Diamanterz: { $diamonds }
-world_side-player-fights = Besiegte Mobs: { $kills }, Tode: { $deaths }
+world_side-player-fights = Erlegte Kreaturen: { $kills }, Tode: { $deaths }
 world_side-player-level = Erfahrungslevel: { $n }
 world_side-marks = Markierungen
 
@@ -34,7 +34,7 @@ world_side-opened-line = Geöffnete Truhen: { $n } { $n ->
         [one] Chunk
        *[other] Chunks
     }
-    .text = Truhen und Fässer, die jemand geöffnet hat. Nichts Wertvolles, aber ein Zeichen, dass hier Spieler waren: Das Spiel stellt Truhen geschlossen hin. Das Zuschneiden lässt sie stehen, solange „Geöffnete Truhen behalten“ angehakt ist.
+    .text = Truhen und Fässer, die jemand geöffnet hat. Nichts Wertvolles, aber ein Zeichen, dass hier Spieler waren: Das Spiel stellt Truhen geschlossen hin. Das Zuschneiden lässt sie stehen, solange „{ world_trim-opened }“ angehakt ist.
 
 ## The chunk clicked on the map
 world_side-chunk = Chunk { $x }, { $z }

@@ -24,7 +24,7 @@ versions-requires = { $what ->
         [version] “{ $name }” için “{ $mod }” modunun tam olarak { $version } sürümü gerekiyor.
         [other] “{ $name }” için “{ $mod }” modunun belirli bir sürümü gerekiyor. Hangisi olduğu öğrenilemedi.
         [mod] “{ $name }” için “{ $mod }” modu gerekiyor, ama açık modlar arasında yok.
-       *[nothing] “{ $name }” için Modrinth’ten bir mod daha gerekiyor. Adı öğrenilemedi.
+       *[nothing] “{ $name }” için Modrinth'ten bir mod daha gerekiyor. Adı öğrenilemedi.
     }
 
 versions-newer = Seninkinden yeni · { $n }
@@ -68,5 +68,5 @@ versions-variant = Çeşit
 
 versions-install = Bu sürümü kur
 
-versions-hold = Kendiliğinden güncelleme
+versions-hold = Kendiliğinden güncellenmesin
     .tip = { care-pin-tip } { care-pin-update-tip }

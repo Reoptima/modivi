@@ -44,9 +44,9 @@ scan-fix-download = „{ $name }“ herunterladen
 
 scan-fix-replace = Durch { $version } ersetzen
 
-scan-library-off = Deine Mods brauchen „{ $name }“. Diese Mod ist ausgeschaltet.
-scan-library-choice = Für „{ $mod }“ konnte keine Mod ausgewählt werden. Prüfe die ausgeschalteten Mods in der Liste.
-scan-enable-changed = Die Mod konnte nicht eingeschaltet werden. Prüfe das Spiel und die Dateien erneut.
+scan-library-off = Deine Mods brauchen „{ $name }“. Dieser Mod ist ausgeschaltet.
+scan-library-choice = Für „{ $mod }“ konnte kein Mod ausgewählt werden. Prüfe die ausgeschalteten Mods in der Liste.
+scan-enable-changed = Der Mod konnte nicht eingeschaltet werden. Prüfe das Spiel und die Dateien erneut.
 scan-fix-enable = „{ $name }“ einschalten
 scan-fix-off = „{ $name }“ ausschalten
 scan-fix-keep-on = Eingeschaltet lassen
@@ -103,7 +103,7 @@ scan-dep-version = Für „{ $name }“ braucht es eine andere Version von „{ 
     }
 # One version of $mod can be put in for the mods that need it, and it does not suit $name. $rule: the versions $name takes;
 # $other: the version the others take.
-scan-dep-apart = „{ $name }“ funktioniert nur mit einer anderen Version von „{ $mod }“: Es braucht { $rule }, zu den anderen Mods passt { $other }. Zusammen mit ihnen startet es nicht.
+scan-dep-apart = „{ $name }“ funktioniert nur mit einer anderen Version von „{ $mod }“: Er braucht { $rule }, zu den anderen Mods passt { $other }. Zusammen mit ihnen startet er nicht.
 scan-dep-optional = „{ $name }“ funktioniert nicht mit jeder Version von „{ $dep }“: Passend ist { $rule }, installiert ist { $have }. Mit beiden zusammen startet das Spiel nicht.
 
 scan-rule-or = {" "}oder{" "}

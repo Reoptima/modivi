@@ -1,11 +1,11 @@
-crashflow-calm = Sin fallos
-crashflow-failed = Fallo
-crashflow-more = La línea de tiempo muestra los últimos fallos. Todas las fechas están en los detalles.
+crashflow-calm = Sin crasheo
+crashflow-failed = Crasheo
+crashflow-more = La línea de tiempo muestra los últimos crasheos. Todas las fechas están en los detalles.
 crashflow-uncertain = Es una pista. Que un mod aparezca en el fallo no demuestra que sea la causa.
 crashflow-authors = Errores similares en GitHub
 crashflow-both = Coincide en ambas búsquedas
 crashflow-one = Coincide en una búsqueda
-crashflow-ask = ¿Desactivar «{ $name }» para probar?
+crashflow-ask = ¿Desactivar “{ $name }” para probar?
 crashflow-off = Desactivar
 crashflow-keep = El archivo seguirá en la carpeta del juego. Evita abrir un mundo importante sin los mods necesarios.
 crashflow-try = Cómo comprobarlo

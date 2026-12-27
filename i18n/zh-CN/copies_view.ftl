@@ -43,7 +43,7 @@ copies_view-broken = 文件已损坏或没有写完：不能用它恢复
 copies_view-folder = 显示副本文件
 # For a screen reader: which copy the button is of.
 copies_view-folder-name = 显示副本文件：{ $when }
-copies_view-back = 恢复…
+copies_view-back = 恢复……
 copies_view-back-name = 用副本恢复世界：{ $when }
 copies_view-drop = 删除副本
 copies_view-drop-name = 删除副本：{ $when }

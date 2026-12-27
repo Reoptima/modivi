@@ -50,7 +50,7 @@ sharing-take-wifi = Wi-Fi ile
 
 sharing-take-wifi-hint = Paketin olduğu bilgisayar yakındaysa, aynı Wi-Fi ağındaysa ve orada “Wi-Fi ile paylaş”a zaten basıldıysa.
 
-sharing-take-wifi-find = Yakındaki paketleri bul
+sharing-take-wifi-find = Yakındaki mod paketlerini bul
 
 sharing-take-picture = Resimle
 
@@ -63,7 +63,7 @@ sharing-take-picture-choose = Resim seç…
 sharing-take-file = Dosyayla
 
 sharing-take-file-hint = Mod paketi dosyasını (.mrpack) düğmeyle seç ya da bu pencereye sürükle. Önce neyin değişeceğini gösteririm, sonra sorarım.
-sharing-take-file-choose = Paket dosyası seç…
+sharing-take-file-choose = Mod paketi dosyası seç…
 # The tip of the buttons that pick a file: they open the system's window for files.
 sharing-take-where = Dosya seçme penceresi doğrudan “İndirilenler”de açılır. Başka herhangi bir klasörden de seçebilirsin.
 
@@ -73,7 +73,7 @@ sharing-pack-saved = Mod paketi kaydedildi: { $file }
 
 sharing-pack-failed = Olmadı: mod paketi kaydedilemedi: { $error }
 
-sharing-picture-name = Minecraft { $mc } için paket
+sharing-picture-name = Minecraft { $mc } için mod paketi
 
 sharing-picture-mods = { $n } mod
 
@@ -104,9 +104,9 @@ sharing-picture-empty = Olmadı: seçtiğin dosyaların hiçbiri Modrinth'te yok
 
 sharing-give-title = Wi-Fi ile paylaşıyorum
 
-sharing-give-code = Paket kodu
+sharing-give-code = Mod paketi kodu
 
-sharing-give-how = Diğer bilgisayarda Modivi'yi aç, sonra “Daha fazla”, “Mod paketini paylaş”, “Başkasınınkini al” sekmesi ve “Wi-Fi ile”. Bu paket orada { $code } koduyla olacak.
+sharing-give-how = Diğer bilgisayarda Modivi'yi aç, sonra “{ main-nav-more }”, “{ sharing-title }”, “{ sharing-take }” sekmesi ve “{ sharing-take-wifi }”. Bu paket orada { $code } koduyla olacak.
 
 sharing-give-waiting = Paketin alınmasını bekliyorum…
 
@@ -142,7 +142,7 @@ sharing-give-resume-ok = Tekrar paylaş
 
 sharing-give-resume-no = Gerek yok
 
-sharing-take-title = Yakındaki paketler
+sharing-take-title = Yakındaki mod paketleri
 
 sharing-take-looking = Wi-Fi ağında paket arıyorum…
 
@@ -176,7 +176,7 @@ sharing-take-wrong = “{ $file }” dosyası listede yazdığı gibi gelmedi.
 
 sharing-get-from-friend = Dosyalar doğrudan diğer bilgisayardan gelecek — bunun için internet gerekmez.
 
-sharing-get-title = Wi-Fi ile paket alıyorum
+sharing-get-title = Wi-Fi ile mod paketi alıyorum
 
 sharing-get-step-list = Liste
 
@@ -211,7 +211,7 @@ sharing-get-cancel = Tamamen iptal et
 
 sharing-pick-title = Mod paketine neler konsun
 
-sharing-pick-hint = Paylaşmak istemediklerinin işaretini kaldır — ya da “İşaretleri kaldır”a basıp sadece gerekenleri işaretle. İşaretli modların çalışması için gerekenleri kendim koyarım.
+sharing-pick-hint = Paylaşmak istemediklerinin işaretini kaldır — ya da “{ windows-untick-all }”a basıp sadece gerekenleri işaretle. İşaretli modların çalışması için gerekenleri kendim koyarım.
 
 sharing-pick-find = Ara…
 
@@ -262,8 +262,8 @@ sharing-world-take-choose = Dünya dosyası seç…
 sharing-world-import = “{ $world }” dünyası modlarıyla birlikte kurulsun mu?
     .alone = “{ $world }” dünyası kurulsun mu?
 
-sharing-way-why-game = Paket "{ $theirs }" için, sende ise "{ $mine }" var: bu yüzden ayrı bir yükleme. Oyunun ve dünyaları değişmez.
-sharing-way-why-mods = "{ $game }" içinde zaten kendi modların var ve paket onlarsız hazırlandı: bu yüzden ayrı bir yükleme.
+sharing-way-why-game = Paket “{ $theirs }” için, sende ise “{ $mine }” var: bu yüzden ayrı bir yükleme. Oyunun ve dünyaları değişmez.
+sharing-way-why-mods = “{ $game }” içinde zaten kendi modların var ve paket onlarsız hazırlandı: bu yüzden ayrı bir yükleme.
 sharing-way-name = { $name } { $mc }
 sharing-way-pick = Yeni yüklemenin klasörü nerede oluşturulsun
 

@@ -6,7 +6,7 @@ world_side-no-land = 这个世界还没有地形：还没有人在里面玩过�
 ## Players and marks
 world_side-players = 玩家
 world_side-player-seen = 最后一次在游戏里：{ $when }
-world_side-more = 详细
+world_side-more = 详情
 world_side-player-place = { $place } · x { $x }, z { $z }
 world_side-player-go = 在地图上显示
 world_side-player-things = 物品
@@ -31,7 +31,7 @@ world_side-marks = 标记
 world_side-traces = 玩家的痕迹
 # $n: in how many chunks. The chests players opened: not worth keeping, but kept.
 world_side-opened-line = 打开过的箱子：{ $n } 个区块
-    .text = 有人打开过的箱子和木桶。它们不算珍贵，但说明有玩家来过这里：游戏放的箱子都是关着的。勾选“保留打开过的箱子”时，修剪会留下它们。
+    .text = 有人打开过的箱子和木桶。它们不算珍贵，但说明有玩家来过这里：游戏放的箱子都是关着的。勾选“{ world_trim-opened }”时，修剪会留下它们。
 
 ## The chunk clicked on the map
 world_side-chunk = 区块 { $x }, { $z }

@@ -16,7 +16,7 @@ access-never = Nunca
 access-contrast = Modo de alto contraste
     .text = Cores nítidas: texto, bordas e ícones ficam mais fáceis de ver.
 # Under a part's choices, when the system has it on now.
-access-contrast-system = O alto contraste está ligado no sistema agora.
+access-contrast-system = O alto contraste está ativado no sistema agora.
 access-text = Tamanho do texto
     .text = Tudo na janela fica maior: texto, botões, ícones.
     .keys = As teclas também mudam: { $key } com mais ou menos; { $key } e 0 voltam ao tamanho do sistema.
@@ -24,8 +24,8 @@ access-text = Tamanho do texto
 access-text-system = O texto do sistema está maior que o normal: { $n }%.
 access-calm = Reduzir movimento
     .text = Janelas e listas aparecem na hora, sem movimentos suaves.
-access-calm-system = Os efeitos de animação estão desligados no sistema agora.
-access-calm-playful = Também desliga as animações divertidas de “{ setup-title }”.
+access-calm-system = Os efeitos de animação estão desativados no sistema agora.
+access-calm-playful = Também desativa as animações divertidas de “{ setup-title }”.
 access-messages = Mensagens
     .text = Embaixo da janela aparece uma mensagem com o que foi feito e o botão “{ windows-undo }”.
 access-stay = Mensagens não somem sozinhas
@@ -48,7 +48,7 @@ access-welcome-use = Usar no Modivi
 # For a screen reader: the same tick, with what it is about.
 access-welcome-use-for = Usar no Modivi: { $what }
 # $n: the system's text size in per cent.
-access-welcome-text = Texto maior: { $n }%
+access-welcome-text = { access-text }: { $n }%
 # $n: seconds.
 access-welcome-notices = Notificações ficam mais tempo: { $n } { $n ->
         [one] segundo

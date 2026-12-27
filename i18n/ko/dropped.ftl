@@ -31,7 +31,7 @@ dropped-replaces = 버전 { $version } 대신 들어가고, 예전 것은 백업
 
 dropped-same = 똑같은 버전({ $version })이 이미 있어요.
 
-dropped-older = 버전 { $version }이 이미 있어요. 이 파일보다 새것이에요.
+dropped-older = 버전 { $version }이(가) 이미 있어요. 이 파일보다 새것이에요.
 
 dropped-fits = 지금 게임({ $game })에 맞아요.
 
@@ -55,7 +55,7 @@ dropped-newer-online = Modrinth에 더 새 버전({ $version })이 있어요. �
 
 dropped-odd-name = 파일 이름이 이상해서 설치하지 않을게요.
 
-dropped-name-taken = mods 폴더에 같은 파일 이름의 다른 모드 ‘{ $name }’가 이미 있어요. 파일 이름을 바꾸고 다시 넣으세요.
+dropped-name-taken = mods 폴더에 같은 파일 이름의 다른 모드 ‘{ $name }’이(가) 이미 있어요. 파일 이름을 바꾸고 다시 넣으세요.
 
 dropped-twice = 이 파일들 중에 이 모드의 더 새 버전이 있어요. 그걸 설치하고 이건 건너뛸게요.
 

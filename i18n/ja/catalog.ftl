@@ -6,19 +6,19 @@ catalog-newest = 新しい順
 
 catalog-updated = 最近アップデートされた
 
-catalog-about = あなたのゲーム（{ $game }）に合うものだけが出ます。Modに必要なものは、いっしょに入ります。
-catalog-quiz = 何をさがせばいいかわからない？
+catalog-about = あなたのゲーム（{ $game }）に合うものだけが出ます。Modに必要なものは、一緒に入ります。
+catalog-quiz = 何を探せばいいかわからない？
     .link = { quiz-title }
 
 catalog-datapacks-about = { $loader }用のMod版もある[データパック](term-datapack)です。Modのフォルダーに入り、すべてのワールドでそのまま使えます。
 
-catalog-hint = 何をさがしますか？ 英語のほうがいいです：map, furniture…
+catalog-hint = 何を探しますか？ 英語のほうがいいです：map, furniture…
 
 catalog-error = うまくいきませんでした：{ $error }
 
-catalog-nothing = 何も見つかりませんでした。ほかの言葉をためしてください。英語のほうがいいです。
+catalog-nothing = 何も見つかりませんでした。ほかの言葉を試してください。英語のほうがいいです。
 
-catalog-nothing-filters = 何も見つかりませんでした。フィルターを少し外すか、ほかの言葉でさがしてください。
+catalog-nothing-filters = 何も見つかりませんでした。フィルターを少し外すか、ほかの言葉で探してください。
 
 catalog-install = 入れる
 
@@ -50,7 +50,7 @@ catalog-side-client = ゲームの中
     .tip = 自分のゲームで動くMod。入れたままで、どのサーバーにも入れます。
 
 catalog-side-server = サーバー
-    .tip = サーバー用のMod。プレイヤーは入れなくてだいじょうぶです。
+    .tip = サーバー用のMod。プレイヤーは入れなくて大丈夫です。
 
 catalog-head-categories = カテゴリー
 
@@ -62,9 +62,9 @@ catalog-head-resolutions = 解像度
 catalog-head-performance = パソコンへの負担
     .tip = シェーダーの重さです。弱いパソコンなら「低い」を選んでください。
 
-catalog-tags-waiting = カテゴリーを読みこみ中…
+catalog-tags-waiting = カテゴリーを読み込み中…
 
-catalog-tags-failed = カテゴリーを読みこめませんでした。
+catalog-tags-failed = カテゴリーを読み込めませんでした。
 
 catalog-tags-again = もう一度
 

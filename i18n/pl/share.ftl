@@ -14,7 +14,7 @@ share-server-put = Wrzuć wszystkie pliki .jar z tego folderu do folderu mods na
 
 share-server-loader = Serwer potrzebuje { $loader } { $version } dla Minecraft { $mc }.
 
-share-server-no-loader = Serwer potrzebuje Minecraft { $mc }.
+share-server-no-loader = Serwer potrzebuje Minecrafta { $mc }.
 
 share-server-taken = Wzięto: { $n }.
 
@@ -41,7 +41,7 @@ share-other-loader = W modpacku są mody dla { $theirs }, a ty masz { $mine }.
 
 share-offline = Brak połączenia z Modrinth: na razie nie ma z czym porównać plików i nie udało się sprawdzić wersji modów z modpacka. Gdy nie wiadomo, co jest nowsze, ty decydujesz.
 
-share-lan-offline = Brak połączenia z Modrinth. Nie mogę sprawdzić plików z drugiego komputera. Sprawdź zaznaczenie.
+share-lan-offline = Brak połączenia z Modrinth. Nie mogę teraz sprawdzić plików z drugiego komputera. Sprawdź zaznaczenie.
 
 share-strange = Mod to program. Mody bez zaznaczenia nie są z Modrinth: Modrinth nie zna tych plików i nie ma z czym ich porównać. Zaznacz je, jeśli ufasz osobie, od której są.
 
@@ -68,11 +68,11 @@ share-group-newer = W modpacku jest nowsze — zaktualizować
 
 share-group-unsure = Nie wiadomo, co jest nowsze — zastąpić wersją z modpacka?
 
-share-group-friend = Nie masz — weź przez Wi-Fi
+share-group-friend = Nie masz — wziąć przez Wi-Fi
 
-share-group-friend-unknown = Nie masz — weź przez Wi-Fi (Modrinth nie zna tych plików)
+share-group-friend-unknown = Nie masz — wziąć przez Wi-Fi (Modrinth nie zna tych plików)
 
-share-group-strange = Mody spoza Modrinth — zainstaluj, jeśli ufasz nadawcy
+share-group-strange = Mody spoza Modrinth — zainstalować, jeśli ufasz nadawcy
 
 share-picture-none = na tym obrazku nie ma modpacka Modivi
 
@@ -95,13 +95,13 @@ share-world-programs = Pominę { $n ->
    *[other] ich
 } nie potrzebuje.
 
-share-group-settings = Ustawienia paczki
-share-settings-line = Ustawienia modów i gry z paczki: { $n } { $n ->
+share-group-settings = Ustawienia modpacka
+share-settings-line = Ustawienia modów i gry z modpacka: { $n } { $n ->
     [one] plik
     [few] pliki
    *[many] plików
 }
-share-settings-put = Ustawienia z paczki są na miejscu: { $n } { $n ->
+share-settings-put = Ustawienia z modpacka są na miejscu: { $n } { $n ->
     [one] plik
     [few] pliki
    *[many] plików

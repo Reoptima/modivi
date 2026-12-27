@@ -52,7 +52,7 @@ versions-is-now = Ця версія стоїть зараз
 versions-update = Оновити до { $version }
 
 versions-back = Повернути { $version }…
-    .tip = Та, що стоїть зараз, піде в бекап — її можна повернути у вікні «{ history-title }»
+    .tip = Та, що стоїть зараз, піде в резервну копію — її можна повернути у вікні «{ history-title }»
 
 versions-pin = Закріпити, щоб «Оновити все» її не чіпало
 
@@ -72,5 +72,5 @@ versions-variant = Варіант
 
 versions-install = Поставити цю версію
 
-versions-hold = Не оновлювати самому
+versions-hold = Не оновлювати автоматично
     .tip = { care-pin-tip } { care-pin-update-tip }

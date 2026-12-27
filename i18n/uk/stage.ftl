@@ -16,7 +16,7 @@ stage-busy = { $what ->
    *[old] Залишилося як було: { $names }. Їм потрібна нова версія «{ $name }», а її поставити не вдалося.
 }
 # Mods that were to be switched off for updates, which did not go in after all. $names: these mods.
-stage-idle = Залишилося ввімкненим: { $names }. Оновлення, заради яких це треба було вимкнути, не встали.
+stage-idle = Залишилося ввімкненим: { $names }. Оновлення, заради яких це треба було вимкнути, не встановилися.
 # A move to another version of the game did not happen: files did not download. $lost: which.
 stage-move-lost = Гра залишилася на попередній версії, нічого не змінилося. Не завантажилося: { $lost }.
 # The same: the new files, once downloaded, would bring a problem. $problem: the problem, a sentence.

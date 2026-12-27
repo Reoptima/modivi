@@ -120,7 +120,7 @@ world_portal-break = 准备拆掉
 world_portal-own = 我在这里自己建
     .tip = 在这个点把一个 4 × 5 框架里的 2 × 3 新传送门加入计划。可以用输入框或“{ world_portal-own-elsewhere }”来移动它。
 world_portal-along = 沿 { $axis } 方向
-world_portal-floor-fair = 那里还没人去过：在公平游戏中，Modivi 不显示那里是什么地面
+world_portal-floor-fair = 那里还没人去过：在公平模式中，Modivi 不显示那里是什么地面
 world_portal-floor-here = 站在地面上：Y { $y }
 world_portal-floor = 附近的地面：Y { $y }，比这个点{ $way ->
         [higher] 高
@@ -128,7 +128,7 @@ world_portal-floor = 附近的地面：Y { $y }，比这个点{ $way ->
     } { $n } 格
 world_portal-floor-set = 放到地面上
 world_portal-floor-none = 这个点附近没有地面
-world_portal-lava = 这个位置下面有岩浆
+world_portal-lava = 这个位置下面有熔岩
 world_portal-show-there = { $side ->
         [nether] 在下界中查看
        *[overworld] 在主世界中查看
@@ -242,7 +242,7 @@ world_portal-route-straight = 直走：向{ $dir ->
 world_portal-route-height = { $way ->
         [up] 上升 { $n }
         [down] 下降 { $n }
-       *[flat] 平的
+       *[flat] 持平
     }：下界传送门的高度是 { $a } 和 { $b }
 world_portal-route-height-unknown = 等下界的传送门建好，才知道路的高度
 world_portal-route-axes = 沿 x 和 z 走 { $n } 格：先向{ $xdir ->

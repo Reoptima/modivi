@@ -17,7 +17,7 @@ world_layers-colors-biome = 생물 군계
 world_layers-layers = 지도에 보이기
 world_layers-layer-marks = 플레이어
 world_layers-layer-more-marks = 침대, 죽은 곳, 표시
-world_layers-layer-opened = 열린 상자
+world_layers-layer-opened = 열어 본 상자
     .tip = 플레이어가 열어서 비운 상자와 통이에요. 여기 왔었다는 흔적이에요. 오른쪽 숫자는 그것이 있는 청크 수예요.
 world_layers-layer-structures = { world_side-structures }
 world_layers-at-height = 높이 Y { $y }에 있는 것만 보여요
@@ -27,7 +27,7 @@ world_layers-layer-spawners = 몬스터 생성기
     .tip = 어두운 우리: 몬스터가 나오는 곳이에요. 지도를 가까이 하면 보여요.
 world_layers-layer-finds = { world-finds }
 world_layers-more = 더 보기
-    .tip = 덜 쓰는 것: 열린 상자, 지하 구조물, 몬스터 생성기.
+    .tip = 덜 쓰는 것: 열어 본 상자, 지하 구조물, 몬스터 생성기.
 # A layer greyed in fair play, on hovering it.
 world_layers-fair-hidden = 페어 플레이에서 숨김
 # The game's keys, as switches under «Ещё».
@@ -55,12 +55,12 @@ world_layers-recent =
 world_layers-biome-line = { $name }: 청크 { $n }개
 world_layers-biome-more = 그 밖에 생물 군계 { $n }개
 world_layers-biome-less = 줄여 보기
-world_layers-picture = 지도를 그림으로 저장 (F2)
-    .tip = 이 차원의 지도 전체를 지금 고른 색으로 ‘다운로드’에 그림으로 저장해요.
-world_layers-picture-saving = 그림을 저장하는 중…
-world_layers-picture-saved = 그림은 ‘다운로드’에 있어요: { $file }
+world_layers-picture = 지도를 이미지로 저장 (F2)
+    .tip = 이 차원의 지도 전체를 지금 고른 색으로 ‘다운로드’에 이미지로 저장해요.
+world_layers-picture-saving = 이미지를 저장하는 중…
+world_layers-picture-saved = 이미지는 ‘다운로드’에 있어요: { $file }
 world_layers-picture-none = 아직 저장할 것이 없어요.
-world_layers-picture-failed = 그림을 저장하지 못했어요: { $error }
+world_layers-picture-failed = 이미지를 저장하지 못했어요: { $error }
 world_layers-bare = 지도 위의 것 모두 숨기기 (F1)
     .tip = 게임의 F1처럼 지도 위의 것이 모두 숨겨지고 지도만 남아요. 되돌리려면 F1, Esc 또는 지도 구석의 버튼을 눌러요.
 
@@ -69,7 +69,7 @@ world_layers-spawner = 몬스터 생성기, 높이 { $y }
 world_layers-group = { $name } 외 구조물 { $n }개
 world_layers-group-kind = { $name }: { $n }
 world_layers-group-other = 그 밖: { $n }
-world_layers-group-zoom = 클릭하면 지도가 가까워지고 하나하나 표시가 따로 나와요
+world_layers-group-zoom = 클릭하면 지도가 가까워지고 하나하나 아이콘이 따로 나와요
 
 world_layers-layer-traders = { world_things-group-traders }
     .tip = 거래하는 주민과 떠돌이 상인. 아이콘을 클릭하면 거래를 볼 수 있어요.

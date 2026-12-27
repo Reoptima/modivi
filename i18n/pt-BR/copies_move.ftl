@@ -8,9 +8,9 @@ copies_move-short = Faltam { $lack }. Desmarque um mundo que não faça falta ou
 
 copies_move-undo = Voltar a como era antes da passagem para { $mc }?
 copies_move-undo-as = { $days ->
-        [0] Os mods, o loader e a instalação no launcher vão ficar como hoje às { $time }.
-        [1] Os mods, o loader e a instalação no launcher vão ficar como ontem às { $time }.
-       *[other] Os mods, o loader e a instalação no launcher vão ficar como em { $when }.
+        [0] Os mods, o carregador e a instalação no launcher vão ficar como hoje às { $time }.
+        [1] Os mods, o carregador e a instalação no launcher vão ficar como ontem às { $time }.
+       *[other] Os mods, o carregador e a instalação no launcher vão ficar como em { $when }.
     }
 copies_move-back-title = Trazer também os mundos das cópias
 copies_move-back-about = Estes mundos já foram abertos no { $mc }, e o jogo antigo não vai abri-los direito. Antes da passagem eu fiz cópias deles.

@@ -54,7 +54,7 @@ sharing-take-wifi-find = Chercher des modpacks à côté
 
 sharing-take-picture = Par une image
 
-sharing-take-picture-hint = Copie l'image du modpack dans le chat et appuie sur « { sharing-take-paste } » (ou { $keys }). Une image enregistrée dans un fichier : choisis-la avec le bouton ou glisse-la dans cette fenêtre.
+sharing-take-picture-hint = Copie l'image du modpack dans le chat et clique sur « { sharing-take-paste } » (ou { $keys }). Une image enregistrée dans un fichier : choisis-la avec le bouton ou glisse-la dans cette fenêtre.
 # The buttons of the card «Картинкой»: the clipboard as Ctrl+V, and a picture in a file.
 sharing-take-paste = Coller l'image
     .tip = Je prends l'image que tu as copiée, comme avec { $keys }, et je te montre ce qu'il y a dans ce modpack.
@@ -90,7 +90,7 @@ sharing-picture-shaders = { $n ->
        *[other] { $n } shaders
     }
 
-sharing-picture-how = Copie cette image et appuie sur « { sharing-take-paste } » ou { $keys } dans Modivi – et tu auras le même modpack.
+sharing-picture-how = Copie cette image et clique sur « { sharing-take-paste } » ou { $keys } dans Modivi – et tu auras le même modpack.
 
 sharing-picture-left = { $n ->
         [1] N'a pas pu aller dans l'image, car il n'est pas sur Modrinth : { $names }. Un fichier comme ça ne passe que dans un fichier de modpack.
@@ -115,7 +115,7 @@ sharing-give-title = Je partage par Wi-Fi
 
 sharing-give-code = Code du modpack
 
-sharing-give-how = Sur l'autre ordinateur, ouvre Modivi, puis « Plus », « Partager un modpack », l'onglet « Prendre celui de quelqu'un » et « Par Wi-Fi ». Ce modpack y sera avec le code { $code }.
+sharing-give-how = Sur l'autre ordinateur, ouvre Modivi, puis « { main-nav-more } », « { sharing-title } », l'onglet « { sharing-take } » et « { sharing-take-wifi } ». Ce modpack y sera avec le code { $code }.
 
 sharing-give-waiting = J'attends que quelqu'un prenne le modpack…
 
@@ -220,7 +220,7 @@ sharing-get-cancel = Tout annuler
 
 sharing-pick-title = Ce qu'on met dans le modpack
 
-sharing-pick-hint = Décoche ce que tu ne veux pas partager – ou clique sur « Tout décocher » et coche seulement ce qu'il faut. Ce dont les mods cochés ont besoin pour se lancer, je le mets moi-même.
+sharing-pick-hint = Décoche ce que tu ne veux pas partager – ou clique sur « { windows-untick-all } » et coche seulement ce qu'il faut. Ce dont les mods cochés ont besoin pour se lancer, je le mets moi-même.
 
 sharing-pick-find = Chercher…
 
@@ -271,11 +271,11 @@ sharing-world-take-choose = Choisir le fichier du monde…
 sharing-world-import = Installer le monde « { $world } » avec ses mods ?
     .alone = Installer le monde « { $world } » ?
 
-sharing-way-why-game = Le pack est fait pour « { $theirs } » et tu as « { $mine } » : donc une configuration à part. Ton jeu et ses mondes ne changent pas.
-sharing-way-why-mods = « { $game } » a déjà ses propres mods, et le pack a été fait sans eux : donc une configuration à part.
+sharing-way-why-game = Le modpack est fait pour « { $theirs } » et tu as « { $mine } » : donc une configuration à part. Ton jeu et ses mondes ne changent pas.
+sharing-way-why-mods = « { $game } » a déjà ses propres mods, et le modpack a été fait sans eux : donc une configuration à part.
 sharing-way-name = { $name } { $mc }
 sharing-way-pick = Où créer le dossier de la nouvelle configuration
 
-sharing-get-blocked = Fichiers bloqués par l’antivirus : { $n }. Je ne les téléchargerai plus.
+sharing-get-blocked = Fichiers bloqués par l'antivirus : { $n }. Je ne les téléchargerai plus.
 
-sharing-changed-pack = Si le pack a changé, annule le transfert et sélectionne-le à nouveau.
+sharing-changed-pack = Si le modpack a changé, annule le transfert et sélectionne-le à nouveau.

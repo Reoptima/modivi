@@ -379,7 +379,7 @@ world_portal-put-off = { $again ->
     }
 world_portal-again = Mover
 world_portal-put-start = Poner
-world_portal-player = Donde el jugador
+world_portal-player = Donde está el jugador
     .tip = Donde estaba el jugador cuando se guardó el mundo por última vez
 world_portal-player-at = x { $x }, z { $z }
 world_portal-by-coords = Por coordenadas
@@ -399,5 +399,5 @@ world_portal-route-badge = { $n ->
         [1] Lugar 1, de dónde sales. Haz clic para moverlo.
        *[other] Lugar 2, adónde vas. Haz clic para moverlo.
     }
-world_portal-route-click = Para mover un lugar: “{ world_portal-again }” en la ficha o un clic en su señal del mapa. Las fichas de los chunks vuelven cuando pulses “{ world_portal-done }”.
+world_portal-route-click = Para mover un lugar: “{ world_portal-again }” en la ficha o un clic en su icono del mapa. Las fichas de los chunks vuelven cuando pulses “{ world_portal-done }”.
 world_portal-click = Para mover el lugar o tu propio portal, usa los botones de la ficha. Las fichas de los chunks vuelven cuando pulses “{ world_portal-done }”.

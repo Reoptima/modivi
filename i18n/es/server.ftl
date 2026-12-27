@@ -9,7 +9,7 @@ server-address = Dirección del servidor
 
 server-empty = Todavía no hay servidores en el juego.
 
-server-empty-how = Escribe una dirección arriba o añade el servidor en el propio juego: pulsa “Multijugador” y luego “Añadir servidor”. Después pulsa aquí “Comprobar otra vez”.
+server-empty-how = Escribe una dirección arriba o añade el servidor en el propio juego: pulsa “Multijugador” y luego “Añadir servidor”. Después pulsa aquí “{ common-check-again }”.
 
 server-asking = Preguntando al servidor…
 
@@ -75,7 +75,7 @@ server-mods-cut = El servidor no envió la lista completa de mods: es demasiado 
 
 server-neoforge = El servidor usa NeoForge: no dice de antemano qué mods tiene. Solo he comprobado la versión del juego. La lista de mods suele estar en la web del servidor, o la tiene su dueño.
 
-server-no-mods = El servidor no dice qué mods tiene: así lo hacen los servidores normales y los de Fabric. Solo he comprobado la versión del juego. La lista de mods suele estar en la web del servidor, o la tiene su dueño.
+server-no-mods = El servidor no dice qué mods tiene: es lo habitual en los servidores normales y en los de Fabric. Solo he comprobado la versión del juego. La lista de mods suele estar en la web del servidor, o la tiene su dueño.
 
 server-ms = Respuesta: { $ms } ms
 

@@ -8,8 +8,8 @@ space-counting = Je compte…
 space-again = Recompter
     .tip = Relire tous les dossiers, pas seulement ceux où quelque chose a changé
 space-first = Je compte ce qui prend combien. Pas besoin d'attendre : ça se fait en arrière-plan.
-space-folder = Dossier du jeu — { $size }
-space-everything = Avec les jeux des autres launchers — { $size }
+space-folder = Dossier du jeu – { $size }
+space-everything = Avec les jeux des autres launchers – { $size }
 space-reveal = Montrer dans le dossier
 
 space-group-worlds = Mondes
@@ -30,7 +30,7 @@ space-label-leftover = reste d'un mod retiré
 space-label-old = ancien
     .tip = De vieux fichiers qui ne servent plus.
 space-label-yours = à toi
-    .tip = Mondes, captures et cartes. Ils ne reviennent pas tout seuls, c'est pourquoi ils ne sont pas dans « { space-free-title } ».
+    .tip = Mondes, captures et cartes. Ils ne reviennent pas tout seuls, c'est pourquoi ils ne sont pas dans « { space-free-title } ».
 
 space-what-world =
     .tip = Le monde sans les caches des mods : terrain, joueurs, objets. Clique sur « Détails » pour voir ce qu'il contient.
@@ -129,7 +129,7 @@ space-what-block-log = Journal des blocs modifiés
 space-what-other =
     .tip = Modivi ne connaît pas ce dossier. Sa taille est affichée ; ce qu'il contient, mieux vaut le regarder toi-même.
 space-what-loose = Fichiers dans le dossier du jeu
-    .tip = Les réglages du jeu (options.txt), la liste des serveurs et d'autres fichiers posés dans le dossier du jeu.
+    .tip = Les options du jeu (options.txt), la liste des serveurs et d'autres fichiers posés dans le dossier du jeu.
 space-what-terrain = Terrain : { $dim }
     .tip = Blocs, créatures et constructions. C'est le monde lui-même.
 space-what-players = Joueurs
@@ -166,7 +166,7 @@ space-ask-setting = Changer un réglage de { $name } ?
 space-ask-row = { $setting } : { $then }
 space-ask-was = En ce moment : { $was }
 space-freed = { $size } libérés
-space-locked = Impossible de supprimer : les fichiers sont utilisés. Ferme le jeu et réessaie.
+space-locked = Ça n'a pas marché : les fichiers à supprimer sont utilisés. Ferme le jeu et réessaie.
 space-not-batch = Ce n'est pas une copie de « { history-title } » : je ne le supprime pas.
 
 space-hint-land = { $name } crée du nouveau terrain jusqu'à { $chunks } { $chunks ->
@@ -280,22 +280,22 @@ space-far-gen = { $name } construit une image pour Voxy
     }, avec les chunks normaux, mais ils ne sont pas enregistrés dans le monde.
 space-far-scale = Les cercles ne sont pas à l'échelle : sinon la distance d'affichage normale serait un point.
 space-why-title = Ce que sont ces fichiers et ce qui se passe si on les supprime
-space-why-land = Terrain du monde — { $size }
+space-why-land = Terrain du monde – { $size }
     .what = C'est le monde lui-même : tout ce que tu as vu et construit.
     .vss = { $name } y ajoute aussi le nouveau terrain qu'il crée au loin, jusqu'à { $n } { $n ->
         [one] chunk
        *[other] chunks
     } autour.
     .after = Modivi ne propose pas de le supprimer : c'est à toi.
-space-why-voxy = Image lointaine de Voxy — { $size }
+space-why-voxy = Image lointaine de Voxy – { $size }
     .what = Une image du monde au loin, pour voir loin. Le monde lui-même n'y change pas.
     .after = Si tu la supprimes, le monde reste comme avant. Près de toi, Voxy refait l'image pendant que tu joues.
     .vss = Pour que { $name } renvoie le terrain lointain, ses réglages (dans les réglages vidéo) ont un bouton « Re-download Terrain ».
     .gen = { $name } refait sa part tout seul : Modivi retire aussi sa liste de ce qui est déjà construit.
-space-why-store = Réserve de { $name } — { $size }
+space-why-store = Réserve de { $name } – { $size }
     .what = Du terrain lointain déjà prêt, pour l'envoyer plus vite à Voxy. Le monde lui-même ne change pas à cause de lui.
     .after = Si tu la supprimes, le monde et l'image de Voxy restent comme avant. Le mod refait la réserve quand il renverra du terrain.
-space-why-dh = Distant Horizons — { $size }
+space-why-dh = Distant Horizons – { $size }
     .what = Une image du monde au loin pour Distant Horizons. Le monde lui-même n'y change pas.
     .after = Si tu la supprimes, le monde reste comme avant, et Distant Horizons refait l'image.
 space-why-trim = L'élagage et ces fichiers
@@ -305,7 +305,7 @@ space-why-trim = L'élagage et ces fichiers
 space-home = On peut libérer { $size } : caches des mods et vieux fichiers.
 
 space-big = Les plus gros mods et packs
-    .hint = Si tu n'as pas besoin de l'un d'eux, ouvre-le et clique sur « Retirer ».
+    .hint = Si tu n'as pas besoin de l'un d'eux, ouvre-le et clique sur « { pages-remove } ».
 
 space-others = Autres launchers
     .about = Leurs jeux sont dans leurs propres dossiers. Pour voir un jeu en détail, ouvre-le ici.
@@ -316,7 +316,7 @@ space-others-open = Ouvrir
 space-official = Launcher officiel
 
 space-world-total = Le monde prend { $size }
-space-world-caches = dont caches des mods — { $size }
+space-world-caches = dont caches des mods – { $size }
 space-what-downloads = Téléchargements inachevés
     .tip = Morceaux de fichiers dont le téléchargement s'est coupé. Si on réessaie, Modivi reprend à partir d'eux.
     .after = Si ce téléchargement est réessayé, il recommence depuis le début.

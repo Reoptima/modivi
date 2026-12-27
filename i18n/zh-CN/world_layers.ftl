@@ -69,7 +69,7 @@ world_layers-spawner = 刷怪笼，高度 { $y }
 world_layers-group = { $name } 和另外 { $n } 个结构
 world_layers-group-kind = { $name }：{ $n }
 world_layers-group-other = 其他：{ $n }
-world_layers-group-zoom = 点击即可放大地图，每个都会有自己的标记
+world_layers-group-zoom = 点击即可放大地图，每个都会有自己的图标
 
 world_layers-layer-traders = { world_things-group-traders }
     .tip = 会交易的村民和流浪商人。点击图标查看交易。

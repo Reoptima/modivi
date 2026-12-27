@@ -41,7 +41,7 @@ own_server-runs-plain = { $engine } · Minecraft { $mc }
 own_server-runs-vanilla = Minecraft { $mc } sans mods
 own_server-runs-unknown = { $engine } · impossible de savoir la version du jeu
 # The game's own server, without a mod loader, while there are mods in its folder.
-own_server-mods-idle = Le serveur n'a pas de [chargeur de mods](term-loader) : les mods restent dans leur dossier et ne marcheront pas.
+own_server-mods-idle = Le serveur n'a pas de [chargeur de mods](term-loader) : les mods restent dans leur dossier et ne marcheront pas.
 # $address: where it answers ("127.0.0.1:25565"); $online, $max: how many play, and how many may.
 own_server-answers = Le serveur répond à [{ $address }](term-address) : { $online } joueurs sur { $max }
     .note = Tant que le serveur est démarré, Modivi ne change pas ses fichiers. Regarder et comparer reste possible.
@@ -55,7 +55,7 @@ own_server-eula-open = Ouvrir eula.txt
 own_server-again = { common-check-again }
     .tip = Relire le dossier du serveur et demander s'il est démarré
 own_server-world = Ouvrir le monde
-    .tip = La carte du monde de ce serveur, ses joueurs et leurs progrès. Ici, le monde est seulement regardé : Modivi n'y change rien.
+    .tip = La carte du monde de ce serveur, ses joueurs et leurs progrès. Ici, tu peux seulement regarder : Modivi ne change rien dans le monde.
 own_server-folder = Ouvrir le dossier
 own_server-history = { history-title }
     .tip = Ce que Modivi a changé sur ce serveur. Chaque changement peut être annulé.
@@ -91,9 +91,9 @@ own_server-game-apart = Le serveur a { $server } et le client { $mine }. Il faut
 # $engine: the server's loader.
 own_server-loader-where = Modivi ne change pas le chargeur du serveur. Il s'installe avec l'installateur pour serveur du site de { $engine }.
 own_server-loader-none = Le serveur n'a pas de [chargeur de mods](term-loader). Il s'installe avec un installateur pour serveur, par exemple celui du site de Fabric. Modivi n'y touche pas.
-own_server-to-server = Installer sur le serveur
+own_server-to-server = Synchroniser avec le client
     .tip = Mettre sur le serveur les mods du modpack client dont il a besoin, remplacer les autres versions par les tiennes et retirer les mods côté client. Je te montre d'abord une liste avec des cases à cocher.
-    .ok = Installer
+    .ok = Synchroniser
     .note = Je change des choses dans le dossier du serveur « { $name } ». Tout ce qui est remplacé ou retiré va dans une copie : tu peux l'annuler dans « { history-title } » de ce serveur.
 own_server-to-game = Récupérer du serveur
     .tip = Mettre dans le client les mods du serveur qu'il n'a pas, et leurs versions plus récentes. Je te montre d'abord une liste avec des cases à cocher.
@@ -105,7 +105,7 @@ own_server-nothing = Rien à changer : tout correspond déjà
 # A batch for a server that is running. $name: the server's folder.
 own_server-running = Le serveur « { $name } » est démarré
     .ok = { own_server-again }
-    .note = Tant que le serveur est démarré, les mods ne sont pas changés : il les tient, et les nouveaux ne marcheraient qu'après un redémarrage. Arrête le serveur, puis appuie sur « { own_server-again } ».
+    .note = Tant que le serveur est démarré, les mods ne sont pas changés : il les utilise, et les nouveaux ne marcheraient qu'après un redémarrage. Arrête le serveur, puis clique sur « { own_server-again } ».
 
 ## The groups of mods, folded, by where they run; $n: how many in each
 own_server-group-both = Client et serveur ({ $n })
@@ -124,7 +124,7 @@ own_server-row-not-mine = { $name } – pas dans le client
 # $names: the mods' names, joined; $n: how many.
 own_server-row-same = Pareils ({ $n }) : { $names }
 own_server-row-extra = { $name } – [mod côté client](term-client-mod) sur le serveur : peut l'empêcher de démarrer
-own_server-row-skipped = { $name } – [mod côté client](term-client-mod) sur le serveur : le serveur ne le charge pas, tu peux l'enlever
+own_server-row-skipped = { $name } – [mod côté client](term-client-mod) sur le serveur : le serveur ne le charge pas, tu peux l'enlever
 own_server-row-unsure-mine = { $name } – dans le client, pas sur le serveur
 own_server-row-unsure-theirs = { $name } – sur le serveur, pas dans le client
 

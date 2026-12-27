@@ -31,7 +31,7 @@ world_side-marks = 표시
 world_side-traces = 플레이어의 흔적
 # $n: in how many chunks. The chests players opened: not worth keeping, but kept.
 world_side-opened-line = 열어 본 상자: 청크 { $n }개
-    .text = 누군가 열어 본 상자와 통이에요. 소중한 것은 아니지만 여기에 플레이어가 왔었다는 흔적이에요. 게임은 상자를 닫힌 채로 놓거든요. ‘열어 본 상자 남기기’가 체크되어 있으면 다듬기가 이것을 남겨요.
+    .text = 누군가 열어 본 상자와 통이에요. 소중한 것은 아니지만 여기에 플레이어가 왔었다는 흔적이에요. 게임은 상자를 닫힌 채로 놓거든요. ‘{ world_trim-opened }’가 체크되어 있으면 다듬기가 이것을 남겨요.
 
 ## The chunk clicked on the map
 world_side-chunk = 청크 { $x }, { $z }

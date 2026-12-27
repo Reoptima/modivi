@@ -49,7 +49,7 @@ access-welcome-use = Використовувати в Modivi
 # For a screen reader: the same tick, with what it is about.
 access-welcome-use-for = Використовувати в Modivi: { $what }
 # $n: the system's text size in per cent.
-access-welcome-text = Великий текст: { $n }%
+access-welcome-text = { access-text }: { $n }%
 # $n: seconds.
 access-welcome-notices = Сповіщення видно довше: { $n } { $n ->
         [one] секунду

@@ -16,7 +16,7 @@ world_map-layers = Capas
     .tip = Los colores del mapa y qué mostrar en él
 # Fair play (`world/fair.rs`): its switch by «Слои»; the tip says what it does, on and off.
 world_map-fair = Juego limpio
-    .on = El mapa como en supervivencia: la tierra que los jugadores pudieron ver y las estructuras a las que se acercaron. El resto queda bajo la niebla; nada subterráneo ni generadores, y corte solo en el Nether. Haz clic para mostrarlo todo.
+    .on = El mapa como en supervivencia: el terreno que los jugadores pudieron ver y las estructuras a las que se acercaron. El resto queda bajo la niebla; nada subterráneo ni generadores, y corte solo en el Nether. Haz clic para mostrarlo todo.
     .off = Mostrar el mapa como en supervivencia: niebla donde los jugadores no pudieron ver, sin lo subterráneo, sin generadores ni estructuras a las que no se acercaron.
 # Under the pointer, over land in fair play's fog.
 world_map-fog = En la niebla: los jugadores nunca vieron tan lejos
@@ -59,7 +59,7 @@ world_map-right = Mover el mapa a la derecha (flecha derecha)
 ## The height: the land's top, or a cut lower down (a slider, up is higher)
 world_map-height = Altura
 world_map-height-top = Superficie
-    .tip = La tierra desde arriba, como se ve desde el cielo.
+    .tip = El terreno desde arriba, como se ve desde el cielo.
 world_map-height-whole = Entero
     .tip = Todo el Nether, sin corte.
 world_map-height-slice = Corte
@@ -97,7 +97,7 @@ world_map-3d-move-back = Mover hacia atrás (flecha abajo o S)
 world_map-3d-move-right = Mover a la derecha (flecha derecha o D)
 # How far the far land shows in 3D ($n: blocks from the middle each way), three chips.
 world_map-3d-reach = Distancia
-    .tip = La tierra alrededor se ve a unos { $n } { $n ->
+    .tip = El terreno de alrededor se ve a unos { $n } { $n ->
         [one] bloque
        *[other] bloques
     } en cada dirección. Cuanto más cerca, más fácil para la tarjeta gráfica.
@@ -118,18 +118,18 @@ world_map-3d-looks = Vista 3D
 world_map-3d-sky = Cielo
 world_map-3d-show = Mostrar
 world_map-3d-quality = Calidad
-world_map-3d-own = Propia
+world_map-3d-own = Personalizada
 world_map-3d-parts = Zona y distancia
-world_map-3d-light-fancy = Con los gráficos bonitos la luz está siempre encendida.
+world_map-3d-light-fancy = Con los gráficos bonitos la luz está siempre activada.
 world_map-3d-hour-strip = Arrastra el sol: la hora del día. Las flechas mueven un cuarto de hora.
 world_map-3d-saving = Ahorro
-    .tip = Menos memoria y menos trabajo para la tarjeta gráfica: una zona de 8 × 8, solo la tierra cercana.
+    .tip = Menos memoria y menos trabajo para la tarjeta gráfica: una zona de 8 × 8, solo el terreno cercano.
 world_map-3d-usual = Normal
-    .tip = Una zona de 16 × 16, toda la tierra lejana, su parte cercana de bloques.
+    .tip = Una zona de 16 × 16, todo el terreno lejano, y su parte cercana hecha de bloques.
 world_map-3d-full = Completa
-    .tip = Como “Normal”, y la tierra de bloques se ve mucho más lejos.
+    .tip = Como “Normal”, y el terreno de bloques se ve mucho más lejos.
 world_map-3d-size = Zona
-world_map-3d-fine = Tierra lejana
+world_map-3d-fine = Terreno lejano
     .tip = Bloques reales con texturas y árboles hasta { $n } bloques alrededor (0: solo color y altura)
 world_map-3d-fine-plain = Simple
 world_map-3d-fine-blocks = De bloques
@@ -173,8 +173,8 @@ world_map-3d-chest-player = Jugador
 world_map-3d-chest-worn = Puesto
 world_map-3d-chest-hand = Mano secundaria
 world_map-3d-chest-carried = Inventario
-world_map-3d-chest-ender = Cofre de Ender
-world_map-3d-chest-ender-of = Cofre de Ender: { $who }
+world_map-3d-chest-ender = Cofre de ender
+world_map-3d-chest-ender-of = Cofre de ender: { $who }
 world_map-3d-chest-more = Manos y lo demás
 world_map-3d-chest-taken = Ocupado: { $n } de { $all }
 world_map-3d-chest-hint = Unos cuadritos en la esquina indican que hay algo dentro. Haz clic para abrirlo; Esc, para volver.

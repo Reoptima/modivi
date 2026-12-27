@@ -31,9 +31,9 @@ incoming-put-files = Instalar { $n } { $n ->
     }?
 incoming-put = Instalar
 incoming-put-note = Uma cópia vai para a pasta do jogo, e o seu arquivo fica onde está. { $kind ->
-        [pack] O pacote de recursos já vem ligado; dá para desligar na lista “{ pages-tab-packs }”.
-        [shader] O shader já vem ligado (de vários, o primeiro); dá para desligar na lista “{ pages-tab-shaders }”.
-       *[both] Eles já vêm ligados (dos shaders, o primeiro); dá para desligar nas listas “{ pages-tab-packs }” e “{ pages-tab-shaders }”.
+        [pack] O pacote de recursos já vem ativado; dá para desativar na lista “{ pages-tab-packs }”.
+        [shader] O shader já vem ativado (de vários, o primeiro); dá para desativar na lista “{ pages-tab-shaders }”.
+       *[both] Eles já vêm ativados (dos shaders, o primeiro); dá para desativar nas listas “{ pages-tab-packs }” e “{ pages-tab-shaders }”.
     }
 incoming-datapack = “{ $file }” é um pacote de dados. Ele vai dentro de um mundo, e o Modivi ainda não sabe fazer isso.
 # Dropped onto the window: files (or a folder) none of the above, so nothing happens with them.

@@ -51,17 +51,17 @@ world_portal-search = Ici, le jeu cherche un portail : { $n } { $n ->
 world_portal-taken = Le jeu te mènera à ce portail
 
 ## More of a portal in a chunk's card
-world_portal-gone = Il n'y a plus de portail ici : il a été cassé après que Modivi a lu la carte.
+world_portal-gone = Il n'y a plus de portail ici : il a été cassé après que Modivi a lu la carte.
 world_portal-one = Portail en x { $x }, y { $y }, z { $z }
-world_portal-unseen = Le jeu ne voit pas ce portail : il manque dans les registres du monde. Ça arrive quand des programmes ont modifié le monde. Éteins-le et rallume-le, et le jeu le verra.
-world_portal-either = Deux portails sont aussi proches l'un que l'autre : le jeu prendra l'un des deux
-world_portal-depends = Ça dépend d'où tu te tiens dans le portail :
+world_portal-unseen = Le jeu ne voit pas ce portail : il manque dans les registres du monde. Ça arrive quand des programmes ont modifié le monde. Éteins-le et rallume-le, et le jeu le verra.
+world_portal-either = Deux portails sont aussi proches l'un que l'autre : le jeu prendra l'un des deux
+world_portal-depends = Ça dépend d'où tu te tiens dans le portail :
 world_portal-way = { $end ->
-        [west] au bord ouest :
-        [east] au bord est :
-        [north] au bord nord :
-        [south] au bord sud :
-       *[some] dans une partie :
+        [west] au bord ouest :
+        [east] au bord est :
+        [north] au bord nord :
+        [south] au bord sud :
+       *[some] dans une partie :
     } { $what ->
         [place] vers le portail de l'endroit
         [own] vers ton nouveau portail
@@ -76,9 +76,9 @@ world_portal-mine-new = Ton nouveau portail
 ## «Где строить портал», the planner
 world_portal-plan = Où construire un portail
     .tip = Montre où construire un portail pour qu'il mène à l'aller et au retour, en une paire
-world_portal-plan-off = Les portails du Nether ne mènent qu'entre la Surface et le Nether : Modivi ne calcule pas l'End ni les dimensions des mods
+world_portal-plan-off = Les portails du Nether ne mènent qu'entre la Surface et le Nether : Modivi ne calcule pas l'End ni les dimensions des mods
 world_portal-done = Terminé
-    .tip = Fermer « { world_portal-plan } » (Échap)
+    .tip = Fermer « { world_portal-plan } » (Échap)
 world_portal-at = { $side ->
         [nether] Portail dans le Nether
        *[overworld] Portail à la Surface
@@ -90,30 +90,30 @@ world_portal-field = { $of ->
 world_portal-field-y = La hauteur de tes pieds dans le portail (la rangée du bas de l'ouverture), comme Y sur l'écran F3
 world_portal-copy = Copier
 world_portal-copied = Copié
-world_portal-copy-named = { $button } : x { $x }, y { $y }, z { $z }
+world_portal-copy-named = { $button } : x { $x }, y { $y }, z { $z }
 world_portal-pick = Ou choisis un portail
-world_portal-pick-row = x { $x }, z { $z } : { $n } { $n ->
+world_portal-pick-row = x { $x }, z { $z } : { $n } { $n ->
         [one] bloc
        *[other] blocs
     }
 world_portal-ready = Portail existant { $w } × { $h }, le long de { $axis }
 world_portal-road = { $side ->
         [nether] { $from ->
-            [player] Depuis le joueur : { $nether } { $nether ->
+            [player] Depuis le joueur : { $nether } { $nether ->
                 [one] bloc
                *[other] blocs
-            } par le Nether ; à la Surface, ça fait { $walk }
-           *[spawn] Depuis le point d'apparition : { $nether } { $nether ->
+            } par le Nether ; à la Surface, ça fait { $walk }
+           *[spawn] Depuis le point d'apparition : { $nether } { $nether ->
                 [one] bloc
                *[other] blocs
-            } par le Nether ; à la Surface, ça fait { $walk }
+            } par le Nether ; à la Surface, ça fait { $walk }
         }
        *[overworld] { $from ->
-            [player] Depuis le joueur : { $walk } { $walk ->
+            [player] Depuis le joueur : { $walk } { $walk ->
                 [one] bloc
                *[other] blocs
             } à pied ou environ { $nether } par le Nether
-           *[spawn] Depuis le point d'apparition : { $walk } { $walk ->
+           *[spawn] Depuis le point d'apparition : { $walk } { $walk ->
                 [one] bloc
                *[other] blocs
             } à pied ou environ { $nether } par le Nether
@@ -123,10 +123,10 @@ world_portal-there-side = { $side ->
         [nether] Dans le Nether
        *[overworld] À la Surface
     }
-world_portal-build = Construis le portail ici : x { $x }, y { $y }, z { $z }
-world_portal-square = [Où le jeu cherche](term-portal-search) : un carré de { $n } × { $n } autour de ce point, à toute hauteur
-world_portal-empty = Pas de portail ici : le jeu en construira un nouveau à côté du point
-world_portal-row = Portail en x { $x }, y { $y }, z { $z } : à { $n } { $n ->
+world_portal-build = Construis le portail ici : x { $x }, y { $y }, z { $z }
+world_portal-square = [Où le jeu cherche](term-portal-search) : un carré de { $n } × { $n } autour de ce point, à toute hauteur
+world_portal-empty = Pas de portail ici : le jeu en construira un nouveau à côté du point
+world_portal-row = Portail en x { $x }, y { $y }, z { $z } : à { $n } { $n ->
         [one] bloc
        *[other] blocs
     } { $to ->
@@ -139,11 +139,11 @@ world_portal-row = Portail en x { $x }, y { $y }, z { $z } : à { $n } { $n ->
 world_portal-break = Je le casse
     .tip = Calcule comme si ce portail n'existait pas, et explique comment l'enlever
 world_portal-own = Je construis le mien ici
-    .tip = Ajoute au plan un nouveau portail 2 × 3 dans un cadre 4 × 5 à ce point. Déplace-le avec les champs ou avec « { world_portal-own-elsewhere } ».
+    .tip = Ajoute au plan un nouveau portail 2 × 3 dans un cadre 4 × 5 à ce point. Déplace-le avec les champs ou avec « { world_portal-own-elsewhere } ».
 world_portal-along = Le long de { $axis }
-world_portal-floor-fair = Personne n'y est encore allé : en jeu loyal, Modivi ne montre pas quel sol il y a
-world_portal-floor-here = Posé sur le sol : Y { $y }
-world_portal-floor = Sol tout près : Y { $y }, { $n } { $way ->
+world_portal-floor-fair = Personne n'y est encore allé : en fair-play, Modivi ne montre pas quel sol il y a
+world_portal-floor-here = Posé sur le sol : Y { $y }
+world_portal-floor = Sol tout près : Y { $y }, { $n } { $way ->
         [higher] plus haut
        *[lower] plus bas
     } que le point
@@ -155,32 +155,32 @@ world_portal-show-there = { $side ->
        *[overworld] Montrer à la Surface
     }
 world_portal-show-place = Montrer l'endroit
-world_portal-failed = Impossible de lire le monde : je réessaierai
-world_portal-to-there = Aller : { $what ->
+world_portal-failed = Impossible de lire le monde : je réessaierai
+world_portal-to-there = Aller : { $what ->
         [place] vers le portail de l'endroit
         [own] vers ton nouveau portail
         [portal] vers le portail en x { $x }, y { $y }, z { $z }
         [either] vers l'un de deux portails aussi proches en x { $x }, y { $y }, z { $z }
        *[new] le jeu en construira un nouveau en x { $x }, z { $z }
     }
-world_portal-to-there-depends = Aller : ça dépend d'où tu te tiens dans le portail
-world_portal-back-from = Depuis le portail en x { $x }, y { $y }, z { $z } :
-world_portal-back = Retour : { $what ->
+world_portal-to-there-depends = Aller : ça dépend d'où tu te tiens dans le portail
+world_portal-back-from = Depuis le portail en x { $x }, y { $y }, z { $z } :
+world_portal-back = Retour : { $what ->
         [place] ici même, la paire concorde
-        [own] vers ton nouveau portail : c'est un [portail à sens unique](term-portal-one-way)
-        [portal] vers le portail en x { $x }, y { $y }, z { $z } : c'est un [portail à sens unique](term-portal-one-way)
-        [either] vers l'un de deux portails aussi proches en x { $x }, y { $y }, z { $z } : c'est peut-être un [portail à sens unique](term-portal-one-way)
-       *[new] le jeu en construira un nouveau en x { $x }, z { $z } : c'est un [portail à sens unique](term-portal-one-way)
+        [own] vers ton nouveau portail : c'est un [portail à sens unique](term-portal-one-way)
+        [portal] vers le portail en x { $x }, y { $y }, z { $z } : c'est un [portail à sens unique](term-portal-one-way)
+        [either] vers l'un de deux portails aussi proches en x { $x }, y { $y }, z { $z } : c'est peut-être un [portail à sens unique](term-portal-one-way)
+       *[new] le jeu en construira un nouveau en x { $x }, z { $z } : c'est un [portail à sens unique](term-portal-one-way)
     }
-world_portal-back-depends = Retour : ça dépend d'où tu te tiens dans le portail
+world_portal-back-depends = Retour : ça dépend d'où tu te tiens dans le portail
 world_portal-pair-ok = La paire concorde
 world_portal-fix-build = Pour que la paire concorde, construis ton portail pile en x { $x }, y { $y }, z { $z }
 world_portal-fix-break = Pour que la paire concorde, casse le portail { $side ->
         [nether] du Nether
        *[overworld] de la Surface
     } en x { $x }, y { $y }, z { $z }
-world_portal-fix-none = Une seule étape ne suffit pas pour faire une paire : essaie un autre endroit ou casse des portails proches
-world_portal-changes = Ce qui change aussi :
+world_portal-fix-none = Une seule étape ne suffit pas pour faire une paire : essaie un autre endroit ou casse des portails proches
+world_portal-changes = Ce qui change aussi :
 world_portal-change = { $side ->
         [nether] Le portail du Nether
        *[overworld] Le portail de la Surface
@@ -213,15 +213,15 @@ world_portal-note-way = { $how ->
         } du point où mènera ton portail
     }
 world_portal-note-take = Prends un briquet ou une charge de feu et 10 blocs d'obsidienne. Si tu casses le portail de l'autre côté, il n'y a plus de retour tant que tu n'en allumes pas un nouveau.
-world_portal-note-pick = Le plus rapide pour casser le cadre, c'est une pioche en diamant ou une pioche en netherite : environ 9 secondes par bloc ; avec une pioche en fer, environ 40 secondes, à la main, environ 4 minutes. Casse n'importe quel bloc du cadre sauf un coin.
-world_portal-note-order = Construis et allume d'abord ton portail, puis casse celui-ci : comme ça, il y a toujours un chemin de retour.
-world_portal-saved = Tout est comme à la dernière sauvegarde du monde. Seuls la Surface et le Nether comptent : Modivi ne calcule pas l'End ni les dimensions des mods.
-world_portal-live = Le jeu est ouvert : il sauvegarde le monde toutes les 5 minutes et, en solo, aussi en pause (Échap). Un portail que tu viens d'allumer ou de casser, Modivi le verra après la sauvegarde.
+world_portal-note-pick = Le plus rapide pour casser le cadre, c'est une pioche en diamant ou une pioche en netherite : environ 9 secondes par bloc ; avec une pioche en fer, environ 40 secondes, à la main, environ 4 minutes. Casse n'importe quel bloc du cadre sauf un coin.
+world_portal-note-order = Construis et allume d'abord ton portail, puis casse celui-ci : comme ça, il y a toujours un chemin de retour.
+world_portal-saved = Tout est comme à la dernière sauvegarde du monde. Seuls la Surface et le Nether comptent : Modivi ne calcule pas l'End ni les dimensions des mods.
+world_portal-live = Le jeu est ouvert : il sauvegarde le monde toutes les 5 minutes et, en solo, aussi en pause (Échap). Un portail que tu viens d'allumer ou de casser, Modivi le verra après la sauvegarde.
 
 ## «Дорога через Незер»: two places of the Overworld and the road between them through the Nether (route_view.rs)
 world_portal-mode-one = Un portail
 world_portal-mode-road = Chemin par le Nether
-    .tip = Deux endroits de la Surface et le chemin entre eux par le Nether : où construire les portails, quelle distance et dans quelle direction
+    .tip = Deux endroits de la Surface et le chemin entre eux par le Nether : où construire les portails, quelle distance et dans quelle direction
 world_portal-route-end = { $n ->
         [1] Départ
        *[other] Arrivée
@@ -231,31 +231,31 @@ world_portal-route-at = { $built ->
        *[no] nouveau portail en x { $x }, y { $y }, z { $z }
     }
 world_portal-route-details = Plus
-    .tip = Ouvrir cet endroit dans « { world_portal-mode-one } » : les portails proches, « { world_portal-break } », le sol, quoi emporter
+    .tip = Ouvrir cet endroit dans « { world_portal-mode-one } » : les portails proches, « { world_portal-break } », le sol, quoi emporter
 world_portal-route-of = Endroit { $n } du chemin par le Nether
 world_portal-route-pair = { $how ->
-        [ok] La paire concorde : dans le Nether, en x { $x }, y { $y }, z { $z }
-        [own] La paire concorde : dans le Nether, ton nouveau portail en x { $x }, y { $y }, z { $z }
-        [new] Pas encore de portail dans le Nether : le jeu en construira un à moins de 16 blocs de x { $x }, y { $y }, z { $z }. Où exactement, impossible de le dire à l'avance
-        [cross] La paire ne concorde pas : dans le Nether, le jeu t'emmènera au portail de l'endroit { $other } en x { $x }, y { $y }, z { $z }
-        [cross-back] La paire ne concorde pas : au retour, le jeu t'emmène à l'endroit { $other }
-        [back] La paire ne concorde pas : au retour, le jeu t'emmène au portail en x { $x }, y { $y }, z { $z } : c'est un [portail à sens unique](term-portal-one-way)
-        [back-new] La paire ne concorde pas : au retour, le jeu construit un nouveau portail en x { $x }, z { $z } : c'est un [portail à sens unique](term-portal-one-way)
-        [either] Dans le Nether, l'un de deux portails aussi proches en x { $x }, y { $y }, z { $z } : lequel le jeu prendra, impossible de le dire à l'avance
-       *[depends] Où mène le portail dépend de l'endroit où tu te tiens dedans : vois « { world_portal-route-details } »
+        [ok] La paire concorde : dans le Nether, en x { $x }, y { $y }, z { $z }
+        [own] La paire concorde : dans le Nether, ton nouveau portail en x { $x }, y { $y }, z { $z }
+        [new] Pas encore de portail dans le Nether : le jeu en construira un à moins de 16 blocs de x { $x }, y { $y }, z { $z }. Où exactement, impossible de le dire à l'avance
+        [cross] La paire ne concorde pas : dans le Nether, le jeu t'emmènera au portail de l'endroit { $other } en x { $x }, y { $y }, z { $z }
+        [cross-back] La paire ne concorde pas : au retour, le jeu t'emmène à l'endroit { $other }
+        [back] La paire ne concorde pas : au retour, le jeu t'emmène au portail en x { $x }, y { $y }, z { $z } : c'est un [portail à sens unique](term-portal-one-way)
+        [back-new] La paire ne concorde pas : au retour, le jeu construit un nouveau portail en x { $x }, z { $z } : c'est un [portail à sens unique](term-portal-one-way)
+        [either] Dans le Nether, l'un de deux portails aussi proches en x { $x }, y { $y }, z { $z } : lequel le jeu prendra, impossible de le dire à l'avance
+       *[depends] Où mène le portail dépend de l'endroit où tu te tiens dedans : vois « { world_portal-route-details } »
     }
 world_portal-route-passed = { $far ->
-        [yes] Le jeu ne trouvera pas ton nouveau portail : il est à plus de 16 blocs du point x { $x }, z { $z }
-       *[no] Le jeu ne prendra pas ton nouveau portail : le portail en x { $x }, y { $y }, z { $z } est plus près du point
+        [yes] Le jeu ne trouvera pas ton nouveau portail : il est à plus de 16 blocs du point x { $x }, z { $z }
+       *[no] Le jeu ne prendra pas ton nouveau portail : le portail en x { $x }, y { $y }, z { $z } est plus près du point
     }
-world_portal-route-cross = Les bouts vont se mélanger : les carrés où le jeu cherche les portails des endroits 1 et 2 dans le Nether se chevauchent.
+world_portal-route-cross = Les bouts vont se mélanger : les carrés où le jeu cherche les portails des endroits 1 et 2 dans le Nether se chevauchent.
 world_portal-route-fragile = Les carrés de recherche des endroits 1 et 2 dans le Nether se chevauchent. Tant que le portail de l'endroit { $n } reste dans le Nether, les paires concordent. Si tu le casses, l'endroit { $n } mènera au portail de l'endroit { $other }.
 world_portal-route-edge = { $way ->
-        [there] Le point de l'endroit { $n } dans le Nether bute sur la bordure du monde : le jeu le gardera au bord.
-       *[back] Le retour de l'endroit { $n } bute sur la bordure du monde : le jeu gardera le point au bord, et la paire risque de ne pas concorder.
+        [there] Le point de l'endroit { $n } dans le Nether bute sur la bordure du monde : le jeu le gardera au bord.
+       *[back] Le retour de l'endroit { $n } bute sur la bordure du monde : le jeu gardera le point au bord, et la paire risque de ne pas concorder.
     }
 world_portal-route-title = Le chemin dans le Nether
-world_portal-route-straight = Tout droit : { $n } { $n ->
+world_portal-route-straight = Tout droit : { $n } { $n ->
         [one] bloc
        *[other] blocs
     } vers le { $dir ->
@@ -273,30 +273,30 @@ world_portal-route-height = { $way ->
         [up] { $n } plus haut
         [down] { $n } plus bas
        *[flat] À plat
-    } : les portails du Nether sont à la hauteur { $a } et { $b }
+    } : les portails du Nether sont à la hauteur { $a } et { $b }
 world_portal-route-height-unknown = La hauteur du chemin sera connue quand les portails du Nether seront là
-world_portal-route-axes = Le long de x et z : { $n } { $n ->
+world_portal-route-axes = Le long de x et z : { $n } { $n ->
         [one] bloc
        *[other] blocs
-    } : vers l'{ $xdir ->
+    } : vers l'{ $xdir ->
         [e] est
        *[w] ouest
     } jusqu'à x { $x }, puis vers le { $zdir ->
         [s] sud
        *[n] nord
     } jusqu'à z { $z }
-world_portal-route-compare = Par le Nether, c'est { $k } fois plus court : tout droit à la Surface, ça fait { $w } { $w ->
+world_portal-route-compare = Par le Nether, c'est { $k } fois plus court : tout droit à la Surface, ça fait { $w } { $w ->
         [one] bloc
        *[other] blocs
     }
 world_portal-route-compare-not = { $way ->
         [little] Par le Nether, c'est à peine plus court
        *[not] Par le Nether, ce n'est pas plus court
-    } : tout droit à la Surface, ça fait { $w } { $w ->
+    } : tout droit à la Surface, ça fait { $w } { $w ->
         [one] bloc
        *[other] blocs
     }
-world_portal-route-run = En courant : environ { $fast } { $fastm ->
+world_portal-route-run = En courant : environ { $fast } { $fastm ->
         [yes] { $fast ->
             [one] minute
            *[other] minutes
@@ -323,17 +323,17 @@ world_portal-route-over = { $n } { $n ->
     } par la Surface
 world_portal-route-overlap = Les carrés se chevauchent
 world_portal-route-ok = Les deux paires concordent
-world_portal-route-bad = Endroit { $n } : la paire ne concorde pas
+world_portal-route-bad = Endroit { $n } : la paire ne concorde pas
 
 ## «Поставь …»
 world_portal-put = { $what ->
         [point] { $n ->
-            [1] Place l'endroit 1 : d'où tu pars
-           *[other] Place l'endroit 2 : où tu vas
+            [1] Place l'endroit 1 : d'où tu pars
+           *[other] Place l'endroit 2 : où tu vas
         }
         [point-again] { $n ->
-            [1] Déplace l'endroit 1 : d'où tu pars
-           *[other] Déplace l'endroit 2 : où tu vas
+            [1] Déplace l'endroit 1 : d'où tu pars
+           *[other] Déplace l'endroit 2 : où tu vas
         }
         [place] Place l'endroit du portail
         [place-again] Déplace l'endroit du portail
@@ -346,10 +346,10 @@ world_portal-put = { $what ->
 world_portal-put-how = { $how ->
         [map] Clique sur la carte ou sur un portail.
         [keys] Les flèches déplacent la carte, Entrée le place sur la croix au milieu.
-        [square] Clique dans le carré : c'est là que le jeu le trouvera.
+        [square] Clique dans le carré : c'est là que le jeu le trouvera.
         [block] Clique sur un bloc.
         [aim] Vise un bloc avec la croix et clique, ou appuie sur Entrée.
-       *[catch] Clique sur la vue pour regarder avec la souris. Puis vise un bloc avec la croix et clique. Ou appuie tout de suite sur Entrée : le bloc au milieu.
+       *[catch] Clique sur la vue pour regarder avec la souris. Puis vise un bloc avec la croix et clique. Ou appuie tout de suite sur Entrée : le bloc au milieu.
     } { $esc ->
         [mouse] Échap libère la souris.
         [again] Échap laisse comme c'était.
@@ -367,11 +367,11 @@ world_portal-put-elsewhere = { $what ->
         }
     }
 world_portal-put-here = { $at ->
-        [portal] Ici : le portail en x { $x }, y { $y }, z { $z }
-        [gem] Ici : le portail du chunk en x { $x }, z { $z }
-        [solid] Ici : { $name }, x { $x }, y { $y }, z { $z }
-        [spot] Ici : x { $x }, y { $y }, z { $z }
-       *[block] Ici : x { $x }, z { $z }
+        [portal] Ici : le portail en x { $x }, y { $y }, z { $z }
+        [gem] Ici : le portail du chunk en x { $x }, z { $z }
+        [solid] Ici : { $name }, x { $x }, y { $y }, z { $z }
+        [spot] Ici : x { $x }, y { $y }, z { $z }
+       *[block] Ici : x { $x }, z { $z }
     }
 world_portal-put-off = { $again ->
         [yes] Laissé comme c'était
@@ -379,7 +379,7 @@ world_portal-put-off = { $again ->
     }
 world_portal-again = Déplacer
 world_portal-put-start = Placer
-world_portal-player = Chez le joueur
+world_portal-player = Position du joueur
     .tip = Là où était le joueur à la dernière sauvegarde du monde
 world_portal-player-at = x { $x }, z { $z }
 world_portal-by-coords = Par coordonnées
@@ -399,5 +399,5 @@ world_portal-route-badge = { $n ->
         [1] Endroit 1, d'où tu pars. Clique pour le déplacer.
        *[other] Endroit 2, où tu vas. Clique pour le déplacer.
     }
-world_portal-route-click = Pour déplacer un endroit : « { world_portal-again } » dans la fiche, ou un clic sur son signe sur la carte. Les fiches des chunks reviennent quand tu appuies sur « { world_portal-done } ».
-world_portal-click = Pour déplacer l'endroit ou ton propre portail, utilise les boutons de la fiche. Les fiches des chunks reviennent quand tu appuies sur « { world_portal-done } ».
+world_portal-route-click = Pour déplacer un endroit : « { world_portal-again } » dans la fiche, ou un clic sur son icône sur la carte. Les fiches des chunks reviennent quand tu cliques sur « { world_portal-done } ».
+world_portal-click = Pour déplacer l'endroit ou ton propre portail, utilise les boutons de la fiche. Les fiches des chunks reviennent quand tu cliques sur « { world_portal-done } ».

@@ -46,9 +46,9 @@ net-no-size = tamaño desconocido
 net-unreadable = no se pudo leer
 
 net-file-failed = { $name }: { $why }
-net-why-offline = se ha ido internet. «Reintentar» seguirá desde donde se cortó.
-net-why-broke = la conexión se cortó tres veces. «Reintentar» seguirá desde donde se cortó.
-net-why-broke-parts = la conexión se cortó tres veces. «{ queue-parts }» seguirá desde donde se cortó.
+net-why-offline = se ha ido internet. “Reintentar” seguirá desde donde se cortó.
+net-why-broke = la conexión se cortó tres veces. “Reintentar” seguirá desde donde se cortó.
+net-why-broke-parts = la conexión se cortó tres veces. “{ queue-parts }” seguirá desde donde se cortó.
 net-why-down = { $site } no responde ahora mismo. Inténtalo dentro de un par de minutos.
 net-why-closed = { $site } no deja entrar desde esta red.
 net-why-gone = este archivo ya no está en { $site }.
@@ -57,23 +57,23 @@ net-why-full = no hay espacio suficiente en el disco.
 net-why-denied = no hay permiso para escribir en la carpeta del juego.
 net-why-locked = otro programa está usando el archivo; seguramente el juego o el launcher.
 net-why-stopped = detenido.
-net-say-net = no hay conexión con { $site }. Revisa internet.
+net-say-net = no hay conexión con { $site }. Revisa la conexión a internet.
 net-say-down = { $site } no responde ahora mismo. Inténtalo dentro de un par de minutos.
 net-say-closed = { $site } no deja entrar desde esta red.
 net-say-busy = { $site } pide esperar un minuto: demasiadas peticiones seguidas.
 net-say-old = { $site } ya no responde a esta versión de Modivi. Actualiza Modivi.
 net-say-clock = no se puede comprobar que esto sea { $site }: parece que el reloj del ordenador no va bien. Hoy marca { $day }/{ $month }/{ $year }. Revisa la fecha y la hora.
-net-say-swapped = algo entre Modivi y { $site } sustituye la conexión: casi siempre un antivirus o la red de la escuela o del trabajo. Prueba con otra red.
+net-say-swapped = algo entre Modivi y { $site } intercepta la conexión: casi siempre un antivirus o la red de la escuela o del trabajo. Prueba con otra red.
 net-say-gone = { $site } no tiene esto: quizá lo quitaron.
 net-say-odd = { $site } respondió algo que no se entiende. Inténtalo de nuevo un poco más tarde.
 
-net-install-there = La instalación «{ $name }» ya está en el launcher de Minecraft
-net-install-removed = Instalación «{ $name }» quitada: su carpeta está en las copias de Modivi
-net-install-gone = No hay ninguna instalación «{ $name }» en el launcher de Minecraft
-net-install-open = Primero cierra el juego de la instalación «{ $name }»
-net-install-unsafe = Modivi no quitará la carpeta «{ $path }» entera: no es la carpeta de un solo juego. Quita la instalación en el propio launcher de Minecraft y ordena tú la carpeta
+net-install-there = La instalación “{ $name }” ya está en el launcher de Minecraft
+net-install-removed = Instalación “{ $name }” quitada: su carpeta está en las copias de Modivi
+net-install-gone = No hay ninguna instalación “{ $name }” en el launcher de Minecraft
+net-install-open = Primero cierra el juego de la instalación “{ $name }”
+net-install-unsafe = Modivi no quitará la carpeta “{ $path }” entera: no es la carpeta de un solo juego. Quita la instalación en el propio launcher de Minecraft y ordena tú la carpeta
 
-net-settings-stale = La configuración de «{ $file }» cambió. La dejé como está. Vuelve a abrir la configuración.
+net-settings-stale = Los ajustes de “{ $file }” cambiaron. Los dejé como están. Vuelve a abrir los ajustes.
 
 # Old queued settings write without the original fingerprint.
 net-settings-legacy = Esta tarea antigua no incluye la versión original. Vuelve a abrir los ajustes y repite el cambio.

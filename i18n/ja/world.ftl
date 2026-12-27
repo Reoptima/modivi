@@ -2,19 +2,19 @@
 
 ## The head and the tabs
 world-reading = ワールドを読んでいます…
-world-reading-n = ワールドを読んでいます：{ $all } のうち { $done }
-world-head-land = ワールドの地形は { $size } あります
+world-reading-n = ワールドを読んでいます：{ $all }のうち{ $done }
+world-head-land = ワールドの地形は{ $size }あります
 # The same of a server's world, which has the tabs of the map and of the advancements alone.
-world-head-server = サーバーのワールド（見るだけ）。地形は { $size } あります
+world-head-server = サーバーのワールド（見るだけ）。地形は{ $size }あります
 world-open-folder = ワールドのフォルダーを開く
 world-tab-map = マップ
 # The tab's tip in a server's world.
-world-map-about = ワールドの地図を上からも3Dでも見られます。構造物、プレイヤー、そのベッド、スポーン地点がわかります。
+world-map-about = ワールドのマップです。上からも3Dでも見られます。構造物、プレイヤーとそのベッド、スポーン地点がわかります。
 world-tab-advancements = 進捗
-world-advancements-about = このワールドでもう達成したものと残っているもの。ゲーム本体とMODの進捗を、プレイヤーごとに見られます。
+world-advancements-about = このワールドでもう達成したものと残っているもの。ゲーム本体とModの進捗を、プレイヤーごとに見られます。
 world-tab-trim = 刈り込み
 world-tab-copies = コピー
-world-copies-about = コピーがあれば、ワールドを前の姿にもどせます。ゲームの中やバックアップ用Modで作ったコピーもここに出ます。
+world-copies-about = コピーがあれば、ワールドを前の姿に戻せます。ゲームの中やバックアップ用Modで作ったコピーもここに出ます。
 world-tab-space = { space-title }
 
 ## Dimensions, named as the game names them in this language
@@ -32,7 +32,7 @@ world-mark-respawn = ベッドかリスポーンアンカー：{ $name }
 world-mark-death = 最後に死んだ場所：{ $name }
 world-mark-spawn = ワールドのスポーン地点
 world-mark-waypoint = ウェイポイント「{ $name }」
-world-mark-xaero-death = Xaero のウェイポイント：死んだ場所
+world-mark-xaero-death = Xaeroのウェイポイント：死んだ場所
 
 ## What does not appear in a world by itself
 world-finds = 大事なもの
@@ -57,9 +57,9 @@ world-find-opened = 開けられたチェストや樽
 world-here-nobody = ここにはプレイヤーが来ていません
 world-here-time = プレイヤーがここにいた時間：{ $time }
 world-here-unreadable = このチャンクは読めませんでした：さわりません
-world-here-saved = 最後に来たのは { $when }
-world-here-size = このチャンクは { $size }
-world-here-size-big = このチャンクは 1 MB を超えています：専用の .mcc ファイルにあります
+world-here-saved = 最後に来たのは{ $when }
+world-here-size = このチャンクは{ $size }
+world-here-size-big = このチャンクは1 MBを超えています：専用の .mccファイルにあります
 world-here-edge = 作りかけのチャンク：ゲームが作り始めただけです
 world-minutes = { $n }分
 world-hours = { $n }時間

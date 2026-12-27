@@ -54,7 +54,7 @@ dropped-unknown = Modrinth nie zna tego pliku. Instaluj go tylko, jeśli wiesz, 
 
 dropped-server = Ten mod jest potrzebny tylko na serwerze: w samej grze nic nie robi.
 
-dropped-newer-online = Na Modrinth jest nowsza wersja — { $version }. Zainstalujesz ją później przyciskiem Zaktualizuj.
+dropped-newer-online = Na Modrinth jest nowsza wersja — { $version }. Zainstalujesz ją później przyciskiem „Zaktualizuj”.
 
 dropped-odd-name = Plik ma dziwną nazwę, więc go nie zainstaluję.
 

@@ -1,9 +1,9 @@
-no_window-title = Modivi się nie otworzyło
+no_window-title = Modivi się nie otworzył
 no_window-text =
-    Modivi nie mogło otworzyć okna. Najczęściej chodzi o kartę graficzną: okno rysuje OpenGL, a daje go jej sterownik.
+    Modivi nie mógł otworzyć okna. Najczęściej chodzi o kartę graficzną: okno rysuje OpenGL, a daje go jej sterownik.
 
     1. Zaktualizuj sterownik karty graficznej (Intel, AMD lub NVIDIA).
-    2. Jeśli łączysz się z tym komputerem zdalnie albo Modivi działa w maszynie wirtualnej, otwórz je bezpośrednio na komputerze.
+    2. Jeśli łączysz się z tym komputerem zdalnie albo Modivi działa w maszynie wirtualnej, otwórz go bezpośrednio na komputerze.
 
     Treść błędu: { $error }
 

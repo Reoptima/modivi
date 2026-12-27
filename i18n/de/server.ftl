@@ -9,7 +9,7 @@ server-address = Serveradresse
 
 server-empty = Im Spiel gibt es noch keine Server.
 
-server-empty-how = Gib oben eine Adresse ein oder füge den Server im Spiel selbst hinzu: Drück „Mehrspieler“ und dann „Server hinzufügen“. Drück danach hier „Erneut prüfen“.
+server-empty-how = Gib oben eine Adresse ein oder füge den Server im Spiel selbst hinzu: Drück „Mehrspieler“ und dann „Server hinzufügen“. Drück danach hier „{ common-check-again }“.
 
 server-asking = Frage den Server …
 
@@ -69,7 +69,7 @@ server-refused-get = Installieren
 server-mod-other = { $name }: auf dem Server { $theirs }, bei dir { $ours }.
 
 server-mod-versions = Andere Versionen
-    .tip = Alle Versionen dieser Mod: Du kannst die vom Server installieren.
+    .tip = Alle Versionen dieses Mods: Du kannst die vom Server installieren.
 
 server-mods-cut = Der Server hat nicht die ganze Modliste geschickt: Sie ist zu lang. Geprüft habe ich, was angekommen ist.
 

@@ -4,8 +4,8 @@
 # Its name: the game calls both kinds the same, the ominous one is told apart.
 vault_view-ominous = Uğursuz Kasa
 # What opens it, beside the key's picture.
-vault_view-key = Deneme anahtarıyla açılır
-vault_view-key-ominous = Uğursuz deneme anahtarıyla açılır
+vault_view-key = Sınama anahtarıyla açılır
+vault_view-key-ominous = Uğursuz sınama anahtarıyla açılır
 # A mod's or a data pack's key; $name, the key's name.
 vault_view-key-other = Şununla açılır: { $name }
 vault_view-nobody = Henüz kimse açmadı

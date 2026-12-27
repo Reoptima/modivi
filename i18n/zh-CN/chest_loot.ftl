@@ -50,7 +50,7 @@ chest_loot-could = 可能会有：{ $list }
 # The last line of what was found, it asks to be told; $n, how many such containers there are.
 chest_loot-find = 还有 { $n } 个没打开过的容器：看看里面有什么
 # While what they hold is drawn.
-chest_loot-find-drawing = 正在算出 { $n } 个没打开过的容器里有什么…
+chest_loot-find-drawing = 正在算出 { $n } 个没打开过的容器里有什么……
 # A place of what was found; $name, the container.
 chest_loot-place = { $name }（还没打开过）
 chest_loot-place-brushed = 可疑的沙子或沙砾（还没挖过）

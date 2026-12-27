@@ -45,7 +45,7 @@ access-welcome-use = Modivi'de kullan
 # For a screen reader: the same tick, with what it is about.
 access-welcome-use-for = Modivi'de kullan: { $what }
 # $n: the system's text size in per cent.
-access-welcome-text = Büyük metin: %{ $n }
+access-welcome-text = { access-text }: %{ $n }
 # $n: seconds.
 access-welcome-notices = Bildirimler daha uzun kalıyor: { $n } saniye
     .text = Modivi'nin mesajları da daha uzun kalacak.

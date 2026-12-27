@@ -39,7 +39,7 @@ upgrade-wait-text = Wyszły już wersje dla { $out } z { $all }{ $likely ->
 
 upgrade-go-title = Przejdź na { $version }
 
-upgrade-go-about = Zaktualizuję to, co już wyszło, wyłączę to, co tam się nie uruchomi, i przełączę launcher. Najpierw pokażę i zapytam; można to przywrócić jednym przyciskiem.
+upgrade-go-about = Zaktualizuję to, co już wyszło, wyłączę to, co tam się nie uruchomi, i przełączę launcher. Najpierw pokażę i zapytam; można to cofnąć jednym przyciskiem.
 
 upgrade-go-no-loader = Dla { $version } nie ma jeszcze { $loader } — na razie nie można przejść.
 
@@ -48,7 +48,7 @@ upgrade-go-plain = Jednym przyciskiem Modivi przenosi tylko grę z Fabric lub Qu
 upgrade-go-only-fabric-quilt = Jednym przyciskiem umiem przechodzić tylko z Fabric i Quilt.
 # A version with a name of its own, made by hand. $loader: Fabric or Quilt.
 upgrade-go-own = Wygląda na to, że tę wersję gry ustawiano ręcznie. Sam jej nie przełączam: przepadłoby to, co do niej dodano. Instalator { $loader } doda w launcherze obok nową wersję, a ta zostanie.
-upgrade-go-theirs = Wersję tej gry zmienia { $launcher } w ustawieniach instalacji. Mody na nową wersję zaktualizujesz potem tutaj. Nową obok też tworzy się tam.
+upgrade-go-theirs = Wersję tej gry zmienia { $launcher } w ustawieniach instancji. Mody na nową wersję zaktualizujesz potem tutaj. Nową obok też tworzy się tam.
 
 upgrade-go-prism = Wersję tej instancji zmienia sam { $launcher }. Ale nową, z { $version } i twoimi modami, Modivi może zainstalować obok.
 upgrade-go-beside = { beside-way }…

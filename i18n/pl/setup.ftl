@@ -15,7 +15,7 @@ setup-festive = Świąteczny wygląd
     .text = Od 15 grudnia do 14 stycznia na słowie Modivi w menu leży śnieg. W trybie wysokiego kontrastu go nie ma.
 setup-look-hint = „Jak w komputerze” to jasny albo ciemny, tak jak wybrano w ustawieniach komputera.
 # The line under the look in the settings: it opens «Специальные возможности».
-setup-access = Wysoki kontrast, większy tekst i mniej ruchu są w „{ access-title }”.
+setup-access = Wysoki kontrast, rozmiar tekstu i mniej ruchu są w „{ access-title }”.
     .open = Otwórz
 setup-card-title = Karta graficzna
 setup-card-hint = Która karta graficzna rysuje okno Modivi. Z szybką mapa świata 3D działa płynniej, ale Modivi zajmuje więcej pamięci, komputer jest głośniejszy, a bateria szybciej się rozładowuje. Na samą grę nie ma to wpływu.
@@ -41,8 +41,8 @@ setup-channel-hint = Nie zmienia to już zainstalowanych wersji — tylko to, co
 setup-precheck-title = Przed aktualizacją i instalacją
 setup-precheck = Sprawdzać, czy coś się nie zepsuje
 setup-precheck-hint = Odczytam z nowych wersji i z modów, które instalujesz, jakich modów i wersji potrzebują, i z góry powiem, jeśli coś przestanie działać. Pobieram do tego tylko część każdego pliku: zwykle od 100 KB do 1 MB, przy największych modach kilka megabajtów. Jeśli masz internet z limitem, możesz odznaczyć pole.
-setup-precheck-big = Sprawdzać z góry także duże paczki modów
-    .hint = Z góry sprawdzam, ile modów można zaktualizować. Zwykle czytam na to do 15 MB i tylko wtedy, gdy wyszło coś nowego. Nie czytam więcej niż 50 MB naraz: w dużej paczce liczba pojawi się po naciśnięciu „{ pages-ups-new.button }”. Po zaznaczeniu przeczytam wszystko od razu.
+setup-precheck-big = Sprawdzać z góry także duże modpacki
+    .hint = Z góry sprawdzam, ile modów można zaktualizować. Zwykle czytam na to do 15 MB i tylko wtedy, gdy wyszło coś nowego. Nie czytam więcej niż 50 MB naraz: w dużym modpacku liczba pojawi się po naciśnięciu „{ pages-ups-new.button }”. Po zaznaczeniu przeczytam wszystko od razu.
 setup-parts-title = Pobieranie
 setup-parts = Pobieranie w małych częściach
 setup-parts-hint = Gdy pobieranie staje w miejscu albo idzie bardzo wolno, Modivi sam pobiera pliki małymi częściami, po kilka naraz, i sprawdza je jak zwykle. Gdy sieć znów działa dobrze, wszystko idzie jak zwykle.
@@ -56,11 +56,11 @@ setup-memory-now-pc = Teraz gra może używać do { $now }. W komputerze jest { 
 setup-memory-too-much = To więcej niż połowa pamięci komputera. Jeśli zacznie zwalniać i gra, i wszystko inne — ustaw mniej.
 setup-memory-gb = { $gb } GB
 setup-memory-set = Ustaw { $gb } GB
-    .tip = Zmienię tylko pamięć w twojej instalacji w launcherze — można to przywrócić w oknie „{ history-title }”
+    .tip = Zmienię tylko pamięć w twojej instalacji w launcherze — można to cofnąć w oknie „{ history-title }”
 setup-memory-is = Już ustawiono { $gb } GB
 setup-memory-hint = Zwykle wystarcza 4–6 GB, dla dużych modpacków i shaderów — 6–8. Więcej niż połowy [pamięci RAM](term-ram) komputera nie proponuję: sam jej potrzebuje.
-setup-tour-title = Samouczek
-setup-tour-again = Pokaż samouczek jeszcze raz
+setup-tour-title = Przewodnik
+setup-tour-again = Pokaż przewodnik jeszcze raz
     .tip = Krótki spacer po oknie: co gdzie jest
 
 setup-wait-title = Czekaj przed usunięciem
@@ -71,7 +71,7 @@ setup-wait-copies = Kopie w „{ history-title }”
     .text = Usuwane na zawsze: tych zmian nie da się już wtedy cofnąć.
 
 setup-wait-space = { space-title }
-    .text = Na zawsze usuwa się to, co zaznaczone w „{ space-free-title }”: pamięć podręczna modów, stare logi gry i raporty o crashach, stare kopie.
+    .text = Na zawsze usuwa się to, co zaznaczone w „{ space-free-title }”: pamięć podręczna modów, stare dzienniki gry i raporty o crashach, stare kopie.
 
 setup-wait-worlds = { space-what-world-backups }
     .text = Usuwane są na zawsze. Z usuniętej kopii nie da się już przywrócić świata.

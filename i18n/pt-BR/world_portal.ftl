@@ -141,7 +141,7 @@ world_portal-break = Vou quebrar
 world_portal-own = Vou construir o meu aqui
     .tip = Adiciona ao plano um portal novo de 2 × 3 numa moldura de 4 × 5 neste ponto. Mova-o pelos campos ou com “{ world_portal-own-elsewhere }”.
 world_portal-along = Ao longo de { $axis }
-world_portal-floor-fair = Ninguém esteve lá ainda: no jogo justo, o Modivi não mostra que chão há lá
+world_portal-floor-fair = Ninguém esteve lá ainda: no jogo limpo, o Modivi não mostra que chão há lá
 world_portal-floor-here = Está no chão: Y { $y }
 world_portal-floor = Chão perto: Y { $y }, { $n } { $way ->
         [higher] acima
@@ -375,7 +375,7 @@ world_portal-put-here = { $at ->
     }
 world_portal-put-off = { $again ->
         [yes] Ficou como estava
-       *[no] Nada foi posto
+       *[no] Nada foi colocado
     }
 world_portal-again = Mudar
 world_portal-put-start = Pôr
@@ -391,13 +391,13 @@ world_portal-route-state = { $state ->
         [put] pondo
         [again] mudando
         [wait] depois do lugar { $n }
-       *[none] não posto
+       *[none] não colocado
     }
-world_portal-route-later = O caminho aparece quando os dois lugares estiverem postos.
+world_portal-route-later = O caminho aparece quando os dois lugares estiverem colocados.
 world_portal-route-own = Seu próprio portal no Nether · pondo
 world_portal-route-badge = { $n ->
         [1] Lugar 1, de onde você sai. Clique para mudar.
        *[other] Lugar 2, para onde você vai. Clique para mudar.
     }
-world_portal-route-click = Para mudar um lugar: “{ world_portal-again }” no cartão, ou um clique no sinal dele no mapa. Os cartões dos chunks voltam quando você apertar “{ world_portal-done }”.
+world_portal-route-click = Para mudar um lugar: “{ world_portal-again }” no cartão, ou um clique no ícone dele no mapa. Os cartões dos chunks voltam quando você apertar “{ world_portal-done }”.
 world_portal-click = Para mudar o lugar ou seu próprio portal, use os botões do cartão. Os cartões dos chunks voltam quando você apertar “{ world_portal-done }”.

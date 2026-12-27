@@ -98,13 +98,13 @@ settings-all-files = { $n ->
     }
 settings-all-broken-pill = broken
 
-settings-rejected = This value doesn’t fit. I kept the previous one.
+settings-rejected = This value doesn't fit. I kept the previous one.
 
 ## File navigation, sources and external changes
 settings-unread = Could not read the file. { $why }
 settings-shader-new = Saving will create this file.
 settings-invalid = Check the value and its format.
-settings-source-mod = Author’s language file
+settings-source-mod = Author's language file
 settings-source-file = Comment in the file
 settings-source-key = Modivi derived the name from the key.
 settings-source = Where this name comes from

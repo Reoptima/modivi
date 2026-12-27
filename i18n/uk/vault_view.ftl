@@ -5,7 +5,7 @@
 vault_view-ominous = Зловісне сховище
 # What opens it, beside the key's picture.
 vault_view-key = Відкривається ключем випробувань
-vault_view-key-ominous = Відкривається зловісним ключем
+vault_view-key-ominous = Відкривається зловісним ключем випробувань
 # A mod's or a data pack's key; $name, the key's name.
 vault_view-key-other = Відкривається: { $name }
 vault_view-nobody = Ще ніким не відкрито

@@ -1,6 +1,6 @@
 # «Поставить «N»?»: the window updates have, for new mods (screens/installing.rs). Words both have are in updating.ftl,
 # where $what is new or old.
-installing-title = ¿Instalar «{ $name }»?
+installing-title = ¿Instalar “{ $name }”?
 # The button when something is updated too.
 installing-and-update = Instalar y actualizar
 # The check is switched off, or did not work out.

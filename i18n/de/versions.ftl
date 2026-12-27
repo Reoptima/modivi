@@ -6,7 +6,7 @@ versions-hint = Klick auf eine Version, um zu sehen, was darin neu ist. Wenn die
 versions-changes = Änderungen in { $version }
 versions-author = Hinweise des Autors
 versions-pending = Vor dem Ersetzen prüft Modivi die Datei und die aktiven Mods.
-versions-choose = { $version } wählen…
+versions-choose = { $version } wählen …
 versions-loading = Ich suche heraus, welche Versionen es gibt …
 
 versions-failed = Das hat nicht geklappt: { $error }
@@ -51,8 +51,8 @@ versions-is-now = Diese Version ist jetzt installiert
 
 versions-update = Auf { $version } aktualisieren
 
-versions-back = Zurück zu { $version }…
-    .tip = Die jetzt installierte kommt ins Backup, du kannst sie unter „{ history-title }“ zurückholen
+versions-back = Zurück zu { $version } …
+    .tip = Die jetzt installierte kommt in die Sicherung, du kannst sie unter „{ history-title }“ zurückholen
 
 versions-pin = Festhalten, damit „Alles aktualisieren“ sie nicht anrührt
 

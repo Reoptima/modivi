@@ -32,16 +32,16 @@ upgrade-wait-text = Çıkanlar: { $out } / { $all }{ $likely ->
 
 upgrade-go-title = { $version } sürümüne geç
 
-upgrade-go-about = Çıkanları güncellerim, orada açılmayanları kapatırım ve başlatıcıyı geçiririm. Önce gösterip soracağım; tek düğmeyle geri alınır.
+upgrade-go-about = Çıkanları güncellerim, orada açılmayanları kapatırım ve başlatıcıyı yeni sürüme geçiririm. Önce gösterip soracağım; tek düğmeyle geri alınır.
 
 upgrade-go-no-loader = { $version } için { $loader } henüz çıkmadı — şimdilik geçilemez.
 
 # A game with no mod loader. $version: the new game version.
-upgrade-go-plain = Modivi tek düğmeyle sadece Fabric veya Quilt olan oyunları geçirebilir, bu oyunda ise mod yükleyici yok. Launcher'da { $version } sürümünü seçmen yeterli.
+upgrade-go-plain = Modivi tek düğmeyle sadece Fabric veya Quilt olan oyunları geçirebilir, bu oyunda ise mod yükleyici yok. Başlatıcıda { $version } sürümünü seçmen yeterli.
 upgrade-go-only-fabric-quilt = Tek düğmeyle sadece Fabric ve Quilt'ten geçebilirim.
 # A version with a name of its own, made by hand. $loader: Fabric or Quilt.
-upgrade-go-own = Bu oyun sürümü elle ayarlanmış gibi görünüyor. Onu kendim değiştirmem: içine eklenenler kaybolurdu. { $loader } yükleyicisi başlatıcıda yanına yeni bir sürüm kurar, bu da yerinde kalır.
-upgrade-go-theirs = Bu oyunun sürümünü { $launcher } değiştirir: kurulumun ayarlarında. Yeni sürümün modlarını sonra buradan güncellersin. Yanına yenisi de orada kurulur.
+upgrade-go-own = Bu oyun sürümü elle ayarlanmış gibi görünüyor. Onu kendim değiştirmem: içine eklenenler kaybolurdu. { $loader } kurulum programı başlatıcıda yanına yeni bir sürüm kurar, bu da yerinde kalır.
+upgrade-go-theirs = Bu oyunun sürümünü { $launcher } değiştirir: oyun örneğinin ayarlarında. Yeni sürümün modlarını sonra buradan güncellersin. Yanına yenisi de orada kurulur.
 
 upgrade-go-prism = Bu örneğin sürümünü { $launcher } kendisi değiştirir. Ama Modivi, { $version } ve modlarınla yenisini yanına kurabilir.
 upgrade-go-beside = { beside-way }…
@@ -110,7 +110,7 @@ upgrade-step-worlds =
 upgrade-step-loader =
     { $name } { $loader }
     { $mc } için
-    .tip = Yeni sürüm için mod yükleyicisini kurarım ve başlatıcıdaki kurulumunu ona geçiririm. Bellek ve diğer ayarları kalır.
+    .tip = Yeni sürüm için mod yükleyicisini kurarım ve başlatıcıdaki yüklemeni ona geçiririm. Bellek ve diğer ayarları kalır.
 
 upgrade-step-mods =
     Modları güncelle
@@ -124,7 +124,7 @@ upgrade-step-play =
 
 upgrade-step-undo =
     Vazgeçersen —
-    “Eski haline döndür”
+    “{ windows-undo }”
     .tip = Her şey “{ history-title }”nde tek düğmeyle geri gelir. Yeni sürümde açtığın dünyalar, geçişten önce yapılan kopyalardan geri gelir.
 
 upgrade-window-how = NASIL OLACAK

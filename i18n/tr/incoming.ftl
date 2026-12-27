@@ -10,9 +10,9 @@ incoming-title-packs = Kaynak paketlerini seç
 incoming-kind-packs = Kaynak paketleri (.zip)
 incoming-title-shaders = Shader'ları seç
 incoming-kind-shaders = Shader'lar (.zip)
-incoming-title-pack = Bir paket dosyası seç
+incoming-title-pack = Bir mod paketi dosyası seç
 incoming-kind-pack = Mod paketleri (.mrpack, .zip)
-incoming-title-picture = Bir paket resmi seç
+incoming-title-picture = Bir mod paketi resmi seç
 incoming-kind-picture = Resimler (.png, .jpg, .webp, .gif)
 incoming-title-world = Bir dünya dosyası seç
 incoming-kind-world = Dünyalar (.mrpack, .zip)
@@ -28,7 +28,7 @@ incoming-put-note = Oyun klasörüne bir kopya konur, senin dosyan yerinde kalı
     }
 incoming-datapack = “{ $file }” bir veri paketi. Bir dünyaya kurulur ve Modivi bunu henüz yapamıyor.
 # Dropped onto the window: files (or a folder) none of the above, so nothing happens with them.
-incoming-other = Modivi böyle dosyaları kurmaz. Modları (.jar), kaynak paketlerini ve gölgelendiricileri (.zip), mod paketlerini (.mrpack) ve mod paketi resimlerini tanır.
+incoming-other = Modivi böyle dosyaları kurmaz. Modları (.jar), kaynak paketlerini ve shader'ları (.zip), mod paketlerini (.mrpack) ve mod paketi resimlerini tanır.
 
 # After «Вставить картинку» when the clipboard holds no picture.
-incoming-no-picture = Panoda resim yok. Sohbette paket resmini kopyala ve yeniden bas.
+incoming-no-picture = Panoda resim yok. Sohbette mod paketi resmini kopyala ve yeniden bas.

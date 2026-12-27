@@ -12,7 +12,7 @@ world_things-traders = { $n ->
        *[other] { $n } traders
     }
 world_things-at-player = With { $name }
-world_things-at-ender = { $name }’s ender chest
+world_things-at-ender = { $name }'s ender chest
 world_things-at-ground = On the ground
 world_things-at-mob = On a mob: { $name }
 world_things-at-trader = { $work }, { $level }

@@ -25,7 +25,7 @@ upgrade-ok-text = 有 { $out } 个模组已经有适用于它的版本{ $likely 
 upgrade-ok-none = 这个游戏里没有模组，没有需要检查的。
 upgrade-wait = Minecraft { $version } 的模组还没有全部准备好
 
-upgrade-wait-text = 已经有 { $out } / { $all } 个出了新版本{ $likely ->
+upgrade-wait-text = { $all } 个模组里已有 { $out } 个出了新版本{ $likely ->
         [0] {""}
        *[other] ，另外 { $likely } 个多半不用改也能运行
     }。还有 { $wait } 个模组暂时不能运行：可以等一等——也可以不带它们先换过去，我会把它们关掉。
@@ -41,7 +41,7 @@ upgrade-go-plain = Modivi 只能用一个按钮切换装有 Fabric 或 Quilt 的
 upgrade-go-only-fabric-quilt = 我只会用一个按钮切换 Fabric 和 Quilt 的游戏。
 # A version with a name of its own, made by hand. $loader: Fabric or Quilt.
 upgrade-go-own = 这个游戏版本看起来是手动设置过的。我不会自己切换它，否则加进去的内容会丢失。{ $loader } 的安装程序会在启动器里另外加一个新版本，这个版本会保留。
-upgrade-go-theirs = 这个游戏的版本由 { $launcher } 更改，在安装设置里。之后可以在这里更新适用于新版本的模组。要在旁边装一个新的，也在那里做。
+upgrade-go-theirs = 这个游戏的版本由 { $launcher } 更改，在实例设置里。之后可以在这里更新适用于新版本的模组。要在旁边装一个新的，也在那里做。
 
 upgrade-go-prism = 这个实例的版本由 { $launcher } 自己更改。不过 Modivi 可以在旁边装一个新的，带上 { $version } 和你的模组。
 upgrade-go-beside = { beside-way }……
@@ -60,7 +60,7 @@ upgrade-shaders = 光影：{ $all } 个里有 { $ok } 个出了新版本（光�
 
 upgrade-ready-out = 已经出了
     .sub = 有对应版本
-    .about = 已经出了：它们有适用于新版本的版本
+    .about = 已经出了：它们有支持新游戏版本的版本
 
 upgrade-ready-likely = 多半能运行
     .sub = 不用改也能运行
@@ -110,7 +110,7 @@ upgrade-step-worlds =
 upgrade-step-loader =
     { $name } { $loader }
     适用于 { $mc }
-    .tip = 我会装上适合新版本的模组加载器，并让启动器里你的安装改用它。内存和其他设置会保留。
+    .tip = 我会装上适合新版本的模组加载器，并让启动器里你的配置改用它。内存和其他设置会保留。
 
 upgrade-step-mods =
     更新并

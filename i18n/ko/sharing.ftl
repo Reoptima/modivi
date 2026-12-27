@@ -81,7 +81,7 @@ sharing-picture-packs = 리소스 팩 { $n }개
 
 sharing-picture-shaders = 셰이더 { $n }개
 
-sharing-picture-how = 이 이미지를 복사해서 Modivi에서 ‘{ sharing-take-paste }’나 { $keys }를 누르면 똑같은 모드팩이 생겨요.
+sharing-picture-how = 이 이미지를 복사해서 Modivi에서 ‘{ sharing-take-paste }’나 { $keys }을(를) 누르면 똑같은 모드팩이 생겨요.
 
 sharing-picture-left = Modrinth에 없어서 이미지에 못 넣었어요({ $n }개): { $names }. 이런 파일은 모드팩 파일로만 보낼 수 있어요.
 
@@ -103,7 +103,7 @@ sharing-give-title = Wi-Fi로 공유하는 중
 
 sharing-give-code = 모드팩 코드
 
-sharing-give-how = 다른 컴퓨터에서 Modivi의 ‘더 보기’, ‘모드팩 공유’, ‘다른 사람 것 받기’ 탭, ‘Wi-Fi로’를 열면 돼요. 거기에 코드 { $code }인 이 모드팩이 있어요.
+sharing-give-how = 다른 컴퓨터에서 Modivi를 열고 ‘{ main-nav-more }’, ‘{ sharing-title }’, ‘{ sharing-take }’ 탭, ‘{ sharing-take-wifi }’를 차례로 여세요. 거기에 코드가 { $code }인 이 모드팩이 있어요.
 
 sharing-give-waiting = 모드팩을 받아 가길 기다리는 중…
 
@@ -208,7 +208,7 @@ sharing-get-cancel = 완전히 취소
 
 sharing-pick-title = 모드팩에 넣을 것
 
-sharing-pick-hint = 나누고 싶지 않은 것은 체크를 해제하세요. 아니면 ‘모두 해제’를 누르고 필요한 것만 체크하세요. 체크한 모드가 실행되는 데 필요한 것은 내가 알아서 넣을게요.
+sharing-pick-hint = 나누고 싶지 않은 것은 체크를 해제하세요. 아니면 ‘{ windows-untick-all }’를 누르고 필요한 것만 체크하세요. 체크한 모드가 실행되는 데 필요한 것은 내가 알아서 넣을게요.
 
 sharing-pick-find = 찾기…
 
@@ -256,11 +256,11 @@ sharing-world-take-choose = 세계 파일 고르기…
 sharing-world-import = 세계 ‘{ $world }’을(를) 모드와 함께 설치할까요?
     .alone = 세계 ‘{ $world }’을(를) 설치할까요?
 
-sharing-way-why-game = 이 팩은 "{ $theirs }"용이고 지금은 "{ $mine }"이에요. 그래서 별도 설치 설정으로 해요. 지금 게임과 월드는 그대로예요.
-sharing-way-why-mods = "{ $game }"에는 이미 내 모드가 있고, 팩은 그 모드 없이 만들어졌어요. 그래서 별도 설치 설정으로 해요.
+sharing-way-why-game = 이 모드팩은 ‘{ $theirs }’용이고 지금은 ‘{ $mine }’이에요. 그래서 별도 설치 설정으로 해요. 지금 게임과 세계는 그대로예요.
+sharing-way-why-mods = ‘{ $game }’에는 이미 내 모드가 있고, 모드팩은 그 모드 없이 만들어졌어요. 그래서 별도 설치 설정으로 해요.
 sharing-way-name = { $name } { $mc }
 sharing-way-pick = 새 설치 설정의 폴더를 만들 곳
 
 sharing-get-blocked = 백신이 차단한 파일은 { $n }개예요. 다시 받지 않아요.
 
-sharing-changed-pack = 팩이 바뀌었다면 전송을 취소하고 다시 선택하세요.
+sharing-changed-pack = 모드팩이 바뀌었다면 전송을 취소하고 다시 선택하세요.

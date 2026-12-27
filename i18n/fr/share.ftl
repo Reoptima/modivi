@@ -41,7 +41,7 @@ share-other-loader = Le modpack contient des mods pour { $theirs }, et toi tu as
 
 share-offline = Pas de connexion à Modrinth : pour l'instant, il n'y a rien pour vérifier les fichiers, et je n'ai pas pu savoir quelles sont les versions des mods du modpack. Quand on ne sait pas laquelle est la plus récente, c'est toi qui décides.
 
-share-lan-offline = Pas de connexion à Modrinth. Je ne peux pas vérifier les fichiers de l’autre ordinateur. Vérifie la sélection.
+share-lan-offline = Pas de connexion à Modrinth. Pour l'instant, je ne peux pas vérifier les fichiers de l'autre ordinateur. Vérifie la sélection.
 
 share-strange = Un mod est un programme. Les mods non cochés ne viennent pas de Modrinth : Modrinth ne connaît pas ces fichiers, et il n'y a rien pour les vérifier. Coche-les si tu fais confiance à la personne qui te les a donnés.
 
@@ -91,12 +91,12 @@ share-world-programs = Je saute { $n ->
    *[other] { $n } programmes
 } du monde « { $world } » : le monde n'en a pas besoin.
 
-share-group-settings = Réglages du pack
-share-settings-line = Réglages des mods et du jeu du pack : { $n } { $n ->
+share-group-settings = Réglages du modpack
+share-settings-line = Réglages des mods et du jeu du modpack : { $n } { $n ->
     [one] fichier
    *[other] fichiers
 }
-share-settings-put = Les réglages du pack sont en place : { $n } { $n ->
+share-settings-put = Les réglages du modpack sont en place : { $n } { $n ->
     [one] fichier
    *[other] fichiers
 }

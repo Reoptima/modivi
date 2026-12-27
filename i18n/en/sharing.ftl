@@ -220,7 +220,7 @@ sharing-get-cancel = Cancel completely
 
 sharing-pick-title = What to put in the modpack
 
-sharing-pick-hint = Untick what you don't want to share, or click “Untick all” and tick only what you need. Whatever the ticked mods can't run without, I'll add myself.
+sharing-pick-hint = Untick what you don't want to share, or click “{ windows-untick-all }” and tick only what you need. Whatever the ticked mods can't run without, I'll add myself.
 
 sharing-pick-find = Search…
 
@@ -271,11 +271,11 @@ sharing-world-take-choose = Choose world file…
 sharing-world-import = Install the world “{ $world }” with its mods?
     .alone = Install the world “{ $world }”?
 
-sharing-way-why-game = The pack is made for "{ $theirs }" and you have "{ $mine }", so it goes in as a separate installation. Your game and its worlds stay as they are.
-sharing-way-why-mods = "{ $game }" already has mods of its own, and the pack was put together without them, so it goes in as a separate installation.
+sharing-way-why-game = The modpack is made for “{ $theirs }” and you have “{ $mine }”, so it goes in as a separate installation. Your game and its worlds stay as they are.
+sharing-way-why-mods = “{ $game }” already has mods of its own, and the modpack was put together without them, so it goes in as a separate installation.
 sharing-way-name = { $name } { $mc }
 sharing-way-pick = Where to make the new installation's folder
 
-sharing-get-blocked = Files blocked by antivirus: { $n }. I won’t fetch them again.
+sharing-get-blocked = Files blocked by antivirus: { $n }. I won't fetch them again.
 
-sharing-changed-pack = If the pack changed, cancel the transfer and select it again.
+sharing-changed-pack = If the modpack changed, cancel the transfer and select it again.

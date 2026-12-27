@@ -34,8 +34,8 @@ copies_all_view-more = Volle Kopie und { $n ->
         [one] { $n } Ergänzung
        *[other] { $n } Ergänzungen
     } dazu
-copies_all_view-grows = Die Mod hängt neue Kopien an diese an. Deshalb lässt sie sich nur zusammen mit allen früheren Kopien dieser Mod löschen.
-copies_all_view-sealed = Die Mod hängt neue Kopien an diese an, und daneben liegt eine Kopie dieser Mod, die Modivi nicht lesen kann. Deshalb lässt sich diese nicht löschen.
+copies_all_view-grows = Der Mod hängt neue Kopien an diese an. Deshalb lässt sie sich nur zusammen mit allen früheren Kopien dieses Mods löschen.
+copies_all_view-sealed = Der Mod hängt neue Kopien an diese an, und daneben liegt eine Kopie dieses Mods, die Modivi nicht lesen kann. Deshalb lässt sich diese nicht löschen.
 copies_all_view-gone = Diese Welten sind nicht mehr im Spiel
 copies_all_view-gone-text = Die Kopien sind alles, was von ihnen übrig ist.
 # $size: "3,1 ГБ".

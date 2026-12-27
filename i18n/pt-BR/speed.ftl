@@ -84,5 +84,5 @@ speed-distance-set = Colocar { $render } e { $sim }
     .tip = A névoa fica mais perto e o jogo roda mais rápido. Dá para desfazer em “{ history-title }”.
 ## The game's memory: when more of it helps. The choice itself is the one of «Настройки».
 speed-memory-about = Quando falta memória, o jogo dá travadas ou fecha sozinho: nesse caso, dê mais a ele. Se já é suficiente, memória a mais não deixa o jogo mais rápido. { setup-memory-hint }
-speed-no-file = O jogo ainda não tem configurações próprias. Abra-o uma vez e aqui dá para mudar a distância.
+speed-no-file = O jogo ainda não tem seu arquivo de opções. Abra-o uma vez e aqui dá para mudar a distância.
 speed-next-start = O jogo usa as mudanças na próxima vez que abrir. Qualquer uma pode ser desfeita em “{ history-title }”.

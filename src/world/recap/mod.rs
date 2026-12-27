@@ -179,14 +179,16 @@ fn listed(all: Vec<Feat>) -> (Vec<Feat>, Vec<bool>) {
     (on.into_iter().chain(off).map(|f| f.1).collect(), marked)
 }
 
-/// The days from the first to the last, in words, the year once where it is the same.
+/// The days from the first to the last, in words; the text puts the year, once where it is the same.
 fn days(first: Option<i64>, last: i64) -> String {
     let [year, month, day, ..] = crate::time::civil(last);
-    let whole = |y: i64, m: i64, d: i64| t!("advancements-date", date = t!("ui-day", day = d, month = m), year = y.to_string());
-    let to = whole(year, month, day);
-    let Some([y, m, d, ..]) = first.filter(|f| *f < last).map(crate::time::civil).filter(|f| f[..3] != [year, month, day]) else { return to };
-    let from = if y == year { t!("ui-day", day = d, month = m) } else { whole(y, m, d) };
-    t!("recap-days", from = from, to = to)
+    let named = |m: i64, d: i64| t!("ui-day", day = d, month = m);
+    let to = named(month, day);
+    let Some([y, m, d, ..]) = first.filter(|f| *f < last).map(crate::time::civil).filter(|f| f[..3] != [year, month, day]) else {
+        return t!("advancements-date", date = to, year = year.to_string());
+    };
+    let same = if y == year { "yes" } else { "no" };
+    t!("recap-days", same = same, from = named(m, d), since = y.to_string(), to = to, year = year.to_string())
 }
 
 impl Hour {

@@ -77,7 +77,7 @@ world_portal-mine-new = Your new portal
 ## «Где строить портал», the planner
 world_portal-plan = Where to build a portal
     .tip = Shows where to build a portal so that it leads there and back, as one pair
-world_portal-plan-off = Nether portals lead only between the Overworld and the Nether: Modivi does not count the End or the dimensions of mods
+world_portal-plan-off = Nether portals lead only between the Overworld and the Nether: Modivi doesn't cover the End or dimensions added by mods
 world_portal-done = Done
     .tip = Close “{ world_portal-plan }” (Esc)
 world_portal-at = { $side ->
@@ -216,7 +216,7 @@ world_portal-note-way = { $how ->
 world_portal-note-take = Take Flint and Steel or a Fire Charge and 10 blocks of Obsidian. If you break the portal on the other side, there is no way back until you light a new one.
 world_portal-note-pick = A Diamond Pickaxe or a Netherite Pickaxe breaks the frame fastest — about 9 seconds a block; an Iron Pickaxe takes about 40 seconds, a bare hand about 4 minutes. Break any frame block except a corner.
 world_portal-note-order = First build and light your portal, then break this one: that way there is always a way back.
-world_portal-saved = Everything is as of the world's last save. Only the Overworld and the Nether count: Modivi does not count the End or the dimensions of mods.
+world_portal-saved = Everything is as of the world's last save. Only the Overworld and the Nether are covered: Modivi doesn't look at the End or dimensions added by mods.
 world_portal-live = The game is open: it saves the world every 5 minutes, and in single player also when paused (Esc). A portal you have just lit or broken shows up in Modivi after a save.
 
 ## «Дорога через Незер»: two places of the Overworld and the road between them through the Nether (route_view.rs)
@@ -261,13 +261,13 @@ world_portal-route-straight = Straight: { $n } { $n ->
        *[other] blocks
     } { $dir ->
         [n] north
-        [ne] north-east
+        [ne] northeast
         [e] east
-        [se] south-east
+        [se] southeast
         [s] south
-        [sw] south-west
+        [sw] southwest
         [w] west
-       *[nw] north-west
+       *[nw] northwest
     }
     .tip = Turn so that the first number in the Facing line of the F3 screen is about { $yaw }. On the way back, about { $back }.
 world_portal-route-height = { $way ->
@@ -400,5 +400,5 @@ world_portal-route-badge = { $n ->
         [1] Place 1, where you set off. Click to move it.
        *[other] Place 2, where you are going. Click to move it.
     }
-world_portal-route-click = To move a place: “{ world_portal-again }” in the card, or a click on its sign on the map. Chunk cards come back when you press “{ world_portal-done }”.
+world_portal-route-click = To move a place: “{ world_portal-again }” in the card, or a click on its badge on the map. Chunk cards come back when you press “{ world_portal-done }”.
 world_portal-click = To move the place or your own portal, use the buttons in the card. Chunk cards come back when you press “{ world_portal-done }”.

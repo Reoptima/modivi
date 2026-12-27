@@ -34,7 +34,7 @@ world_side-opened-line = Opened chests: { $n } { $n ->
         [one] chunk
        *[other] chunks
     }
-    .text = Chests and barrels someone opened. Not something of worth, but a sign players were here: the game puts chests closed. Trimming keeps them while “{ world_trim-opened }” is ticked.
+    .text = Chests and barrels someone opened. Nothing valuable, just a sign that players were here: the game places chests closed. Trimming keeps them while “{ world_trim-opened }” is ticked.
 
 ## The chunk clicked on the map
 world_side-chunk = Chunk { $x }, { $z }

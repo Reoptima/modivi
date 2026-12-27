@@ -21,7 +21,7 @@ page-author = autor: { $name }
 
 page-remove-tip = O arquivo vai para o backup — dá para desfazer em “{ history-title }”
 
-page-versions-tip = Instalar outra versão, por exemplo voltar a anterior
+page-versions-tip = Instalar outra versão, por exemplo voltar à anterior
 page-versions-new-tip = Escolher uma versão antes de instalar
 page-variant-gone = Saiu a { $version }, mas sem a variante “{ $variant }”, então esta não vai se atualizar sozinha
     .pick = Escolher variante
@@ -60,7 +60,7 @@ page-fact-addons = Complementos
 
 page-fact-needed-by = Necessário para
 
-page-fact-requires = Ele mesmo precisa de
+page-fact-requires = Precisa de
 
 page-fact-world = Mundo
 

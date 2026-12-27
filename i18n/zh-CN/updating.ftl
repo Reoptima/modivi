@@ -23,7 +23,7 @@ updating-needs = { $what ->
        *[old] 需要“{ $name }”的新版本
     }
 # Under a new mod that is here already.
-updating-twice = 已经装了：“{ $name }” { $version }
+updating-twice = 已经装了：“{ $name }”{ $version }
 updating-unread = 没有检查：文件没能读取
 # A part of the new version was not read. Said until the file is downloaded and read whole.
 updating-parts = 没有完全检查：文件的一部分没能提前读取

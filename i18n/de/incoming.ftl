@@ -34,7 +34,7 @@ incoming-put-note = Eine Kopie kommt in den Spielordner, deine Datei bleibt, wo 
     }
 incoming-datapack = „{ $file }“ ist ein Datenpaket. Es gehört in eine Welt, und das kann Modivi noch nicht.
 # Dropped onto the window: files (or a folder) none of the above, so nothing happens with them.
-incoming-other = Solche Dateien setzt Modivi nicht ein. Es kennt Mods (.jar), Ressourcenpakete und Shader (.zip), Modpacks (.mrpack) und Bilder von Modpacks.
+incoming-other = Solche Dateien installiert Modivi nicht. Es kennt Mods (.jar), Ressourcenpakete und Shader (.zip), Modpacks (.mrpack) und Bilder von Modpacks.
 
 # After «Вставить картинку» when the clipboard holds no picture.
 incoming-no-picture = In der Zwischenablage ist kein Bild. Kopiere das Modpack-Bild im Chat und drück noch einmal.

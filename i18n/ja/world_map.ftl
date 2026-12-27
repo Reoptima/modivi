@@ -13,11 +13,11 @@ world_map-layers = レイヤー
     .tip = マップの色と、マップに表示するもの
 # Fair play (`world/fair.rs`): its switch by «Слои»; the tip says what it does, on and off.
 world_map-fair = フェアプレイ
-    .on = サバイバルと同じマップ：プレイヤーが見えた土地と、近づいた構造物だけ。それ以外は霧の中で、地下とスポナーは表示されず、断面はネザーだけ。クリックですべて表示。
+    .on = サバイバルと同じマップ：プレイヤーが見えた地形と、近づいた構造物だけ。それ以外は霧の中で、地下とスポナーは表示されず、断面はネザーだけ。クリックですべて表示。
     .off = マップをサバイバルと同じにする：プレイヤーが見えなかった所は霧で隠し、地下、スポナー、近づいていない構造物も隠します。
 # Under the pointer, over land in fair play's fog.
 world_map-fog = 霧の中：プレイヤーはここまで見ていません
-world_map-bare-back = マップの上のものを元に戻す（F1 または Esc）
+world_map-bare-back = マップの上のものを元に戻す（F1またはEsc）
 # Bottom right of the map and the 3D view: shows or hides the buttons that move (arrows, turning, nearer...), the choice
 # kept. Read by a screen reader as its name, the tip after it.
 world_map-moves = 移動ボタン
@@ -36,11 +36,11 @@ world_map-lists = リスト
     .tip = プレイヤー、目印、構造物、大事なもの、プレイヤーの跡
 # For a screen reader: the map's name, and what is said after it.
 world_map-map = ワールドのマップ
-    .tip = 矢印キーでマップを動かし、プラスとマイナスで近づけたり遠ざけたりします。Home でプレイヤーの場所へ。M で3D表示を開きます。マップにあるものは、すべて「{ world_map-lists }」にもあります。
+    .tip = 矢印キーでマップを動かし、プラスとマイナスで近づけたり遠ざけたりします。Homeでプレイヤーの場所へ。Mで3D表示を開きます。マップにあるものは、すべて「{ world_map-lists }」にもあります。
 # Instead of the map, for a world without land the map can read: none saved at all, or only the region files of
 # the games before 1.2 (`.mcr`).
 world_map-empty = このワールドには保存された地形がありません。マップに表示するものがありません。
-    .old = このワールドの地形は、とても古いゲーム（1.2 より前）の形式で保存されています。Modivi はこの形式を描けません。
+    .old = このワールドの地形は、とても古いゲーム（1.2より前）の形式で保存されています。Modiviはこの形式を描けません。
 # Square buttons at the map's corner: their words show on hovering. The key in brackets does the same.
 world_map-to-player = プレイヤーへ（Home）
     .none = このディメンションにはプレイヤーがいません
@@ -60,7 +60,7 @@ world_map-height-top = 地表
 world_map-height-whole = 全体
     .tip = ネザー全体を切らずに表示します。
 world_map-height-slice = 断面
-    .tip = この高さより下にあるものが見えます。Xaero のミニマップの洞窟表示と同じです。
+    .tip = この高さより下にあるものが見えます。Xaeroのミニマップの洞窟表示と同じです。
 # $y: the height, as the game's F3 screen says it.
 world_map-height-y = Y { $y }
 
@@ -68,15 +68,15 @@ world_map-height-y = Y { $y }
 # The square button over the map that opens it; in 3D the same button goes back. "3D" is the sign on the button.
 world_map-3d = 3D
     .tip = 3D表示（M）：選んだチャンクのまわりの範囲（お試し）
-    .back = マップに戻る（M または Esc）
+    .back = マップに戻る（MまたはEsc）
 # For a screen reader: the view's name, and what is said after it.
 world_map-3d-view = ワールドの一部の3D表示
-    .tip = 矢印キーと W A S D で動かし、Q と E で回し、R と F で傾け、プラスとマイナスで近づけたり遠ざけたりします。C でズーム、M か Esc で地図に戻ります。
+    .tip = 矢印キーとW A S Dで動かし、QとEで回し、RとFで傾け、プラスとマイナスで近づけたり遠ざけたりします。Cでズーム、MかEscでマップに戻ります。
 # Along the view's bottom.
-world_map-3d-hint = ドラッグで動かし、右ボタンでドラッグすると回し、ホイールで近づけたり遠ざけたりします。C でズーム、M でマップに戻ります。
+world_map-3d-hint = ドラッグで動かし、右ボタンでドラッグすると回し、ホイールで近づけたり遠ざけたりします。Cでズーム、Mでマップに戻ります。
 world_map-3d-making = 範囲を組み立てています…
-world_map-3d-empty = ここには保存された土地がありません。見せるものがありません。
-world_map-3d-unsupported = このコンピューターのグラフィックカードでは3D表示ができません。
+world_map-3d-empty = ここには保存された地形がありません。見せるものがありません。
+world_map-3d-unsupported = このパソコンのグラフィックカードでは3D表示ができません。
 # The square's size: $n chunks along each side.
 world_map-3d-side = { $n } × { $n }
     .tip = { $n } × { $n }チャンクの範囲を表示
@@ -85,24 +85,24 @@ world_map-3d-left = 左に回す（Q）
 world_map-3d-right = 右に回す（E）
 world_map-3d-up = 上から見る（R）
 world_map-3d-down = 横から見る（F）
-world_map-3d-move-left = 左へ動かす（左矢印キーまたは A）
-world_map-3d-move-ahead = 前へ動かす（上矢印キーまたは W）
-world_map-3d-move-back = 後ろへ動かす（下矢印キーまたは S）
-world_map-3d-move-right = 右へ動かす（右矢印キーまたは D）
+world_map-3d-move-left = 左へ動かす（左矢印キーまたはA）
+world_map-3d-move-ahead = 前へ動かす（上矢印キーまたはW）
+world_map-3d-move-back = 後ろへ動かす（下矢印キーまたはS）
+world_map-3d-move-right = 右へ動かす（右矢印キーまたはD）
 # How far the far land shows in 3D ($n: blocks from the middle each way), three chips.
 world_map-3d-reach = 描画距離
-    .tip = 周りの地形が各方向に約 { $n } ブロック見えます。近いほどグラフィックカードの負担が軽くなります。
+    .tip = まわりの地形が各方向に約{ $n }ブロック見えます。近いほどグラフィックカードの負担が軽くなります。
 world_map-3d-reach-near = 近く
 world_map-3d-reach-middle = 中くらい
 world_map-3d-reach-far = 遠く
 # How the camera moves in 3D (chips over the view): around a point, or flying itself as in the game's spectator mode.
 world_map-3d-orbit = 周回
-    .tip = カメラが見ている点の周りを回ります
+    .tip = カメラが見ている点のまわりを回ります
 world_map-3d-fly = 飛行
-    .tip = ゲームのスペクテイターのように自分で飛びます：W A S D、スペースで上へ、Shift で下へ
+    .tip = ゲームのスペクテイターのように自分で飛びます：W A S D、スペースで上へ、Shiftで下へ
 # A tick while flying: off, one walks.
 world_map-3d-through = ブロックを通り抜ける
-    .tip = チェックを外す（または N を押す）とクリエイティブのように飛べます：壁は通れず、スペースを2回で降りたり飛んだりします。
+    .tip = チェックを外す（またはNを押す）とクリエイティブのように飛べます：壁は通れず、スペースを2回で降りたり飛んだりします。
 # How the land is shown in 3D, in the layers' panel: less for the computer to do, as usual, all there is; one by one.
 world_map-3d-looks = 3D表示
     .tip = 空と時間帯、美しいグラフィック、表示するもの、品質。
@@ -125,7 +125,7 @@ world_map-3d-fine = 遠くの地形
 world_map-3d-fine-plain = 簡易
 world_map-3d-fine-blocks = ブロック
 world_map-3d-fine-all = ブロック（さらに遠く）
-world_map-3d-things = モブとアイテム
+world_map-3d-things = Mobとアイテム
     .tip = 動物、モンスター、村人、防具立て、額縁、絵画、落ちているアイテムを、ゲームが保存した場所に表示します。
 world_map-3d-roof = ネザーの天井
     .tip = ネザー全体をおおう岩盤の層と、その上にあるもの。天井がないと、上から下の洞窟が見えます。
@@ -159,7 +159,7 @@ world_map-3d-chest-click = クリックで中身を見る
 world_map-3d-chest-right = 右クリックで中身を見る
 world_map-3d-chest-player-click = クリックで持ち物を見る
 world_map-3d-chest-player-right = 右クリックで持ち物を見る
-world_map-3d-chest-none = ここには開けるものがありません。
+world_map-3d-chest-none = 読み取れませんでした。ここには開けるものがありません。
 world_map-3d-chest-player = プレイヤー
 world_map-3d-chest-worn = 装備
 world_map-3d-chest-hand = オフハンド
@@ -181,7 +181,7 @@ world_map-3d-chest-place = { $place ->
 world_map-3d-chest-many = { $name } ×{ $n }
 world_map-3d-durability = 耐久値：{ $left } / { $all }
 # A sign's name and how far it is ($n blocks).
-world_map-3d-away = { $name }、{ $n } ブロック
+world_map-3d-away = { $name }、{ $n }ブロック
 world_map-3d-north = 北を向く
 world_map-3d-surface = 地表へ
 # Where one is in 3D and which way one looks ($way: north, east, south or west).
@@ -199,7 +199,7 @@ world_map-3d-place-fly =
         [east] 東
         [south] 南
        *[west] 西
-    }向き、毎秒 { $speed } ブロック
+    }向き、毎秒{ $speed }ブロック
 # Buttons while flying.
 world_map-3d-rise = 上へ（スペース）
 world_map-3d-sink = 下へ（Shift）
@@ -207,11 +207,11 @@ world_map-3d-faster = 速く（プラスまたはホイール）
 world_map-3d-slower = 遅く（マイナスまたはホイール）
 # Along the view's bottom while flying and walking (how fast is in the place line: world_map-3d-place-fly).
 world_map-3d-fly-hint =
-    ビューをクリックするとマウスで見回せます（Esc で解除）。W A S D で飛び、スペースと Shift で上下、Ctrl で速く、ホイールで速さを変えます。C でズーム、M でマップに戻ります。{ $mode ->
-        [through] N でクリエイティブのようにブロックの間を飛びます。
-       *[soars] スペースを2回で歩き、N でブロックを通り抜けます。
+    ビューをクリックするとマウスで見回せます（Escで解除）。W A S Dで飛び、スペースとShiftで上下、Ctrlで速く、ホイールで速さを変えます。Cでズーム、Mでマップに戻ります。{ $mode ->
+        [through] Nでクリエイティブのようにブロックの間を飛びます。
+       *[soars] スペースを2回で歩き、Nでブロックを通り抜けます。
     }
-world_map-3d-walk-hint = ビューをクリックするとマウスで見回せます（Esc で解除）。W A S D で歩き、スペースでジャンプ、Ctrl で走り、Shift でスニークします。C でズーム、M でマップに戻ります。スペースを2回で飛び、N でブロックを通り抜けます。
+world_map-3d-walk-hint = ビューをクリックするとマウスで見回せます（Escで解除）。W A S Dで歩き、スペースでジャンプ、Ctrlで走り、Shiftでスニークします。Cでズーム、Mでマップに戻ります。スペースを2回で飛び、Nでブロックを通り抜けます。
 # The card of a block pointed at in 3D: its place; whose respawn point a bed is ($who: the player's name); a
 # container never opened (a structure's chest), or empty; more kinds of things than shown ($n).
 world_map-3d-ripe = 成熟
@@ -225,11 +225,11 @@ world_map-3d-gate-right = 飛び込むか右クリックでポータルを通れ
 world_map-3d-live = ワールドはゲームで開かれています。ゲームが保存するたびに表示が更新されます。
     .server = サーバーが起動しています。ワールドが保存されるたびに表示が更新されます。
 world_map-3d-at = x { $x }, y { $y }, z { $z }
-world_map-3d-respawn = { $who } のリスポーン地点です
+world_map-3d-respawn = { $who }のリスポーン地点です
 world_map-3d-respawn-someone = 誰かのリスポーン地点です（プレイヤー名は不明）
 world_map-3d-loot = まだ誰も開けていません：開けたときにゲームが戦利品を入れます。
 world_map-3d-empty-inside = 中は空です
-world_map-3d-more = …ほか { $n } 種類
+world_map-3d-more = …ほか{ $n }種類
 # Under the hint in 3D, what the square cost: its chunks read, its faces, its textures, what it takes on the graphics card
 # ($size: "3,1 МБ"), how long it took to make ($ms).
 world_map-3d-cost = { $chunks }チャンク、{ $faces }面、テクスチャ{ $pictures }枚、グラフィックカード上で{ $size }、{ $ms }ミリ秒で組み立て

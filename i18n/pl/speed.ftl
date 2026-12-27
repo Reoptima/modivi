@@ -3,7 +3,7 @@
 
 ## The card in «Ещё» and the row on the first page
 speed-tile = { speed-title }
-    .text = Mody na szybkość, zasięg renderowania na siły komputera i pamięć dla gry.
+    .text = Mody na szybkość, zasięg renderowania w sam raz dla komputera i pamięć dla gry.
 speed-home = Gra się tnie? Podpowiem, które mody ją przyspieszą i co zmienić.
     .button = Przyspiesz grę
 
@@ -46,12 +46,12 @@ speed-install-all = Zainstaluj wszystkie: { $n }
 # What each mod does.
 speed-mod-sodium = Rysuje świat dużo szybciej. Zwykle daje najwięcej klatek na sekundę.
 speed-mod-embeddium = Rysuje świat dużo szybciej. To Sodium dla Forge i NeoForge.
-speed-mod-lithium = Przyspiesza sam świat: moby, mechanizmy, fizykę. W grze nic się nie zmienia.
-speed-mod-canary = Przyspiesza sam świat: moby, mechanizmy, fizykę. To Lithium dla Forge.
+speed-mod-lithium = Przyspiesza sam świat: stworzenia, mechanizmy, fizykę. W grze nic się nie zmienia.
+speed-mod-canary = Przyspiesza sam świat: stworzenia, mechanizmy, fizykę. To Lithium dla Forge.
 speed-mod-ferritecore = Gra potrzebuje mniej pamięci.
 speed-mod-modernfix = Gra uruchamia się szybciej i bierze mniej pamięci.
 speed-mod-immediatelyfast = Szybciej rysuje napisy, ikony i przedmioty na ekranie i w menu.
-speed-mod-entityculling = Nie rysuje mobów i skrzyń schowanych za ścianami.
+speed-mod-entityculling = Nie rysuje stworzeń i skrzyń schowanych za ścianami.
 speed-mod-moreculling = Nie rysuje ścian bloków, których i tak nie widać, na przykład wewnątrz liści.
 speed-mod-dynamicfps = Kiedy gra jest zminimalizowana albo jesteś w innym oknie, prawie nie obciąża komputera.
 speed-mod-badoptimizations = Usuwa niepotrzebną pracę z niebem, światłem i mapami w ręce.
@@ -72,7 +72,7 @@ speed-distance-now = Teraz: zasięg renderowania { $render } { $render ->
         [few] chunki
        *[many] chunków
     }
-speed-distance-about = Zasięg renderowania to, jak daleko widać świat. Zasięg symulacji to, jak daleko wokół ciebie świat żyje: rosną rośliny, chodzą moby. Im mniej, tym lżej dla komputera.
+speed-distance-about = Zasięg renderowania to, jak daleko widać świat. Zasięg symulacji to, jak daleko wokół ciebie świat żyje: rosną rośliny, chodzą stworzenia. Im mniej, tym lżej dla komputera.
 # $gb: the computer's memory. $render, $sim: what fits it.
 speed-distance-pc = Komputer ma { $gb } GB pamięci. Da radę z zasięgiem renderowania { $render } i zasięgiem symulacji { $sim }.
 # After speed-distance-pc, when one of the two is set lower than fits already: the button leaves it so. $what: "render"

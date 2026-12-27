@@ -70,15 +70,15 @@ world_map-height-y = Y { $y }
 ## The map in 3D, a pilot (`world/solid_view.rs`): a square of chunks around the chunk picked, drawn in blocks
 # The square button over the map that opens it; in 3D the same button goes back. "3D" is the sign on the button.
 world_map-3d = 3D
-    .tip = Vue en 3D (M) : la zone autour du chunk choisi (essai)
+    .tip = Vue en 3D (M) : la zone autour du chunk choisi (essai)
     .back = Retour à la carte (M ou Échap)
 # For a screen reader: the view's name, and what is said after it.
 world_map-3d-view = Partie du monde en 3D
     .tip = Les flèches et W A S D la déplacent, Q et E la tournent, R et F l'inclinent, plus et moins la rapprochent ou l'éloignent, C fait voir de plus près, M ou Échap revient à la carte.
 # Along the view's bottom.
-world_map-3d-hint = Fais glisser pour la déplacer, avec le bouton droit pour la tourner ; la molette la rapproche ou l'éloigne. C pour voir de plus près, M pour revenir à la carte.
+world_map-3d-hint = Fais glisser pour la déplacer, avec le bouton droit pour la tourner ; la molette la rapproche ou l'éloigne. C pour voir de plus près, M pour revenir à la carte.
 world_map-3d-making = Construction de la zone…
-world_map-3d-empty = Pas de terrain enregistré ici : rien à montrer.
+world_map-3d-empty = Pas de terrain enregistré ici : rien à montrer.
 world_map-3d-unsupported = La carte graphique de cet ordinateur ne peut pas afficher la vue en 3D.
 # The square's size: $n chunks along each side.
 world_map-3d-side = { $n } × { $n }
@@ -108,10 +108,10 @@ world_map-3d-reach-far = Loin
 world_map-3d-orbit = Orbite
     .tip = La caméra tourne autour du point qu'elle regarde
 world_map-3d-fly = Voler
-    .tip = Vole toi-même, comme un spectateur dans le jeu : W A S D, Espace pour monter, Maj pour descendre
+    .tip = Vole toi-même, comme un spectateur dans le jeu : W A S D, Espace pour monter, Maj pour descendre
 # A tick while flying: off, one walks.
 world_map-3d-through = À travers les blocs
-    .tip = Décoche (ou appuie sur N) pour voler comme en Créatif : les murs t'arrêtent, Espace deux fois pour te poser ou décoller.
+    .tip = Décoche (ou appuie sur N) pour voler comme en Créatif : les murs t'arrêtent, Espace deux fois pour te poser ou décoller.
 # How the land is shown in 3D, in the layers' panel: less for the computer to do, as usual, all there is; one by one.
 world_map-3d-looks = Vue 3D
     .tip = Le ciel et le moment de la journée, les beaux graphismes, ce qui est affiché et la qualité.
@@ -121,30 +121,30 @@ world_map-3d-quality = Qualité
 world_map-3d-own = Personnalisée
 world_map-3d-parts = Zone et distance
 world_map-3d-light-fancy = Avec les beaux graphismes, la lumière est toujours activée.
-world_map-3d-hour-strip = Fais glisser le soleil : le moment de la journée. Les flèches avancent d’un quart d’heure.
+world_map-3d-hour-strip = Fais glisser le soleil : le moment de la journée. Les flèches avancent d'un quart d'heure.
 world_map-3d-saving = Économe
-    .tip = Moins de mémoire et de travail pour la carte graphique : une zone de 8 × 8, seulement la terre proche.
+    .tip = Moins de mémoire et de travail pour la carte graphique : une zone de 8 × 8, seulement le terrain proche.
 world_map-3d-usual = Normale
-    .tip = Une zone de 16 × 16, toute la terre lointaine, sa partie proche en blocs.
+    .tip = Une zone de 16 × 16, tout le terrain lointain, sa partie proche en blocs.
 world_map-3d-full = Complète
-    .tip = Comme « Normale », et la terre en blocs se voit beaucoup plus loin.
+    .tip = Comme « Normale », et le terrain en blocs se voit beaucoup plus loin.
 world_map-3d-size = Zone
 world_map-3d-fine = Terrain lointain
-    .tip = De vrais blocs avec textures et arbres jusqu’à { $n } blocs autour (0 : couleur et hauteur seules)
+    .tip = De vrais blocs avec textures et arbres jusqu'à { $n } blocs autour (0 : couleur et hauteur seules)
 world_map-3d-fine-plain = Simple
 world_map-3d-fine-blocks = En blocs
 world_map-3d-fine-all = En blocs, plus loin
 world_map-3d-things = Créatures et objets
     .tip = Animaux, monstres, villageois, porte-armures, cadres, tableaux et objets au sol, là où le jeu les a enregistrés.
 world_map-3d-roof = Plafond du Nether
-    .tip = La couche de bedrock au-dessus de tout le Nether et ce qui se trouve dessus. Sans le plafond, tu vois d’en haut les grottes en dessous.
+    .tip = La couche de bedrock au-dessus de tout le Nether et ce qui se trouve dessus. Sans le plafond, tu vois d'en haut les grottes en dessous.
 world_map-3d-thing-baby = Bébé
 world_map-3d-thing-tame = Apprivoisé
-world_map-3d-thing-health = Santé : { $n }
-world_map-3d-thing-wears = Porte : { $list }
-world_map-3d-thing-inside = À l’intérieur : { $list }
+world_map-3d-thing-health = Santé : { $n }
+world_map-3d-thing-wears = Porte : { $list }
+world_map-3d-thing-inside = À l'intérieur : { $list }
 world_map-3d-hour = Moment de la journée
-    .tip = Seulement dans cette vue : rien ne change dans le monde.
+    .tip = Seulement dans cette vue : rien ne change dans le monde.
 world_map-3d-hour-plain = Toujours clair
 world_map-3d-hour-world = Comme dans le monde
 world_map-3d-hour-dawn = Lever du soleil
@@ -161,24 +161,24 @@ world_map-3d-weather-snow = Neige
 world_map-3d-shoot = Image de la vue sans les boutons, dans Téléchargements (F2)
 world_map-3d-light = Lumière comme dans le jeu
     .tip = Les torches, la lave et les fenêtres éclairent comme enregistré dans le monde. Les grottes ne sont jamais complètement noires.
-world_map-3d-moving = L’eau, le feu, les feuilles et l’herbe bougent
+world_map-3d-moving = L'eau, le feu, les feuilles et l'herbe bougent
     .tip = Tant que c'est activé, la carte graphique travaille en permanence.
 # What is in a container, or with a player: how to open it; what its slots are; a thing with how many.
 world_map-3d-chest-click = Clique pour voir ce qu'il y a dedans
 world_map-3d-chest-right = Clic droit pour voir ce qu'il y a dedans
-world_map-3d-chest-player-click = Clique pour voir ce qui est transporté
-world_map-3d-chest-player-right = Clic droit pour voir ce qui est transporté
+world_map-3d-chest-player-click = Clique pour voir ce que le joueur a sur lui
+world_map-3d-chest-player-right = Clic droit pour voir ce que le joueur a sur lui
 world_map-3d-chest-none = Il n'y a rien à ouvrir ici.
 world_map-3d-chest-player = Joueur
 world_map-3d-chest-worn = Porté
 world_map-3d-chest-hand = Main secondaire
 world_map-3d-chest-carried = Inventaire
 world_map-3d-chest-ender = Coffre de l'Ender
-world_map-3d-chest-ender-of = Coffre de l'Ender : { $who }
+world_map-3d-chest-ender-of = Coffre de l'Ender : { $who }
 world_map-3d-chest-more = Mains et le reste
 world_map-3d-chest-taken = { $n } sur { $all } occupés
-world_map-3d-chest-hint = De petits carrés dans le coin : il y a quelque chose dedans. Clique pour l’ouvrir ; Échap pour revenir.
-world_map-3d-chest-free = { $name } : vide
+world_map-3d-chest-hint = De petits carrés dans le coin : il y a quelque chose dedans. Clique pour l'ouvrir ; Échap pour revenir.
+world_map-3d-chest-free = { $name } : vide
 world_map-3d-chest-look = { $name } (apparence)
 world_map-3d-chest-place = { $place ->
     [head] Tête
@@ -188,7 +188,7 @@ world_map-3d-chest-place = { $place ->
    *[hand] Main secondaire
 }
 world_map-3d-chest-many = { $name } ×{ $n }
-world_map-3d-durability = Durabilité : { $left } sur { $all }
+world_map-3d-durability = Durabilité : { $left } sur { $all }
 # A sign's name and how far it is ($n blocks).
 world_map-3d-away = { $name }, { $n } { $n ->
         [one] bloc
@@ -226,23 +226,23 @@ world_map-3d-fly-hint =
         [through] N pour voler entre les blocs, comme en Créatif.
        *[soars] Espace deux fois pour marcher, N pour traverser les blocs.
     }
-world_map-3d-walk-hint = Clique sur la vue pour regarder avec la souris, Échap la libère. W A S D pour marcher, Espace pour sauter, Ctrl pour courir, Maj pour te faufiler, C pour voir de plus près, M pour revenir à la carte. Espace deux fois pour voler, N pour traverser les blocs.
+world_map-3d-walk-hint = Clique sur la vue pour regarder avec la souris, Échap la libère. W A S D pour marcher, Espace pour sauter, Ctrl pour courir, Maj pour t'accroupir, C pour voir de plus près, M pour revenir à la carte. Espace deux fois pour voler, N pour traverser les blocs.
 # The card of a block pointed at in 3D: its place; whose respawn point a bed is ($who: the player's name); a
 # container never opened (a structure's chest), or empty; more kinds of things than shown ($n).
 world_map-3d-ripe = Mûr
-world_map-3d-grown = Poussé à { $n } %
-world_map-3d-power = Signal : { $n } sur 15
-world_map-3d-honey = Miel : { $n } sur { $all }
+world_map-3d-grown = Poussé à { $n } %
+world_map-3d-power = Signal : { $n } sur 15
+world_map-3d-honey = Miel : { $n } sur { $all }
 world_map-3d-zoom = Voir de plus près (maintiens C, molette pour plus)
-world_map-3d-gate-none = Personne n’est encore allé là où mène ce portail : { $place }.
+world_map-3d-gate-none = Personne n'est encore allé là où mène ce portail : { $place }.
 world_map-3d-gate-click = Clique pour passer le portail
 world_map-3d-gate-right = Entre en volant ou clique droit pour passer le portail
-world_map-3d-live = Le monde est ouvert dans le jeu : la vue se met à jour quand le jeu enregistre.
-    .server = Le serveur est démarré : la vue se met à jour quand il enregistre le monde.
+world_map-3d-live = Le monde est ouvert dans le jeu : la vue se met à jour quand le jeu enregistre.
+    .server = Le serveur est démarré : la vue se met à jour quand il enregistre le monde.
 world_map-3d-at = x { $x }, y { $y }, z { $z }
 world_map-3d-respawn = { $who } réapparaît ici
 world_map-3d-respawn-someone = Le point de réapparition de quelqu'un (nom inconnu)
-world_map-3d-loot = Personne ne l'a encore ouvert : le jeu y met le butin à l'ouverture.
+world_map-3d-loot = Personne ne l'a encore ouvert : le jeu y met le butin à l'ouverture.
 world_map-3d-empty-inside = Vide à l'intérieur
 world_map-3d-more = …et { $n } de plus
 # Under the hint in 3D, what the square cost: its chunks read, its faces, its textures, what it takes on the graphics card

@@ -17,7 +17,7 @@ common-beta = Beta
 # For a screen reader: the name of the list that picks the order of the rows (the lists, «Найти новое»).
 common-sort = Kolejność
 # Beside a mod in a list of what goes in («Игра тормозит?», «Подобрать моды»): opens its page in Modivi.
-common-more = Więcej
+common-more = Szczegóły
 
 common-memory-unknown = Nie udało się sprawdzić, ile pamięci ma komputer.
 # The options of the installers of NeoForge and Forge ($loader), word for word. Forge's is only in English; NeoForge's speaks
@@ -51,7 +51,7 @@ common-bulk-clear = Wyczyść zaznaczenie
 common-backup-missing = Ta kopia jest niedostępna. Być może została usunięta lub zmiana została już cofnięta.
 
 # Gallery and mod screenshots.
-common-picture = Obraz { $n } z { $total }
+common-picture = Obrazek { $n } z { $total }
 
 # Shared action on two pages.
 common-delete-forever = Usuń na zawsze

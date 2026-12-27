@@ -60,8 +60,8 @@ server-get = Eksikleri kur ({ $n })
 
 server-get-looking = Modrinth'te arıyorum…
 server-refused = Geçen sefer sunucu seni içeri almadı: { $n } mod eksikti
-server-refused-get = Yükle
-    .tip = Bu modları oyunun için Modrinth'te bul ve neyin yükleneceğini sor
+server-refused-get = Kur
+    .tip = Bu modları oyunun için Modrinth'te bul ve neyin kurulacağını sor
 
 server-mod-other = { $name }: sunucuda { $theirs }, sende { $ours }.
 
@@ -90,6 +90,6 @@ server-get-line = { $name } { $version }
 
 server-near-line = { $name }: sunucuda { $theirs }, Modrinth'te { $ours } var
 
-server-get-not-found = Oyunun için Modrinth'te bulunamadı ({ $n }): { $names }. Nereden alacağını sunucunun sahibine sor: birçok sunucunun kendi paket dosyası vardır. Şu an internet yoksa sonra tekrar dene.
+server-get-not-found = Oyunun için Modrinth'te bulunamadı ({ $n }): { $names }. Nereden alacağını sunucunun sahibine sor: birçok sunucunun kendi mod paketi dosyası vardır. Şu an internet yoksa sonra tekrar dene.
 
-server-get-none = Bu modları oyunun için Modrinth'te bulamadım. Sunucunun sahibinden paket dosyasını iste.
+server-get-none = Bu modları oyunun için Modrinth'te bulamadım. Sunucunun sahibinden mod paketi dosyasını iste.

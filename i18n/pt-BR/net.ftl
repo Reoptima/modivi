@@ -46,8 +46,8 @@ net-no-size = tamanho desconhecido
 net-unreadable = não foi possível ler
 
 net-file-failed = { $name }: { $why }
-net-why-offline = a internet caiu. "Tentar de novo" continua de onde parou.
-net-why-broke = a conexão caiu três vezes. "Tentar de novo" continua de onde parou.
+net-why-offline = a internet caiu. “Tentar de novo” continua de onde parou.
+net-why-broke = a conexão caiu três vezes. “Tentar de novo” continua de onde parou.
 net-why-broke-parts = a conexão caiu três vezes. “{ queue-parts }” continua de onde parou.
 net-why-down = { $site } não está respondendo agora. Tente de novo em alguns minutos.
 net-why-closed = { $site } não deixa entrar a partir desta rede.
@@ -57,21 +57,21 @@ net-why-full = não há espaço suficiente no disco.
 net-why-denied = sem permissão para gravar na pasta do jogo.
 net-why-locked = outro programa está usando o arquivo — provavelmente o jogo ou o launcher.
 net-why-stopped = parado.
-net-say-net = sem conexão com o { $site }. Confira a internet.
+net-say-net = sem conexão com o { $site }. Confira sua conexão com a internet.
 net-say-down = { $site } não está respondendo agora. Tente de novo em alguns minutos.
 net-say-closed = { $site } não deixa entrar a partir desta rede.
 net-say-busy = { $site } pede para esperar um minuto: pedidos demais seguidos.
 net-say-old = { $site } não responde mais a esta versão do Modivi. Atualize o Modivi.
 net-say-clock = não dá para confirmar que este é o { $site }: parece que o relógio do computador está errado. Hoje ele marca { $day }/{ $month }/{ $year }. Confira a data e a hora.
-net-say-swapped = algo entre o Modivi e o { $site } está trocando a conexão: quase sempre um antivírus ou a rede da escola ou do trabalho. Tente em outra rede.
+net-say-swapped = algo entre o Modivi e o { $site } está interceptando a conexão: quase sempre um antivírus ou a rede da escola ou do trabalho. Tente em outra rede.
 net-say-gone = { $site } não tem isso: talvez tenha sido tirado do ar.
 net-say-odd = { $site } respondeu algo sem sentido. Tente de novo daqui a pouco.
 
-net-install-there = A instalação "{ $name }" já está no launcher do Minecraft
-net-install-removed = Instalação "{ $name }" removida: a pasta dela está nos backups do Modivi
-net-install-gone = Não há instalação "{ $name }" no launcher do Minecraft
-net-install-open = Primeiro feche o jogo da instalação "{ $name }"
-net-install-unsafe = O Modivi não vai tirar a pasta "{ $path }" inteira: ela não é a pasta de um só jogo. Remova a instalação no próprio launcher do Minecraft e organize a pasta você mesmo
+net-install-there = A instalação “{ $name }” já está no launcher do Minecraft
+net-install-removed = Instalação “{ $name }” removida: a pasta dela está nos backups do Modivi
+net-install-gone = Não há instalação “{ $name }” no launcher do Minecraft
+net-install-open = Primeiro feche o jogo da instalação “{ $name }”
+net-install-unsafe = O Modivi não vai tirar a pasta “{ $path }” inteira: ela não é a pasta de um só jogo. Remova a instalação no próprio launcher do Minecraft e organize a pasta você mesmo
 
 net-settings-stale = As configurações em “{ $file }” mudaram. Deixei tudo como está. Abra as configurações novamente.
 

@@ -22,7 +22,7 @@ windows-toast-trouble = { $what }
 windows-toast-troubles = { $what }
     Nowe problemy: { $n }. Pierwszy: { $problem }
 
-windows-toast-cancel = Anuluj
+windows-toast-cancel = Cofnij
 
 windows-toast-undo-tip = Przywróć jak było: pliki czekają w kopii zapasowej
 
@@ -42,9 +42,9 @@ windows-kept = Zostawię bez zmian ({ $n })
 
 windows-close-launcher = Wcześniej zamknij grę i launcher Minecraft.
 
-windows-close-game = Gra jest teraz otwarta: wszystko trafi na miejsce, gdy ją zamkniesz. Jeśli coś pójdzie nie tak — wszystko można przywrócić w oknie „{ history-title }”.
-windows-back-anytime = Jeśli coś pójdzie nie tak — wszystko można przywrócić w oknie „{ history-title }”.
-windows-close-server = Wcześniej zatrzymaj serwer. Jeśli coś pójdzie nie tak — wszystko można przywrócić w oknie „{ history-title }” tego serwera.
+windows-close-game = Gra jest teraz otwarta: wszystko trafi na miejsce, gdy ją zamkniesz. Jeśli coś pójdzie nie tak — wszystko można cofnąć w oknie „{ history-title }”.
+windows-back-anytime = Jeśli coś pójdzie nie tak — wszystko można cofnąć w oknie „{ history-title }”.
+windows-close-server = Wcześniej zatrzymaj serwer. Jeśli coś pójdzie nie tak — wszystko można cofnąć w oknie „{ history-title }” tego serwera.
 
 windows-ok-count = { $ok } ({ $n })
 
@@ -91,7 +91,7 @@ windows-toast-in = { $what } (w „{ $game }”)
 windows-way-own = Jako osobna instalacja
     .tip = Własny folder: własne mody, ustawienia i światy. Twoja gra się nie zmienia.
 windows-way-add = Dodaj do moich modów
-    .tip = Mody paczki trafią obok twoich w „{ $game }”. Twoje mody zostaną.
+    .tip = Mody z modpacka trafią obok twoich w „{ $game }”. Twoje mody zostaną.
 windows-way-advice = polecam
 windows-way-name = Nazwa
 windows-way-folder = Folder
@@ -114,10 +114,10 @@ windows-way-ok = Utwórz instalację
 windows-toast-show = Pokaż
 windows-way-where = Gdzie grać
 windows-way-official = { games-official }
-windows-way-will-modrinth = Modrinth App nie instalował jeszcze u ciebie tej gry, więc sam otworzy paczkę: zainstaluje grę i od razu zrobi z niej instalację.
+windows-way-will-modrinth = Modrinth App nie instalował jeszcze u ciebie tej gry, więc sam otworzy modpack: zainstaluje grę i od razu zrobi z niej instalację.
 windows-way-will-theirs = Mody i samą grę pobierze { $launcher }. Nowa instalacja pojawi się w „{ games-title }”, gdy wrócisz do Modivi; usuwa się ją w samym { $launcher }.
 windows-way-open = Otwórz w { $launcher }
-windows-way-opened = { $launcher } otwiera się z paczką
+windows-way-opened = { $launcher } otwiera się z modpackiem
 windows-way-not-opened = Nie udało się otworzyć { $launcher }
 windows-way-will-install-in = W { $launcher } pojawi się instalacja „{ $name }”.
 windows-way-will-their-loader = { $loader } { $version } dla Minecraft { $mc } i samą grę { $launcher } pobierze przy pierwszym uruchomieniu.
@@ -126,4 +126,4 @@ windows-way-will-remove-in = Tę instalację można usunąć w samym { $launcher
 windows-way-close = Zamknij { $launcher }, jeśli jest otwarty: Modivi wpisuje nową instalację na jego listę.
 windows-way-will-their-ready = { $launcher } ma już Minecraft { $mc } z { $loader } { $version }: instalacja od razu będzie gotowa do gry.
 
-windows-way-archive = Launcher otworzy całe archiwum, również mody spoza Modrinth. Modivi nie sprawdzi ich antywirusem. Otwieraj tylko zaufane paczki.
+windows-way-archive = Launcher otworzy całe archiwum, również mody spoza Modrinth. Modivi nie sprawdzi ich antywirusem. Otwieraj tylko modpacki, którym ufasz.

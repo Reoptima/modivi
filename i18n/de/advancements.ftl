@@ -29,14 +29,14 @@ advancements-look = { $look ->
 
 ## The tab
 
-advancements-reading = Fortschritte des Spiels und der Mods werden gelesen…
+advancements-reading = Fortschritte des Spiels und der Mods werden gelesen …
 advancements-lost = Die Datei des Spiels wurde nicht gefunden, und darin stehen die Namen und Bedingungen der Fortschritte. Starte das Spiel einmal und öffne die Welt noch einmal.
 advancements-old = In dieser Version des Spiels gibt es solche Fortschritte noch nicht: Sie kamen mit Version 1.12.
 advancements-empty = In diesem Spiel gibt es keinen Fortschritt mit einem Namen.
 advancements-page-left = Was noch fehlt
 advancements-page-days = Verlauf
 # Opens a picture of the world to keep or to show (recap.ftl).
-advancements-recap = Rückblick…
+advancements-recap = Weltrückblick …
     .tip = Ein Bild als Andenken oder für Freunde: ein Blick auf diese Welt, Zahlen und Fortschritte.
 
 ## The players' menu
@@ -59,13 +59,13 @@ advancements-more = { $n } { $n ->
     }
 advancements-rest = { $n } weitere
 advancements-nearly = Fast geschafft
-advancements-nearly-none = Noch ist nichts angefangen. Wähle oben das Spiel oder eine Mod, um alles zu sehen, was sich erreichen lässt.
+advancements-nearly-none = Noch ist nichts angefangen. Wähle oben das Spiel oder einen Mod, um alles zu sehen, was sich erreichen lässt.
 advancements-hidden = Versteckte Fortschritte: { $n }. Das Spiel zeigt sie, sobald sie erzielt sind.
 advancements-unknown = { $n ->
         [one] Ein weiterer Fortschritt ist erzielt, aber sein Name fehlt
        *[other] { $n } weitere Fortschritte sind erzielt, aber ihre Namen fehlen
     } hier: Wahrscheinlich { $n ->
-        [one] stammt er aus einer Mod, die
+        [one] stammt er aus einem Mod, der
        *[other] stammen sie aus Mods, die
     } gerade nicht im Spiel { $n ->
         [one] ist
@@ -121,7 +121,7 @@ advancements-land-seen = gibt es im erkundeten Gebiet
 advancements-land-in = { $dim }: { $way }
 advancements-land-none = nicht im erkundeten Gebiet
 advancements-land-under = unter der Erde, auf der Karte nicht zu sehen
-advancements-land-looking = wird auf der Karte gesucht…
+advancements-land-looking = wird auf der Karte gesucht …
 advancements-fair = Fair Play ist an: Gesucht wird nur dort, wo Spieler schon waren.
 
 ## The days

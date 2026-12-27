@@ -67,7 +67,7 @@ world_map-height-y = Y { $y }
 ## The map in 3D, a pilot (`world/solid_view.rs`): a square of chunks around the chunk picked, drawn in blocks
 # The square button over the map that opens it; in 3D the same button goes back. "3D" is the sign on the button.
 world_map-3d = 3D
-    .tip = 3D görünüm (M): seçilen chunk'ın çevresi (deneme)
+    .tip = 3D görünüm (M): seçilen yığının çevresi (deneme)
     .back = Haritaya dön (M veya Esc)
 # For a screen reader: the view's name, and what is said after it.
 world_map-3d-view = Dünyanın bir parçası 3D
@@ -79,7 +79,7 @@ world_map-3d-empty = Burada kayıtlı arazi yok — gösterilecek bir şey yok.
 world_map-3d-unsupported = Bu bilgisayarın ekran kartı 3D görünümü gösteremiyor.
 # The square's size: $n chunks along each side.
 world_map-3d-side = { $n } × { $n }
-    .tip = { $n } × { $n } chunk'lık bir bölge göster
+    .tip = { $n } × { $n } yığınlık bir bölge göster
 # Buttons in 3D: their words show on hovering. The key in brackets does the same.
 world_map-3d-left = Sola döndür (Q)
 world_map-3d-right = Sağa döndür (E)
@@ -125,7 +125,7 @@ world_map-3d-fine = Uzaktaki arazi
 world_map-3d-fine-plain = Basit
 world_map-3d-fine-blocks = Bloklardan
 world_map-3d-fine-all = Bloklardan, daha uzak
-world_map-3d-things = Yaratıklar ve eşyalar
+world_map-3d-things = Canlılar ve eşyalar
     .tip = Hayvanlar, canavarlar, köylüler, askılıklar, çerçeveler, tablolar ve yerdeki eşyalar; oyunun kaydettiği yerde.
 world_map-3d-roof = Nether tavanı
     .tip = Tüm Nether'ın üstündeki katman kayası tabakası ve üzerindekiler. Tavan olmadan yukarıdan altındaki mağaralar görünür.
@@ -170,13 +170,13 @@ world_map-3d-chest-more = Eller ve diğerleri
 world_map-3d-chest-taken = { $all } yuvadan { $n } tanesi dolu
 world_map-3d-chest-hint = Köşedeki küçük kareler, içinde bir şey olduğunu gösterir. Açmak için tıkla; geri dönmek için Esc.
 world_map-3d-chest-free = { $name }: boş
-world_map-3d-chest-look = { $name } (görünüm)
+world_map-3d-chest-look = { $name } (yalnızca görünüş için)
 world_map-3d-chest-place = { $place ->
     [head] Baş
     [chest] Gövde
     [legs] Bacaklar
     [feet] Ayaklar
-   *[hand] İkinci el
+   *[hand] Diğer el
 }
 world_map-3d-chest-many = { $name } ×{ $n }
 world_map-3d-durability = Dayanıklılık: { $left } / { $all }
@@ -219,11 +219,11 @@ world_map-3d-grown = %{ $n } büyümüş
 world_map-3d-power = Sinyal: 15 üzerinden { $n }
 world_map-3d-honey = Bal: { $n } / { $all }
 world_map-3d-zoom = Yakından bak (C basılı, tekerlekle artır)
-world_map-3d-gate-none = Bu portalın götürdüğü yere henüz kimse gitmedi: { $place }.
-world_map-3d-gate-click = Portaldan geçmek için tıkla
-world_map-3d-gate-right = Portaldan geçmek için içine uç ya da sağ tıkla
+world_map-3d-gate-none = Bu geçidin götürdüğü yere henüz kimse gitmedi: { $place }.
+world_map-3d-gate-click = Geçitten geçmek için tıkla
+world_map-3d-gate-right = Geçitten geçmek için içine uç ya da sağ tıkla
 world_map-3d-live = Dünya oyunda açık: oyun kaydettikçe görünüm güncellenir.
-    .server = Sunucu çalışıyor: o dünyayı kaydettikçe görünüm güncellenir.
+    .server = Sunucu çalışıyor: sunucu dünyayı kaydettikçe görünüm güncellenir.
 world_map-3d-at = x { $x }, y { $y }, z { $z }
 world_map-3d-respawn = { $who } burada yeniden doğar
 world_map-3d-respawn-someone = Birinin yeniden doğma noktası (oyuncunun adı bilinmiyor)
@@ -232,6 +232,6 @@ world_map-3d-empty-inside = İçi boş
 world_map-3d-more = …ve { $n } tane daha
 # Under the hint in 3D, what the square cost: its chunks read, its faces, its textures, what it takes on the graphics card
 # ($size: "3,1 МБ"), how long it took to make ($ms).
-world_map-3d-cost = { $chunks } chunk, { $faces } yüz, { $pictures } doku, ekran kartında { $size }, { $ms } ms'de hazırlandı
+world_map-3d-cost = { $chunks } yığın, { $faces } yüz, { $pictures } doku, ekran kartında { $size }, { $ms } ms'de hazırlandı
 
 world_map-3d-trader-right = Teklifleri görmek için sağ tıkla

@@ -1,7 +1,7 @@
 beside-way-move = Pasar
     .about = Este mismo juego será { $to }. Si cambias de idea, lo recuperas con un botón.
 beside-way = Instalar al lado
-    .about = { $from } se queda como está y { $to } será una instalación aparte con su propia carpeta.
+    .about = La { $from } se queda como está y la { $to } será una instalación aparte con su propia carpeta.
 beside-title = ¿Instalar Minecraft { $to } al lado?
 beside-worlds = Copiaré mundos al juego nuevo
     .about = En { $from } se quedan como están. A partir de ahí son mundos distintos: lo que construyas en uno no aparecerá en el otro.
@@ -14,10 +14,10 @@ beside-lost = { $count ->
        *[other] esos mods aún no han salido
     } para la { $to }.
 beside-takes = QUÉ MÁS LLEVAR DE LA { $from }
-beside-take-own = Ajustes del juego y lista de servidores
+beside-take-own = Opciones del juego y lista de servidores
 beside-take-mods = Ajustes de los mods
 beside-take-packs = Paquetes de recursos y shaders: { $n }
-beside-take-marks = Mapas, marcas y esquemas de los mods
+beside-take-marks = Mapas, puntos de referencia y esquemas de los mods
 beside-down = descargaré
     .about = tienen versión para la { $to }
 beside-keep = copiaré
@@ -42,7 +42,7 @@ beside-made-mods = Tiene { $n ->
         [one] { $n } mod
        *[other] { $n } mods
     }{ $own ->
-        [yes] {" "}y tus ajustes del juego.
+        [yes] {" "}y tus opciones del juego.
        *[no] .
     }
 beside-made-worlds = { $n ->

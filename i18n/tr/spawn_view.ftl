@@ -9,7 +9,7 @@ spawn_view-night = Yalnızca gece ve fırtınada
 spawn_view-nether = Buraya bir canavar sığar
 spawn_view-end = Burada bir enderman doğabilir
 spawn_view-nether-words = Nether'da ışık neredeyse engel olmaz. Zombileşmiş piglinler, ghastlar, magma küpleri, piglinler ve hoglinler lavın ve meşalelerin yanında da doğar. İskeletler, wither iskeletleri ve endermanlar yalnızca blok ışığının 7 ya da daha az olduğu yerlerde.
-spawn_view-unknown-dim = Modivi bu boyutun kurallarını bilmiyor: normal dünyadaki gibi gösteriliyor.
+spawn_view-unknown-dim = Modivi bu boyutun kurallarını bilmiyor: Dünya'daki gibi gösteriliyor.
 spawn_view-peaceful = Bu dünyada şu an canavar doğmuyor: zorluk Barışçıl. Doğacakları yerler işaretli.
 spawn_view-off = Bu dünyada şu an canavar doğmuyor: oyun kuralları böyle. Doğacakları yerler işaretli.
 spawn_view-old = Oyunun eski bir sürümünden bir dünya: o sürümde canavarlar 7'ye kadar zayıf blok ışığında da doğardı.
@@ -21,7 +21,7 @@ spawn_view-saved-hours = Işık, dünyanın { $n } saat önce kaydedildiği anda
 spawn_view-saved-days = Işık, dünyanın { $n } gün önce kaydedildiği andaki gibi
 spawn_view-game-open = Oyun açık: dünyayı 5 dakikada bir kaydediyor.
     .server = Sunucu çalışıyor: dünyayı 5 dakikada bir kaydediyor.
-spawn_view-unlit = { $n } [chunk](term-chunk) içinde ışık hesaplanmadı: orada hiçbir şey işaretli değil. Oyun, biri yaklaşınca hesaplar.
+spawn_view-unlit = { $n } [yığın](term-chunk) içinde ışık hesaplanmadı: orada hiçbir şey işaretli değil. Oyun, biri yaklaşınca hesaplar.
 spawn_view-why = [Burası neden işaretli değil](term-no-spawn)
 
 ## Under the pointer in 3D

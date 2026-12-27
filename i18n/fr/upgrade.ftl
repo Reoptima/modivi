@@ -26,7 +26,7 @@ upgrade-ok-text = Pour { $out } { $out ->
     }.
 
 # In place of it when there are no mods.
-upgrade-ok-none = Il n'y a pas de mods dans ce jeu : rien à vérifier.
+upgrade-ok-none = Il n'y a pas de mods dans ce jeu : rien à vérifier.
 upgrade-wait = Tous les mods ne sont pas prêts pour Minecraft { $version }
 
 upgrade-wait-text = Déjà sortis : { $out } sur { $all }{ $likely ->
@@ -48,11 +48,11 @@ upgrade-go-about = Je mets à jour ce qui est déjà sorti, je désactive ce qui
 upgrade-go-no-loader = Il n'y a pas encore de { $loader } pour { $version } – tu ne peux pas encore passer.
 
 # A game with no mod loader. $version: the new game version.
-upgrade-go-plain = En un bouton, Modivi ne fait passer que les jeux avec Fabric ou Quilt, et celui-ci n'a pas de chargeur de mods. Choisis simplement { $version } dans le lanceur.
+upgrade-go-plain = En un bouton, Modivi ne fait passer que les jeux avec Fabric ou Quilt, et celui-ci n'a pas de chargeur de mods. Choisis simplement { $version } dans le launcher.
 upgrade-go-only-fabric-quilt = Je ne sais passer en un bouton qu'à partir de Fabric et Quilt.
 # A version with a name of its own, made by hand. $loader: Fabric or Quilt.
-upgrade-go-own = Cette version du jeu semble avoir été réglée à la main. Je ne la change pas moi-même : ce qui y a été ajouté serait perdu. L'installateur de { $loader } met une nouvelle version à côté dans le launcher, et celle-ci reste.
-upgrade-go-theirs = C'est { $launcher } qui change la version de ce jeu, dans les paramètres de l'installation. Tu pourras ensuite mettre à jour ici les mods pour la nouvelle version. C'est aussi là qu'on en crée une nouvelle à côté.
+upgrade-go-own = Cette version du jeu semble avoir été réglée à la main. Je ne la change pas moi-même : ce qui y a été ajouté serait perdu. L'installateur de { $loader } met une nouvelle version à côté dans le launcher, et celle-ci reste.
+upgrade-go-theirs = C'est { $launcher } qui change la version de ce jeu, dans les paramètres de l'instance. Tu pourras ensuite mettre à jour ici les mods pour la nouvelle version. C'est aussi là qu'on en crée une nouvelle à côté.
 
 upgrade-go-prism = C'est { $launcher } lui-même qui change la version de cette instance. Mais Modivi peut en installer une nouvelle à côté, avec { $version } et tes mods.
 upgrade-go-beside = { beside-way }…
@@ -110,9 +110,9 @@ upgrade-switch-off = Désactiver
 upgrade-switch-kept = { $name } – { $why }
 upgrade-switch-held = { $name } – a besoin de { $library }, pas encore sorti
 # Among the mods that get new versions: one that is not here yet. $names: the mods that need it.
-upgrade-switch-add = { $name } { $version } – nouveau mod, sans lui ne marche pas : { $names }
+upgrade-switch-add = { $name } { $version } – nouveau mod, sans lui ne marche pas : { $names }
 # $names: mods whose new files Modivi could not read to the end before the move.
-upgrade-switch-unread = Vérifiés en partie, une partie du fichier n’a pas pu être lue à l’avance : { $names }
+upgrade-switch-unread = Vérifiés en partie, une partie du fichier n'a pas pu être lue à l'avance : { $names }
 
 upgrade-step-worlds =
     Je copie
@@ -121,7 +121,7 @@ upgrade-step-worlds =
 upgrade-step-loader =
     { $name } { $loader }
     pour { $mc }
-    .tip = J'installe le chargeur de mods pour la nouvelle version et j'y fais passer ton installation du launcher. La mémoire et ses autres réglages restent.
+    .tip = J'installe le chargeur de mods pour la nouvelle version et j'y fais passer ta configuration du launcher. La mémoire et ses autres réglages restent.
 
 upgrade-step-mods =
     Mise à jour
@@ -135,8 +135,8 @@ upgrade-step-play =
 
 upgrade-step-undo =
     Tu as changé d'avis ?
-    « Annuler »
-    .tip = Tout revient en un bouton dans « { history-title } ». Les mondes déjà ouverts dans la nouvelle version reviennent des copies faites avant le passage.
+    « { windows-undo } »
+    .tip = Tout revient en un bouton dans « { history-title } ». Les mondes déjà ouverts dans la nouvelle version reviennent des copies faites avant le passage.
 
 upgrade-window-how = COMMENT ÇA SE PASSE
 

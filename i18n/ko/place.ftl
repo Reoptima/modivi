@@ -22,8 +22,8 @@ place-tick = Modivi를 오래 둘 곳으로 옮기기
 place-moves = Modivi를 오래 둘 곳으로 옮겨요
 place-tick-text = 폴더: { $folder }. 모드, 세계, 설정은 그대로 있고, Modivi 업데이트도 전과 같아요.
 place-there = { $there ->
-    [none] 그곳에 다른 Modivi가 이미 있어요. 옮기면 이 버전 { $version }이 대신 들어가요.
-   *[other] 그곳에 Modivi { $there } 버전이 이미 있어요. 옮기면 이 버전 { $version }이 대신 들어가요.
+    [none] 그곳에 다른 Modivi가 이미 있어요. 옮기면 이 버전 { $version }이(가) 대신 들어가요.
+   *[other] 그곳에 Modivi { $there } 버전이 이미 있어요. 옮기면 이 버전 { $version }이(가) 대신 들어가요.
 }
 place-desktop = 바탕 화면에도 바로 가기 만들기
 place-again = Modivi가 닫혔다가 새 위치에서 저절로 다시 열려요. 새 파일이 열리면 예전 파일은 사라져요.
@@ -37,6 +37,6 @@ place-moving = Modivi를 옮기고 새 위치에서 여는 중…
 place-failed = Modivi를 옮기지 못했어요. 원래 자리에 그대로 있고, 바뀐 것은 없어요.
 place-error-copy = 복사한 파일이 원래 파일과 달라요
 place-error-start = 새 위치에서 Modivi가 열리지 않았어요
-place-failed-menu = 시작 메뉴의 바로 가기를 바꾸지 못했어요
+place-failed-menu = 안 됐어요: 시작 메뉴의 바로 가기를 바꾸지 못했어요
 place-done = 이제 Modivi가 시작 메뉴에 있어요.
 place-done-both = Modivi를 옮겼고, 이제 시작 메뉴에 있어요.

@@ -8,9 +8,9 @@ copies_move-short = { $lack } yer eksik. Gözden çıkarabileceğin bir dünyan�
 
 copies_move-undo = { $mc } sürümüne geçmeden önceki haline dönülsün mü?
 copies_move-undo-as = { $days ->
-        [0] Modlar, yükleyici ve başlatıcıdaki kurulum bugün { $time } nasılsa öyle olur.
-        [1] Modlar, yükleyici ve başlatıcıdaki kurulum dün { $time } nasılsa öyle olur.
-       *[other] Modlar, yükleyici ve başlatıcıdaki kurulum { $when } nasılsa öyle olur.
+        [0] Modlar, yükleyici ve başlatıcıdaki yükleme bugün { $time } nasılsa öyle olur.
+        [1] Modlar, yükleyici ve başlatıcıdaki yükleme dün { $time } nasılsa öyle olur.
+       *[other] Modlar, yükleyici ve başlatıcıdaki yükleme { $when } nasılsa öyle olur.
     }
 copies_move-back-title = Dünyaları da kopyalardan geri getir
 copies_move-back-about = Bu dünyalar { $mc } sürümünde açıldı, eski oyun onları düzgün açmaz. Geçişten önce kopyalarını yaptım.

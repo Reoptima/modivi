@@ -62,7 +62,7 @@ own_server-count-not-on-server = 客户端整合包里有 { $n } 个模组，服
 own_server-count-not-mine = 服务器上有 { $n } 个模组，客户端整合包里没有
 own_server-count-other = 有 { $n } 个模组版本不同
 own_server-mine = 客户端整合包就是你游戏里的模组：{ $game }
-own_server-asking-modrinth = 还在问 Modrinth，哪些模组是[仅客户端](term-client-mod)的，哪些是[仅服务端](term-server-mod)的…
+own_server-asking-modrinth = 还在问 Modrinth，哪些模组是[仅客户端](term-client-mod)的，哪些是[仅服务端](term-server-mod)的……
 own_server-game-apart = 服务器是 { $server }，而客户端是 { $mine }。首先要用同一个游戏版本和同一个[模组加载器](term-loader)：别的版本的模组在那里运行不了。
 own_server-loader-where = Modivi 不会改服务器的加载器。它要用 { $engine } 网站上的服务端安装程序来安装。
 own_server-loader-none = 服务器没有[模组加载器](term-loader)。它要用服务端安装程序来安装，比如 Fabric 网站上的。Modivi 不会碰它。
@@ -123,7 +123,7 @@ own_server-plugins-none = plugins 文件夹里还没有东西。
 own_server-plugins-update-all = 全部更新（{ $n }）
     .tip = Modrinth 上适合这个服务器的新版本。我会先告诉你新版本有什么变化。
 # The tip of a plugin's switch.
-own_server-plugin-is-on = 插件已开启。关闭的插件仍留在文件夹里，只是服务器不会加载它。
+own_server-plugin-is-on = 插件已启用。关闭的插件仍留在文件夹里，只是服务器不会加载它。
 own_server-plugin-is-off = 插件已关闭。打开后，服务器下次启动时会加载它。
 # Under a plugin's name, after its version.
 own_server-plugin-for-paper = 仅限 Paper

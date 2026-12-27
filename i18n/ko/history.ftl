@@ -51,7 +51,7 @@ history-settings = 모드 설정 변경: 파일 { $n }개
 history-options = 게임 설정 변경
 # Settings changed, saying whose and which: $what is history-what-settings-of, -named or history-what-options-of.
 history-settings-said = 변경: { $what }
-history-launcher = 런처의 설치 변경
+history-launcher = 런처의 설치 설정 변경
 
 history-world = { $act ->
         [added] 세계 ‘{ $name }’ 추가
@@ -91,7 +91,7 @@ history-what-file = { $kind ->
 
 history-what-settings = 모드 설정 (파일 { $n }개)
 history-what-options = 게임 설정
-history-what-launcher = 런처의 설치
+history-what-launcher = 런처의 설치 설정
 
 history-what-world = 세계 ‘{ $name }’
 
@@ -121,7 +121,7 @@ history-delete-shared = 사본을 완전히 지울까요? ({ $size } 확보)
     .text = 파일 일부는 { $when } 기록에도 있어요. 그쪽에는 남아 있어서 그 기록은 계속 되돌릴 수 있어요. 모드와 세계, 설정 자체는 바뀌지 않아요. 하지만 이 변경은 더 이상 되돌릴 수 없어요.
 history-delete-go = { common-delete-forever }
 
-history-unfinished = 끝나지 않음: 변경 도중에 Modivi가 닫혔어요. "되돌리기"를 하면 이미 들어간 것도 빠져요.
+history-unfinished = 끝나지 않음: 변경 도중에 Modivi가 닫혔어요. ‘{ history-undo }’를 누르면 이미 들어간 것도 빠져요.
 
 history-bulk-hint = — 체크하면 여러 개를 한꺼번에 되돌리거나 사본을 지울 수 있어요
 
@@ -137,12 +137,12 @@ history-undo-many = 변경 { $n }개를 원래대로 되돌릴까요?
 history-undo-task = 원래대로 되돌리기: { $what }
 
 history-delete-many = 변경 { $n }개의 사본을 완전히 지울까요? ({ $size } 비워짐)
-    .text = 모드, 월드, 설정 자체는 바뀌지 않아요. 하지만 이 변경들은 더 이상 되돌릴 수 없어요.
-    .shared = 파일 일부는 다른 기록에도 있어요. 거기에는 남아 있으니 그 기록은 되돌릴 수 있어요. 모드, 월드, 설정 자체는 바뀌지 않지만, 이 변경들은 더 이상 되돌릴 수 없어요.
+    .text = 모드, 세계, 설정 자체는 바뀌지 않아요. 하지만 이 변경들은 더 이상 되돌릴 수 없어요.
+    .shared = 파일 일부는 다른 기록에도 있어요. 거기에는 남아 있으니 그 기록은 되돌릴 수 있어요. 모드, 세계, 설정 자체는 바뀌지 않지만, 이 변경들은 더 이상 되돌릴 수 없어요.
 
-history-newer-change = 나중에 다시 바뀐 파일이 있어요. 이전 복사본만 복원하면 게임에 두 버전이 남을 수 있어요.
+history-newer-change = 나중에 다시 바뀐 파일이 있어요. 이전 사본만 복원하면 게임에 두 버전이 남을 수 있어요.
 
-history-instance-limit = Modrinth App에서 설치 항목이 사라져요. 다시 되돌리면 파일만 복원돼요.
+history-instance-limit = Modrinth App에서 인스턴스 항목이 사라져요. 다시 되돌리면 파일만 복원돼요.
 
 ## What a batch said of itself (written with it): its changes with versions, and why
 # $name: a mod, pack or loader; $from, $to: its versions before and after.

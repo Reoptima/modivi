@@ -88,7 +88,7 @@ catalog-tag-blocks = Bloklar
 
 catalog-tag-core-shaders = Paketteki shader'lar
 
-catalog-tag-entities = Yaratıklar
+catalog-tag-entities = Canlılar
 
 catalog-tag-environment = Doğa ve gökyüzü
 

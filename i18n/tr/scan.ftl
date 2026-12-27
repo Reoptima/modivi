@@ -57,10 +57,10 @@ scan-fix-config-reset = Ayarları sıfırla
 
 scan-loader-new = { $loader } için yeni sürüm çıktı: { $version } (sende { $have } var). Güncellemek şart değil ama bazı yeni modlar onu ister.
 # The same, for a version whose name is not its installer's: made by hand, it may have arguments and libraries of its own.
-scan-loader-new-own = { $loader } için yeni sürüm çıktı: { $version } (sende { $have } var). Bu oyun sürümü elle ayarlanmış gibi görünüyor. İçine eklenenler kaybolmasın diye Modivi onu değiştirmez: sitedeki yükleyici, yanına bu eklemeler olmadan yeni bir sürüm kurar. Güncellemek şart değil ama bazı yeni modlar onu ister.
+scan-loader-new-own = { $loader } için yeni sürüm çıktı: { $version } (sende { $have } var). Bu oyun sürümü elle ayarlanmış gibi görünüyor. İçine eklenenler kaybolmasın diye Modivi onu değiştirmez: sitedeki kurulum programı, yanına bu eklemeler olmadan yeni bir sürüm kurar. Güncellemek şart değil ama bazı yeni modlar onu ister.
 
 scan-loader-new-other = { $loader } için yeni sürüm çıktı: { $version } (sende { $have } var). Onu { $launcher } kuruyor: oyun örneğinin ayarlarından güncelleyebilirsin. Güncellemek şart değil ama bazı yeni modlar onu ister.
-scan-loader-new-server = { $loader } için yeni sürüm çıktı: { $version } (sunucuda { $have } var). Sunucuyu kurarken kullanılan kurucuyla güncelleyebilirsin. Güncellemek şart değil ama bazı yeni modlar onu ister.
+scan-loader-new-server = { $loader } için yeni sürüm çıktı: { $version } (sunucuda { $have } var). Sunucuyu kurarken kullanılan kurulum programıyla güncelleyebilirsin. Güncellemek şart değil ama bazı yeni modlar onu ister.
 
 scan-stray = “{ $folder }” klasöründe “{ $file }” duruyor — oyun bu tür dosyaları görmez. Büyük ihtimalle fazlalık.
 scan-nested = “{ $mods }” içindeki “{ $folder }” klasöründe { $n } mod var — oyun “{ $mods }” içindeki klasörlerden mod yüklemez.
@@ -95,7 +95,7 @@ scan-dep-missing = “{ $name }” modu için bir mod daha gerekiyor — “{ $m
 scan-wrong-game = “{ $name }” modu başka bir oyun sürümü için yapılmış (gereken { $rule }, sende { $have } var).
 
 scan-dep-version = “{ $name }” modu, “{ $dep }” için başka bir sürüm istiyor: gereken { $rule }, kurulu olan { $have }.{ $installer ->
-        [yes] {" "}Güncellemek için { $dep } yükleyicisini kullan.
+        [yes] {" "}Güncellemek için { $dep } kurulum programını kullan.
        *[no] {""}
     }
 # One version of $mod can be put in for the mods that need it, and it does not suit $name. $rule: the versions $name takes;

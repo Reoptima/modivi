@@ -11,11 +11,14 @@ recap-whose = { $world }、{ $player }
 # $name: the player; $when: a day ("26 декабря 2026 г.") or recap-days.
 recap-by = { $name }、{ $when }
 # $from: the day the player came to the world, $to: the day they last played.
-recap-days = { $from }〜{ $to }
+recap-days = { $same ->
+        [yes] { $year }年{ $from }〜{ $to }
+       *[no] { $since }年{ $from }〜{ $year }年{ $to }
+    }
 # Beside the number, which stands before these words. $mods: yes, some are of mods.
-recap-done = 進捗達成、{ $mods ->
-        [yes] ゲームとMOD
-       *[no] ゲーム
+recap-done = { $mods ->
+        [yes] 個の進捗を達成（Mod含む）
+       *[no] 個の進捗を達成
     }
 
 ## The numbers
@@ -24,25 +27,25 @@ recap-done = 進捗達成、{ $mods ->
 # hours or minutes.
 recap-number = { $what ->
         [time] { $unit ->
-            [minutes] ワールドにいた分数
+            [minutes] ワールドにいた時間（分）
            *[hours] ワールドにいた時間
         }
         [way] 移動した距離
-        [foot] 歩き
+        [foot] 徒歩
         [swum] 泳ぎ
         [elytra] エリトラ
-        [horse] 馬
+        [horse] ウマ
         [boat] ボート
         [rail] トロッコ
         [mined] 掘ったブロック
         [diamonds] 掘ったダイヤモンド鉱石
         [mobs] 倒したMob
         [deaths] 死んだ回数
-        [jumps] ジャンプ
+        [jumps] ジャンプした回数
         [bred] 繁殖させた動物
         [fish] 釣った魚
         [trades] 村人との取引
-       *[slept] ベッドで寝た夜
+       *[slept] ベッドで寝た回数
     }
 # At the end of the row. $n: a number as it is written.
 recap-km = { $n } km
@@ -51,46 +54,46 @@ recap-m = { $n } m
 # gone, hours or minutes for the time.
 recap-under = { $what ->
         [time] { $unit ->
-            [minutes] 分、このワールドで
-           *[hours] 時間、このワールドで
+            [minutes] 分プレイ
+           *[hours] 時間プレイ
         }
         [way] { $unit ->
-            [km] km 移動
-           *[m] m 移動
+            [km] km移動
+           *[m] m移動
         }
         [foot] { $unit ->
-            [km] km 歩き
-           *[m] m 歩き
+            [km] km歩いた
+           *[m] m歩いた
         }
         [swum] { $unit ->
-            [km] km 泳ぎ
-           *[m] m 泳ぎ
+            [km] km泳いだ
+           *[m] m泳いだ
         }
         [elytra] { $unit ->
-            [km] km エリトラ
-           *[m] m エリトラ
+            [km] kmエリトラで飛行
+           *[m] mエリトラで飛行
         }
         [horse] { $unit ->
-            [km] km 馬
-           *[m] m 馬
+            [km] kmウマで移動
+           *[m] mウマで移動
         }
         [boat] { $unit ->
-            [km] km ボート
-           *[m] m ボート
+            [km] kmボートで移動
+           *[m] mボートで移動
         }
         [rail] { $unit ->
-            [km] km トロッコ
-           *[m] m トロッコ
+            [km] kmトロッコで移動
+           *[m] mトロッコで移動
         }
-        [mined] ブロック採掘
-        [diamonds] ダイヤモンド鉱石
-        [mobs] Mob討伐
+        [mined] 個のブロックを採掘
+        [diamonds] 個のダイヤモンド鉱石
+        [mobs] 体のMobを倒した
         [deaths] 回死亡
         [jumps] 回ジャンプ
         [bred] 匹の動物を繁殖
         [fish] 匹の魚を釣った
         [trades] 回、村人と取引
-       *[slept] 晩、ベッドで就寝
+       *[slept] 回ベッドで寝た
     }
 
 ## The window: what is on the picture
@@ -99,8 +102,8 @@ recap-numbers = 数字
 recap-numbers-none = ゲームはまだこのプレイヤーの記録を数えていません。ワールドで何分か遊ぶと数字が出ます。
 recap-feats-none = このプレイヤーはまだ進捗を達成していません。
 # Over the list. $most: no more find room on the picture.
-recap-picked = { $most } 個中 { $n } 個を選択
-recap-picked-all = { $most } 個中 { $most } 個を選択。これ以上は入りません
+recap-picked = { $most }個中{ $n }個を選択
+recap-picked-all = { $most }個中{ $most }個を選択。これ以上は入りません。
 # Under an achievement's name. $day: "19 ноября"; $mod: whose it is.
 recap-feat-from = { $day } · { $mod }
 
@@ -121,7 +124,7 @@ recap-place-about = { $place ->
             [yes] あなたのベッドのそば
            *[no] プレイヤーのベッドのそば
         }
-        [start] ワールドの始まりの場所
+        [start] ワールドが始まる場所
         [last] { $you ->
             [yes] ワールドを出た場所
            *[no] プレイヤーがワールドを出た場所
@@ -133,12 +136,12 @@ recap-place-about = { $place ->
 # them all.
 recap-loved-about = { $alone ->
         [yes] いちばん長くいた場所
-       *[no] みんながいちばん長くいた場所
+       *[no] みんなが長く過ごした場所
     }
 recap-own = 自分で選ぶ…
 recap-own-about = ワールドを開いて景色を探す
 recap-shot = スクリーンショット…
-recap-shot-about = ゲーム中に F2 でとったもの
+recap-shot-about = ゲーム中にF2で撮影
 # The same place from another side.
 recap-other = 別の角度
 # The hour on the picture: a button with a menu.
@@ -164,12 +167,12 @@ recap-shot-pick = スクリーンショット
 
 recap-own-hint = 気に入った景色を探してください。枠の中が画像に入ります。
 recap-own-take = この景色にする
-recap-own-leave = 選ばずにもどる
+recap-own-leave = 選ばずに戻る
 
 ## Done with it
 
 recap-copy = コピー
-recap-copied = 画像をコピーしました。チャットにはりつけられます。
+recap-copied = 画像をコピーしました。チャットに貼り付けられます。
 recap-save = 画像を保存
 # $file: the picture's name.
 recap-saved = 画像は「ダウンロード」にあります：{ $file }

@@ -10,8 +10,12 @@ recap-whose = { $world }, { $player }
 
 # $name: the player; $when: a day ("26 декабря 2026 г.") or recap-days.
 recap-by = { $name }, { $when }
-# $from: the day the player came to the world, $to: the day they last played.
-recap-days = { $from } — { $to }
+# $from: the day the player came to the world, $since: its year; $to: the day they last played, $year: its year. $same: yes, both
+# are of one year, which is then written once, by the day this language puts it with.
+recap-days = { $same ->
+        [yes] { $from } — { $to } { $year } г.
+       *[no] { $from } { $since } г. — { $to } { $year } г.
+    }
 # Beside the number, which stands before these words. $mods: yes, some are of mods.
 recap-done = { $n ->
         [one] достижение

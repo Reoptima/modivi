@@ -75,9 +75,9 @@ world_map-3d = 3D
     .back = Wróć do mapy (M lub Esc)
 # For a screen reader: the view's name, and what is said after it.
 world_map-3d-view = Część świata w 3D
-    .tip = Strzałki i W A S D przesuwają, Q i E obracają, R i F pochylają, plus i minus przybliżają i oddalają, C przybliża wzrok, M lub Esc wraca do mapy.
+    .tip = Strzałki i W A S D przesuwają, Q i E obracają, R i F pochylają, plus i minus przybliżają i oddalają, C przybliża obraz, M lub Esc wraca do mapy.
 # Along the view's bottom.
-world_map-3d-hint = Przeciągnij, aby przesunąć, prawym przyciskiem — aby obrócić; kółkiem przybliżasz i oddalasz. C przybliża wzrok, M wraca do mapy.
+world_map-3d-hint = Przeciągnij, aby przesunąć, prawym przyciskiem — aby obrócić; kółkiem przybliżasz i oddalasz. C przybliża obraz, M wraca do mapy.
 world_map-3d-making = Buduję obszar…
 world_map-3d-empty = Nie ma tu zapisanego terenu — nie ma czego pokazać.
 world_map-3d-unsupported = Karta graficzna tego komputera nie potrafi pokazać widoku 3D.
@@ -128,7 +128,7 @@ world_map-3d-saving = Oszczędnie
     .tip = Mniej pamięci i pracy dla karty graficznej: obszar 8 × 8, tylko bliski teren.
 world_map-3d-usual = Zwykle
     .tip = Obszar 16 × 16, cały daleki teren, jego bliska część z bloków.
-world_map-3d-full = Pełny
+world_map-3d-full = W pełni
     .tip = Jak „Zwykle”, a teren z bloków widać dużo dalej.
 world_map-3d-size = Obszar
 world_map-3d-fine = Odległy teren
@@ -136,7 +136,7 @@ world_map-3d-fine = Odległy teren
 world_map-3d-fine-plain = Prosty
 world_map-3d-fine-blocks = Z bloków
 world_map-3d-fine-all = Z bloków, dalej
-world_map-3d-things = Moby i przedmioty
+world_map-3d-things = Stworzenia i przedmioty
     .tip = Zwierzęta, potwory, osadnicy, stojaki, ramki, obrazy i rzeczy na ziemi — tam, gdzie zapisała je gra.
 world_map-3d-roof = Dach Netheru
     .tip = Warstwa skały macierzystej nad całym Netherem i to, co na niej leży. Bez dachu z góry widać jaskinie pod nim.
@@ -179,7 +179,7 @@ world_map-3d-chest-ender = Skrzynia Endu
 world_map-3d-chest-ender-of = Skrzynia Endu: { $who }
 world_map-3d-chest-more = Ręce i reszta
 world_map-3d-chest-taken = Zajęte: { $n } z { $all }
-world_map-3d-chest-hint = Małe kwadraciki w rogu oznaczają, że coś jest w środku. Kliknij, żeby otworzyć; Esc – wstecz.
+world_map-3d-chest-hint = Małe kwadraciki w rogu oznaczają, że coś jest w środku. Kliknij, żeby otworzyć; Esc — wstecz.
 world_map-3d-chest-free = { $name }: puste
 world_map-3d-chest-look = { $name } (dla wyglądu)
 world_map-3d-chest-place = { $place ->
@@ -226,23 +226,23 @@ world_map-3d-faster = Szybciej (plus lub kółko)
 world_map-3d-slower = Wolniej (minus lub kółko)
 # Along the view's bottom while flying and walking (how fast is in the place line: world_map-3d-place-fly).
 world_map-3d-fly-hint =
-    Kliknij widok, aby rozglądać się myszą, Esc ją puszcza. W A S D, aby lecieć, spacja i Shift w górę i w dół, Ctrl szybciej, kółko zmienia prędkość, C przybliża wzrok, M wraca do mapy. { $mode ->
+    Kliknij widok, aby rozglądać się myszą, Esc ją puszcza. W A S D, aby lecieć, spacja i Shift w górę i w dół, Ctrl szybciej, kółko zmienia prędkość, C przybliża obraz, M wraca do mapy. { $mode ->
         [through] N — lot między blokami, jak w trybie kreatywnym.
        *[soars] Dwa razy spacja, aby iść, N — przez bloki.
     }
-world_map-3d-walk-hint = Kliknij widok, aby rozglądać się myszą, Esc ją puszcza. W A S D, aby iść, spacja to skok, Ctrl to bieg, Shift to skradanie, C przybliża wzrok, M wraca do mapy. Dwa razy spacja, aby lecieć, N — przez bloki.
+world_map-3d-walk-hint = Kliknij widok, aby rozglądać się myszą, Esc ją puszcza. W A S D, aby iść, spacja to skok, Ctrl to bieg, Shift to skradanie, C przybliża obraz, M wraca do mapy. Dwa razy spacja, aby lecieć, N — przez bloki.
 # The card of a block pointed at in 3D: its place; whose respawn point a bed is ($who: the player's name); a
 # container never opened (a structure's chest), or empty; more kinds of things than shown ($n).
 world_map-3d-ripe = Dojrzałe
 world_map-3d-grown = Wyrosło w { $n }%
 world_map-3d-power = Sygnał: { $n } z 15
 world_map-3d-honey = Miód: { $n } z { $all }
-world_map-3d-zoom = Przybliż wzrok (przytrzymaj C, kółko – mocniej)
+world_map-3d-zoom = Przybliż obraz (przytrzymaj C, kółko — mocniej)
 world_map-3d-gate-none = Tam, dokąd prowadzi ten portal, nikt jeszcze nie był: { $place }.
 world_map-3d-gate-click = Kliknij, żeby przejść przez portal
 world_map-3d-gate-right = Wleć lub kliknij prawym, żeby przejść przez portal
 world_map-3d-live = Świat jest otwarty w grze: widok odświeża się, gdy gra zapisuje.
-    .server = Serwer jest uruchomiony: widok odświeża się, gdy zapisuje on świat.
+    .server = Serwer jest uruchomiony: widok odświeża się, gdy serwer zapisuje świat.
 world_map-3d-at = x { $x }, y { $y }, z { $z }
 world_map-3d-respawn = Tu odradza się { $who }
 world_map-3d-respawn-someone = Tu jest czyjś punkt odrodzenia (nazwa gracza nieznana)

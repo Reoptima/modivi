@@ -166,25 +166,25 @@ history-delete-shared = Delete the copy for good — frees { $size }?
     .text = Some of its files are also in the entry from { $when }: they stay there, and that entry can still be undone. The mods, worlds and settings themselves won't change, but this change can't be undone anymore.
 history-delete-go = { common-delete-forever }
 
-history-unfinished = not finished: Modivi was closed in the middle of the changes. "Undo" also removes what had already gone in.
+history-unfinished = not finished: Modivi was closed in the middle of the changes. “{ history-undo }” also removes what had already gone in.
 
-history-bulk-hint = — tick some to put several back at once or delete their copies
+history-bulk-hint = — tick some to put several back at once or delete their backups
 
 history-bulk-undo = Put back as it was ({ $n })
     .tip = Put the ticked changes back one by one, the newest first
 
-history-bulk-delete = Delete copies ({ $n })
-    .tip = Delete the copies of the ticked changes for good. These changes can't be undone after that
+history-bulk-delete = Delete backups ({ $n })
+    .tip = Delete the backups of the ticked changes for good. These changes can't be undone after that
 
 history-undo-many = Put { $n } { $n ->
         [one] change
        *[other] changes
     } back as they were?
-    .note = They go back one by one, the newest first. If one doesn't go back completely, I won't touch the rest, so the files don't get mixed up. Files that appeared after these changes won't be deleted: they go into copies too.
+    .note = They go back one by one, the newest first. If one doesn't go back completely, I won't touch the rest, so the files don't get mixed up. Files that appeared after these changes won't be deleted: they go into backups too.
 
 history-undo-task = Put back as it was: { $what }
 
-history-delete-many = Delete the copies of { $n } { $n ->
+history-delete-many = Delete the backups of { $n } { $n ->
         [one] change
        *[other] changes
     } for good — { $size } freed?

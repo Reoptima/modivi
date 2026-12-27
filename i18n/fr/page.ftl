@@ -4,7 +4,7 @@ page-downloads = { $count } { $n ->
        *[other] téléchargements
     }
 
-page-news-loading = Je charge ce qui est nouveau…
+page-news-loading = Je charge les nouveautés…
 
 page-news-error = Ça n'a pas marché : impossible de charger les changements – { $error }
 
@@ -60,7 +60,7 @@ page-fact-addons = Extensions
 
 page-fact-needed-by = Nécessaire pour
 
-page-fact-requires = Lui-même demande
+page-fact-requires = A besoin de
 
 page-fact-world = Monde
 
@@ -91,7 +91,7 @@ page-mark-libraries = { pages-tab-libraries }
 page-reveal = Montrer le fichier
     .tip = Ouvre le dossier où se trouve ce fichier
 
-page-news = Ce qui est nouveau dans { $version } (tu as { $have })
+page-news = Nouveautés de la { $version } (tu as { $have })
 
 page-loading = Je charge la description et les images…
 

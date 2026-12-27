@@ -51,13 +51,13 @@ crash-gpu = O jogo rodou na placa de vídeo mais fraca, “{ $used }”, embora 
             [found] escolha o Java do jogo (dá para copiar o caminho com o botão)
            *[unknown] escolha o javaw.exe com que o jogo é aberto
         } e marque “{ $high }”.
-    [macos] Para o jogo usar a mais forte, desligue a troca automática de gráficos nas configurações de bateria do macOS.
+    [macos] Para o jogo usar a mais forte, desative a troca automática de gráficos nas configurações de bateria do macOS.
    *[other] Abra o jogo na mais forte: muitos launchers têm uma configuração para isso e, sem ela, ajuda a variável de ambiente DRI_PRIME=1 (com placa NVIDIA, o comando prime-run).
 }
 crash-browse = Procurar
 crash-high-performance = Alto desempenho
-crash-driver = Quebrou o driver da placa de vídeo, não o jogo. O que mais costuma ajudar é instalar um driver novo, do site do fabricante da placa de vídeo.
-crash-driver-vendor = Quebrou o driver da placa de vídeo, não o jogo. O que mais costuma ajudar é instalar um driver novo, do site de { $vendor }.
+crash-driver = Foi o driver da placa de vídeo que falhou, não o jogo. O que mais costuma ajudar é instalar um driver novo, do site do fabricante da placa de vídeo.
+crash-driver-vendor = Foi o driver da placa de vídeo que falhou, não o jogo. O que mais costuma ajudar é instalar um driver novo, do site de { $vendor }.
 crash-maximum = { $rule } ou anterior
 crash-fabric-missing = Naquele momento, faltava { $target } para { $owner }.
 crash-fabric-conflict = { $owner } é incompatível com { $target }. A versão instalada era { $found }.

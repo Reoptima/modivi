@@ -151,7 +151,7 @@ pages-held = Nowa wersja na razie nie pasuje
 # The card over the list while mods with updates are ticked in it. $n: how many of the $all updates.
 pages-update-picked = Wybrano { $n } z { $all } aktualizacji
     .text = Przed aktualizacją pokażę, co nowego.
-    .button = Zaktualizuj wybrane { $n }
+    .button = Zaktualizuj wybrane ({ $n })
 
 pages-home-worlds = Twoje światy
     .about = Każdy świat pamięta, jakich modów potrzebuje
@@ -192,7 +192,7 @@ pages-build-file-shader = Shader z pliku…
 
 pages-show-updates-n = Z aktualizacjami · { $n }
 
-pages-update-all = Zaktualizuj wszystko { $n }
+pages-update-all = Zaktualizuj wszystko ({ $n })
     .tip = Zaktualizuję włączone pliki na tej karcie. Najpierw pokażę nowości.
 
 pages-libraries-fold = Biblioteki · { $n }
@@ -548,7 +548,7 @@ pages-changed-more = i jeszcze { $n } { $n ->
 
 pages-tip-memory = Ustaw { $gb } GB
 
-pages-tip-memory-tip = Zmienię pamięć w twojej instalacji w launcherze. Można to przywrócić w oknie „{ history-title }”
+pages-tip-memory-tip = Zmienię pamięć w twojej instalacji w launcherze. Można to cofnąć w oknie „{ history-title }”
 
 pages-tip-copy-path = Skopiuj ścieżkę
 

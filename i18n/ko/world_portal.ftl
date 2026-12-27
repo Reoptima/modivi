@@ -120,7 +120,7 @@ world_portal-break = 부술 예정
 world_portal-own = 여기에 내가 만들기
     .tip = 이 점에 4 × 5 틀 안의 2 × 3 새 차원문을 계획에 넣어요. 위치는 입력칸이나 ‘{ world_portal-own-elsewhere }’로 옮겨요.
 world_portal-along = { $axis } 방향
-world_portal-floor-fair = 아직 아무도 가 보지 않은 곳이에요. 공정한 플레이에서는 Modivi가 바닥을 보여 주지 않아요
+world_portal-floor-fair = 아직 아무도 가 보지 않은 곳이에요. 페어 플레이에서는 Modivi가 바닥을 보여 주지 않아요
 world_portal-floor-here = 바닥 위에 있어요: Y { $y }
 world_portal-floor = 가까운 바닥: Y { $y }, 점보다 { $n }블록 { $way ->
         [higher] 위
@@ -224,8 +224,8 @@ world_portal-route-passed = { $far ->
 world_portal-route-cross = 양 끝이 엉켜요: 네더에서 자리 1과 2의 차원문을 찾는 범위가 겹쳐요.
 world_portal-route-fragile = 네더에서 자리 1과 2를 찾는 범위가 겹쳐요. 자리 { $n }의 네더 차원문이 있는 동안에는 짝이 맞아요. 부수면 자리 { $n }은(는) 자리 { $other }의 차원문으로 이어져요.
 world_portal-route-edge = { $way ->
-        [there] 자리 { $n }의 네더 점이 월드 경계에 닿아요: 게임이 점을 경계에 붙여요.
-       *[back] 자리 { $n }의 돌아오는 길이 월드 경계에 닿아요: 게임이 점을 경계에 붙여서 짝이 맞지 않을 수 있어요.
+        [there] 자리 { $n }의 네더 점이 세계 경계에 닿아요: 게임이 점을 경계에 붙여요.
+       *[back] 자리 { $n }의 돌아오는 길이 세계 경계에 닿아요: 게임이 점을 경계에 붙여서 짝이 맞지 않을 수 있어요.
     }
 world_portal-route-title = 네더의 길
 world_portal-route-straight = 곧장 { $dir ->
@@ -291,7 +291,7 @@ world_portal-put = { $what ->
     }
 world_portal-put-how = { $how ->
         [map] 지도나 차원문을 클릭하세요.
-        [keys] 화살표로 지도를 움직이고, Enter로 가운데 십자에 놓아요.
+        [keys] 방향키로 지도를 움직이고, Enter로 가운데 십자에 놓아요.
         [square] 사각형 안을 클릭하세요: 게임이 거기서 찾아요.
         [block] 블록을 클릭하세요.
         [aim] 십자를 블록에 맞추고 클릭하거나 Enter를 누르세요.
@@ -326,7 +326,7 @@ world_portal-put-off = { $again ->
 world_portal-again = 다시 정하기
 world_portal-put-start = 정하기
 world_portal-player = 플레이어 위치
-    .tip = 월드를 마지막으로 저장했을 때 플레이어가 있던 곳
+    .tip = 세계를 마지막으로 저장했을 때 플레이어가 있던 곳
 world_portal-player-at = x { $x }, z { $z }
 world_portal-by-coords = 좌표로
 world_portal-typed = 좌표 { $k }

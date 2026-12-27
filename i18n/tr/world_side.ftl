@@ -31,7 +31,7 @@ world_side-marks = İşaretler
 world_side-traces = Oyuncu izleri
 # $n: in how many chunks. The chests players opened: not worth keeping, but kept.
 world_side-opened-line = Açılmış sandıklar: { $n } yığın
-    .text = Birinin açtığı sandıklar ve fıçılar. Değerli bir şey değil ama burada oyuncuların bulunduğunun izi: oyun sandıkları kapalı koyar. “Açılmış sandıkları bırak” işaretliyken budama onlara dokunmaz.
+    .text = Birinin açtığı sandıklar ve fıçılar. Değerli bir şey değil ama burada oyuncuların bulunduğunun izi: oyun sandıkları kapalı koyar. “{ world_trim-opened }” işaretliyken budama onlara dokunmaz.
 
 ## The chunk clicked on the map
 world_side-chunk = Yığın { $x }, { $z }

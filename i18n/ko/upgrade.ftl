@@ -41,7 +41,7 @@ upgrade-go-plain = Modivi가 버튼 하나로 바꿀 수 있는 건 Fabric이나
 upgrade-go-only-fabric-quilt = 버튼 하나로 넘어가는 건 Fabric과 Quilt에서만 할 수 있어요.
 # A version with a name of its own, made by hand. $loader: Fabric or Quilt.
 upgrade-go-own = 이 게임 버전은 직접 설정한 것 같아요. 추가한 것이 사라질 수 있어서 제가 바꾸지 않아요. { $loader } 설치 프로그램을 쓰면 런처에 새 버전이 따로 생기고, 이 버전은 그대로 남아요.
-upgrade-go-theirs = 이 게임의 버전은 { $launcher }에서 바꿔요. 설치 설정에 있어요. 새 버전용 모드는 그다음에 여기서 업데이트하면 돼요. 나란히 새로 만드는 것도 거기서 해요.
+upgrade-go-theirs = 이 게임의 버전은 { $launcher }에서 바꿔요. 인스턴스 설정에 있어요. 새 버전용 모드는 그다음에 여기서 업데이트하면 돼요. 나란히 새로 만드는 것도 거기서 해요.
 
 upgrade-go-prism = 이 인스턴스의 버전은 { $launcher }에서 직접 바꿔요. 대신 { $version } 버전과 내 모드가 든 새 인스턴스를 Modivi가 나란히 설치할 수 있어요.
 upgrade-go-beside = { beside-way }…
@@ -60,7 +60,7 @@ upgrade-shaders = 셰이더: { $all }개 중 { $ok }개에 새 버전이 나왔�
 
 upgrade-ready-out = 나왔어요
     .sub = 맞는 버전이 있어요
-    .about = 나왔어요: 새 버전용 버전이 있어요
+    .about = 나왔어요: 새 게임 버전에 맞는 것이 있어요
 
 upgrade-ready-likely = 아마 실행돼요
     .sub = 그대로 실행돼요
@@ -110,7 +110,7 @@ upgrade-step-worlds =
 upgrade-step-loader =
     { $name } { $loader }
     { $mc }용
-    .tip = 새 버전에 맞는 모드 로더를 설치하고, 런처의 내 설치가 그 로더를 쓰게 바꿀게요. 메모리와 다른 설정은 그대로예요.
+    .tip = 새 버전에 맞는 모드 로더를 설치하고, 런처의 내 설치 설정이 그 로더를 쓰게 바꿀게요. 메모리와 다른 설정은 그대로예요.
 
 upgrade-step-mods =
     모드를 업데이트하고

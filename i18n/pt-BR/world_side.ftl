@@ -10,7 +10,7 @@ world_side-more = Mais
 world_side-player-place = { $place } · x { $x }, z { $z }
 world_side-player-go = Mostrar no mapa
 world_side-player-things = Itens
-    .tip = O que o jogador veste, carrega e guarda no baú do Fim
+    .tip = O que o jogador veste, carrega e guarda no Baú de Ender
 world_side-player-less = Menos
 world_side-player-mode = { $mode ->
         [0] Modo sobrevivência
@@ -34,7 +34,7 @@ world_side-opened-line = Baús abertos: { $n } { $n ->
         [one] chunk
        *[other] chunks
     }
-    .text = Baús e barris que alguém abriu. Não é algo valioso, mas um sinal de que jogadores passaram por aqui: o jogo coloca os baús fechados. Aparar os mantém enquanto “Manter baús abertos” estiver marcado.
+    .text = Baús e barris que alguém abriu. Não é algo valioso, mas um sinal de que jogadores passaram por aqui: o jogo coloca os baús fechados. Aparar os mantém enquanto “{ world_trim-opened }” estiver marcado.
 
 ## The chunk clicked on the map
 world_side-chunk = Chunk { $x }, { $z }

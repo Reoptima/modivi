@@ -36,7 +36,7 @@ world-mark-xaero-death = Znacznik Xaero: miejsce śmierci
 
 ## What does not appear in a world by itself
 world-finds = Cenne
-    .text = Rzeczy, które nigdy nie pojawiają się w świecie same. Skrzynie i bloki, które gra sama stawia w strukturach, się nie liczą: pojawią się znowu. Przycinanie nie rusza takich miejsc.
+    .text = Rzeczy, które nigdy nie pojawiają się w świecie same. Skrzynie i bloki, które gra sama stawia w budowlach, się nie liczą: pojawią się znowu. Przycinanie nie rusza takich miejsc.
 # .line: the same as a line of its own, with a capital letter.
 world-find-beacon = magiczna latarnia
     .line = Magiczna latarnia

@@ -84,5 +84,5 @@ speed-distance-set = Poner { $render } y { $sim }
     .tip = La niebla estará más cerca y el juego irá más rápido. Se puede deshacer en “{ history-title }”.
 ## The game's memory: when more of it helps. The choice itself is the one of «Настройки».
 speed-memory-about = Cuando al juego le falta memoria, va a tirones o se cierra solo: entonces dale más. Si le basta, la que sobra no lo hará ir más rápido. { setup-memory-hint }
-speed-no-file = El juego aún no tiene sus propios ajustes. Ábrelo una vez y aquí se podrá cambiar la distancia.
+speed-no-file = El juego aún no tiene su archivo de opciones. Ábrelo una vez y aquí se podrá cambiar la distancia.
 speed-next-start = El juego usará los cambios la próxima vez que se abra. Cualquiera se puede deshacer en “{ history-title }”.

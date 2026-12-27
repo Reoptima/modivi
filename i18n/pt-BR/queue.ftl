@@ -9,7 +9,7 @@ queue-line-getting-two = Baixando { $first } e { $second } · { $mb }
 queue-line-getting-more = Baixando { $first } e mais { $n } · { $mb }
 queue-line-mb = { $got } de { $size }
 queue-line-parts = em partes
-    .tip = “{ setup-parts }” está ligado: aqui os downloads travavam, então os arquivos vêm em partes pequenas. É mais lento, mas chega. Dá para desligar em “{ setup-title }”.
+    .tip = “{ setup-parts }” está ativado: aqui os downloads travavam, então os arquivos vêm em partes pequenas. É mais lento, mas chega. Dá para desativar em “{ setup-title }”.
 queue-line-doing = { $task }…
 queue-line-checking = Verificando como ficou…
 queue-line-pausing = Pausando…
@@ -31,10 +31,10 @@ queue-decide = Você decide
 queue-now = Agora: { $task }
 queue-now-paused = Pausado: { $task }
 queue-cancel-rest = Cancelar o resto
-    .tip = O que já foi instalado fica; o resto eu não faço. Dá para desfazer em "{ history-title }".
+    .tip = O que já foi instalado fica; o resto eu não faço. Dá para desfazer em “{ history-title }”.
 queue-next = Depois
 queue-done = Pronto
-queue-remove = Remover da fila
+queue-remove = Tirar da fila
 queue-button-named = { $button }: “{ $task }”
 queue-parts = Baixar em partes
 queue-pace-finding = Procurando o tamanho de parte que funciona nesta rede.
@@ -56,9 +56,9 @@ queue-files-wait = e mais { $n } { $n ->
 queue-steps = Feito: { $done } de { $total }
 queue-old-stay = Até as versões novas chegarem, as antigas ficam: o jogo funciona como antes.
 # Under a task that left mods as they were for a problem found in their new files: puts them in with that problem.
-queue-anyway = Colocar mesmo assim
+queue-anyway = Instalar mesmo assim
     .tip = Os arquivos novos entram mesmo com este problema. Depois dá para desfazer tudo.
-queue-hint = Você pode instalar mais: o novo entra na fila. Tudo pode ser desfeito em "{ history-title }".
+queue-hint = Você pode instalar mais: o novo entra na fila. Tudo pode ser desfeito em “{ history-title }”.
 queue-paused-hint = Na pausa nada se perde: o que foi baixado fica, e “{ queue-go-on }” segue de onde parou. Dá para jogar enquanto isso: as versões antigas estão no lugar.
 queue-in-queue = Na fila
 queue-getting-pct = Baixando, { $pct }%
@@ -76,12 +76,12 @@ queue-close-wait = Esperar
 queue-close-now = Fechar agora
 queue-left = Da última vez, nem tudo foi instalado
 queue-left-note = { $n ->
-    [one] Falta { $n } mudança
+    [1] Falta { $n } mudança
    *[other] Faltam { $n } mudanças
 }. Dá para instalar o resto agora.
 queue-left-go = Instalar o resto
 queue-left-no = Não, obrigado
-queue-left-unmade = A instalação "{ $name }" ainda não existe: da última vez, o Modivi foi fechado antes de criá-la.
+queue-left-unmade = A instalação “{ $name }” ainda não existe: da última vez, o Modivi foi fechado antes de criá-la.
 queue-left-make = Instalar
 queue-task-in = { $task } (para “{ $game }”)
 queue-line-in = { $what } (para “{ $game }”)
@@ -93,7 +93,7 @@ queue-journal-error = As alterações foram feitas, mas não foi possível salva
 queue-line-copying = Copiando o mundo “{ $world }” · { $mb }
 queue-line-copying-first = { $task }: copiando “{ $world }” · { $mb }
 queue-line-putting = Trazendo o mundo “{ $world }” de volta · { $mb }
-queue-copies-first = Só começo a mudar o loader e os mods quando todas as cópias estiverem prontas e conferidas.
+queue-copies-first = Só começo a mudar o carregador e os mods quando todas as cópias estiverem prontas e conferidas.
 queue-pause-copies = As cópias prontas ficam; a que está pela metade recomeça do zero.
 queue-copies-beside = O jogo antigo não muda: só tiro cópias dele.
 queue-pause-beside = O que já foi copiado não fica guardado: depois recomeço a cópia do zero.

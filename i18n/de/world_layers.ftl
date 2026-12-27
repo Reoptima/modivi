@@ -16,7 +16,7 @@ world_layers-colors-biome = Biome
 # The switches of what the map shows over its colours; the indented ones belong to the one above them.
 world_layers-layers = Auf der Karte
 world_layers-layer-marks = Spieler
-world_layers-layer-more-marks = Betten, Tode und Wegpunkte
+world_layers-layer-more-marks = Betten, Todesorte und Wegpunkte
 world_layers-layer-opened = Geöffnete Truhen
     .tip = Truhen und Fässer, die Spieler geöffnet und geleert haben: Spuren, dass sie hier waren. Die Zahl rechts: in wie vielen Chunks es welche gibt.
 world_layers-layer-structures = { world_side-structures }
@@ -82,5 +82,5 @@ world_layers-group-zoom = Klicke, um näher heranzugehen: Dann hat jedes sein ei
 
 world_layers-layer-traders = { world_things-group-traders }
     .tip = Dorfbewohner, die handeln, und fahrende Händler. Ein Klick auf das Zeichen zeigt die Angebote.
-world_layers-layer-pets = Mobs mit Namen und Haustiere
-    .tip = Mobs mit Namensschild und gezähmte
+world_layers-layer-pets = Kreaturen mit Namen und Haustiere
+    .tip = Kreaturen mit Namensschild und gezähmte

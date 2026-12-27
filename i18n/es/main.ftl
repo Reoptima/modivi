@@ -70,7 +70,7 @@ main-offline-closed = Modrinth no deja entrar desde esta red: no se revisaron la
 main-offline-busy = Modrinth pide esperar un minuto: no se revisaron las actualizaciones
 main-offline-old = Modrinth ya no responde a esta versión de Modivi: actualiza Modivi
 main-offline-clock = Parece que el reloj del ordenador no va bien: no se revisaron las actualizaciones
-main-offline-swapped = Algo sustituye la conexión con Modrinth (un antivirus, la red de la escuela o del trabajo): no se revisaron las actualizaciones
+main-offline-swapped = Algo intercepta la conexión con Modrinth (un antivirus, la red de la escuela o del trabajo): no se revisaron las actualizaciones
 main-offline-remembered = Los mods se muestran como Modrinth los conocía { $ago }.
 
 main-nav-home = Mi juego
@@ -126,7 +126,7 @@ main-remove-files = ¿Quitar { $n } { $n ->
        *[other] archivos
     }?
     .ok = Quitar
-main-remove-some = ¿Quitar lo elegido ({ $n })?
+main-remove-some = ¿Quitar lo seleccionado ({ $n })?
 main-off-files = ¿Desactivar { $n } { $n ->
         [one] archivo
        *[other] archivos
@@ -197,9 +197,9 @@ main-why-version = Esto era para la versión { $was } del juego, pero ahora est�
 main-play-after = Primero instalaré lo que hay en la cola y luego abriré el launcher yo mismo.
 main-play-after-set = El juego se abrirá solo cuando todo esté instalado. Pulsa otra vez y no lo abriré.
 main-game-named = Instalación: { $game }
-main-why-needed = Ahora «{ $name }» lo necesitan: { $users }. Si aun así quieres quitarlo, pulsa «Quitar» otra vez en la lista de mods.
+main-why-needed = Ahora “{ $name }” lo necesitan: { $users }. Si aun así quieres quitarlo, pulsa “Quitar” otra vez en la lista de mods.
 
-main-task-new-install = Crear la instalación «{ $name }»
+main-task-new-install = Crear la instalación “{ $name }”
 
 main-why-undo-before = El cambio anterior no se deshizo del todo, así que no toco el resto: si no, se mezclarían los archivos. Sin deshacer: { $n } { $n ->
         [one] cambio

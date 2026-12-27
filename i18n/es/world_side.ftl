@@ -10,7 +10,7 @@ world_side-more = Más
 world_side-player-place = { $place } · x { $x }, z { $z }
 world_side-player-go = Mostrar en el mapa
 world_side-player-things = Objetos
-    .tip = Lo que lleva puesto y encima el jugador, y lo que tiene en el cofre de Ender
+    .tip = Lo que lleva puesto y encima el jugador, y lo que tiene en el cofre de ender
 world_side-player-less = Menos
 world_side-player-mode = { $mode ->
         [0] Modo supervivencia
@@ -34,7 +34,7 @@ world_side-opened-line = Cofres abiertos: { $n } { $n ->
         [one] chunk
        *[other] chunks
     }
-    .text = Cofres y barriles que alguien abrió. No es algo valioso, sino una señal de que aquí hubo jugadores: el juego pone los cofres cerrados. Recortar los deja mientras “Conservar cofres abiertos” esté marcado.
+    .text = Cofres y barriles que alguien abrió. No es algo valioso, sino una señal de que aquí hubo jugadores: el juego pone los cofres cerrados. Recortar los deja mientras “{ world_trim-opened }” esté marcado.
 
 ## The chunk clicked on the map
 world_side-chunk = Chunk { $x }, { $z }

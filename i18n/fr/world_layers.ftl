@@ -8,7 +8,7 @@ world_layers-colors-time = Où les joueurs sont allés
     .tip = Plus la couleur est chaude, plus les joueurs sont restés longtemps. Les endroits gris : personne ne s'y est arrêté.
 world_layers-colors-age = Quand des joueurs sont venus la dernière fois
     .tip = Seulement les endroits où des joueurs sont venus : clairs récemment, sombres il y a longtemps (d'après le jour où le jeu a enregistré l'endroit pour la dernière fois). Là où personne ne s'est arrêté : en gris.
-world_layers-colors-size = Place sur le disque
+world_layers-colors-size = Espace disque
     .tip = La place sur le disque que prend chaque chunk. Les plus vifs sont les plus lourds.
 world_layers-colors-edges = Bords inachevés
     .tip = Les chunks orange sont ceux que le jeu a seulement commencé à créer, au bord du monde où quelqu'un est passé. On peut les enlever sans rien perdre : le jeu les termine quand quelqu'un vient.
@@ -76,11 +76,11 @@ world_layers-group = { $name } et { $n } { $n ->
         [one] autre structure
        *[other] autres structures
     }
-world_layers-group-kind = { $name } : { $n }
-world_layers-group-other = Autres : { $n }
-world_layers-group-zoom = Clique pour rapprocher la carte : chacune aura son propre signe
+world_layers-group-kind = { $name } : { $n }
+world_layers-group-other = Autres : { $n }
+world_layers-group-zoom = Clique pour rapprocher la carte : chacune aura sa propre icône
 
 world_layers-layer-traders = { world_things-group-traders }
     .tip = Les villageois qui font du commerce et les marchands ambulants. Clique sur une icône pour voir les échanges.
-world_layers-layer-pets = Mobs nommés et animaux apprivoisés
-    .tip = Mobs avec une étiquette et apprivoisés
+world_layers-layer-pets = Créatures nommées et animaux apprivoisés
+    .tip = Créatures avec une étiquette et apprivoisées

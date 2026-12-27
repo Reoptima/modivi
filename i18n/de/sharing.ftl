@@ -112,7 +112,7 @@ sharing-give-title = Ich teile über WLAN
 
 sharing-give-code = Modpack-Code
 
-sharing-give-how = Auf dem anderen Computer öffnest du Modivi, dann „Mehr“, „Modpack teilen“, den Reiter „Fremdes holen“ und „Über WLAN“. Dort ist dieses Modpack mit dem Code { $code }.
+sharing-give-how = Auf dem anderen Computer öffnest du Modivi, dann „{ main-nav-more }“, „{ sharing-title }“, den Reiter „{ sharing-take }“ und „{ sharing-take-wifi }“. Dort ist dieses Modpack mit dem Code { $code }.
 
 sharing-give-waiting = Ich warte, bis jemand das Modpack holt …
 
@@ -217,7 +217,7 @@ sharing-get-cancel = Ganz abbrechen
 
 sharing-pick-title = Was kommt ins Modpack
 
-sharing-pick-hint = Nimm die Häkchen weg bei dem, was du nicht teilen willst – oder klick auf „Keine auswählen“ und wähle nur das Nötige aus. Was die ausgewählten Mods zum Starten brauchen, lege ich selbst dazu.
+sharing-pick-hint = Nimm die Häkchen weg bei dem, was du nicht teilen willst – oder klick auf „{ windows-untick-all }“ und wähle nur das Nötige aus. Was die ausgewählten Mods zum Starten brauchen, lege ich selbst dazu.
 
 sharing-pick-find = Suchen …
 
@@ -268,11 +268,11 @@ sharing-world-take-choose = Weltdatei auswählen …
 sharing-world-import = Die Welt „{ $world }“ mit Mods installieren?
     .alone = Die Welt „{ $world }“ installieren?
 
-sharing-way-why-game = Das Paket ist für „{ $theirs }“, du hast „{ $mine }“: Deshalb als eigene Installation. Dein Spiel und seine Welten bleiben, wie sie sind.
-sharing-way-why-mods = „{ $game }“ hat schon eigene Mods, und das Paket wurde ohne sie zusammengestellt: Deshalb als eigene Installation.
+sharing-way-why-game = Das Modpack ist für „{ $theirs }“, du hast „{ $mine }“: Deshalb als eigene Installation. Dein Spiel und seine Welten bleiben, wie sie sind.
+sharing-way-why-mods = „{ $game }“ hat schon eigene Mods, und das Modpack wurde ohne sie zusammengestellt: Deshalb als eigene Installation.
 sharing-way-name = { $name } { $mc }
 sharing-way-pick = Wo der Ordner der neuen Installation hin soll
 
 sharing-get-blocked = Vom Virenschutz blockierte Dateien: { $n }. Ich lade sie nicht erneut.
 
-sharing-changed-pack = Wenn sich das Paket geändert hat, brich die Übertragung ab und wähle es erneut aus.
+sharing-changed-pack = Wenn sich das Modpack geändert hat, brich die Übertragung ab und wähle es erneut aus.

@@ -1,7 +1,7 @@
 # Texts of src/world_find.rs: finding things in a world.
 
 ## The field over the map and the list under it
-world_find-search = Buscar: item, mob, estrutura, x z
+world_find-search = Buscar: item, criatura, estrutura, x z
 # Over the list while nothing is typed.
 world_find-tip = Digite o que procurar ou um lugar: 120 −340
 world_find-none = Nada encontrado
@@ -30,19 +30,19 @@ world_find-blocks-twin = Junto com “{ $name }”
 world_find-blocks-tip = Procurar um bloco no mundo inteiro: o Modivi lê todos os chunks desta dimensão que o jogo já criou e mostra no mapa onde ele está.
 world_find-blocks-more = Mais { $n }: digite uma palavra mais exata
 world_find-blocks-fair = No jogo limpo, blocos não são procurados no mundo inteiro
-    .tip = O jogo limpo mostra só o que os jogadores puderam ver por conta própria. Ele é desligado pelo botão “Jogo limpo” no mapa.
+    .tip = O jogo limpo mostra só o que os jogadores puderam ver por conta própria. Ele é desativado pelo botão “Jogo limpo” no mapa.
 
 world_find-blocks-stop = { common-stop }
     .tip = O que foi encontrado fica no mapa
-world_find-blocks-tick = Escolher para procurar junto com outros ({ $keys })
+world_find-blocks-tick = Selecionar para procurar junto com outros ({ $keys })
 world_find-blocks-hint = — marque com as caixinhas ({ $keys }) para procurar vários de uma vez
-world_find-blocks-find = Procurar os escolhidos ({ $n })
-    .tip = Procurar os blocos escolhidos no mundo inteiro: os lugares de todos numa lista só, do mais próximo ao mais distante
+world_find-blocks-find = Procurar os selecionados ({ $n })
+    .tip = Procurar os blocos selecionados no mundo inteiro: os lugares de todos numa lista só, do mais próximo ao mais distante
 world_find-blocks-most = Não dá para procurar mais de { $n } de uma vez
 world_find-said-block = { $name }, { $on ->
         [yes] marcado
        *[other] desmarcado
-    }. Escolhidos: { $n }
+    }. Selecionados: { $n }
 
 ## The plate over the map: what is lit
 # $what: a kind of structure or a biome with how many (world_find-kind, world_find-biome).
@@ -128,7 +128,7 @@ world_find-spot-price = { $n } { $n ->
         [one] esmeralda
        *[other] esmeraldas
     } · { $at }
-world_find-then-mobs = Depois com mobs, do mais próximo ao mais distante
+world_find-then-mobs = Depois, o que as criaturas carregam, da mais próxima à mais distante
 world_find-more-places = { $n ->
         [one] Mais { $n } lugar
        *[other] Mais { $n } lugares

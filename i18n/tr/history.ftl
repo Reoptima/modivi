@@ -51,7 +51,7 @@ history-settings = Mod ayarları değişti: { $n } dosya
 history-options = Oyun ayarları değişti
 # Settings changed, saying whose and which: $what is history-what-settings-of, -named or history-what-options-of.
 history-settings-said = Değişti: { $what }
-history-launcher = Başlatıcıdaki kurulum değişti
+history-launcher = Başlatıcıdaki yükleme değişti
 
 history-world = { $act ->
         [added] “{ $name }” dünyası eklendi
@@ -91,7 +91,7 @@ history-what-file = “{ $name }” { $kind ->
 
 history-what-settings = mod ayarları: { $n } dosya
 history-what-options = oyun ayarları
-history-what-launcher = başlatıcıdaki kurulum
+history-what-launcher = başlatıcıdaki yükleme
 
 history-what-world = “{ $name }” dünyası
 
@@ -121,7 +121,7 @@ history-delete-shared = Kopya kalıcı olarak silinsin mi? ({ $size } boşalır)
     .text = Dosyalarının bir kısmı { $when } tarihli kayıtta da var: orada kalırlar ve o kayıt yine geri alınabilir. Modlar, dünyalar ve ayarların kendisi değişmez. Ama bu değişiklik artık geri alınamaz.
 history-delete-go = { common-delete-forever }
 
-history-unfinished = bitmedi: Modivi değişikliklerin ortasında kapatıldı. "Geri al" önceden kurulanları da kaldırır.
+history-unfinished = bitmedi: Modivi değişikliklerin ortasında kapatıldı. “{ history-undo }” önceden kurulanları da kaldırır.
 
 history-bulk-hint = — birkaçını işaretle, hepsini birden eski haline döndür ya da kopyalarını sil
 
@@ -142,7 +142,7 @@ history-delete-many = { $n } değişikliğin kopyaları kalıcı olarak silinsin
 
 history-newer-change = Bazı dosyalar daha sonra tekrar değişti. Yalnızca eski yedeği geri yüklersen oyunda iki sürüm kalabilir.
 
-history-instance-limit = Kurulum Modrinth App listesinden silinecek. Tekrar geri almak yalnızca dosyaları geri getirir.
+history-instance-limit = Oyun örneğinin kaydı Modrinth App'ten silinecek. Tekrar geri almak yalnızca dosyaları geri getirir.
 
 ## What a batch said of itself (written with it): its changes with versions, and why
 # $name: a mod, pack or loader; $from, $to: its versions before and after.

@@ -36,7 +36,7 @@ world_map-lists = 목록
     .tip = 플레이어, 표시, 구조물, 소중한 것, 플레이어의 흔적
 # For a screen reader: the map's name, and what is said after it.
 world_map-map = 세계 지도
-    .tip = 화살표 키로 지도를 움직이고, 플러스와 마이너스로 가까이 또는 멀리 봐요. Home은 플레이어에게 가요. M은 3D 보기를 열어요. 지도에 있는 건 모두 ‘{ world_map-lists }’에도 있어요.
+    .tip = 방향키로 지도를 움직이고, 플러스와 마이너스로 가까이 또는 멀리 봐요. Home은 플레이어에게 가요. M은 3D 보기를 열어요. 지도에 있는 건 모두 ‘{ world_map-lists }’에도 있어요.
 # Instead of the map, for a world without land the map can read: none saved at all, or only the region files of
 # the games before 1.2 (`.mcr`).
 world_map-empty = 이 세계에는 저장된 땅이 없어요. 지도에 보여 줄 게 없어요.
@@ -48,10 +48,10 @@ world_map-whole = 세계 전체
 world_map-nearer = 가까이 (+)
 world_map-farther = 멀리 (-)
 # The arrows over «К игроку»: they move the map as dragging it does.
-world_map-left = 지도를 왼쪽으로 옮기기 (왼쪽 화살표)
-world_map-up = 지도를 위로 옮기기 (위쪽 화살표)
-world_map-down = 지도를 아래로 옮기기 (아래쪽 화살표)
-world_map-right = 지도를 오른쪽으로 옮기기 (오른쪽 화살표)
+world_map-left = 지도를 왼쪽으로 옮기기 (왼쪽 방향키)
+world_map-up = 지도를 위로 옮기기 (위쪽 방향키)
+world_map-down = 지도를 아래로 옮기기 (아래쪽 방향키)
+world_map-right = 지도를 오른쪽으로 옮기기 (오른쪽 방향키)
 
 ## The height: the land's top, or a cut lower down (a slider, up is higher)
 world_map-height = 높이
@@ -71,7 +71,7 @@ world_map-3d = 3D
     .back = 지도로 돌아가기 (M 또는 Esc)
 # For a screen reader: the view's name, and what is said after it.
 world_map-3d-view = 세계 일부의 3D 보기
-    .tip = 화살표와 W A S D로 움직이고, Q와 E로 돌리고, R과 F로 기울이고, 플러스와 마이너스로 가까이 또는 멀리 봐요. C는 확대해서 보고, M이나 Esc는 지도로 돌아가요.
+    .tip = 방향키와 W A S D로 움직이고, Q와 E로 돌리고, R과 F로 기울이고, 플러스와 마이너스로 가까이 또는 멀리 봐요. C는 확대해서 보고, M이나 Esc는 지도로 돌아가요.
 # Along the view's bottom.
 world_map-3d-hint = 끌면 움직이고, 오른쪽 버튼으로 끌면 돌아가고, 휠로 가까이 또는 멀리 볼 수 있어요. C로 확대해서 보고, M으로 지도로 돌아가요.
 world_map-3d-making = 지역을 만드는 중…
@@ -85,10 +85,10 @@ world_map-3d-left = 왼쪽으로 돌리기 (Q)
 world_map-3d-right = 오른쪽으로 돌리기 (E)
 world_map-3d-up = 위에서 보기 (R)
 world_map-3d-down = 옆에서 보기 (F)
-world_map-3d-move-left = 왼쪽으로 이동 (왼쪽 화살표 또는 A)
-world_map-3d-move-ahead = 앞으로 이동 (위쪽 화살표 또는 W)
-world_map-3d-move-back = 뒤로 이동 (아래쪽 화살표 또는 S)
-world_map-3d-move-right = 오른쪽으로 이동 (오른쪽 화살표 또는 D)
+world_map-3d-move-left = 왼쪽으로 이동 (왼쪽 방향키 또는 A)
+world_map-3d-move-ahead = 앞으로 이동 (위쪽 방향키 또는 W)
+world_map-3d-move-back = 뒤로 이동 (아래쪽 방향키 또는 S)
+world_map-3d-move-right = 오른쪽으로 이동 (오른쪽 방향키 또는 D)
 # How far the far land shows in 3D ($n: blocks from the middle each way), three chips.
 world_map-3d-reach = 거리
     .tip = 주변 땅이 각 방향으로 약 { $n }블록까지 보여요. 가까울수록 그래픽 카드가 편해요.
@@ -112,7 +112,7 @@ world_map-3d-quality = 품질
 world_map-3d-own = 직접 설정
 world_map-3d-parts = 범위와 거리
 world_map-3d-light-fancy = 아름다운 그래픽에서는 빛이 항상 켜져 있어요.
-world_map-3d-hour-strip = 해를 끌어 시간대를 정해요. 화살표 키는 15분씩 움직여요.
+world_map-3d-hour-strip = 해를 끌어 시간대를 정해요. 방향키는 15분씩 움직여요.
 world_map-3d-saving = 절약
     .tip = 메모리와 그래픽 카드의 일을 줄여요: 8 × 8 범위, 가까운 땅만.
 world_map-3d-usual = 보통
@@ -159,10 +159,10 @@ world_map-3d-chest-click = 클릭하면 안을 볼 수 있어요
 world_map-3d-chest-right = 오른쪽 클릭하면 안을 볼 수 있어요
 world_map-3d-chest-player-click = 클릭하면 가진 것을 볼 수 있어요
 world_map-3d-chest-player-right = 오른쪽 클릭하면 가진 것을 볼 수 있어요
-world_map-3d-chest-none = 여기에는 열 것이 없어요.
+world_map-3d-chest-none = 읽지 못했어요. 여기에는 열 것이 없어요.
 world_map-3d-chest-player = 플레이어
 world_map-3d-chest-worn = 착용
-world_map-3d-chest-hand = 보조 손
+world_map-3d-chest-hand = 다른 손
 world_map-3d-chest-carried = 보관함
 world_map-3d-chest-ender = 엔더 상자
 world_map-3d-chest-ender-of = 엔더 상자: { $who }
@@ -176,7 +176,7 @@ world_map-3d-chest-place = { $place ->
     [chest] 몸통
     [legs] 다리
     [feet] 발
-   *[hand] 보조 손
+   *[hand] 다른 손
 }
 world_map-3d-chest-many = { $name } ×{ $n }
 world_map-3d-durability = 내구도: { $left } / { $all }
@@ -219,11 +219,11 @@ world_map-3d-grown = { $n }% 자람
 world_map-3d-power = 신호: 15 중 { $n }
 world_map-3d-honey = 꿀: { $all } 중 { $n }
 world_map-3d-zoom = 확대해서 보기(C 길게, 휠로 조절)
-world_map-3d-gate-none = 이 포털이 이어지는 곳에는 아직 아무도 간 적이 없어요: { $place }
-world_map-3d-gate-click = 클릭하면 포털을 지나가요
-world_map-3d-gate-right = 날아 들어가거나 오른쪽 클릭하면 포털을 지나가요
-world_map-3d-live = 월드가 게임에서 열려 있어요. 게임이 저장할 때마다 화면이 바뀌어요.
-    .server = 서버가 실행 중이에요. 서버가 월드를 저장할 때마다 화면이 바뀌어요.
+world_map-3d-gate-none = 이 차원문이 이어지는 곳에는 아직 아무도 간 적이 없어요: { $place }
+world_map-3d-gate-click = 클릭하면 차원문을 지나가요
+world_map-3d-gate-right = 날아 들어가거나 오른쪽 클릭하면 차원문을 지나가요
+world_map-3d-live = 세계가 게임에서 열려 있어요. 게임이 저장할 때마다 화면이 바뀌어요.
+    .server = 서버가 실행 중이에요. 서버가 세계를 저장할 때마다 화면이 바뀌어요.
 world_map-3d-at = x { $x }, y { $y }, z { $z }
 world_map-3d-respawn = { $who }님의 리스폰 지점이에요
 world_map-3d-respawn-someone = 누군가의 리스폰 지점이에요 (플레이어 이름은 알 수 없어요)

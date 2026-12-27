@@ -46,12 +46,12 @@ speed-install-all = Hepsini kur: { $n }
 # What each mod does.
 speed-mod-sodium = Dünyayı çok daha hızlı çizer. Genelde saniyedeki kare sayısını en çok o artırır.
 speed-mod-embeddium = Dünyayı çok daha hızlı çizer. Forge ve NeoForge için Sodium'dur.
-speed-mod-lithium = Dünyanın kendisini hızlandırır: yaratıkları, düzenekleri, fiziği. Oyunda hiçbir şey değişmez.
-speed-mod-canary = Dünyanın kendisini hızlandırır: yaratıkları, düzenekleri, fiziği. Forge için Lithium'dur.
+speed-mod-lithium = Dünyanın kendisini hızlandırır: canlıları, düzenekleri, fiziği. Oyunda hiçbir şey değişmez.
+speed-mod-canary = Dünyanın kendisini hızlandırır: canlıları, düzenekleri, fiziği. Forge için Lithium'dur.
 speed-mod-ferritecore = Oyun daha az bellek kullanır.
 speed-mod-modernfix = Oyun daha hızlı açılır ve daha az bellek kullanır.
 speed-mod-immediatelyfast = Ekrandaki ve menülerdeki yazıları, simgeleri ve eşyaları daha hızlı çizer.
-speed-mod-entityculling = Duvarların arkasında görünmeyen yaratıkları ve sandıkları çizmez.
+speed-mod-entityculling = Duvarların arkasında görünmeyen canlıları ve sandıkları çizmez.
 speed-mod-moreculling = Zaten görünmeyen blok yüzlerini çizmez, örneğin yaprakların içindekileri.
 speed-mod-dynamicfps = Oyun küçültüldüğünde ya da başka bir penceredeyken bilgisayarı neredeyse hiç yormaz.
 speed-mod-badoptimizations = Gökyüzü, ışık ve eldeki haritalarla ilgili gereksiz işleri kaldırır.
@@ -64,7 +64,7 @@ speed-mod-gla = Oyuna Apple'ın eski OpenGL 4.1'i yerine OpenGL 4.6 verir: karma
 speed-distance = Görüş mesafesi
 # $render, $sim: chunks now.
 speed-distance-now = Şu an: görüş mesafesi { $render } yığın, simülasyon mesafesi { $sim } yığın
-speed-distance-about = Görüş mesafesi, dünyayı ne kadar uzağa kadar gördüğündür. Simülasyon mesafesi, çevrende dünyanın ne kadar uzağa kadar yaşadığıdır: bitkiler büyür, yaratıklar dolaşır. Ne kadar az olursa bilgisayar için o kadar kolay.
+speed-distance-about = Görüş mesafesi, dünyayı ne kadar uzağa kadar gördüğündür. Simülasyon mesafesi, çevrende dünyanın ne kadar uzağa kadar yaşadığıdır: bitkiler büyür, canlılar dolaşır. Ne kadar az olursa bilgisayar için o kadar kolay.
 # $gb: the computer's memory. $render, $sim: what fits it.
 speed-distance-pc = Bilgisayarda { $gb } GB bellek var. { $render } görüş mesafesini ve { $sim } simülasyon mesafesini kaldırır.
 # After speed-distance-pc, when one of the two is set lower than fits already: the button leaves it so. $what: "render"

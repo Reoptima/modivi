@@ -17,7 +17,7 @@ space-group-caches = Caches e dados de mods
 space-group-build = Mods, pacotes de recursos e configurações
 space-group-game = Arquivos do jogo e do launcher
 space-group-yours = Capturas, mapas e gravações
-space-group-logs = Registros e relatórios de travamentos
+space-group-logs = Registros e relatórios de crashes
 space-group-modivi = Dados do Modivi
 space-group-other = Outros
 
@@ -56,19 +56,19 @@ space-what-screenshots = Capturas de tela
     .tip = As imagens que você tirou no jogo (F2).
 space-what-xaero-map = Mapa do Xaero's World Map
     .tip = O mapa dos lugares por onde você passou, em mundos e servidores. Não é cache: ele não volta sozinho.
-space-what-xaero-points = Pontos do Xaero's Minimap
-    .tip = Pontos no minimapa: casa, mina, portais.
+space-what-xaero-points = Marcadores do Xaero's Minimap
+    .tip = Marcadores no minimapa: casa, mina, portais.
 space-what-journeymap = Mapa do JourneyMap
-    .tip = O mapa dos lugares por onde você passou, com os pontos dele. Ele não volta sozinho.
+    .tip = O mapa dos lugares por onde você passou, com os marcadores dele. Ele não volta sozinho.
 space-what-logs = Registros do jogo
     .tip = O que o jogo escreveu sobre si mesmo na última vez que abriu.
 space-what-old-logs = Registros antigos do jogo
     .tip = Registros compactados de aberturas anteriores (arquivos .log.gz).
     .after = Os registros de aberturas anteriores vão embora. O jogo escreve os novos sozinho.
-space-what-crashes = Relatórios de travamentos
+space-what-crashes = Relatórios de crashes
     .tip = Os 10 últimos relatórios: mostram por que o jogo fechou.
-space-what-old-crashes = Relatórios de travamentos antigos
-    .tip = Todos os relatórios de travamentos menos os 10 últimos.
+space-what-old-crashes = Relatórios de crashes antigos
+    .tip = Todos os relatórios de crashes menos os 10 últimos.
     .after = Os 10 últimos relatórios ficam.
 space-what-backups = Cópias para “{ history-title }”
     .tip = Aqui o Modivi guarda os arquivos substituídos e removidos, para que qualquer mudança possa ser desfeita.
@@ -129,7 +129,7 @@ space-what-block-log = Registro de blocos alterados
 space-what-other =
     .tip = O Modivi não conhece esta pasta. Dá para ver quanto ela ocupa; o que tem dentro, é melhor você mesmo olhar.
 space-what-loose = Arquivos na pasta do jogo
-    .tip = As configurações do jogo (options.txt), a lista de servidores e outros arquivos soltos na pasta do jogo.
+    .tip = As opções do jogo (options.txt), a lista de servidores e outros arquivos soltos na pasta do jogo.
 space-what-terrain = Terreno: { $dim }
     .tip = Blocos, criaturas e construções. Isso é o próprio mundo.
 space-what-players = Jogadores
@@ -166,7 +166,7 @@ space-ask-setting = Mudar uma configuração do { $name }?
 space-ask-row = { $setting }: { $then }
 space-ask-was = Agora: { $was }
 space-freed = Liberado { $size }
-space-locked = Não deu para apagar: os arquivos estão em uso. Feche o jogo e tente de novo.
+space-locked = Não foi possível apagar: os arquivos estão em uso. Feche o jogo e tente de novo.
 space-not-batch = Isso não é uma cópia de “{ history-title }”: não vou apagar.
 
 space-hint-land = { $name } cria terreno novo até { $chunks } { $chunks ->
@@ -197,7 +197,7 @@ space-value-chunks = { $n } { $n ->
        *[other] chunks
     }
 space-value-land-off = Não criar
-space-value-store-off = Desligar a reserva
+space-value-store-off = Desativar a reserva
 space-value-gen-off = Não construir
 space-value-ring-off = Sem anel
 space-value-unlimited = Sem limite
@@ -255,7 +255,7 @@ space-knob-gen = Raio de { $name }
 space-knob-detail = Anel detalhado de { $name }
 space-far-title = Como funciona o terreno distante
 space-far-you = Você
-space-far-view = A distância de desenho normal do jogo
+space-far-view = A distância de renderização normal do jogo
     .line = Até { $n } { $n ->
         [one] chunk
        *[other] chunks
@@ -284,7 +284,7 @@ space-far-gen = { $name } constrói uma imagem para o Voxy
         [one] chunk
        *[other] chunks
     }, pelos chunks normais, mas eles não são salvos no mundo.
-space-far-scale = Os círculos não estão em escala: senão a distância de desenho normal seria um ponto.
+space-far-scale = Os círculos não estão em escala: senão a distância de renderização normal seria um ponto.
 space-why-title = O que são estes arquivos e o que acontece se você apagá-los
 space-why-land = O terreno do mundo — { $size }
     .what = É o mundo em si: tudo o que você viu e construiu.
@@ -304,14 +304,14 @@ space-why-store = Reserva de { $name } — { $size }
 space-why-dh = Distant Horizons — { $size }
     .what = Uma imagem do mundo ao longe para o Distant Horizons. O mundo em si não muda nela.
     .after = Se você apagar, o mundo continua como estava, e o Distant Horizons constrói a imagem de novo.
-space-why-trim = A poda e estes arquivos
-    .text = A poda tira só os chunks do mundo onde quase ninguém andou. As imagens distantes e as reservas dos mods são arquivos separados: a poda não mexe neles, e tudo ao longe continua visível.
-    .vss = Mas o terreno que { $name } criou são chunks de verdade: a poda pode tirá-los, e o mod os cria de novo enquanto a criação estiver ligada e o raio for o mesmo. Por isso, primeiro diminua o raio acima.
+space-why-trim = O aparo e estes arquivos
+    .text = O aparo tira só os chunks do mundo onde quase ninguém andou. As imagens distantes e as reservas dos mods são arquivos separados: o aparo não mexe neles, e tudo ao longe continua visível.
+    .vss = Mas o terreno que { $name } criou são chunks de verdade: o aparo pode tirá-los, e o mod os cria de novo enquanto a criação estiver ativada e o raio for o mesmo. Por isso, primeiro diminua o raio acima.
 
 space-home = Dá para liberar { $size }: caches de mods e arquivos antigos.
 
 space-big = Os maiores mods e pacotes
-    .hint = Se algum não for necessário, abra e clique em “Tirar”.
+    .hint = Se algum não for necessário, abra e clique em “{ pages-remove }”.
 
 space-others = Outros launchers
     .about = Os jogos deles ficam nas próprias pastas. Para ver um jogo em detalhes, abra-o aqui.

@@ -23,7 +23,7 @@ chest_loot-anyone = Egal, wer es öffnet: ein Spieler, ein Trichter oder eine Ex
 ## What may make the game's differ; $mods, mods' names, $n of them
 chest_loot-luck = Ohne Glück berechnet. Hat der Öffnende den Effekt „Glück“, fällt es anders aus.
 chest_loot-code = { $n ->
-        [one] Die Mod { $mods } kann hier eigene Dinge hinzufügen: Sie fehlen hier, und dann landet der Rest in anderen Plätzen.
+        [one] Der Mod { $mods } kann hier eigene Dinge hinzufügen: Sie fehlen hier, und dann landet der Rest in anderen Plätzen.
        *[other] Die Mods { $mods } können hier eigene Dinge hinzufügen: Sie fehlen hier, und dann landet der Rest in anderen Plätzen.
     }
 chest_loot-code-any = { $n ->
@@ -31,7 +31,7 @@ chest_loot-code-any = { $n ->
        *[other] Kann abweichen: { $mods } ändern Beute per Code, und in welchen Behältern, verraten die Dateien nicht.
     }
 chest_loot-rule = { $n ->
-        [one] Kann abweichen: Die Tabelle hat eine Regel der Mod { $mods }, die Modivi nicht kennt.
+        [one] Kann abweichen: Die Tabelle hat eine Regel des Mods { $mods }, die Modivi nicht kennt.
        *[other] Kann abweichen: Die Tabelle hat Regeln der Mods { $mods }, die Modivi nicht kennt.
     }
 # $tables, loot tables' names, $n of them.
@@ -39,7 +39,7 @@ chest_loot-old = { $n ->
         [one] Die Beutetabelle { $tables } ist für alte Versionen geschrieben: Das Spiel überspringt einen Teil ihrer Regeln, und Modivi rechnet genauso.
        *[other] Die Beutetabellen { $tables } sind für alte Versionen geschrieben: Das Spiel überspringt einen Teil ihrer Regeln, und Modivi rechnet genauso.
     }
-chest_loot-items = Kann abweichen: Welche Verzauberungen ein Ding einer Mod bekommt, hängt von seinen Eigenschaften ab, und die stehen nicht in den Dateien.
+chest_loot-items = Kann abweichen: Welche Verzauberungen ein Ding eines Mods bekommt, hängt von seinen Eigenschaften ab, und die stehen nicht in den Dateien.
 chest_loot-map = Wohin die Karte führt, entscheidet das Spiel beim Öffnen. Findet es keinen passenden Ort, gibt es keine Karte.
 chest_loot-biome = Kann abweichen: Die Tabelle fragt nach dem Biom, und das Biom dieses Orts lässt sich nicht lesen.
 chest_loot-opener = Kann abweichen: Was herauskommt, hängt davon ab, wer es öffnet.
@@ -49,7 +49,7 @@ chest_loot-lost = { $n ->
         [one] { $n } weiteres Ding passt nicht hinein: Das Spiel legt es nicht hinein.
        *[other] { $n } weitere Dinge passen nicht hinein: Das Spiel legt sie nicht hinein.
     }
-chest_loot-loose = Wie das Spiel das auf die Plätze verteilt, lässt sich vorher nicht sagen: Ein Behälter einer Mod hat seine eigene Zahl an Plätzen.
+chest_loot-loose = Wie das Spiel das auf die Plätze verteilt, lässt sich vorher nicht sagen: Ein Behälter eines Mods hat seine eigene Zahl an Plätzen.
 
 ## What is not known
 chest_loot-seed = Was drin ist, lässt sich vorher nicht sagen: Das Spiel wählt es beim Öffnen.
@@ -74,6 +74,6 @@ chest_loot-find-drawing = { $n ->
     }
 # A place of what was found; $name, the container.
 chest_loot-place = { $name }, noch nie geöffnet
-chest_loot-place-brushed = Verdächtiger Sand oder Kies, noch nie ausgegraben
+chest_loot-place-brushed = Seltsamer Sand oder Kies, noch nie ausgegraben
 # Beside such a place on its card, and first in the tip of its line among those found; why, on hovering.
 chest_loot-differ = Kann abweichen

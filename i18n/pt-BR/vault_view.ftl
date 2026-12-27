@@ -2,10 +2,10 @@
 
 ## Over the 3D view, under the block's name
 # Its name: the game calls both kinds the same, the ominous one is told apart.
-vault_view-ominous = Cofre sinistro
+vault_view-ominous = Cofre sombrio
 # What opens it, beside the key's picture.
 vault_view-key = Abre com uma chave do desafio
-vault_view-key-ominous = Abre com uma chave do desafio sinistra
+vault_view-key-ominous = Abre com uma chave sombria do desafio
 # A mod's or a data pack's key; $name, the key's name.
 vault_view-key-other = Abre com: { $name }
 vault_view-nobody = Ninguém abriu ainda

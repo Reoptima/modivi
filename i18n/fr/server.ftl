@@ -9,7 +9,7 @@ server-address = Adresse du serveur
 
 server-empty = Il n'y a pas encore de serveurs dans le jeu.
 
-server-empty-how = Tape une adresse au-dessus ou ajoute le serveur dans le jeu lui-même : appuie sur « Multijoueur », puis sur « Nouveau serveur ». Ensuite, appuie ici sur « Vérifier à nouveau ».
+server-empty-how = Tape une adresse au-dessus ou ajoute le serveur dans le jeu lui-même : clique sur « Multijoueur », puis sur « Nouveau serveur ». Ensuite, clique ici sur « { common-check-again } ».
 
 server-asking = J'interroge le serveur…
 

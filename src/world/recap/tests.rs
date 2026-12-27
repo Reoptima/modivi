@@ -53,6 +53,31 @@ fn the_days_in_words() {
     assert_eq!(days(Some(day(2027, 1, 1)), day(2026, 12, 26)), "26 декабря 2026 г.", "a clock set back");
 }
 
+/// Where the year stands first, the first day has it: one year, over a New Year, one day. The language is one for the whole
+/// program, so this runs in a program of its own: the tests beside it expect Russian.
+#[test]
+fn the_days_where_the_year_stands_first() {
+    const ALONE: &str = "MODIVI_TEST_DAYS";
+    if std::env::var_os(ALONE).is_none() {
+        let me = std::env::current_exe().unwrap();
+        let ran = std::process::Command::new(me).args(["world::recap::tests::the_days_where_the_year_stands_first", "--exact"]).env(ALONE, "1").output().unwrap();
+        let said = String::from_utf8_lossy(&ran.stdout);
+        assert!(ran.status.success() && said.contains("1 passed"), "{said}");
+        return;
+    }
+    let day = |y: i64, m: i64, d: i64| crate::time::secs_of(&format!("{y}-{m:02}-{d:02}T01:00:00Z")).unwrap();
+    let (near, over, last) = (day(2026, 11, 11), day(2025, 12, 30), day(2026, 12, 26));
+    for (lang, one, two, alone) in [
+        ("en", "November 11 – December 26, 2026", "December 30, 2025 – December 26, 2026", "December 26, 2026"),
+        ("ja", "2026年11月11日〜12月26日", "2025年12月30日〜2026年12月26日", "2026年12月26日"),
+        ("ko", "2026년 11월 11일 ~ 12월 26일", "2025년 12월 30일 ~ 2026년 12월 26일", "2026년 12월 26일"),
+        ("zh-CN", "2026年11月11日至12月26日", "2025年12月30日至2026年12月26日", "2026年12月26日"),
+    ] {
+        crate::i18n::set(lang);
+        assert_eq!([days(Some(near), last), days(Some(over), last), days(None, last)], [one, two, alone], "{lang}");
+    }
+}
+
 /// By day, unless a side with a low sun is far better; a low sun only from the sides it suits; at night from where it is best
 /// by day; the next side is of the same hour.
 #[test]

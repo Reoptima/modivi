@@ -72,20 +72,20 @@ world_trim-margin = { $n ->
            *[other] chunks
         }
     }
-    .tip = Lugares donde los jugadores pasaron al menos el tiempo de arriba. La tierra a su alrededor se ve desde allí, y el juego y los mods la crean igualmente alrededor del jugador. Los bordes sin terminar se van también aquí.
+    .tip = Lugares donde los jugadores pasaron al menos el tiempo de arriba. El terreno a su alrededor se ve desde allí, y el juego y los mods lo crean igualmente alrededor del jugador. Los bordes sin terminar se van también aquí.
 world_trim-margin-from = { $who ->
-        [mod] { $name } crea tierra hasta { $far } { $far ->
+        [mod] { $name } crea terreno hasta { $far } { $far ->
                 [one] chunk
                *[other] chunks
             } alrededor del jugador.
-        [lan] { $name } crea tierra hasta { $far } { $far ->
+        [lan] { $name } crea terreno hasta { $far } { $far ->
                 [one] chunk
                *[other] chunks
             } alrededor del jugador cuando el mundo se abre con “Abrir en LAN” o está en un servidor.
-       *[game] El juego crea tierra hasta { $far } { $far ->
+       *[game] El juego crea terreno hasta { $far } { $far ->
                 [one] chunk
                *[other] chunks
-            } alrededor del jugador: así está su ajuste “Renderizado”.
+            } alrededor del jugador: así está su opción “Renderizado”.
     }
 world_trim-opened = Conservar cofres abiertos
     .tip = Lugares donde alguien solo abrió un cofre y se fue. Si lo desmarcas, también pueden irse, y allí volverá a haber cofres cerrados.
@@ -109,7 +109,7 @@ world_trim-tool-cut = Quitar
 world_trim-tool-erase = Borrar marcas
 world_trim-brush = Pincel:
 world_trim-brush-frame = Marco
-    .tip = Arrastra un marco o haz clic en dos esquinas. Pulsa Intro en cada esquina. Las flechas mueven el centro un chunk. Esc cancela la primera esquina.
+    .tip = Arrastra un marco o haz clic en dos esquinas. Con el teclado, pulsa Enter en cada esquina. Las flechas mueven el centro un chunk. Esc cancela la primera esquina.
 world_trim-hand-count = Fijados: { $keep }, quitar a mano: { $cut }
 world_trim-hand-clear = Borrar las marcas
 # «Отменить» and «Повторить» over the map on the trim's tab: the trim's choices (marks by hand, the way,
@@ -204,12 +204,12 @@ world_trim-ask-what = En “{ $place }” se { $n ->
     }. El terreno del mundo será { $size } más pequeño.
 world_trim-ask-all = Se recortarán todas las dimensiones. Los chunks protegidos se conservan en todas las dimensiones. La selección manual para borrar solo se aplica aquí.
 world_trim-ask-again = Cuando alguien vuelva a esos lugares, el juego los creará de nuevo tal como eran antes de los jugadores: sin construcciones ni huellas.
-world_trim-ask-backup = Los archivos viejos van a la copia de seguridad. El espacio en disco se libera cuando borres esa copia en “{ history-title }” o en “Espacio en disco”.
+world_trim-ask-backup = Los archivos viejos van a la copia de seguridad. El espacio en disco se libera cuando borres esa copia en “{ history-title }” o en “{ space-title }”.
 world_trim-ask-undo = Puedes deshacerlo en “{ history-title }”. Mejor antes de volver a jugar en este mundo: deshacer devuelve estas partes del mundo enteras, tal como están ahora.
 world_trim-ask-go = Recortar
 world_trim-ask-wait = Espera unos segundos y vuelve a mirar lo que se quita
 
-world_trim-close = ¿Detener el recorte y cerrar Modivi tras guardar esta región? Puedes deshacer los cambios en «{ history-title }».
+world_trim-close = ¿Detener el recorte y cerrar Modivi tras guardar esta región? Puedes deshacer los cambios en “{ history-title }”.
 world_trim-discard = ¿Cerrar y perder las marcas manuales de recorte de todas las dimensiones?
 world_trim-finishing = Terminando de guardar esta región…
 world_trim-cancelled = Recorte detenido. Las demás regiones siguen intactas.

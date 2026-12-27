@@ -4,4 +4,4 @@ jar-link-sources = ソースコード
 
 jar-link-issues = 問題の報告
 
-jar-file-bad-mcmeta = pack.mcmeta が読めません
+jar-file-bad-mcmeta = pack.mcmetaが読めません

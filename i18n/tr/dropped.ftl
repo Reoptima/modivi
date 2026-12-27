@@ -54,7 +54,7 @@ dropped-unknown = Modrinth bu dosyayı tanımıyor. Nereden geldiğini biliyorsa
 
 dropped-server = Bu mod sadece sunucuda gerekir: oyunun kendisinde hiçbir şey yapmaz.
 
-dropped-newer-online = Modrinth'te daha yeni bir sürüm var: { $version }. Onu sonra Güncelle düğmesiyle kurabilirsin.
+dropped-newer-online = Modrinth'te daha yeni bir sürüm var: { $version }. Onu sonra “Güncelle” düğmesiyle kurabilirsin.
 
 dropped-odd-name = Dosyanın adı tuhaf, o yüzden kurmayacağım.
 

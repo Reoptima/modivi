@@ -123,7 +123,7 @@ study_view-things-note = Разом із тим, що лежить у шалке
 study_view-ore-range = Y { $from }…{ $to }
 study_view-ore-most = найбільше на { $at }
 study_view-ore-by-height = { $name } за висотою
-study_view-ore-deep = З них у глибинному сланці: { $n }
+study_view-ore-deep = З них у глибосланці: { $n }
 study_view-ore-all = Показати всі руди
 study_view-ore-note = У рамці видно тільки руду. Клацни по руді — залишиться тільки вона, а нижче буде видно, на якій висоті її скільки.
 

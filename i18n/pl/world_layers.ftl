@@ -63,12 +63,12 @@ world_layers-biome-more = I jeszcze { $n } { $n ->
        *[many] biomów
     }
 world_layers-biome-less = Pokaż mniej
-world_layers-picture = Zapisz mapę jako obraz (F2)
-    .tip = Cała mapa tego wymiaru, w kolorach wybranych teraz, jako obraz w „Pobranych”.
-world_layers-picture-saving = Zapisuję obraz…
-world_layers-picture-saved = Obraz jest w „Pobranych”: { $file }
+world_layers-picture = Zapisz mapę jako obrazek (F2)
+    .tip = Cała mapa tego wymiaru, w kolorach wybranych teraz, jako obrazek w „Pobranych”.
+world_layers-picture-saving = Zapisuję obrazek…
+world_layers-picture-saved = Obrazek jest w „Pobranych”: { $file }
 world_layers-picture-none = Na razie nie ma tu czego zapisać.
-world_layers-picture-failed = Nie udało się zapisać obrazu: { $error }
+world_layers-picture-failed = Nie udało się zapisać obrazka: { $error }
 world_layers-bare = Ukryj wszystko nad mapą (F1)
     .tip = Jak F1 w grze: wszystko nad mapą się chowa, zostaje sama mapa. Powrót: F1, Esc albo przycisk w rogu mapy.
 
@@ -85,5 +85,5 @@ world_layers-group-zoom = Kliknij, a mapa się przybliży: każda będzie miała
 
 world_layers-layer-traders = { world_things-group-traders }
     .tip = Osadnicy, którzy handlują, i wędrowni handlarze. Kliknij znaczek, aby zobaczyć oferty.
-world_layers-layer-pets = Moby z imieniem i zwierzaki
-    .tip = Moby z etykietą i oswojone
+world_layers-layer-pets = Stworzenia z imieniem i zwierzaki
+    .tip = Stworzenia z plakietką i oswojone

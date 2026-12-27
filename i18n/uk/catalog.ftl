@@ -86,7 +86,7 @@ catalog-tag-audio = Звуки
 
 catalog-tag-blocks = Блоки
 
-catalog-tag-core-shaders = Шейдери в ресурспаку
+catalog-tag-core-shaders = Шейдери в пакеті ресурсів
 
 catalog-tag-entities = Істоти
 

@@ -112,8 +112,8 @@ update-check = Sprawdź teraz
     .tip = Zapytaj GitHuba, czy jest nowa wersja
 
 update-found = { $beta ->
-        [0] Wyszła wersja { $version } – zobacz, co nowego
-       *[other] Wyszła wersja beta { $version } – zobacz, co nowego
+        [0] Wyszła wersja { $version } — zobacz, co nowego
+       *[other] Wyszła wersja beta { $version } — zobacz, co nowego
     }
 
 update-latest = Masz najnowszą wersję.

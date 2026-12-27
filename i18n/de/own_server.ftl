@@ -55,12 +55,12 @@ own_server-eula-open = eula.txt öffnen
 own_server-again = { common-check-again }
     .tip = Den Server-Ordner noch einmal lesen und fragen, ob der Server läuft
 own_server-world = Welt öffnen
-    .tip = Die Karte der Welt dieses Servers, seine Spieler und ihre Fortschritte. Die Welt wird hier nur angesehen: Modivi ändert nichts an ihr.
+    .tip = Die Karte der Welt dieses Servers, seine Spieler und ihre Fortschritte. Hier kannst du die Welt nur ansehen: Modivi ändert nichts an ihr.
 own_server-folder = Ordner öffnen
 own_server-history = { history-title }
     .tip = Was Modivi auf diesem Server geändert hat. Jede Änderung lässt sich rückgängig machen.
 # $n: how many problems.
-own_server-problems = Was den Server bremst ({ $n })
+own_server-problems = Was dem Server im Weg steht ({ $n })
 
 ## The server against the player's game, the client
 own_server-verdict-in = Das [Client-Modpack](term-client-pack) und der Server passen zusammen: Spieler können damit beitreten
@@ -91,9 +91,9 @@ own_server-game-apart = Der Server hat { $server }, und der Client hat { $mine }
 # $engine: the server's loader.
 own_server-loader-where = Modivi ändert den Loader des Servers nicht. Er wird mit dem Server-Installer von der Website von { $engine } eingebaut.
 own_server-loader-none = Der Server hat keinen [Mod-Loader](term-loader). Er wird mit einem Server-Installer eingebaut, zum Beispiel von der Website von Fabric. Modivi fasst ihn nicht an.
-own_server-to-server = Auf den Server übertragen
+own_server-to-server = Mit dem Client synchronisieren
     .tip = Die Mods des Client-Modpacks, die der Server braucht, auf den Server legen, andere Versionen durch die eigenen ersetzen und die clientseitigen Mods entfernen. Vorher zeige ich dir eine Liste mit Häkchen.
-    .ok = Übertragen
+    .ok = Synchronisieren
     .note = Ich ändere im Ordner des Servers „{ $name }“. Alles Ersetzte und Entfernte kommt in eine Kopie: Du kannst es unter „{ history-title }“ dieses Servers zurückholen.
 own_server-to-game = Vom Server übernehmen
     .tip = Die Mods vom Server, die im Client fehlen, und ihre neueren Versionen in den Client legen. Vorher zeige ich dir eine Liste mit Häkchen.

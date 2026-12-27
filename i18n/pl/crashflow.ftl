@@ -1,7 +1,7 @@
-crashflow-calm = Bez awarii
-crashflow-failed = Awaria
-crashflow-more = Oś pokazuje ostatnie awarie. Wszystkie daty są w szczegółach.
-crashflow-uncertain = To wskazówka. Udział moda w błędzie nie dowodzi, że to on spowodował awarię.
+crashflow-calm = Bez crasha
+crashflow-failed = Crash
+crashflow-more = Oś pokazuje ostatnie crashe. Wszystkie daty są w szczegółach.
+crashflow-uncertain = To wskazówka. Udział moda w błędzie nie dowodzi, że to on spowodował crash.
 crashflow-authors = Podobne błędy na GitHubie
 crashflow-both = Oba wyszukiwania pasują
 crashflow-one = Jedno wyszukiwanie pasuje

@@ -55,12 +55,12 @@ quiz-other-game = Minecraft { $shown }에는 Fabric API까지 갖춘 { $loader }
 quiz-failed = Modrinth에 물어보지 못했어요: { $error }
 quiz-is-off = 이미 있지만 꺼져 있어요. 켤게요
 quiz-taken = 이미 있어요: { $name }
-quiz-refused = ‘{ $name }’과(와) 함께 쓸 수 없어요
+quiz-refused = ‘{ $name }’와(과) 함께 쓸 수 없어요
 quiz-not-out = 아직 { $mc }용이 없어요
 quiz-unasked = Modrinth에서 알아내지 못했어요
 quiz-needs-shaders = Iris가 필요해요. 없으면 셰이더가 보이지 않아요
 # Hover text of «Подробнее» beside a mod of the list: its page in Modivi. $name: the mod.
-quiz-about-mod = ‘{ $name }’란: 설명과 그림
+quiz-about-mod = ‘{ $name }’란: 설명과 이미지
 quiz-none-out = 이 세트의 모드는 아직 { $loader } { $mc }용으로 나오지 않았어요.
 quiz-speed-page = 그 밖에 할 수 있는 것: ‘{ speed-title }’
 quiz-already = 이미 있어요: { $names }
@@ -89,7 +89,7 @@ quiz-mod-appleskin = 음식이 배를 얼마나 채우는지 보여 줘요.
 quiz-mod-mousetweaks = 마우스와 휠로 인벤토리의 아이템을 더 빨리 옮겨요.
 quiz-mod-zoomify = 망원경처럼 확대해요. 키 하나로요.
 quiz-mod-e4mc = 내 세계에 주소를 만들어 친구들이 인터넷으로 들어오게 해요. 공유기 설정은 필요 없어요. 연결은 모드 제작자의 서버를 거쳐요.
-quiz-mod-voice = 내 세계에서 플레이하는 사람들과 음성으로 대화해요. 가까운 Wi-Fi로 LAN에 연 세계에서 작동해요. e4mc로는 음성이 가지 않아요. 저절로 선택되지 않아요. 음성으로 말하고 싶으면 선택하세요.
+quiz-mod-voice = 내 세계에서 플레이하는 사람들과 음성으로 대화해요. 가까운 Wi-Fi로 LAN에 연 세계에서 작동해요. e4mc로는 음성이 가지 않아요. 처음에는 체크되어 있지 않아요. 음성으로 대화하고 싶으면 체크하세요.
 quiz-server-jei = 서버에서는 JEI가 서버에도 있어야만 레시피가 보여요.
 quiz-server-minimap = 어떤 서버는 지도에 다른 플레이어와 몹을 보여 주는 것을 허락하지 않아요.
 
@@ -97,7 +97,7 @@ quiz-bar-first = 먼저 { $loader }을(를) 설치하세요
 quiz-by-hand = { $loader } 사이트에서 설치 프로그램을 내려받아 열고 { common-install-client }를 고른 다음 확인하세요. 설치 프로그램은 .jar 파일이에요. 열리지 않으면 컴퓨터에 Java가 없는 거라서, 그럴 땐 Fabric을 고르는 게 더 쉬워요. 로더가 설치되면 Modivi가 알아채고 이 목록을 열어요.
 quiz-pick-fabric = Fabric 고르기
 
-quiz-bar = { $loader }와 Minecraft { $mc }용 모드 { $n }개
+quiz-bar = { $loader }와(과) Minecraft { $mc }용 모드 { $n }개
 quiz-install = 모드 { $n }개 설치
     .tip = 모두 ‘{ history-title }’에 기록 하나로 들어가고, 똑같이 되돌릴 수 있어요.
 quiz-bar-none = 고른 것은 모두 이미 있어요
@@ -123,7 +123,7 @@ quiz-ask-new = 모드로 플레이를 시작할까요?
 # The question before a set goes into a game with mods: how many go in (Fabric API too). $n: how many.
 quiz-ask-set = 모드 { $n }개를 설치할까요?
 quiz-ok = 설치
-quiz-ask-what = Modivi가 Minecraft { $mc }용 { $loader } { $version }을 설치하고 런처에 설치 설정 ‘{ $name }’을 추가해요. 런처가 알아서 그 설정을 골라요.
+quiz-ask-what = Modivi가 Minecraft { $mc }용 { $loader } { $version }을(를) 설치하고 런처에 설치 설정 ‘{ $name }’을(를) 추가해요. 런처가 알아서 그 설정을 골라요.
 quiz-ask-download = 게임 { $mc } 자체는 런처에서 ‘{ starter-play }’를 누를 때 런처가 내려받아요. 그래서 처음 실행은 평소보다 오래 걸려요.
 quiz-ask-close = 그 전에 Minecraft 런처를 닫아 주세요. 열려 있는 런처는 새 설치 설정을 보지 못해요.
 quiz-ask-open = Minecraft 런처가 지금 열려 있어요. 닫은 다음 ‘{ quiz-ok }’를 눌러 주세요.

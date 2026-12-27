@@ -6,7 +6,7 @@ history-empty = 这里还没有可以撤销的更改。
 
 history-total = 副本占用 { $size }
 
-history-free = 腾出空间…
+history-free = 腾出空间……
     .tip = 打开“磁盘空间”：在那里可以一次删掉所有超过一个月的副本
 history-folder = 打开副本文件夹
 
@@ -41,7 +41,7 @@ history-files = { $act ->
         [added] 已安装
         [removed] 已移除
         [off] 已关闭
-        [on] 已开启
+        [on] 已启用
        *[changed] 已修改
     }：{ $what }
 
@@ -51,7 +51,7 @@ history-settings = 修改了模组设置：{ $n } 个文件
 history-options = 修改了游戏设置
 # Settings changed, saying whose and which: $what is history-what-settings-of, -named or history-what-options-of.
 history-settings-said = 修改了{ $what }
-history-launcher = 修改了启动器里的安装
+history-launcher = 修改了启动器里的配置
 
 history-world = { $act ->
         [added] 添加了世界“{ $name }”
@@ -91,7 +91,7 @@ history-what-file = { $kind ->
 
 history-what-settings = 模组设置（{ $n } 个文件）
 history-what-options = 游戏设置
-history-what-launcher = 启动器里的安装
+history-what-launcher = 启动器里的配置
 
 history-what-world = 世界“{ $name }”
 
@@ -121,7 +121,7 @@ history-delete-shared = 永久删除这个副本（可腾出 { $size }）？
     .text = 它的部分文件也在 { $when } 的记录里：那些文件会留在那边，那条记录仍然可以恢复。模组、世界和设置本身不会变。但这次改动将再也无法恢复。
 history-delete-go = { common-delete-forever }
 
-history-unfinished = 未完成：更改进行到一半时 Modivi 被关闭了。“恢复原样”也会去掉已经装上的部分。
+history-unfinished = 未完成：更改进行到一半时 Modivi 被关闭了。“{ history-undo }”也会去掉已经装上的部分。
 
 history-bulk-hint = ——勾选后可以一次恢复多条，或删掉它们的副本
 
@@ -140,9 +140,9 @@ history-delete-many = 永久删除 { $n } 次改动的副本，腾出 { $size }�
     .text = 模组、世界和设置本身不会变。但这些改动就再也无法恢复了。
     .shared = 其中一部分文件也在别的记录里：那里会留着，那些记录仍然可以恢复。模组、世界和设置本身不会变，但这些改动就再也无法恢复了。
 
-history-newer-change = 部分文件后来又有改动。只恢复旧备份可能会在游戏中留下两个版本。
+history-newer-change = 部分文件后来又有改动。只恢复旧副本可能会在游戏中留下两个版本。
 
-history-instance-limit = 安装记录将从 Modrinth App 中消失。再次撤销只能恢复文件。
+history-instance-limit = 实例记录将从 Modrinth App 中消失。再次撤销只能恢复文件。
 
 ## What a batch said of itself (written with it): its changes with versions, and why
 # $name: a mod, pack or loader; $from, $to: its versions before and after.

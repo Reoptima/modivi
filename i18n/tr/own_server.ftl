@@ -56,7 +56,7 @@ own_server-eula-open = eula.txt dosyasını aç
 own_server-again = { common-check-again }
     .tip = Sunucu klasörünü bir kez daha oku ve sunucunun çalışıp çalışmadığını sor
 own_server-world = Dünyayı aç
-    .tip = Bu sunucunun dünyasının haritası, oyuncuları ve onların gelişimleri. Dünyaya burada yalnızca bakılır: Modivi onda hiçbir şeyi değiştirmez.
+    .tip = Bu sunucunun dünyasının haritası, oyuncuları ve gelişimleri. Dünya burada yalnızca görüntülenir: Modivi içinde hiçbir şeyi değiştirmez.
 own_server-folder = Klasörü aç
 own_server-history = { history-title }
     .tip = Modivi'nin bu sunucuda neleri değiştirdiği. Her değişiklik geri alınabilir.
@@ -78,8 +78,8 @@ own_server-asking-modrinth = Hangi modların [istemci modu](term-client-mod), ha
 # $server, $mine: the game version and loader of each ("1.21.1 — Fabric 0.16.10").
 own_server-game-apart = Sunucuda { $server } var, istemcide ise { $mine }. Önce aynı oyun sürümü ve aynı [mod yükleyici](term-loader) gerekir: başka sürümün modları orada çalışmaz.
 # $engine: the server's loader.
-own_server-loader-where = Modivi sunucunun mod yükleyicisini değiştirmez. O, { $engine } sitesindeki sunucu kurucusuyla kurulur.
-own_server-loader-none = Sunucuda [mod yükleyici](term-loader) yok. O, sunucu kurucusuyla kurulur, örneğin Fabric sitesindekiyle. Modivi ona dokunmaz.
+own_server-loader-where = Modivi sunucunun mod yükleyicisini değiştirmez. O, { $engine } sitesindeki sunucu kurulum programıyla kurulur.
+own_server-loader-none = Sunucuda [mod yükleyici](term-loader) yok. O, sunucu kurulum programıyla kurulur, örneğin Fabric sitesindekiyle. Modivi ona dokunmaz.
 own_server-to-server = İstemciyle eşitle
     .tip = İstemci mod paketindeki modlardan sunucunun ihtiyaç duyduklarını sunucuya koy, başka sürümde olanları kendi sürümlerinle değiştir ve istemci modlarını kaldır. Önce sana tikli bir liste göstereceğim.
     .ok = Eşitle

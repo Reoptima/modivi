@@ -70,7 +70,7 @@ main-offline-closed = O Modrinth não deixa entrar a partir desta rede — as at
 main-offline-busy = O Modrinth pede para esperar um minuto — as atualizações não foram verificadas
 main-offline-old = O Modrinth não responde mais a esta versão do Modivi — atualize o Modivi
 main-offline-clock = Parece que o relógio do computador está errado — as atualizações não foram verificadas
-main-offline-swapped = Algo está trocando a conexão com o Modrinth (um antivírus, a rede da escola ou do trabalho) — as atualizações não foram verificadas
+main-offline-swapped = Algo está interceptando a conexão com o Modrinth (um antivírus, a rede da escola ou do trabalho) — as atualizações não foram verificadas
 main-offline-remembered = Os mods aparecem como o Modrinth os conhecia { $ago }.
 
 main-nav-home = Meu jogo
@@ -120,13 +120,13 @@ main-back-files = { $n ->
         [1] Voltar para a versão antiga?
        *[other] Voltar para as versões antigas de { $n } arquivos?
     }
-    .ok = Voltar
+    .ok = Trazer de volta
 main-remove-files = Tirar { $n } { $n ->
         [1] arquivo
        *[other] arquivos
     }?
     .ok = Tirar
-main-remove-some = Tirar os escolhidos ({ $n })?
+main-remove-some = Tirar os selecionados ({ $n })?
 main-off-files = Desativar { $n } { $n ->
         [1] arquivo
        *[other] arquivos
@@ -197,9 +197,9 @@ main-why-version = Isto era para a versão { $was } do jogo, mas agora a { $now 
 main-play-after = Primeiro instalo o que está na fila e depois abro o launcher sozinho.
 main-play-after-set = O jogo vai abrir sozinho quando tudo estiver instalado. Clique de novo e eu não abro.
 main-game-named = Instalação: { $game }
-main-why-needed = Agora "{ $name }" é necessário para: { $users }. Se ainda quiser removê-lo, aperte "Remover" de novo na lista de mods.
+main-why-needed = Agora “{ $name }” é necessário para: { $users }. Se ainda quiser removê-lo, aperte “{ pages-remove }” de novo na lista de mods.
 
-main-task-new-install = Criar a instalação "{ $name }"
+main-task-new-install = Criar a instalação “{ $name }”
 
 main-why-undo-before = A mudança anterior não foi desfeita por completo, então não mexo no resto: senão os arquivos se misturam. Sem desfazer: { $n } { $n ->
         [one] mudança

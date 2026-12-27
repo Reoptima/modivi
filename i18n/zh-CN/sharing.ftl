@@ -3,7 +3,7 @@ sharing-about = 把你的整合包用文件、图片或 Wi-Fi 送出去，或者
 
 sharing-give = 分享我的
 
-sharing-take = 拿别人的
+sharing-take = 获取别人的
 
 sharing-picture = 整合包图片
 
@@ -13,7 +13,7 @@ sharing-picture-make = 生成图片
 
 sharing-wifi = 通过 Wi-Fi，给身边的电脑
 
-sharing-wifi-hint = 两台电脑连着同一个 Wi-Fi 时可以用。所有东西都会传过去，连不是来自 Modrinth 的模组也一样。在那台电脑上打开“拿别人的”和“通过 Wi-Fi”。
+sharing-wifi-hint = 两台电脑连着同一个 Wi-Fi 时可以用。所有东西都会传过去，连不是来自 Modrinth 的模组也一样。在那台电脑上打开“{ sharing-take }”和“{ sharing-take-wifi }”。
 
 sharing-wifi-start = 通过 Wi-Fi 分享
 
@@ -23,8 +23,8 @@ sharing-file-hint = 收到这个文件的人只要在 Modivi 的“{ sharing-tak
 
 sharing-save = 全部保存到“下载”
 
-sharing-pick = 选择放进去什么…
-    .tip = 去掉你不想分享的，或者只拿需要的
+sharing-pick = 选择放进去什么……
+    .tip = 去掉你不想分享的，或者只放需要的
 
 sharing-list = 文字列表
 
@@ -58,12 +58,12 @@ sharing-take-picture-hint = 从聊天里复制整合包图片，然后按“{ sh
 # The buttons of the card «Картинкой»: the clipboard as Ctrl+V, and a picture in a file.
 sharing-take-paste = 粘贴图片
     .tip = 我会像 { $keys } 一样拿到你复制的图片，然后告诉你这个整合包里有什么。
-sharing-take-picture-choose = 选择图片…
+sharing-take-picture-choose = 选择图片……
 
 sharing-take-file = 用文件
 
 sharing-take-file-hint = 用按钮选择整合包文件（.mrpack），或者把它拖进这个窗口。我会先告诉你会有什么变化，然后才会问你。
-sharing-take-file-choose = 选择整合包文件…
+sharing-take-file-choose = 选择整合包文件……
 # The tip of the buttons that pick a file: they open the system's window for files.
 sharing-take-where = 会打开一个选择文件的窗口，直接在“下载”文件夹里。也可以在任何其他文件夹里选。
 
@@ -103,9 +103,9 @@ sharing-give-title = 正在通过 Wi-Fi 分享
 
 sharing-give-code = 整合包代码
 
-sharing-give-how = 在另一台电脑上打开 Modivi，依次点“更多”、“分享整合包”、“拿别人的”标签和“通过 Wi-Fi”。那里会有代码为 { $code } 的这个整合包。
+sharing-give-how = 在另一台电脑上打开 Modivi，依次点“{ main-nav-more }”“{ sharing-title }”“{ sharing-take }”标签和“{ sharing-take-wifi }”。那里会有代码为 { $code } 的这个整合包。
 
-sharing-give-waiting = 正在等人来拿整合包……
+sharing-give-waiting = 正在等人来接收整合包……
 
 sharing-give-served = 已经给出的文件：{ $n } 个（{ $size }）。
 
@@ -127,13 +127,13 @@ sharing-give-trouble-text = { $os ->
 
 sharing-give-settings = 打开 Windows 设置
 
-sharing-give-stopped = 已停止通过 Wi-Fi 分享：15 分钟里没有人拿走整合包。
+sharing-give-stopped = 已停止通过 Wi-Fi 分享：15 分钟里没有人来接收整合包。
 
 sharing-give-failed = 没能开始通过 Wi-Fi 分享：{ $error }
 
 sharing-give-resume-title = 你之前正在通过 Wi-Fi 分享整合包
 
-sharing-give-resume = 你分享整合包的时候 Modivi 关掉了。要再分享一次，让对方能拿完吗？
+sharing-give-resume = 你分享整合包的时候 Modivi 关掉了。要再分享一次，让对方能接收完吗？
 
 sharing-give-resume-ok = 再分享一次
 
@@ -151,13 +151,13 @@ sharing-take-none-network = 你们连着同一个 Wi-Fi，而且不是访客网�
 
 sharing-take-none-allowed = 如果那边问过能不能让 Modivi 使用网络，需要选择允许。
 
-sharing-take-found = 把代码和那台电脑屏幕上的对一下，然后点“拿”。
+sharing-take-found = 把代码和那台电脑屏幕上的对一下，然后点“{ sharing-take-get }”。
 
 sharing-take-other-game = 这个整合包是给 Minecraft { $theirs } 的，你的是 { $mine }。
 
-sharing-take-get = 拿
+sharing-take-get = 接收
 
-sharing-take-failed = 没能拿到整合包：{ $why }
+sharing-take-failed = 没能接收整合包：{ $why }
 
 sharing-take-unreachable = 那台电脑没有回应。也许那边的分享窗口已经关了？再试一次。
 
@@ -167,13 +167,13 @@ sharing-take-too-big = 整合包太大了。
 
 sharing-take-listing = 正在接收列表……
 
-sharing-take-unfinished = 还没完成：通过 Wi-Fi 拿的整合包，已收到 { $done } / { $total } 个文件。
+sharing-take-unfinished = 还没完成：通过 Wi-Fi 接收的整合包，已收到 { $done } / { $total } 个文件。
 
 sharing-take-wrong = 文件“{ $file }”和列表里写的不一样。
 
 sharing-get-from-friend = 文件会直接从另一台电脑传过来，不需要联网。
 
-sharing-get-title = 正在通过 Wi-Fi 拿整合包
+sharing-get-title = 正在通过 Wi-Fi 接收整合包
 
 sharing-get-step-list = 列表
 
@@ -204,13 +204,13 @@ sharing-get-missing = 没有到位的文件：{ $n } 个——{ $names }。可�
 
 sharing-get-continue = 继续
 
-sharing-get-cancel = 全部取消
+sharing-get-cancel = 彻底取消
 
 sharing-pick-title = 要放进整合包的东西
 
-sharing-pick-hint = 把不想分享的取消勾选——或者点“全不选”，再只勾需要的。勾选的模组运行所必需的东西，我会自己放进去。
+sharing-pick-hint = 把不想分享的取消勾选——或者点“{ windows-untick-all }”，再只勾需要的。勾选的模组运行所必需的东西，我会自己放进去。
 
-sharing-pick-find = 搜索…
+sharing-pick-find = 搜索……
 
 sharing-pick-mods = 模组（{ $n }）
 
@@ -242,7 +242,7 @@ sharing-picture-unreadable = 这个文件不是图片，或者无法打开
 sharing-import = 安装整合包“{ $name }”？
     .ok = 安装
     .nothing = 没什么可装的：这个整合包里的东西你都已经有了。
-    .pick = 选一选要拿哪些。你自己的、整合包里没有的模组会留在原处。
+    .pick = 选择要装哪些。你自己的、整合包里没有的模组会留在原处。
 
 sharing-world-card-hint = 一个文件：你的世界，加上在里面玩时用的模组。
 
@@ -251,7 +251,7 @@ sharing-world-card-button = 选择世界
 sharing-world-take = 带模组的世界
 
 sharing-world-take-hint = 用按钮选择世界文件（.mrpack 或 .zip），或者把它拖进这个窗口。世界会出现在“单人游戏”里你的世界旁边，你自己的世界保持不变。
-sharing-world-take-choose = 选择世界文件…
+sharing-world-take-choose = 选择世界文件……
 
 sharing-world-import = 连同模组一起安装世界“{ $world }”吗？
     .alone = 安装世界“{ $world }”吗？

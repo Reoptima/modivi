@@ -57,7 +57,7 @@ windows-ok-count = { $ok } ({ $n })
 ## Mods Modrinth does not know were ticked: one question for them all, its main button on after a few seconds
 # $n: how many such mods are ticked; their names are listed under .text.
 windows-strange = { $n ->
-    [one] Поставить мод не с Modrinth?
+    [1] Поставить мод не с Modrinth?
    *[other] Поставить моды не с Modrinth?
 }
     .ok = Поставить
@@ -76,7 +76,7 @@ windows-strange = { $n ->
 
 ## The antivirus found a threat in mods from someone else: they did not go in. Their files are listed under .text.
 windows-danger = { $n ->
-    [one] Антивирус нашёл опасный мод
+    [1] Антивирус нашёл опасный мод
    *[other] Антивирус нашёл опасные моды
 }
     .text = { $n ->

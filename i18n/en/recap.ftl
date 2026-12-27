@@ -11,13 +11,16 @@ recap-whose = { $world }, { $player }
 # $name: the player; $when: a day ("26 декабря 2026 г.") or recap-days.
 recap-by = { $name }, { $when }
 # $from: the day the player came to the world, $to: the day they last played.
-recap-days = { $from } – { $to }
+recap-days = { $same ->
+        [yes] { $from } – { $to }, { $year }
+       *[no] { $from }, { $since } – { $to }, { $year }
+    }
 # Beside the number, which stands before these words. $mods: yes, some are of mods.
 recap-done = { $n ->
         [one] advancement
        *[other] advancements
     } { $mods ->
-        [yes] in the game and mods
+        [yes] in game and mods
        *[no] in the game
     }
 
@@ -33,19 +36,19 @@ recap-number = { $what ->
         [way] Traveled
         [foot] On foot
         [swum] Swimming
-        [elytra] With elytra
-        [horse] On a horse
+        [elytra] By elytra
+        [horse] On horseback
         [boat] By boat
         [rail] By minecart
         [mined] Blocks mined
         [diamonds] Diamond ore mined
-        [mobs] Mobs beaten
+        [mobs] Mobs defeated
         [deaths] Deaths
         [jumps] Jumps
         [bred] Animals bred
         [fish] Fish caught
         [trades] Trades with villagers
-       *[slept] Nights in a bed
+       *[slept] Nights in bed
     }
 # At the end of the row. $n: a number as it is written.
 recap-km = { $n } km
@@ -72,16 +75,16 @@ recap-under = { $what ->
            *[m] m on foot
         }
         [swum] { $unit ->
-            [km] km swimming
-           *[m] m swimming
+            [km] km swum
+           *[m] m swum
         }
         [elytra] { $unit ->
-            [km] km with elytra
-           *[m] m with elytra
+            [km] km by elytra
+           *[m] m by elytra
         }
         [horse] { $unit ->
-            [km] km on a horse
-           *[m] m on a horse
+            [km] km on horseback
+           *[m] m on horseback
         }
         [boat] { $unit ->
             [km] km by boat
@@ -100,8 +103,8 @@ recap-under = { $what ->
            *[other] diamond ores mined
         }
         [mobs] { $n ->
-            [one] mob beaten
-           *[other] mobs beaten
+            [one] mob defeated
+           *[other] mobs defeated
         }
         [deaths] { $n ->
             [one] death
@@ -121,8 +124,8 @@ recap-under = { $what ->
            *[other] trades with villagers
         }
        *[slept] { $n ->
-            [one] night in a bed
-           *[other] nights in a bed
+            [one] night in bed
+           *[other] nights in bed
         }
     }
 
@@ -152,7 +155,7 @@ recap-place = { $place ->
 recap-place-about = { $place ->
         [home] { $you ->
             [yes] by your bed
-           *[no] by the player’s bed
+           *[no] by the player's bed
         }
         [start] where the world begins
         [last] { $you ->
@@ -202,10 +205,10 @@ recap-own-leave = Go back without it
 ## Done with it
 
 recap-copy = Copy
-recap-copied = The picture is copied: you can paste it into a chat.
+recap-copied = Picture copied: you can paste it into a chat.
 recap-save = Save picture
 # $file: the picture's name.
-recap-saved = The picture is in Downloads: { $file }
+recap-saved = The picture is in “Downloads”: { $file }
 recap-save-failed = The picture could not be saved: { $error }
 recap-show = Show in folder
 # For a screen reader: the picture. $what: all that is written on it.

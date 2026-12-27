@@ -9,7 +9,7 @@ server-address = 서버 주소
 
 server-empty = 게임에 아직 서버가 없어요.
 
-server-empty-how = 위에 주소를 입력하거나 게임 안에서 서버를 추가하세요: ‘멀티플레이’를 누르고 ‘서버 추가’를 누르면 돼요. 그다음 여기서 ‘다시 확인’을 누르세요.
+server-empty-how = 위에 주소를 입력하거나 게임 안에서 서버를 추가하세요: ‘멀티플레이’를 누르고 ‘서버 추가’를 누르면 돼요. 그다음 여기서 ‘{ common-check-again }’을 누르세요.
 
 server-asking = 서버에 물어보는 중…
 
@@ -35,8 +35,8 @@ server-silent = 이 주소에 무언가 있지만, Minecraft 서버처럼 응답
 server-same-game = 게임 버전이 같아요: { $version }.
     .named = 게임 버전이 같아요: { $version } ({ $server }).
 
-server-other-game = 서버는 { $theirs } 버전이고, 내 게임은 { $mine }이에요. 게임이 ‘호환되지 않는 버전입니다!’라고 할 거예요. 서버와 같은 버전이 필요해요.
-    .unnamed = 서버는 다른 버전이고, 내 게임은 { $mine }이에요. 게임이 ‘호환되지 않는 버전입니다!’라고 할 거예요. 서버와 같은 버전이 필요해요.
+server-other-game = 서버는 { $theirs } 버전이고, 내 게임은 { $mine }이에요. 게임이 ‘호환되지 않는 버전이에요!’라고 할 거예요. 서버와 같은 버전이 필요해요.
+    .unnamed = 서버는 다른 버전이고, 내 게임은 { $mine }이에요. 게임이 ‘호환되지 않는 버전이에요!’라고 할 거예요. 서버와 같은 버전이 필요해요.
 
 server-players = 플레이 중: { $online } / { $max }.
     .only = 플레이 중: { $online }.

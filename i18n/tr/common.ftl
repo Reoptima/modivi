@@ -17,7 +17,7 @@ common-beta = Beta
 # For a screen reader: the name of the list that picks the order of the rows (the lists, «Найти новое»).
 common-sort = Sıralama
 # Beside a mod in a list of what goes in («Игра тормозит?», «Подобрать моды»): opens its page in Modivi.
-common-more = Daha fazla
+common-more = Ayrıntılar
 
 common-memory-unknown = Bilgisayarda ne kadar bellek olduğu öğrenilemedi.
 # The options of the installers of NeoForge and Forge ($loader), word for word. Forge's is only in English; NeoForge's speaks

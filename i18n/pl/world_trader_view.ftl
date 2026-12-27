@@ -1,7 +1,7 @@
 world_trader_view-xp = Doświadczenie { $n }, następny poziom od { $next }
 world_trader_view-for = Ceny dla gracza:
 world_trader_view-cured = Po uleczeniu z zombie
-    .tip = Jeśli zombie zamieni tego osadnika, a ten gracz uleczy go słabością i złotym jabłkiem, osadnik obniży mu ceny. Oferty zostaną te same. Drugie uleczenie nic nie doda.
+    .tip = Jeśli zombie zamieni tego osadnika w zombie, a ten gracz uleczy go słabością i złotym jabłkiem, osadnik obniży mu ceny. Oferty zostaną te same. Drugie uleczenie nic nie doda.
     .note = tuż po uleczeniu
 world_trader_view-none-yet = Nie ma jeszcze ofert: gra wybierze je, gdy ktoś zagada osadnika.
 world_trader_view-now = teraz

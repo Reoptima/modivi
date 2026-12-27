@@ -77,7 +77,7 @@ updating-said-added = { $n ->
     }: { $names }. Без { $n ->
         [1] цього мода
        *[other] цих модів
-    } вибране не оновити, тому позначки вже стоять.
+    } вибране не оновити, тому галочки вже стоять.
 updating-said-on = { $what ->
         [new] Позначено ще: { $names }. «{ $name }» встановлюється лише разом із { $n ->
                 [1] цим модом
@@ -89,8 +89,8 @@ updating-said-on = { $what ->
             }.
     }
 updating-said-off = { $n ->
-        [1] Знято ще одну позначку
-       *[other] Знято й інші позначки
+        [1] Знято ще одну галочку
+       *[other] Знято й інші галочки
     }: { $names }. Без нової версії «{ $name }» { $n ->
         [1] цей мод
        *[other] ці моди
@@ -98,11 +98,11 @@ updating-said-off = { $n ->
 # The same where the mod clicked is not in the game yet ($name).
 updating-said-with = Позначено ще: { $names }. «{ $name }» потрібен лише разом із цим.
 updating-said-without = { $what ->
-        [new] Без позначки біля «{ $name }» не встановити: { $names }. Ці позначки теж знято.
-       *[old] Без «{ $name }» не оновити: { $names }. Ці позначки теж знято.
+        [new] Без галочки біля «{ $name }» не встановити: { $names }. Ці галочки теж знято.
+       *[old] Без «{ $name }» не оновити: { $names }. Ці галочки теж знято.
     }
 # Mods that are not in the game and that nothing ticked needs any more.
-updating-said-idle = Знято й позначку: { $names }. Без решти це не потрібно.
+updating-said-idle = Знято й галочку: { $names }. Без решти це не потрібно.
 # The card on the right. $n: how many updates.
 updating-card = Через конфлікт зараз не можна оновити: { $n }
     .text = Нові версії цих модів не працюють із тим, що в тебе стоїть. Якщо оновити хоча б один, гра не запуститься. Коли вийдуть версії без конфлікту, запропоную оновити знову.

@@ -6,7 +6,7 @@ versions-hint = 点一个版本，就能看到它有什么新内容。如果新�
 versions-changes = { $version } 的变化
 versions-author = 来自作者的更新说明
 versions-pending = 替换前，Modivi 会检查文件和已启用的模组。
-versions-choose = 选择 { $version }…
+versions-choose = 选择 { $version }……
 versions-loading = 正在查看有哪些版本……
 
 versions-failed = 没能完成：{ $error }
@@ -51,10 +51,10 @@ versions-is-now = 当前用的就是这个版本
 
 versions-update = 更新到 { $version }
 
-versions-back = 恢复到 { $version }…
+versions-back = 恢复到 { $version }……
     .tip = 现在用的版本会放进备份，可以在“{ history-title }”里换回来
 
-versions-pin = 固定住，让“全部更新”不去动它
+versions-pin = 固定住，让“{ pages-update-all }”不去动它
 
 versions-all = 适合你的游戏
 

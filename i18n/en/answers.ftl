@@ -3,7 +3,7 @@ answers-install = Installing and configuring mods
 answers-files = Worlds, files and graphics
 answers-more = Multiplayer and controls
 answers-empty = No matches. Try one word like “crash”, “undo” or “key”.
-answers-blocked = Close Help and finish what you’re editing before opening another section.
+answers-blocked = Close Help and finish what you're editing before opening another section.
 answers-walk = Modivi overview
 answers-noqueue = The queue is empty. Progress appears when you start an installation.
 answers-results = Matching questions
@@ -12,10 +12,10 @@ answers-glossary = Glossary matches
 answers-back = Back to list
 answers-stop = why does do my how can i to the a an in is what where game mod mods me it not on for won t
 
-answers-crash = Why won’t my game start?
+answers-crash = Why won't my game start?
     .words = { main-nav-crashes } crash crashes crashing launch startup error minecraft fails load opens closes
-    .answer = Check “{ main-nav-home }” for launch errors first. If Minecraft closed, check the time of the last crash.
-    .steps = Select “{ main-refresh }”. Compare the game version and loader with the mod’s requirements.
+    .answer = Check “{ main-nav-home }” for launch errors first. If the game window closed, look at what happened at the last launch.
+    .steps = Select “{ main-refresh }”. Compare the game version and loader with the mod's requirements.
         Open “{ main-nav-crashes }” and compare the time with recent changes. If an update triggered it, check “{ history-title }”.
     .note = Modivi reads local reports and logs. Some failures leave no record. Make sure you selected the right installation. When available, dismissing the notice on the home page keeps the report.
     .open = { tour-open } · { main-nav-crashes }
@@ -33,7 +33,7 @@ answers-library = Why do I need another mod?
     .answer = Some mods rely on code shared in a library. It may add nothing visible on its own.
     .steps = Open the mod in “{ main-nav-build }”. Compare “{ page-fact-requires }” with the extra download.
         Open the library under “{ pages-tab-libraries }”. Check “{ page-fact-needed-by }” before switching it off.
-    .note = If it’s missing, look for a fix in “{ main-nav-home }”. The library must fit your game version and loader.
+    .note = If it's missing, look for a fix in “{ main-nav-home }”. The library must fit your game version and loader.
     .open = { tour-open } · { main-nav-build }
 
 answers-queue = How do I resume a stalled download?
@@ -54,10 +54,10 @@ answers-speed = How do I improve low FPS?
 
 answers-issues = Has anyone reported this crash?
     .words = { main-nav-crashes } github bug known issue similar error author reports
-    .answer = For eligible crashes Modivi checks the authors’ GitHub issues for similar reports. If the loader refuses to start, Modivi reads the local log without searching GitHub.
+    .answer = For eligible crashes Modivi checks the authors' GitHub issues for similar reports. If the loader refuses to start, Modivi reads the local log without searching GitHub.
     .steps = Open “{ main-nav-crashes }”. Current crashes are checked automatically. For older ones use “{ pages-authors-search }” when available.
-        Open a result and compare the error and mod versions. A match alone doesn’t prove the cause.
-    .note = GitHub receives error words and a method name, never the whole log. If there’s no match, review recent changes locally.
+        Open a result and compare the error and mod versions. A match alone doesn't prove the cause.
+    .note = GitHub receives error words and a method name, never the whole log. If there's no match, review recent changes locally.
     .open = { tour-open } · { main-nav-crashes }
 
 answers-game = How do I switch Minecraft installations?
@@ -65,7 +65,7 @@ answers-game = How do I switch Minecraft installations?
     .answer = Your selection determines which mods, worlds and backups Modivi shows.
     .steps = If several installations are listed, select the game name above “{ main-play }”. Check the launcher and Minecraft version.
         Select “{ games-show }” beside the installation and verify “{ main-nav-build }”.
-    .note = If it’s missing, make sure the launcher created it, then select “{ games-again }”.
+    .note = If it's missing, make sure the launcher created it, then select “{ games-again }”.
     .open = { tour-open } · { games-title }
 
 answers-quiz = Which mods should I start with?
@@ -154,23 +154,23 @@ answers-data = How do I use a data pack in one world?
     .answer = Each world has its own data packs, enabled in Minecraft.
     .steps = Open “{ pages-tab-datapacks }” in “{ main-nav-build }” and check the world listed for the file.
         Pick the pack when creating a world. In an existing world use /datapack list if commands are allowed.
-    .note = Dropping a data pack ZIP into Modivi won’t install it. Check the world’s datapacks folder if it’s missing.
+    .note = Dropping a data pack ZIP into Modivi won't install it. Check the world's datapacks folder if it's missing.
     .open = { tour-open } · { pages-tab-datapacks }
 
 answers-share = How do I send a modpack to a friend?
     .words = { sharing-title } share receive transfer wifi wi fi code file picture mrpack
-    .answer = Use Wi-Fi on the same network or send a pack file or picture through chat.
+    .answer = Use Wi-Fi on the same network or send a modpack file or picture through chat.
     .steps = Open “{ sharing-title }”, choose “{ sharing-give }”, check the contents and select “{ sharing-wifi-start }”. Keep the code visible.
         On the other computer choose “{ sharing-take }”, then “{ sharing-take-wifi-find }”. Compare codes and select “{ sharing-take-get }”.
-    .note = Can’t connect? Check the network or send a .mrpack and open it with “{ sharing-take-file-choose }”.
+    .note = Can't connect? Check the network or send a .mrpack and open it with “{ sharing-take-file-choose }”.
     .open = { tour-open } · { sharing-title }
 
-answers-server = Why can’t I join a server?
+answers-server = Why can't I join a server?
     .words = { server-title } connect address port refused multiplayer friend
     .answer = Compare your version and mods with the information the server provides.
     .steps = Open “{ server-title }”. Pick a listed server or enter its address and select “{ server-address.check }”.
         Check the Minecraft version and missing mods. Test again after making changes.
-    .note = If there’s no reply, verify the address and port. A matching version doesn’t guarantee entry when the mod list is hidden.
+    .note = If there's no reply, verify the address and port. A matching version doesn't guarantee entry when the mod list is hidden.
     .open = { tour-open } · { server-title }
 
 answers-keys = How do I separate two actions on one key?

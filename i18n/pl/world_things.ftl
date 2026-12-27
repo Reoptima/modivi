@@ -1,6 +1,6 @@
 world_things-group-things = Przedmioty
 world_things-group-traders = Handlarze
-world_things-group-mobs = Moby
+world_things-group-mobs = Stworzenia
 world_things-with = { $name } ({ $what })
 world_things-named = { $name } ({ $kind })
 world_things-count = { $n } szt. · { $places } { $places ->
@@ -16,7 +16,7 @@ world_things-traders = { $n } { $n ->
 world_things-at-player = Ma to { $name }
 world_things-at-ender = Skrzynia Endu gracza { $name }
 world_things-at-ground = Na ziemi
-world_things-at-mob = Ma to mob: { $name }
+world_things-at-mob = Ma to stworzenie: { $name }
 world_things-at-trader = { $work }, { $level }
 world_things-at-zombie = Zombie: { $work }, { $level }
 world_things-place-n = { $place }: { $n } szt.

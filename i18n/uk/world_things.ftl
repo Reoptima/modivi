@@ -39,12 +39,12 @@ world_things-ride-bag = { $n } { $n ->
 }
 world_things-ride-speed-run = { $speed }, бігом { $run }
 world_things-ride-line-jump = стрибок { $jump }
-world_things-ride-line-health = здоров'я { $n }
+world_things-ride-line-health = здоров’я { $n }
 world_things-ride-line-bag = сумка { $bag }
 world_things-ride-speed-label = Швидкість
 world_things-ride-jump-label = Стрибок
     .tip = Висота повного стрибка. Стіну трохи нижчу кінь перестрибне, але вже на спуску.
-world_things-ride-health-label = Здоров'я
+world_things-ride-health-label = Здоров’я
 world_things-ride-bag-label = Сумка
 world_things-ride-best = Смужка — наскільки близько до найкращого в грі: { $best }
 world_things-ride-llama = Ламою не можна керувати, тому швидкості й стрибка немає

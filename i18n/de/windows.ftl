@@ -87,38 +87,38 @@ windows-toast-in = { $what } (in „{ $game }“)
 windows-way-own = Als eigene Installation
     .tip = Eigener Ordner: eigene Mods, Einstellungen und Welten. Dein Spiel bleibt, wie es ist.
 windows-way-add = Zu meinen Mods hinzufügen
-    .tip = Die Mods des Pakets kommen zu deinen in „{ $game }“. Deine Mods bleiben.
+    .tip = Die Mods des Modpacks kommen zu deinen in „{ $game }“. Deine Mods bleiben.
 windows-way-advice = empfohlen
 windows-way-name = Name
 windows-way-folder = Ordner
-windows-way-other-folder = Anderer Ordner…
+windows-way-other-folder = Anderer Ordner …
 windows-way-mine = Meine Spieleinstellungen übernehmen: Steuerung, Sprache, Ton und Serverliste
 windows-way-will = Was passiert
-windows-way-will-install = Im Minecraft Launcher erscheint die Installation „{ $name }“ mit eigenem Spielordner.
+windows-way-will-install = Im Minecraft-Launcher erscheint die Installation „{ $name }“ mit eigenem Spielordner.
 windows-way-will-plain = Das Spiel selbst lädt der Launcher beim ersten Start herunter.
 windows-way-will-loader = Modivi installiert dort { $loader } { $version } für Minecraft { $mc }. Das Spiel selbst lädt der Launcher beim ersten Start herunter.
 windows-way-will-files = { $n ->
-    [one] { $n } Datei des Pakets kommt
-   *[other] { $n } Dateien des Pakets kommen
+    [one] { $n } Datei des Modpacks kommt
+   *[other] { $n } Dateien des Modpacks kommen
 } in den Ordner.
 windows-way-will-remove = Die ganze Installation kannst du in „{ games-title }“ entfernen: Nichts wird gelöscht, der Ordner kommt in die Sicherungen.
 windows-way-line = •  { $line }
 windows-way-what = Was übernehmen: { $n } von { $total }
-windows-way-launcher = Schließe den Minecraft Launcher, falls er offen ist: Er schreibt seine Liste der Installationen neu.
+windows-way-launcher = Schließe den Minecraft-Launcher, falls er offen ist: Er schreibt seine Liste der Installationen neu.
 windows-way-ok = Installation erstellen
 windows-toast-show = Anzeigen
 windows-way-where = Wo spielen
 windows-way-official = { games-official }
-windows-way-will-modrinth = Dieses Spiel hat die Modrinth App bei dir noch nicht installiert, deshalb öffnet sie das Paket selbst: Sie installiert das Spiel und macht sofort eine Installation daraus.
+windows-way-will-modrinth = Dieses Spiel hat die Modrinth App bei dir noch nicht installiert, deshalb öffnet sie das Modpack selbst: Sie installiert das Spiel und macht sofort eine Installation daraus.
 windows-way-will-theirs = { $launcher } lädt die Mods und das Spiel selbst herunter. Die neue Installation erscheint in „{ games-title }“, sobald du zu Modivi zurückkehrst; entfernt wird sie in { $launcher } selbst.
 windows-way-open = In { $launcher } öffnen
-windows-way-opened = { $launcher } öffnet sich mit dem Paket
-windows-way-not-opened = { $launcher } konnte nicht geöffnet werden
+windows-way-opened = { $launcher } öffnet sich mit dem Modpack
+windows-way-not-opened = Das hat nicht geklappt: { $launcher } ließ sich nicht öffnen
 windows-way-will-install-in = { $launcher } bekommt die Installation „{ $name }“.
 windows-way-will-their-loader = { $loader } { $version } für Minecraft { $mc } und das Spiel selbst lädt { $launcher } beim ersten Start herunter.
 windows-way-will-their-plain = Das Spiel selbst lädt { $launcher } beim ersten Start herunter.
 windows-way-will-remove-in = Entfernen kannst du diese Installation in { $launcher } selbst.
-windows-way-close = Schließe { $launcher }, falls er offen ist: Modivi trägt die neue Installation in seine Liste ein.
+windows-way-close = Schließe { $launcher }, falls geöffnet: Modivi trägt die neue Installation dort in die Liste ein.
 windows-way-will-their-ready = { $launcher } hat Minecraft { $mc } mit { $loader } { $version } schon: Die Installation ist sofort spielbereit.
 
-windows-way-archive = Der Launcher öffnet das ganze Archiv, auch Mods von außerhalb von Modrinth. Modivi prüft sie nicht auf Viren. Öffne nur Pakete, denen du vertraust.
+windows-way-archive = Der Launcher öffnet das ganze Archiv, auch Mods von außerhalb von Modrinth. Modivi prüft sie nicht auf Viren. Öffne nur Modpacks, denen du vertraust.

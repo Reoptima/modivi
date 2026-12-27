@@ -4,7 +4,7 @@ copies_move-reading = Looking at the worlds and their copies…
 copies_move-more = Show { $n } more
 copies_move-room = The copies take up to { $need }, the disk has { $free } free
 copies_move-there = there is a copy already, made { $when }
-copies_move-short = { $lack } is lacking. Untick a world you don't mind losing, or free up some space.
+copies_move-short = { $lack } more is needed. Untick a world you don't mind losing, or free up some space.
 
 copies_move-undo = Go back to how it was before the switch to { $mc }?
 copies_move-undo-as = { $days ->
@@ -15,7 +15,7 @@ copies_move-undo-as = { $days ->
 copies_move-back-title = Bring the worlds back from their copies too
 copies_move-back-about = These worlds were already opened in { $mc }, and the old game won't open them properly. I copied them before the switch.
 copies_move-of = copy from { $when }
-copies_move-back-short = { $lack } is lacking. Untick one of the worlds, or free up some space.
+copies_move-back-short = { $lack } more is needed. Untick one of the worlds, or free up some space.
 copies_move-back-lost = What was done in the ticked worlds after the switch will be gone from them.
 copies_move-back-kept = The present worlds go to the backup: you can bring them back too in “{ history-title }”.
 # Its copy, made before the move, is deleted.

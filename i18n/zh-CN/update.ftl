@@ -59,7 +59,7 @@ update-error-busy = GitHub 让我们等一等：这台电脑现在问得太多�
 
 update-error-sums = 这个版本没有用来检查文件的清单，没检查过的文件我不会放进去
 
-update-error-damaged = 下载的文件和 GitHub 上的不一致：在路上损坏了。我什么都没改
+update-error-damaged = 下载的文件和 GitHub 上的不一致：下载途中损坏了。我什么都没改
 
 update-error-folder = 我没有权限修改 Modivi 所在文件夹里的文件。请从 GitHub 上的页面下载需要的版本，换掉现在这个
 
@@ -78,7 +78,7 @@ update-news-again = 以后可以在设置里再次打开这篇文章。
 update-news-ok = 知道了
 
 update-back-title = 回到稳定版 { $version } 吗？
-update-back-stays = 模组、世界、设置和备份都保持原样。“{ history-title }”里的每项更改，在 { $version } 里也能撤销。
+update-back-stays = 模组、世界、设置和副本都保持原样。“{ history-title }”里的每项更改，在 { $version } 里也能撤销。
 update-back-not = 只有测试版才有的功能，{ $version } 里没有。你用它们做过的事会保留；等新的稳定版出来，那些按钮和页面就会回来。
 update-back-queue = 请先完成或放弃还在排队的更改：{ $version } 可能看不懂它们。
 update-back-go = 回到 { $version }

@@ -16,7 +16,7 @@ ui-tab-ups = { $label }, { $n }, güncellemeler: { $ups }
 # For a screen reader, on a button that comes on by itself after a wait. $n: the seconds.
 ui-wait-button = { $n } saniye sonra kullanılabilir
 ui-wait-ok = { $ok } ({ $n })
-ui-wait-early = { $n } saniye daha bekle: üzerindeki çizgi dolunca düğme çalışır.
+ui-wait-early = { $n } saniye daha bekle: üzerindeki çubuk dolunca düğme çalışır.
 ui-waiting = Biraz bekle
 # A text size in per cent, on its chip (the settings, «Специальные возможности»).
 ui-text-step = %{ $n }

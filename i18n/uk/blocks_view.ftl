@@ -30,7 +30,7 @@ blocks_view-reading = Прочитано { $n } %
 
 blocks_view-stopped = Зупинено на { $n } %
 
-blocks_view-more = на карті перші { $n }
+blocks_view-more = на мапі перші { $n }
 
 blocks_view-dot = { $name }: { $shown } { $n ->
         [one] блок

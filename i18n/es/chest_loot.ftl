@@ -3,7 +3,7 @@
 ## Before the question
 chest_loot-ask = Ver qué hay dentro
     .tip = Modivi calcula el botín igual que lo hará el juego cuando se abra.
-chest_loot-fair = En juego limpio Modivi no dice qué hay en los contenedores sin abrir. El juego limpio se apaga con el botón “Juego limpio” del mapa.
+chest_loot-fair = En juego limpio Modivi no dice qué hay en los contenedores sin abrir. El juego limpio se desactiva con el botón “Juego limpio” del mapa.
 # Suspicious sand or gravel.
 chest_loot-unbrushed = Todavía no se ha excavado.
 
@@ -76,4 +76,4 @@ chest_loot-find-drawing = { $n ->
 chest_loot-place = { $name }, todavía sin abrir
 chest_loot-place-brushed = Arena o grava sospechosa, todavía sin excavar
 # Beside such a place on its card, and first in the tip of its line among those found; why, on hovering.
-chest_loot-differ = Puede ser distinto
+chest_loot-differ = Puede variar

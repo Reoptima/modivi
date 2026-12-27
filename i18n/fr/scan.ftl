@@ -46,9 +46,9 @@ scan-fix-replace = Remplacer par { $version }
 
 scan-library-off = Tes mods ont besoin de « { $name } ». Ce mod est désactivé.
 scan-library-choice = Impossible de choisir un mod pour « { $mod } ». Vérifie les mods désactivés dans la liste.
-scan-enable-changed = Impossible d’activer le mod. Vérifie à nouveau le jeu et les fichiers.
+scan-enable-changed = Impossible d'activer le mod. Vérifie à nouveau le jeu et les fichiers.
 scan-fix-enable = Activer « { $name } »
-scan-fix-off = Désactiver « { $name } »
+scan-fix-off = Désactiver « { $name } »
 scan-fix-keep-on = Le laisser activé
 
 scan-fix-config-back = Remettre comme avant
@@ -57,7 +57,7 @@ scan-fix-config-reset = Réinitialiser les réglages
 
 scan-loader-new = Une nouvelle version de { $loader } est sortie : { $version } (tu as { $have }). Ce n'est pas obligatoire, mais certains nouveaux mods en ont besoin.
 # The same, for a version whose name is not its installer's: made by hand, it may have arguments and libraries of its own.
-scan-loader-new-own = Une nouvelle version de { $loader } est sortie : { $version } (tu as { $have }). Cette version du jeu semble avoir été réglée à la main. Modivi n'y touche pas, pour ne pas perdre ce qui y a été ajouté : l'installateur du site en met une nouvelle à côté, sans ces ajouts. Ce n'est pas obligatoire, mais certains nouveaux mods en ont besoin.
+scan-loader-new-own = Une nouvelle version de { $loader } est sortie : { $version } (tu as { $have }). Cette version du jeu semble avoir été réglée à la main. Modivi n'y touche pas, pour ne pas perdre ce qui y a été ajouté : l'installateur du site en met une nouvelle à côté, sans ces ajouts. Ce n'est pas obligatoire, mais certains nouveaux mods en ont besoin.
 
 scan-loader-new-other = Une nouvelle version de { $loader } est sortie : { $version } (tu as { $have }). C'est { $launcher } qui l'installe : tu peux la mettre à jour dans les réglages de l'instance. Ce n'est pas obligatoire, mais certains nouveaux mods en ont besoin.
 scan-loader-new-server = Une nouvelle version de { $loader } est sortie : { $version } (le serveur a { $have }). Tu peux la mettre à jour avec le même installateur que celui qui a servi à monter le serveur. Ce n'est pas obligatoire, mais certains nouveaux mods en ont besoin.
@@ -84,7 +84,7 @@ scan-choose-game = Choisis une version du jeu en haut de la fenêtre pour vérif
 
 scan-server-only = « { $name } » ne sert que sur les serveurs – dans le jeu normal, il ne fait rien.
 scan-client-only = « { $name } » est un mod côté client : sur un serveur, il est de trop et peut l'empêcher de démarrer.
-scan-client-skipped = « { $name } » est un mod côté client : le serveur ne le charge pas. Il ne gêne pas, mais il est de trop ici : tu peux l'enlever.
+scan-client-skipped = « { $name } » est un mod côté client : le serveur ne le charge pas. Il ne gêne pas, mais il est de trop ici : tu peux l'enlever.
 
 scan-dep-missing = « { $name } » a besoin d'un autre mod – « { $mod } »{ $count ->
         [0] {""}
@@ -103,8 +103,8 @@ scan-dep-version = « { $name } » a besoin d'une autre version de « { $dep 
     }
 # One version of $mod can be put in for the mods that need it, and it does not suit $name. $rule: the versions $name takes;
 # $other: the version the others take.
-scan-dep-apart = « { $name } » ne fonctionne qu’avec une autre version de « { $mod } » : il lui faut { $rule }, alors que les autres mods acceptent { $other }. Avec eux, il ne démarrera pas.
-scan-dep-optional = « { $name } » ne fonctionne pas avec toutes les versions de « { $dep } » : il accepte { $rule }, et tu as { $have }. Avec les deux ensemble, le jeu ne démarrera pas.
+scan-dep-apart = « { $name } » ne fonctionne qu'avec une autre version de « { $mod } » : il lui faut { $rule }, alors que les autres mods acceptent { $other }. Avec eux, il ne démarrera pas.
+scan-dep-optional = « { $name } » ne fonctionne pas avec toutes les versions de « { $dep } » : il accepte { $rule }, et tu as { $have }. Avec les deux ensemble, le jeu ne démarrera pas.
 
 scan-rule-or = {" "}ou{" "}
 

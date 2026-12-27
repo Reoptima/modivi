@@ -20,10 +20,10 @@ place-why = Modiviのファイルは「ダウンロード」にあります。�
 place-why-temp = Modiviは圧縮ファイルか一時フォルダーから直接開かれています。Windowsが片付けると、ショートカットが使えなくなります。
 place-tick = Modiviを決まった場所に移す
 place-moves = Modiviを決まった場所に移します
-place-tick-text = フォルダー：{ $folder }。Mod、ワールド、設定は元の場所に残り、Modiviの更新もこれまでどおりです。
+place-tick-text = フォルダー：{ $folder }。Mod、ワールド、設定は元の場所に残り、Modiviのアップデートもこれまでどおりです。
 place-there = { $there ->
-    [none] そこには別のModiviがすでにあります。移すと、この { $version } に置き換わります。
-   *[other] そこにはModivi { $there } がすでにあります。移すと、この { $version } に置き換わります。
+    [none] そこには別のModiviがすでにあります。移すと、この{ $version }に置き換わります。
+   *[other] そこにはModivi { $there }がすでにあります。移すと、この{ $version }に置き換わります。
 }
 place-desktop = デスクトップにもショートカットを作る
 place-again = Modiviはいったん閉じて、新しい場所から自動で開きます。新しいほうが開いたら、古いファイルはなくなります。
@@ -37,6 +37,6 @@ place-moving = Modiviを移して、新しい場所から開いています…
 place-failed = Modiviを移せませんでした。元の場所にあり、何も変わっていません。
 place-error-copy = コピーしたファイルが元のファイルと一致しませんでした
 place-error-start = 新しい場所からModiviが開きませんでした
-place-failed-menu = スタートメニューのショートカットを変えられませんでした
+place-failed-menu = うまくいきませんでした：スタートメニューのショートカットを変えられませんでした
 place-done = Modiviをスタートメニューに追加しました。
 place-done-both = Modiviを移して、スタートメニューに追加しました。

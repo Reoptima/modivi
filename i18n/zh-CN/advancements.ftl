@@ -29,14 +29,14 @@ advancements-look = { $look ->
 
 ## The tab
 
-advancements-reading = 正在读取游戏和模组的进度…
+advancements-reading = 正在读取游戏和模组的进度……
 advancements-lost = 找不到游戏文件，而进度的名称和条件都在里面。请启动一次游戏，再重新打开这个世界。
 advancements-old = 这个版本的游戏还没有这种进度：它们从 1.12 版本开始出现。
 advancements-empty = 这个游戏里没有带名称的进度。
 advancements-page-left = 还剩什么
 advancements-page-days = 历史
 # Opens a picture of the world to keep or to show (recap.ftl).
-advancements-recap = 世界回顾…
+advancements-recap = 世界回顾……
     .tip = 一张留作纪念或给朋友看的图片：这个世界的景色、数字和进度。
 
 ## The players' menu
@@ -106,7 +106,7 @@ advancements-land-seen = 已探索的土地上有
 advancements-land-in = { $dim }：{ $way }
 advancements-land-none = 已探索的土地上没有
 advancements-land-under = 在地下，地图上看不到
-advancements-land-looking = 正在地图上寻找…
+advancements-land-looking = 正在地图上寻找……
 advancements-fair = 公平模式已开启：只在玩家去过的地方寻找。
 
 ## The days

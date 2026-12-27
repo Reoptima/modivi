@@ -33,14 +33,14 @@ incoming-put-files = Поставити { $n } { $n ->
        *[many] файлів
     }?
 incoming-put = Поставити
-incoming-put-note = У папку гри ляже копія, а твій файл залишиться на місці. { $kind ->
-        [pack] Ресурспак одразу ввімкнеться; вимкнути його можна у списку «{ pages-tab-packs }».
+incoming-put-note = У теку гри ляже копія, а твій файл залишиться на місці. { $kind ->
+        [pack] Пакет ресурсів одразу ввімкнеться; вимкнути його можна у списку «{ pages-tab-packs }».
         [shader] Шейдер одразу ввімкнеться (з кількох — перший); вимкнути його можна у списку «{ pages-tab-shaders }».
        *[both] Вони одразу ввімкнуться (з шейдерів — перший); вимкнути їх можна у списках «{ pages-tab-packs }» і «{ pages-tab-shaders }».
     }
 incoming-datapack = «{ $file }» — це пакет даних. Він ставиться у світ, а Modivi поки так не вміє.
 # Dropped onto the window: files (or a folder) none of the above, so nothing happens with them.
-incoming-other = Такі файли Modivi не ставить. Він розуміє моди (.jar), ресурспаки й шейдери (.zip), збірки модів (.mrpack) і картинки збірок.
+incoming-other = Такі файли Modivi не ставить. Він розуміє моди (.jar), пакети ресурсів і шейдери (.zip), збірки модів (.mrpack) і картинки збірок.
 
 # After «Вставить картинку» when the clipboard holds no picture.
 incoming-no-picture = У буфері обміну немає картинки. Скопіюй картинку збірки в чаті й натисни ще раз.

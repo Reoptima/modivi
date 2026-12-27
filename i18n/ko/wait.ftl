@@ -10,10 +10,10 @@ wait-looked = { $days ->
 wait-count = 모드 { $all }개 중 { $n }개가 준비됐어요.
 
 wait-page = 모드 기다리기
-    .about = 꼭 있어야 넘어갈 모드를 골라 두면, 그중 어떤 것이 { $version }용으로 나왔는지 “{ main-nav-home }”에서 볼 수 있어요.
+    .about = 꼭 있어야 넘어갈 모드를 골라 두면, 그중 어떤 것이 { $version }용으로 나왔는지 ‘{ main-nav-home }’에서 볼 수 있어요.
     .go = { $version } 기다리기…
 wait-page-next = 다음 버전 기다리기
-    .about = Minecraft 새 버전이 나오면 어떤 모드가 준비됐는지 “{ main-nav-home }”에서 볼 수 있어요.
+    .about = Minecraft 새 버전이 나오면 어떤 모드가 준비됐는지 ‘{ main-nav-home }’에서 볼 수 있어요.
     .go = 다음 버전 기다리기
 wait-page-waiting = 모드 { $n }개를 기다리는 중
 wait-page-names = { $names }.
@@ -21,7 +21,7 @@ wait-who = 모드 고르기…
 wait-stop = 그만 기다리기
 
 wait-choose = Minecraft { $version } 기다리기
-    .about = 꼭 있어야 넘어갈 모드를 고르세요. 고른 모드가 모두 { $version }용으로 나오면 “{ main-nav-home }”에 넘어가는 버튼이 생겨요.
+    .about = 꼭 있어야 넘어갈 모드를 고르세요. 고른 모드가 모두 { $version }용으로 나오면 ‘{ main-nav-home }’에 넘어가는 버튼이 생겨요.
     .ok = 기다리기
 wait-choose-ready = 모드 { $all }개 중 { $n }개는 이미 준비됐어요
 wait-choose-list = 아직 준비되지 않은 모드

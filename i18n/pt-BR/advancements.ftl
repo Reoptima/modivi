@@ -83,7 +83,7 @@ advancements-lacking = O que falta
 advancements-any = Qualquer um serve
 advancements-or = { $a } ou { $b }
 # $a: the first of them, $n: how many more would do.
-advancements-or-more = { $a } ou qualquer um de outros { $n }
+advancements-or-more = { $a } ou qualquer um dos outros { $n }
 advancements-show = Mostrar
 # What is to be done with a thing or a mob still lacking.
 advancements-deed = { $deed ->
@@ -119,7 +119,7 @@ advancements-land-in = { $dim }: { $way }
 advancements-land-none = não existe na terra explorada
 advancements-land-under = debaixo da terra, não aparece no mapa
 advancements-land-looking = procurando no mapa…
-advancements-fair = O jogo limpo está ligado: a busca é só onde os jogadores já estiveram.
+advancements-fair = O jogo limpo está ativado: a busca é só onde os jogadores já estiveram.
 
 ## The days
 

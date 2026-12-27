@@ -24,17 +24,17 @@ common-memory-unknown = Je n'ai pas pu savoir combien de mémoire a l'ordinateur
 # the system's language (`installer_*.xml` in neoforged/LegacyInstaller), older ones English. In the hint of the loader's
 # site and in «Подобрать моды».
 common-install-client = { $loader ->
-        [NeoForge] « Installer le client » (« Install client »)
-       *[other] « Install client »
+        [NeoForge] « Installer le client » (« Install client »)
+       *[other] « Install client »
     }
 common-install-server = { $loader ->
-        [NeoForge] « Installer le serveur » (« Install server »)
-       *[other] « Install server »
+        [NeoForge] « Installer le serveur » (« Install server »)
+       *[other] « Install server »
     }
 
 common-group-off = Tu les as, mais ils sont désactivés – les activer
 
-common-close-game-first = Ferme d'abord le jeu : il réécrit lui-même ses réglages en se fermant.
+common-close-game-first = Ferme d'abord le jeu : il réécrit lui-même ses options en se fermant.
 # A choice that follows the computer's own setting: the theme, the text size, the contrast mode, motion.
 common-as-system = Comme sur l'ordinateur
 # For a screen reader: a choice with its group, where groups have the same choices ("Размер текста: 150%").
@@ -57,4 +57,4 @@ common-picture = Image { $n } sur { $total }
 common-delete-forever = Supprimer pour de bon
 
 # Shared action on two pages.
-common-check-again = Vérifier à nouveau
+common-check-again = Revérifier

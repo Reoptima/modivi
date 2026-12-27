@@ -4,7 +4,7 @@ beside-way = Встановити поруч
     .about = { $from } залишиться як є, а { $to } стане окремою інсталяцією зі своєю текою.
 beside-title = Встановити Minecraft { $to } поруч?
 beside-worlds = Скопіюю світи в нову гру
-    .about = У { $from } вони залишаться як є. Далі це різні світи: що збудуєш в одному, в іншому не з'явиться.
+    .about = У { $from } вони залишаться як є. Далі це різні світи: що збудуєш в одному, в іншому не з’явиться.
 beside-reading = Дивлюся світи й налаштування…
 beside-lost = { $count ->
         [1] У копії світу { $worlds }
@@ -16,8 +16,8 @@ beside-lost = { $count ->
 beside-takes = ЩО ЩЕ ВЗЯТИ З { $from }
 beside-take-own = Налаштування гри та список серверів
 beside-take-mods = Налаштування модів
-beside-take-packs = Ресурспаки й шейдери: { $n }
-beside-take-marks = Карти, позначки та схеми з модів
+beside-take-packs = Пакети ресурсів і шейдери: { $n }
+beside-take-marks = Мапи, мітки та схеми з модів
 beside-down = завантажу
     .about = є версії під { $to }
 beside-keep = скопіюю
@@ -31,13 +31,13 @@ beside-gone-names = { $names }. У { $from } { $n ->
     }
 beside-wait = Чекати їх: на «{ main-nav-home }» буде видно, коли вони вийдуть
 beside-room = Усе разом займе до { $need }, на диску вільно { $free }
-beside-short = Усе разом займе до { $need }, на диску бракує { $lack }. Зніми позначку з того, що не потрібно, або звільни місце.
+beside-short = Усе разом займе до { $need }, на диску бракує { $lack }. Зніми галочку з того, що не потрібно, або звільни місце.
 beside-close-game = Перед цим закрий гру.
 beside-rest = моди й налаштування
 beside-carried = З { $version } скопійовано все, що позначено
 beside-made = Minecraft { $to } стоїть поруч із { $from }
-beside-made-official = У лаунчері Minecraft з'явилася інсталяція «{ $name }». Саму гру він завантажить, коли вперше натиснеш «Грати».
-beside-made-theirs = У { $launcher } з'явилася інсталяція «{ $name }». Саму гру він завантажить під час першого запуску.
+beside-made-official = У лаунчері Minecraft з’явилася інсталяція «{ $name }». Саму гру він завантажить, коли вперше натиснеш «Грати».
+beside-made-theirs = У { $launcher } з’явилася інсталяція «{ $name }». Саму гру він завантажить під час першого запуску.
 beside-made-mods = У ній { $n ->
         [one] { $n } мод
         [few] { $n } моди

@@ -2,8 +2,8 @@
 # shows one on hovering the dotted words, or when Tab reaches them; a screen reader says it after the words.
 # No marks inside these texts.
 
-term-client = Klient — gra Minecraft na komputerze gracza, z którą wchodzi on na serwer. Tutaj to twoja gra w Modivi.
-term-client-pack = Paczka klienta — mody, które instalują gracze, żeby wejść na serwer: wszystko, czego potrzebuje serwer, i mody tylko dla klienta dla wygody. Tutaj to mody twojej gry.
+term-client = Klient — gra Minecraft na komputerze gracza, z której wchodzi na serwer. Tutaj to twoja gra w Modivi.
+term-client-pack = Paczka klienta — mody, które instalują gracze, żeby wejść na serwer: wszystko, czego potrzebuje serwer, i mody tylko dla klienta, dla wygody. Tutaj to mody twojej gry.
 term-client-mod = Mod tylko dla klienta działa tylko w grze gracza: interfejs, minimapa, shadery, przyspieszenie. Serwer go nie potrzebuje: niektóre loadery modów go tam pomijają, a z innymi może przeszkodzić w uruchomieniu serwera.
 term-server-mod = Mod tylko dla serwera działa tylko na serwerze: kopie zapasowe, uprawnienia graczy, ochrona budowli. Gracze nie muszą go instalować.
 term-side = Strona moda — gdzie on działa: w kliencie, na serwerze albo i tu, i tu. Podaje ją autor moda na Modrinth albo w pliku samego moda.

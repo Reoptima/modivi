@@ -16,11 +16,11 @@ share-server-loader = 服务器需要 { $loader } { $version }，对应 Minecraf
 
 share-server-no-loader = 服务器需要 Minecraft { $mc }。
 
-share-server-taken = 已拿取：{ $n }。
+share-server-taken = 已包含：{ $n }。
 
-share-server-left = 没有拿取——它们只在游戏里需要，服务器不用（{ $n }）：
+share-server-left = 未包含——它们只在游戏里需要，服务器不用（{ $n }）：
 
-share-server-unsure = 为保险起见也拿了——Modrinth 上没有它们的资料（{ $n }）：
+share-server-unsure = 为保险起见也包含在内——Modrinth 上没有它们的资料（{ $n }）：
 
 share-list-title = 我的 Minecraft { $game } 模组
 
@@ -62,15 +62,15 @@ share-ver-unsure = 你的是 { $ours }，整合包里是 { $theirs }
 
 share-group-get = 你没有——下载
 
-share-group-take = 你没有——从整合包文件里拿
+share-group-take = 你没有——从整合包文件里取出
 
 share-group-newer = 整合包里的版本更新——更新
 
 share-group-unsure = 不知道哪个更新——换成整合包里的版本？
 
-share-group-friend = 你没有的——通过 Wi-Fi 拿
+share-group-friend = 你没有的——通过 Wi-Fi 接收
 
-share-group-friend-unknown = 你没有的——通过 Wi-Fi 拿（Modrinth 不认识这些文件）
+share-group-friend-unknown = 你没有的——通过 Wi-Fi 接收（Modrinth 不认识这些文件）
 
 share-group-strange = 不是来自 Modrinth 的模组——信任发送的人再安装
 

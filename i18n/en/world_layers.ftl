@@ -62,9 +62,9 @@ world_layers-biome-more = And { $n } more { $n ->
     }
 world_layers-biome-less = Show fewer
 world_layers-picture = Save the map as a picture (F2)
-    .tip = The whole map of this dimension, in the colors chosen now, as a picture in Downloads.
+    .tip = The whole map of this dimension, in the colors chosen now, as a picture in “Downloads”.
 world_layers-picture-saving = Saving the picture…
-world_layers-picture-saved = The picture is in Downloads: { $file }
+world_layers-picture-saved = The picture is in “Downloads”: { $file }
 world_layers-picture-none = Nothing to save here yet.
 world_layers-picture-failed = The picture could not be saved: { $error }
 world_layers-bare = Hide everything over the map (F1)
@@ -78,7 +78,7 @@ world_layers-group = { $name } and { $n } more { $n ->
     }
 world_layers-group-kind = { $name }: { $n }
 world_layers-group-other = Others: { $n }
-world_layers-group-zoom = Click to zoom in: each will get its own sign
+world_layers-group-zoom = Click to zoom in: each will get its own badge
 
 world_layers-layer-traders = { world_things-group-traders }
     .tip = Villagers who trade, and wandering traders. Click a badge to see the trades.

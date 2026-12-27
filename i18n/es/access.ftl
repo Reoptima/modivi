@@ -31,7 +31,7 @@ access-messages = Mensajes
 access-stay = Los mensajes no desaparecen solos
     .tip = El mensaje se queda hasta que pulses “{ windows-toast-hide }”.
 # A tick: the messages stay as long as the system's notifications, which stay longer. $n: seconds.
-access-notices = Mostrarlos tanto como las notificaciones del sistema: { $n } { $n ->
+access-notices = Mostrarlos tanto tiempo como las notificaciones del sistema: { $n } { $n ->
         [one] segundo
        *[other] segundos
     }
@@ -48,7 +48,7 @@ access-welcome-use = Usar en Modivi
 # For a screen reader: the same tick, with what it is about.
 access-welcome-use-for = Usar en Modivi: { $what }
 # $n: the system's text size in per cent.
-access-welcome-text = Texto más grande: { $n } %
+access-welcome-text = { access-text }: { $n } %
 # $n: seconds.
 access-welcome-notices = Las notificaciones duran más: { $n } { $n ->
         [one] segundo

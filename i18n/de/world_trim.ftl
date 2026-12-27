@@ -26,7 +26,7 @@ world_trim-way-usual = Normal
     .text = Wo Spieler kürzer als { $minutes } Min. waren, mehr als { $margin } { $margin ->
         [one] Chunk
        *[other] Chunks
-    } von ihren Orten entfernt. Lässt { $radius } { $radius ->
+    } von bespielten Orten entfernt. Lässt { $radius } { $radius ->
         [one] Chunk
        *[other] Chunks
     } um Wichtiges in Ruhe.
@@ -88,7 +88,7 @@ world_trim-margin-from = { $who ->
             } um einen Spieler: So steht seine Einstellung „Sichtweite“.
     }
 world_trim-opened = Geöffnete Truhen behalten
-    .tip = Orte, an denen jemand nur eine Truhe geöffnet hat und weitergezogen ist. Ohne Haken können sie auch weg, und dort stehen wieder geschlossene Truhen.
+    .tip = Orte, an denen jemand nur eine Truhe geöffnet hat und weitergezogen ist. Ohne Häkchen können sie auch weg, und dort stehen wieder geschlossene Truhen.
 world_trim-age = { $n ->
         [0] Egal, wann zuletzt jemand da war
         [7] Und wo seit einer Woche niemand war
@@ -109,7 +109,7 @@ world_trim-tool-cut = Entfernen
 world_trim-tool-erase = Markierungen löschen
 world_trim-brush = Pinsel:
 world_trim-brush-frame = Rahmen
-    .tip = Ziehe einen Rahmen oder klicke zwei Ecken an. Drücke an jeder Ecke die Eingabetaste. Pfeile bewegen die Mitte um einen Chunk. Esc verwirft die erste Ecke.
+    .tip = Ziehe einen Rahmen oder klicke zwei Ecken an. Drücke an jeder Ecke Enter. Pfeile bewegen die Mitte um einen Chunk. Esc verwirft die erste Ecke.
 world_trim-hand-count = Festgehalten: { $keep }, von Hand weg: { $cut }
 world_trim-hand-clear = Markierungen zurücksetzen
 # «Отменить» and «Повторить» over the map on the trim's tab: the trim's choices (marks by hand, the way,
@@ -160,7 +160,7 @@ world_trim-plan-chunks = { $n } von { $all } Chunks { $n ->
        *[other] fallen
     } weg
 world_trim-plan-size = Das Land der Welt wird um { $size } kleiner
-world_trim-plan-backup = Die alten Dateien kommen zuerst ins Backup, damit sich das Zuschneiden rückgängig machen lässt.
+world_trim-plan-backup = Die alten Dateien kommen zuerst in die Sicherung, damit sich das Zuschneiden rückgängig machen lässt.
 world_trim-plan-unreadable = Chunks, die sich nicht lesen ließen: { $n }. Sie bleiben, wie sie sind.
 world_trim-warn = { $n ->
         [one] An einem von Hand markierten Ort ist etwas Wichtiges
@@ -204,13 +204,13 @@ world_trim-ask-what = In „{ $place }“ { $n ->
     } weg. Das Land der Welt wird um { $size } kleiner.
 world_trim-ask-all = Alle Dimensionen werden zugeschnitten. Geschützte Chunks bleiben in allen Dimensionen. Manuell entfernt wird nur hier.
 world_trim-ask-again = Kommt jemand wieder an diese Orte, erzeugt das Spiel sie neu – so, wie sie vor allen Spielern waren: ohne Bauten und Spuren.
-world_trim-ask-backup = Die alten Dateien kommen ins Backup. Der Speicherplatz wird frei, wenn du dieses Backup unter „{ history-title }“ oder unter „Speicherplatz“ löschst.
+world_trim-ask-backup = Die alten Dateien kommen in die Sicherung. Der Speicherplatz wird frei, wenn du diese Sicherung unter „{ history-title }“ oder unter „{ space-title }“ löschst.
 world_trim-ask-undo = Rückgängig machen kannst du es unter „{ history-title }“. Am besten, bevor du wieder in dieser Welt spielst: Das bringt diese Teile der Welt ganz so zurück, wie sie jetzt sind.
 world_trim-ask-go = Zuschneiden
 world_trim-ask-wait = Warte ein paar Sekunden und sieh dir noch einmal an, was wegfällt
 
 world_trim-close = Zuschnitt stoppen und Modivi nach der aktuellen Region schließen? Bisherige Änderungen lassen sich unter „{ history-title }“ rückgängig machen.
 world_trim-discard = Schließen und manuelle Markierungen für den Zuschnitt in allen Dimensionen verlieren?
-world_trim-finishing = Aktuelle Region wird fertig gespeichert…
+world_trim-finishing = Aktuelle Region wird fertig gespeichert …
 world_trim-cancelled = Zuschnitt gestoppt. Die übrigen Regionen bleiben unverändert.
 world_trim-busy = Warte, bis die Warteschlange abgearbeitet ist.

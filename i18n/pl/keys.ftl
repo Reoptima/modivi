@@ -46,7 +46,7 @@ keys-calm-game = Tak działa sama gra: F3 otwiera ekran debugowania, a razem z i
 keys-calm-sometimes = Jedna z nich działa tylko w trybie kreatywnym albo widza, więc rzadko sobie przeszkadzają.
 keys-calm-held = To klawisz pomocniczy: mod celowo położył go tam, gdzie i tak trzymasz palec, kiedy się skradasz albo biegniesz.
 keys-calm-one-mod = Obie akcje są z jednego moda: tak zaplanował jego autor. Zwykle jedna działa w menu, a druga w świecie.
-keys-calm-gone = Jedna z nich należy do moda, który jest teraz wyłączony albo usunięty. Gra sama zapomni jego klawisz, gdy następnym razem uruchomi się bez niego.
+keys-calm-gone = Jedna z nich należy do moda, który jest teraz wyłączony albo schowany. Gra sama zapomni jego klawisz, gdy następnym razem uruchomi się bez niego.
 # The names of the game's own menus, as the game shows them.
 keys-where = W samej grze to „Ustawienia…” → „Sterowanie…” → „Przypisane klawisze…”. Co zmienisz tutaj, gra weźmie przy następnym uruchomieniu.
 

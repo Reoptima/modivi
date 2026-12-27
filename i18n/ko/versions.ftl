@@ -5,7 +5,7 @@ versions-hint = 버전을 누르면 무엇이 새로운지 볼 수 있어요. �
 
 versions-changes = { $version } 변경 사항
 versions-author = 제작자의 변경 기록
-versions-pending = 교체하기 전에 Modivi가 파일과 활성 모드를 확인해요.
+versions-pending = 교체하기 전에 Modivi가 파일과 켜진 모드를 확인해요.
 versions-choose = { $version } 선택…
 versions-loading = 어떤 버전이 있는지 알아보는 중…
 
@@ -23,7 +23,7 @@ versions-changed = 게임이나 파일이 변경되었어요. 다시 검사한 �
 versions-requires = { $what ->
         [version] ‘{ $name }’에는 모드 ‘{ $mod }’의 { $version } 버전이 필요해요.
         [other] ‘{ $name }’에는 모드 ‘{ $mod }’의 특정 버전이 필요해요. 어떤 버전인지는 알아내지 못했어요.
-        [mod] ‘{ $name }’에는 모드 ‘{ $mod }’가 필요한데, 켜진 모드 중에 없어요.
+        [mod] ‘{ $name }’에는 모드 ‘{ $mod }’이(가) 필요한데, 켜진 모드 중에 없어요.
        *[nothing] ‘{ $name }’에는 Modrinth의 다른 모드가 하나 더 필요해요. 이름은 알아내지 못했어요.
     }
 
@@ -34,10 +34,10 @@ versions-now = 지금 설치됨
 versions-older = 옛 버전
 
 versions-beta = 베타
-    .tip = 시험 버전이에요. 작가가 아직 확인하는 중이라 문제가 있을 수 있어요.
+    .tip = 시험 버전이에요. 제작자가 아직 확인하는 중이라 문제가 있을 수 있어요.
 
 versions-alpha = 알파
-    .tip = 초기 시험 버전이에요. 작가가 이제 막 확인하기 시작해서 문제가 자주 있을 수 있어요.
+    .tip = 초기 시험 버전이에요. 제작자가 이제 막 확인하기 시작해서 문제가 자주 있을 수 있어요.
 
 versions-row = { $version }{ $tag }, { $date }
 
@@ -54,7 +54,7 @@ versions-update = { $version }(으)로 업데이트
 versions-back = { $version } 버전으로 돌아가기…
     .tip = 지금 설치된 버전은 백업으로 가요. ‘{ history-title }’에서 되돌릴 수 있어요
 
-versions-pin = 고정해서 ‘모두 업데이트’가 건드리지 않게 하기
+versions-pin = 고정해서 ‘{ pages-update-all }’가 건드리지 않게 하기
 
 versions-all = 내 게임용
 

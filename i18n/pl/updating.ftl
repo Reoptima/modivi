@@ -128,7 +128,7 @@ updating-pick = { $what ->
        *[old] Kliknij nazwę po lewej — tutaj pokażę, co nowego.
     }
 # At the bottom, beside the buttons.
-updating-back = Wszystko można przywrócić w oknie „{ history-title }”
+updating-back = Wszystko można cofnąć w oknie „{ history-title }”
 # In «Поставить «N»?».
 # Over the mods that are not here yet; how many is said beside it.
 updating-new-mods = Nowe mody

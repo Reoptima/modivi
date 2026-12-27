@@ -58,7 +58,7 @@ pages-state-errors-text = Es gibt { $n } { $n ->
             [1] Rechts daneben steht ein Knopf, der es behebt.
            *[other] Bei jedem steht rechts ein Knopf, der es behebt.
         }
-        [off] Bei jedem steht rechts ein Knopf. Was Modivi nicht selbst beheben kann, schaltet der Knopf aus: Die Mod bleibt da, und du kannst sie wieder einschalten.
+        [off] Bei jedem steht rechts ein Knopf. Was Modivi nicht selbst beheben kann, schaltet der Knopf aus: Der Mod bleibt da, und du kannst ihn wieder einschalten.
        *[some] Wo rechts ein Knopf steht, behebt er das Problem. Bei den anderen steht im Problem selbst, was zu tun ist.
     }
 
@@ -72,7 +72,7 @@ pages-state-warns-text = { $how ->
         [some] Das Spiel startet wahrscheinlich, aber manches solltest du besser beheben.
        *[other] Das Spiel startet wahrscheinlich, aber manches solltest du besser beheben: Bei jedem Problem unten gibt es einen Knopf.
     }
-pages-off-tip = Das kann Modivi nicht selbst beheben. Die Mod wird ausgeschaltet, die Datei bleibt da: Mit ihrem Schalter unter „{ main-nav-build }“ schaltest du sie wieder ein.
+pages-off-tip = Das kann Modivi nicht selbst beheben. Der Mod wird ausgeschaltet, die Datei bleibt da: Mit seinem Schalter unter „{ main-nav-build }“ schaltest du ihn wieder ein.
 # Hovering "and 3 more" (causes-more) in a card about several mods. $names: all of them, one on a line.
 pages-rest = { $names }
 
@@ -91,7 +91,7 @@ pages-home-play = Spielen
 pages-home-play-anyway = Trotzdem spielen
 
 pages-home-fix-all = Alles beheben
-    .tip = Ich behebe die Probleme, soweit möglich. Festgelegte Mods und Änderungen in der Warteschlange überspringe ich.
+    .tip = Ich behebe die Probleme, soweit möglich. Festgehaltene Mods und Änderungen in der Warteschlange überspringe ich.
 # The same button when there is one problem: it has one button of its own, and this does the same.
 pages-home-fix-one = Beheben
 
@@ -147,7 +147,7 @@ pages-update-picked = { $n } von { $all } { $all ->
        *[other] Aktualisierungen
     } ausgewählt
     .text = Vor dem Aktualisieren zeige ich dir, was neu ist.
-    .button = Ausgewählte aktualisieren { $n }
+    .button = Ausgewählte aktualisieren ({ $n })
 
 pages-home-worlds = Deine Welten
     .about = Jede Welt weiß, welche Mods sie braucht
@@ -168,9 +168,9 @@ pages-home-world-lacking = { $n ->
     }
     .tip = Geh noch nicht in diese Welt: Alles von diesen Mods geht dort verloren. Gebraucht werden: { $names }. Der Knopf, der das behebt, ist weiter oben bei „Was zu tun ist“.
 
-pages-home-last = { $what } — { $when }
+pages-home-last = { $what } – { $when }
 
-pages-home-undo = Zurückholen
+pages-home-undo = Rückgängig
     .tip = Alles wieder wie vorher machen. Vorher zeige ich dir, was genau zurückkommt.
 
 pages-home-history = Ganzer Verlauf
@@ -188,7 +188,7 @@ pages-build-file-shader = Shader aus Datei …
 
 pages-show-updates-n = Mit Aktualisierungen · { $n }
 
-pages-update-all = Alles aktualisieren { $n }
+pages-update-all = Alles aktualisieren ({ $n })
     .tip = Ich aktualisiere die aktiven Dateien in diesem Tab. Zuerst zeige ich dir die Neuerungen.
 
 pages-libraries-fold = Bibliotheken · { $n }
@@ -588,4 +588,4 @@ pages-settings-shader-tip = Die Einstellungen dieses Shaders – dieselben wie i
 
 pages-one-shader = Wähle einen Shader. Nur einer kann gleichzeitig aktiv sein.
 
-pages-fix-wait = Die Änderungen sind schon in der Warteschlange oder die Mod-Versionen sind festgelegt.
+pages-fix-wait = Die Änderungen sind schon in der Warteschlange oder die Mod-Versionen sind festgehalten.

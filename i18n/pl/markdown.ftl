@@ -1,5 +1,5 @@
 markdown-details = Więcej
 
-markdown-previous = Poprzedni obraz
+markdown-previous = Poprzedni obrazek
 
-markdown-next = Następny obraz
+markdown-next = Następny obrazek

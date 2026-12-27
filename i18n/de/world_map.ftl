@@ -77,8 +77,8 @@ world_map-3d-view = Teil der Welt in 3D
     .tip = Pfeile und W A S D verschieben, Q und E drehen, R und F neigen, Plus und Minus holen es näher oder weiter weg, C zoomt heran, M oder Esc führt zurück zur Karte.
 # Along the view's bottom.
 world_map-3d-hint = Mit der Maus ziehen zum Verschieben, mit der rechten Taste zum Drehen; das Mausrad holt es näher oder weiter weg. C zoomt heran, M führt zurück zur Karte.
-world_map-3d-making = Baue das Gebiet…
-world_map-3d-empty = Hier ist kein gespeichertes Land — nichts zu zeigen.
+world_map-3d-making = Baue das Gebiet …
+world_map-3d-empty = Hier ist kein gespeichertes Land – nichts zu zeigen.
 world_map-3d-unsupported = Die Grafikkarte dieses Computers kann die 3D-Ansicht nicht zeigen.
 # The square's size: $n chunks along each side.
 world_map-3d-side = { $n } × { $n }
@@ -111,7 +111,7 @@ world_map-3d-fly = Fliegen
     .tip = Selbst fliegen, wie ein Zuschauer im Spiel: W A S D, Leertaste nach oben, Umschalt nach unten
 # A tick while flying: off, one walks.
 world_map-3d-through = Durch Blöcke
-    .tip = Haken weg (oder N): fliegen wie im Kreativmodus. Wände halten dich auf, zweimal Leertaste zum Landen oder Abheben.
+    .tip = Häkchen weg (oder N): fliegen wie im Kreativmodus. Wände halten dich auf, zweimal Leertaste zum Landen oder Abheben.
 # How the land is shown in 3D, in the layers' panel: less for the computer to do, as usual, all there is; one by one.
 world_map-3d-looks = 3D-Ansicht
     .tip = Himmel und Tageszeit, schöne Grafik, was gezeigt wird und die Qualität.
@@ -119,13 +119,13 @@ world_map-3d-sky = Himmel
 world_map-3d-show = Anzeigen
 world_map-3d-quality = Qualität
 world_map-3d-own = Eigene
-world_map-3d-parts = Bereich und Entfernung
+world_map-3d-parts = Gebiet und Sichtweite
 world_map-3d-light-fancy = Mit schöner Grafik ist das Licht immer an.
 world_map-3d-hour-strip = Zieh die Sonne: die Tageszeit. Die Pfeiltasten gehen eine Viertelstunde weiter.
 world_map-3d-saving = Sparsam
-    .tip = Weniger Speicher und Arbeit für die Grafikkarte: ein Bereich von 8 × 8, nur das nahe Land.
+    .tip = Weniger Speicher und Arbeit für die Grafikkarte: ein Gebiet von 8 × 8, nur das nahe Land.
 world_map-3d-usual = Normal
-    .tip = Ein Bereich von 16 × 16, das ganze ferne Land, der nahe Teil davon aus Blöcken.
+    .tip = Ein Gebiet von 16 × 16, das ganze ferne Land, der nahe Teil davon aus Blöcken.
 world_map-3d-full = Voll
     .tip = Wie „Normal“, und das Land aus Blöcken ist viel weiter zu sehen.
 world_map-3d-size = Gebiet
@@ -177,15 +177,15 @@ world_map-3d-chest-ender = Endertruhe
 world_map-3d-chest-ender-of = Endertruhe: { $who }
 world_map-3d-chest-more = Hände und der Rest
 world_map-3d-chest-taken = { $n } von { $all } belegt
-world_map-3d-chest-hint = Kleine Kästchen in der Ecke: Da ist etwas drin. Klicke, um es zu öffnen; Esc – zurück.
+world_map-3d-chest-hint = Kleine Kästchen in der Ecke: Da ist etwas drin. Klicke, um es zu öffnen; Esc führt zurück.
 world_map-3d-chest-free = { $name }: leer
-world_map-3d-chest-look = { $name } (nur Aussehen)
+world_map-3d-chest-look = { $name } (nur fürs Aussehen)
 world_map-3d-chest-place = { $place ->
     [head] Kopf
     [chest] Körper
     [legs] Beine
     [feet] Füße
-   *[hand] Zweite Hand
+   *[hand] Zweithand
 }
 world_map-3d-chest-many = { $name } ×{ $n }
 world_map-3d-durability = Haltbarkeit: { $left } von { $all }

@@ -41,7 +41,7 @@ page-find-like = 在 Modrinth 上找相似的
 
 page-spare = 这是多余的副本
 
-page-spare-text = 旁边还装着这个模组的 { $version } 版，而游戏只会用一个。最好把这一份移除——点上面的“移除”按钮。
+page-spare-text = 旁边还装着这个模组的 { $version } 版，而游戏只会用一个。最好把这一份移除——点上面的“{ pages-remove }”按钮。
 
 page-requirements = { $version } 的要求
 page-fact-sides = 哪里需要
@@ -54,7 +54,7 @@ page-fact-addons = 附属
 
 page-fact-needed-by = 被这些需要
 
-page-fact-requires = 自己需要
+page-fact-requires = 它需要的
 
 page-fact-world = 世界
 

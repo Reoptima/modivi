@@ -18,7 +18,7 @@ copies_view-short = 공간이 모자라요. { $need }가 필요한데 디스크�
 
 ## While it goes. $got, $all: sizes
 copies_view-waits = 다른 일을 끝내면 시작할게요
-copies_view-paused = 작업이 일시정지됐어요
+copies_view-paused = 작업이 일시 정지됐어요
 copies_view-paused-note = 이 창을 닫고 위쪽의 ‘{ queue-go-on }’을 누르면 시작할게요.
 copies_view-starts = 시작하는 중…
 copies_view-waits-game = 게임을 닫으면 시작할게요
@@ -73,8 +73,8 @@ copies_view-ask-backup = 지금 세계는 통째로 백업으로 가요. 마음�
 copies_view-ask-gone = 게임에 없는 세계
 copies_view-ask-appears = 세계가 게임의 세계 목록에 다시 나타나요. 마음이 바뀌면 ‘{ history-title }’에서 취소하세요.
 # $mc: the version the copy is from; $now: the game's. The first: $mc is the newer one.
-copies_view-ask-newer = 사본은 Minecraft { $mc } 버전의 것이고, 지금 게임은 { $now }이에요. 이 세계는 { $mc }에서 여세요. 더 오래된 버전에서는 일부가 사라지거나 아예 열리지 않아요.
-copies_view-ask-older = 사본은 Minecraft { $mc } 버전의 것이고, 지금 게임은 { $now }이에요. 세계를 열면 게임이 { $now }에 맞게 바꿔요. 사본 자체는 바뀌지 않아요.
+copies_view-ask-newer = 사본은 Minecraft { $mc } 버전의 것이고, 지금 게임은 { $now } 버전이에요. 이 세계는 { $mc }에서 여세요. 더 오래된 버전에서는 일부가 사라지거나 아예 열리지 않아요.
+copies_view-ask-older = 사본은 Minecraft { $mc } 버전의 것이고, 지금 게임은 { $now } 버전이에요. 세계를 열면 게임이 { $now }에 맞게 바꿔요. 사본 자체는 바뀌지 않아요.
 copies_view-ask-stays = 사본은 그대로 남아서 다시 쓸 수 있어요.
 copies_view-ask-room = 디스크에 { $need }가 필요하고, { $free } 비어 있어요.
 copies_view-ask-close = 그 전에 게임을 닫으세요.

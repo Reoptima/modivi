@@ -1,7 +1,7 @@
 # Texts of src/world_find.rs: finding things in a world.
 
 ## The field over the map and the list under it
-world_find-search = Suchen: Gegenstand, Mob, Bauwerk, x z
+world_find-search = Suchen: Gegenstand, Kreatur, Bauwerk, x z
 # Over the list while nothing is typed.
 world_find-tip = Schreib, was du suchst, oder einen Ort: 120 −340
 world_find-none = Nichts gefunden
@@ -70,7 +70,7 @@ world_find-next = Nächster Ort
        *[other] Etwas weiter weg
     }
 world_find-at = { $k } von { $n }
-world_find-said = { $what } — { $k } von { $n }
+world_find-said = { $what } – { $k } von { $n }
 world_find-round = Das war der entfernteste Ort, wieder der nächste
     .back = Das war der nächste Ort, jetzt der entfernteste
 world_find-off = Nicht mehr zeigen
@@ -129,7 +129,7 @@ world_find-spot-price = { $n } { $n ->
         [one] Smaragd
        *[other] Smaragde
     } · { $at }
-world_find-then-mobs = Dann bei Mobs, die nächsten zuerst
+world_find-then-mobs = Dann bei Kreaturen, die nächsten zuerst
 world_find-more-places = { $n ->
         [one] Noch { $n } Ort
        *[other] Noch { $n } Orte
@@ -139,7 +139,7 @@ world_find-ahead = Vorausschauen
     .tip = Was die nächsten Dorfbewohner verkaufen werden, aus dem Startwert der Welt berechnet
 world_find-ahead-line = { $work }, { $level }, Nr. { $n } · { $price }
 
-world_find-hidden = Noch { $n } — in anderen Mods
+world_find-hidden = Noch { $n } – in anderen Mods
 world_find-show-all = Alle zeigen
 world_find-at-tip = @ und der Name eines Mods: nur in diesem Mod suchen
 world_find-funnel = { suggest-title }
@@ -147,7 +147,7 @@ world_find-funnel-of = Nur in einem Mod suchen: { $name }
 world_find-ticks = Nur in Mods suchen
     .text = Die Zahl: wie viel im Mod gefunden würde
 world_find-only-mods = Nur aus Mod:
-world_find-without-mods = Ohne Mod:
+world_find-without-mods = Ohne Mods:
 world_find-unfilter = Filter entfernen
 world_find-unfilter-one = Filter entfernen: { $name }
 world_find-no-mod = In dieser Welt gibt es keinen Mod „{ $name }“

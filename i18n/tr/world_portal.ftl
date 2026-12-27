@@ -60,10 +60,10 @@ world_portal-way = { $end ->
         [south] güney kenarında:
        *[some] bir bölümünde:
     } { $what ->
-        [place] yerdeki geçide
+        [place] bu yerdeki geçide
         [own] yeni geçidine
         [portal] x { $x }, y { $y }, z { $z } konumundaki geçide
-        [either] x { $x }, y { $y }, z { $z } gibi eşit uzaklıktaki iki geçitten birine
+        [either] x { $x }, y { $y }, z { $z } konumunda, eşit uzaklıktaki iki geçitten birine
        *[new] oyun x { $x }, z { $z } konumunda yeni bir tane yapar
     }
 world_portal-mine = Kırılacak
@@ -75,7 +75,7 @@ world_portal-plan = Geçit nereye yapılmalı
     .tip = Geçidin gidiş ve dönüşte tek bir çift olarak bağlanması için nereye yapılacağını gösterir
 world_portal-plan-off = Nether geçitleri yalnızca Dünya ile Nether arasında götürür: End'i ve modların boyutlarını Modivi hesaplamaz
 world_portal-done = Bitti
-    .tip = “{ world_portal-plan }” kapat (Esc)
+    .tip = “{ world_portal-plan }” bölümünü kapat (Esc)
 world_portal-at = { $side ->
         [nether] Nether'daki geçit
        *[overworld] Dünya'daki geçit
@@ -136,10 +136,10 @@ world_portal-show-there = { $side ->
 world_portal-show-place = Yeri göster
 world_portal-failed = Dünya okunamadı: tekrar deneyeceğim
 world_portal-to-there = Gidiş: { $what ->
-        [place] yerdeki geçide
+        [place] bu yerdeki geçide
         [own] yeni geçidine
         [portal] x { $x }, y { $y }, z { $z } konumundaki geçide
-        [either] x { $x }, y { $y }, z { $z } gibi eşit uzaklıktaki iki geçitten birine
+        [either] x { $x }, y { $y }, z { $z } konumunda, eşit uzaklıktaki iki geçitten birine
        *[new] oyun x { $x }, z { $z } konumunda yeni bir tane yapar
     }
 world_portal-to-there-depends = Gidiş: geçidin neresinde durduğuna bağlı
@@ -148,7 +148,7 @@ world_portal-back = Dönüş: { $what ->
         [place] tam buraya, çift uyuyor
         [own] yeni geçidine: bu [tek yönlü bir geçit](term-portal-one-way)
         [portal] x { $x }, y { $y }, z { $z } konumundaki geçide: bu [tek yönlü bir geçit](term-portal-one-way)
-        [either] x { $x }, y { $y }, z { $z } gibi eşit uzaklıktaki iki geçitten birine: bu [tek yönlü bir geçit](term-portal-one-way) olabilir
+        [either] x { $x }, y { $y }, z { $z } konumunda, eşit uzaklıktaki iki geçitten birine: bu [tek yönlü bir geçit](term-portal-one-way) olabilir
        *[new] oyun x { $x }, z { $z } konumunda yeni bir tane yapar: bu [tek yönlü bir geçit](term-portal-one-way)
     }
 world_portal-back-depends = Dönüş: geçidin neresinde durduğuna bağlı
@@ -164,13 +164,13 @@ world_portal-change = { $side ->
         [nether] Nether'daki
        *[overworld] Dünya'daki
     } x { $x }, z { $z } konumundaki geçit { $was ->
-        [place] yerdeki geçit
+        [place] bu yerdeki geçit
         [own] yeni geçidin
         [portal] x { $ox }, z { $oz } konumundaki geçit
         [new] oyunun yapacağı yeni geçit
        *[some] farklı yerler
     } yerine { $will ->
-        [place] yerdeki geçide
+        [place] bu yerdeki geçide
         [own] yeni geçidine
         [portal] x { $wx }, z { $wz } konumundaki geçide
         [new] oyunun yapacağı yeni bir geçide
@@ -182,7 +182,7 @@ world_portal-note = { $side ->
     } x { $x }, y { $y }, z { $z } konumundaki geçidi kır
 world_portal-note-way = { $how ->
         [portal] Şu anda oraya x { $px }, z { $pz } konumundaki geçit götürüyor
-        [here] Yerden { $n } blok uzakta
+        [here] Bu yerden { $n } blok uzakta
        *[near] Geçidinin götüreceği noktadan { $n } blok uzakta
     }
 world_portal-note-take = Yanına çakmak taşı ve çelik ya da ateş topu ve 10 obsidiyen al. Öbür taraftaki geçidi kırarsan yenisini yakana kadar dönüş yolu olmaz.
@@ -314,7 +314,7 @@ world_portal-put-elsewhere = { $what ->
     }
 world_portal-put-here = { $at ->
         [portal] Buraya: geçit, x { $x }, y { $y }, z { $z }
-        [gem] Buraya: chunk'taki geçit, x { $x }, z { $z }
+        [gem] Buraya: yığındaki geçit, x { $x }, z { $z }
         [solid] Buraya: { $name }, x { $x }, y { $y }, z { $z }
         [spot] Buraya: x { $x }, y { $y }, z { $z }
        *[block] Buraya: x { $x }, z { $z }
@@ -345,5 +345,5 @@ world_portal-route-badge = { $n ->
         [1] 1. yer, nereden çıkacaksın. Yeniden koymak için tıkla.
        *[other] 2. yer, nereye gidiyorsun. Yeniden koymak için tıkla.
     }
-world_portal-route-click = Bir yeri yeniden koymak için karttaki “{ world_portal-again }” düğmesine ya da haritada onun işaretine tıkla. Chunk kartları “{ world_portal-done }” düğmesine basınca geri gelir.
-world_portal-click = Yeri ya da kendi geçidini karttaki düğmelerle yeniden koyarsın. Chunk kartları “{ world_portal-done }” düğmesine basınca geri gelir.
+world_portal-route-click = Bir yeri yeniden koymak için karttaki “{ world_portal-again }” düğmesine ya da haritada onun işaretine tıkla. Yığın kartları “{ world_portal-done }” düğmesine basınca geri gelir.
+world_portal-click = Yeri ya da kendi geçidini karttaki düğmelerle yeniden koyarsın. Yığın kartları “{ world_portal-done }” düğmesine basınca geri gelir.

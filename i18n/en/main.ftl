@@ -85,7 +85,7 @@ main-offline-closed = Modrinth does not let this network in, so updates were not
 main-offline-busy = Modrinth asks you to wait a minute, so updates were not checked
 main-offline-old = Modrinth no longer answers this version of Modivi. Update Modivi
 main-offline-clock = The computer's clock seems to be wrong, so updates were not checked
-main-offline-swapped = Something is replacing the connection to Modrinth (an antivirus, a school or work network), so updates were not checked
+main-offline-swapped = Something is intercepting the connection to Modrinth (an antivirus, a school or work network), so updates were not checked
 main-offline-remembered = The mods are shown as Modrinth knew them { $ago }.
 
 main-nav-home = My game
@@ -241,14 +241,14 @@ main-why-version = This was for game { $was }, but now { $now } is installed. Ch
 main-play-after = I'll install what's in the queue first, then open the launcher myself.
 main-play-after-set = The game will open by itself once everything is in. Click again and I won't open it.
 main-game-named = Installation: { $game }
-main-why-needed = "{ $name }" is now needed by: { $users }. If you still want to remove it, press "Remove" in the mod list again.
+main-why-needed = “{ $name }” is now needed by: { $users }. If you still want to remove it, press “{ pages-remove }” in the mod list again.
 
-main-task-new-install = Create installation "{ $name }"
+main-task-new-install = Create installation “{ $name }”
 
 main-why-undo-before = The change before this one didn't go back completely, so I'm not touching the rest, or the files would get mixed up. Not put back: { $n } { $n ->
         [one] change
        *[other] changes
-    }. You can put them back again in “{ history-title }”.
+    }. You can undo them again in “{ history-title }”.
 
 main-task-key = Change a key binding
 

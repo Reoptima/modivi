@@ -21,15 +21,15 @@ access-text = Taille du texte
     .text = Tout dans la fenêtre grandit : texte, boutons, icônes.
     .keys = Les touches la changent aussi : { $key } avec plus ou moins ; { $key } et 0 pour la taille du système.
 # $n: the system's text size in per cent.
-access-text-system = Le texte du système est plus grand que d'habitude : { $n } %.
+access-text-system = Le texte du système est plus grand que d'habitude : { $n } %.
 access-calm = Réduire les animations
-    .text = Les fenêtres et les listes apparaissent tout de suite, sans mouvements doux.
+    .text = Les fenêtres et les listes apparaissent tout de suite, sans transition.
 access-calm-system = Les effets d'animation sont désactivés dans le système.
 access-calm-playful = Désactive aussi les animations ludiques de « { setup-title } ».
 access-messages = Messages
     .text = En bas de la fenêtre, un message dit ce qui a été fait, avec le bouton « { windows-undo } ».
 access-stay = Les messages ne disparaissent pas seuls
-    .tip = Le message reste jusqu'à ce que tu appuies sur « { windows-toast-hide } ».
+    .tip = Le message reste jusqu'à ce que tu cliques sur « { windows-toast-hide } ».
 # A tick: the messages stay as long as the system's notifications, which stay longer. $n: seconds.
 access-notices = Les afficher aussi longtemps que les notifications du système : { $n } { $n ->
         [one] seconde
@@ -48,7 +48,7 @@ access-welcome-use = Utiliser dans Modivi
 # For a screen reader: the same tick, with what it is about.
 access-welcome-use-for = Utiliser dans Modivi : { $what }
 # $n: the system's text size in per cent.
-access-welcome-text = Texte plus grand : { $n } %
+access-welcome-text = { access-text } : { $n } %
 # $n: seconds.
 access-welcome-notices = Les notifications restent plus longtemps : { $n } { $n ->
         [one] seconde

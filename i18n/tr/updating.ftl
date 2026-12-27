@@ -7,7 +7,7 @@ updating-list = Güncellemeler
 updating-needed = Birlikte gerekenler
 updating-held = Çakışma yüzünden güncellenemez
 updating-stuck = { $what ->
-        [new] Şu anda yüklenemez
+        [new] Şu anda kurulamaz
        *[old] Şu anda güncellenemez
     }
 # Under a mod whose new version is less than a day old. $ago: "2 hours ago" (ui-ago-…).
@@ -19,11 +19,11 @@ updating-with = birlikte: { $names }
 updating-refuses = “{ $name }” { $version } ile çalışmaz
 updating-refused = “{ $name }” { $version } bu sürümle çalışmaz
 updating-needs = { $what ->
-        [new] “{ $name }” modu gerekiyor, ama şu anda yüklenemez
+        [new] “{ $name }” modu gerekiyor, ama şu anda kurulamaz
        *[old] “{ $name }” için yeni sürüm gerekiyor
     }
 # Under a new mod that is here already.
-updating-twice = zaten yüklü: “{ $name }” { $version }
+updating-twice = zaten kurulu: “{ $name }” { $version }
 updating-unread = Kontrol edilmedi: dosya okunamadı
 # A part of the new version was not read. Said until the file is downloaded and read whole.
 updating-parts = Tam kontrol edilmedi: dosyanın bir kısmı önceden okunamadı
@@ -38,7 +38,7 @@ updating-kind = { $kind ->
 # Under a mod that is not in the game and comes with the updates. $names: the mods that need it.
 updating-new = yeni mod, şunlar için gerekli: { $names }
 # The same mod as a screen reader says its tick.
-updating-new-line = { $name } { $version } yükle
+updating-new-line = { $name } { $version } kur
 # On the right, where an update has its changes, if the mod's own words did not load.
 updating-new-about = Bu mod sende henüz yok. Açıklaması yüklenemedi.
 # Over it: a mod that is not here yet.
@@ -60,7 +60,7 @@ updating-fine = { $what ->
     }
 # In red: ones that cannot be updated were ticked by hand.
 updating-breaks = { $what ->
-        [new] İşaretlilerin hepsi yüklenirse oyun açılmaz: modların kendisinde böyle yazıyor.
+        [new] İşaretlilerin hepsi kurulursa oyun açılmaz: modların kendisinde böyle yazıyor.
        *[old] İşaretlilerin hepsi güncellenirse oyun açılmaz: modların kendisinde böyle yazıyor.
     }
 # $errors: what went wrong, several joined.
@@ -76,14 +76,14 @@ updating-said-added = { $n ->
        *[other] Onlar olmadan
     } seçtiklerin güncellenemez, bu yüzden zaten işaretli.
 updating-said-on = { $what ->
-        [new] Bunlar da işaretlendi: { $names }. “{ $name }” ancak onlarla birlikte yüklenebilir.
+        [new] Bunlar da işaretlendi: { $names }. “{ $name }” ancak onlarla birlikte kurulabilir.
        *[old] Bunlar da işaretlendi: { $names }. “{ $name }” ancak onlarla birlikte güncellenebilir.
     }
 updating-said-off = Bunların işareti de kaldırıldı: { $names }. “{ $name }” yeni sürüme geçmeden güncellenemezler.
 # The same where the mod clicked is not in the game yet ($name).
 updating-said-with = Bunlar da işaretlendi: { $names }. “{ $name }” yalnızca bunlarla birlikte gerekiyor.
 updating-said-without = { $what ->
-        [new] “{ $name }” işaretli olmadan yüklenemez: { $names }. Bunların işareti de kaldırıldı.
+        [new] “{ $name }” işaretli olmadan kurulamaz: { $names }. Bunların işareti de kaldırıldı.
        *[old] “{ $name }” olmadan güncellenemez: { $names }. Bunların işareti de kaldırıldı.
     }
 # Mods that are not in the game and that nothing ticked needs any more.

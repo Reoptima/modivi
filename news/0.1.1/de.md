@@ -33,20 +33,19 @@ Spiel bleibt, wie es ist.
 
 Modivi zeigt jetzt, wie viele Aktualisierungen möglich sind, und nicht, wie viele neue Versionen erschienen sind. Im
 Aktualisierungsfenster siehst du sofort, welche Mods sich nur zusammen aktualisieren lassen, welche wegen eines
-Konflikts gar nicht und mit welcher Mod der Konflikt besteht. Brauchen die neuen Versionen eine Mod, die du nicht hast,
-installiert Modivi sie gleich mit.
+Konflikts gar nicht und mit welchem Mod der Konflikt besteht. Brauchen die neuen Versionen einen Mod, den du nicht hast, installiert Modivi ihn gleich mit.
 
-Eine neue Mod wird in einem ähnlichen Fenster geprüft. Müssten für ihre neueste Version andere Mods geändert werden,
+Ein neuer Mod wird in einem ähnlichen Fenster geprüft. Müssten für seine neueste Version andere Mods geändert werden,
 sucht Modivi eine Version, die zu deinen Mods passt, so wie sie sind.
 
-![Das Aktualisierungsfenster: was sich aktualisieren lässt und welche Mod im Weg ist](update.en.webp)
+![Das Aktualisierungsfenster: was sich aktualisieren lässt und welcher Mod im Weg ist](update.en.webp)
 
 ## Die Mod-Prüfung ist genauer geworden
 
 Modivi liest Abhängigkeiten jetzt genauso wie der Mod-Loader selbst, deshalb gibt es weniger unnötige Hinweise. Mods
 nennt es beim Namen statt bei ihrer ID. Bei Forge und NeoForge findet es optionale Mods, deren falsche Version den
 Start des Spiels verhindert. Einen Serverordner prüft es nach den Regeln für Server. Probleme mit derselben Ursache
-werden zusammengefasst, und eine Schaltfläche behebt sie alle.
+werden zusammengefasst, und ein Knopf behebt sie alle.
 
 ## Modivi über das Startmenü öffnen
 

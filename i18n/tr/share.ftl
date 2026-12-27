@@ -1,6 +1,6 @@
-share-pack-file = Paket { $mc } { $time }
+share-pack-file = Mod paketi { $mc } { $time }
 
-share-pack-name = Paket { $mc }
+share-pack-name = Mod paketi { $mc }
 
 share-pack-summary = Modivi ile yapıldı
 
@@ -41,7 +41,7 @@ share-other-loader = Paketteki modlar { $theirs } için, sende ise { $mine } var
 
 share-offline = Modrinth'e bağlantı yok: dosyaları karşılaştıracak bir şey şu an yok ve paketteki modların sürümlerini öğrenemedim. Hangisinin yeni olduğu belli değilse sen karar ver.
 
-share-lan-offline = Modrinth bağlantısı yok. Diğer bilgisayardaki dosyaları doğrulayamıyorum. Seçimi kontrol et.
+share-lan-offline = Modrinth bağlantısı yok. Şu an diğer bilgisayardaki dosyaları doğrulayamıyorum. Seçimi kontrol et.
 
 share-strange = Mod bir programdır. İşaretsiz modlar Modrinth'ten değil: Modrinth bu dosyaları tanımıyor, karşılaştıracak bir şey yok. Kimden geldiyse ona güveniyorsan işaretle.
 
@@ -91,6 +91,6 @@ share-world-programs = “{ $world }” dünyasındaki { $n } programı atlayaca
    *[other] bunlara
 } ihtiyacı yok.
 
-share-group-settings = Paket ayarları
+share-group-settings = Mod paketi ayarları
 share-settings-line = Paketten mod ve oyun ayarları: { $n } dosya
 share-settings-put = Paketteki ayarlar yerinde: { $n } dosya

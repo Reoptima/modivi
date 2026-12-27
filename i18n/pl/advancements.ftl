@@ -37,7 +37,7 @@ advancements-page-left = Co zostało
 advancements-page-days = Historia
 # Opens a picture of the world to keep or to show (recap.ftl).
 advancements-recap = Podsumowanie świata…
-    .tip = Obraz na pamiątkę albo dla znajomych: widok z tego świata, liczby i postępy.
+    .tip = Obrazek na pamiątkę albo dla znajomych: widok z tego świata, liczby i postępy.
 
 ## The players' menu
 

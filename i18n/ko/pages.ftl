@@ -24,7 +24,7 @@ pages-opens-in-browser = 브라우저에서 열려요
 
 pages-tab-mods = 모드
 
-pages-tab-mods-about = 모드는 게임에 새로운 것을 더해 줘요. 모드를 누르면 그림과 설명이 있는 페이지가 열려요.
+pages-tab-mods-about = 모드는 게임에 새로운 것을 더해 줘요. 모드를 누르면 이미지와 설명이 있는 페이지가 열려요.
 
 pages-tab-libraries = 라이브러리
 
@@ -332,7 +332,7 @@ pages-group-no-category = 분류 없음
 
 pages-group-alone = 따로 있는 것
 
-pages-row-spare = 필요 없는 복사본: 옆에 { $version } 버전이 있어요. 게임은 하나만 써요
+pages-row-spare = 필요 없는 사본: 옆에 { $version } 버전이 있어요. 게임은 하나만 써요
 pages-row-not-mod = 모드 같지 않아요. 게임이 불러오지 않아요
 pages-row-not-mod-why = 모드 같지 않아요. 게임이 불러오지 않아요 ({ $why })
 
@@ -469,7 +469,7 @@ pages-changed-more = 변경 { $n }개 더
 
 pages-tip-memory = { $gb } GB로 정하기
 
-pages-tip-memory-tip = 런처의 내 설치에서 메모리를 바꿔요. ‘{ history-title }’에서 되돌릴 수 있어요
+pages-tip-memory-tip = 런처의 내 설치 설정에서 메모리를 바꿔요. ‘{ history-title }’에서 되돌릴 수 있어요
 
 pages-tip-copy-path = 경로 복사
 

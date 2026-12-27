@@ -2,7 +2,7 @@
 # numbers and achievements. It opens from the tab «Достижения» of the world's window.
 
 # The window's title, and the small line over the world's name on the picture.
-recap-title = Rückblick auf die Welt
+recap-title = Weltrückblick
 # Under the title. $world: the world's name; $player: whose picture it is.
 recap-whose = { $world }, { $player }
 
@@ -11,7 +11,10 @@ recap-whose = { $world }, { $player }
 # $name: the player; $when: a day ("26 декабря 2026 г.") or recap-days.
 recap-by = { $name }, { $when }
 # $from: the day the player came to the world, $to: the day they last played.
-recap-days = { $from } – { $to }
+recap-days = { $same ->
+        [yes] { $from } – { $to } { $year }
+       *[no] { $from } { $since } – { $to } { $year }
+    }
 # Beside the number, which stands before these words. $mods: yes, some are of mods.
 recap-done = { $n ->
         [one] Fortschritt
@@ -34,12 +37,12 @@ recap-number = { $what ->
         [foot] Zu Fuß
         [swum] Geschwommen
         [elytra] Mit Elytren
-        [horse] Auf dem Pferd
+        [horse] Zu Pferd
         [boat] Im Boot
         [rail] In der Lore
         [mined] Abgebaute Blöcke
         [diamonds] Abgebautes Diamanterz
-        [mobs] Besiegte Mobs
+        [mobs] Besiegte Kreaturen
         [deaths] Tode
         [jumps] Sprünge
         [bred] Gezüchtete Tiere
@@ -80,8 +83,8 @@ recap-under = { $what ->
            *[m] m mit Elytren
         }
         [horse] { $unit ->
-            [km] km auf dem Pferd
-           *[m] m auf dem Pferd
+            [km] km zu Pferd
+           *[m] m zu Pferd
         }
         [boat] { $unit ->
             [km] km im Boot
@@ -100,8 +103,8 @@ recap-under = { $what ->
            *[other] Diamanterze abgebaut
         }
         [mobs] { $n ->
-            [one] Mob besiegt
-           *[other] Mobs besiegt
+            [one] Kreatur besiegt
+           *[other] Kreaturen besiegt
         }
         [deaths] { $n ->
             [one] Tod
@@ -168,9 +171,9 @@ recap-loved-about = { $alone ->
         [yes] hier warst du am längsten
        *[no] hier wurde am längsten gespielt
     }
-recap-own = Selbst aussuchen…
-recap-own-about = die Welt öffnen und einen Blick finden
-recap-shot = Screenshot…
+recap-own = Selbst aussuchen …
+recap-own-about = die Welt öffnen und eine Ansicht finden
+recap-shot = Screenshot …
 recap-shot-about = im Spiel mit F2 aufgenommen
 # The same place from another side.
 recap-other = Anderer Blickwinkel
@@ -183,8 +186,8 @@ recap-hour = { $hour ->
     }
 # For a screen reader: the button above.
 recap-hour-is = Tageszeit: { $hour }
-recap-looking = Schöner Blick wird gesucht…
-recap-drawing = Blick wird gezeichnet…
+recap-looking = Schöne Ansicht wird gesucht …
+recap-drawing = Ansicht wird gezeichnet …
 recap-no-3d = Die Grafikkarte kann diese Welt nicht in 3D zeichnen. Als Hintergrund gehen die Karte oder ein Screenshot.
 # The snapshot chosen could not be taken. $error: why.
 recap-shot-bad = Dieser Screenshot ließ sich nicht öffnen: { $error }
@@ -195,9 +198,9 @@ recap-shot-pick = Screenshot
 
 ## Finding a view oneself, in the world's 3D map
 
-recap-own-hint = Such einen Blick, der dir gefällt. Auf das Bild kommt, was im Rahmen ist.
-recap-own-take = Diesen Blick nehmen
-recap-own-leave = Ohne ihn zurück
+recap-own-hint = Such eine Ansicht, die dir gefällt. Auf das Bild kommt, was im Rahmen ist.
+recap-own-take = Diese Ansicht nehmen
+recap-own-leave = Zurück ohne Auswahl
 
 ## Done with it
 
@@ -211,4 +214,4 @@ recap-show = Im Ordner zeigen
 # For a screen reader: the picture. $what: all that is written on it.
 recap-picture = Bild. { $what }
 # The file's name after the world's: "Путешествие — Итоги мира.png".
-recap-file = Rückblick
+recap-file = Weltrückblick

@@ -70,7 +70,7 @@ main-play-none = { $launcher ->
         [curseforge] CurseForge App
         [atlauncher] ATLauncher
        *[official] Лаунчер Minecraft
-    } не знайдено на цьому комп'ютері. Відкрий його сам.
+    } не знайдено на цьому комп’ютері. Відкрий його сам.
 
 main-refresh = Перевірити знову
     .tip = Ще раз переглянути файли та оновлення
@@ -87,7 +87,7 @@ main-offline-closed = Modrinth не пускає з цієї мережі — о
 main-offline-busy = Modrinth просить зачекати хвилину — оновлення не перевірено
 main-offline-old = Modrinth більше не відповідає цій версії Modivi — онови Modivi
 main-offline-clock = Схоже, годинник комп’ютера показує не той час — оновлення не перевірено
-main-offline-swapped = З’єднання з Modrinth щось підміняє (антивірус, шкільна або робоча мережа) — оновлення не перевірено
+main-offline-swapped = З’єднання з Modrinth щось перехоплює (антивірус, шкільна або робоча мережа) — оновлення не перевірено
 main-offline-remembered = Моди показано так, як їх знав Modrinth { $ago }.
 
 main-nav-home = Моя гра
@@ -262,11 +262,11 @@ main-why-needed = «{ $name }» тепер потрібен для: { $users }. 
 
 main-task-new-install = Створити інсталяцію «{ $name }»
 
-main-why-undo-before = Зміна перед цією не повернулася до кінця, тож решту я не чіпаю — інакше переплутаються файли. Не повернуто: { $n } { $n ->
+main-why-undo-before = Зміну перед цією не вдалося скасувати до кінця, тож решту я не чіпаю — інакше переплутаються файли. Не скасовано: { $n } { $n ->
         [one] зміна
         [few] зміни
        *[many] змін
-    }. Їх можна повернути знову у вікні «{ history-title }».
+    }. Їх можна скасувати ще раз у вікні «{ history-title }».
 
 main-task-key = Змінити клавішу
 

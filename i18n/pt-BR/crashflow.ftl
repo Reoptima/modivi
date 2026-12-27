@@ -1,7 +1,7 @@
-crashflow-calm = Sem falha
-crashflow-failed = Falha
-crashflow-more = A linha do tempo mostra as últimas falhas. Veja todas as datas nos detalhes.
-crashflow-uncertain = É uma pista. A presença de um mod no erro não prova que ele causou a falha.
+crashflow-calm = Sem crash
+crashflow-failed = Crash
+crashflow-more = A linha do tempo mostra os últimos crashes. Veja todas as datas nos detalhes.
+crashflow-uncertain = É uma pista. A presença de um mod no erro não prova que ele causou o crash.
 crashflow-authors = Erros semelhantes no GitHub
 crashflow-both = Encontrado nas duas buscas
 crashflow-one = Encontrado em uma busca

@@ -31,18 +31,18 @@ advancements-look = { $look ->
 
 advancements-reading = Lecture des progrès du jeu et des mods…
 advancements-lost = Le fichier du jeu est introuvable, et c'est lui qui contient les noms et les conditions des progrès. Lance le jeu une fois, puis rouvre le monde.
-advancements-old = Cette version du jeu n'a pas encore ce genre de progrès : ils sont apparus dans la version 1.12.
+advancements-old = Cette version du jeu n'a pas encore ce genre de progrès : ils sont apparus dans la version 1.12.
 advancements-empty = Ce jeu n'a aucun progrès qui porte un nom.
 advancements-page-left = Ce qui reste
 advancements-page-days = Historique
 # Opens a picture of the world to keep or to show (recap.ftl).
 advancements-recap = Bilan du monde…
-    .tip = Une image à garder ou à montrer aux amis : une vue de ce monde, des chiffres et des progrès.
+    .tip = Une image à garder ou à montrer aux amis : une vue de ce monde, des chiffres et des progrès.
 
 ## The players' menu
 
 # For a screen reader. $name: the player whose advancements are shown.
-advancements-player = Progrès de : { $name }
+advancements-player = Progrès de : { $name }
 advancements-you = c'est toi
 # $seen: when they last played ("28 ноября", "это ты"); $played: how long in all ("142 ч").
 advancements-seen = { $seen } · { $played }
@@ -60,10 +60,10 @@ advancements-more = { $n ->
 advancements-rest = { $n } de plus
 advancements-nearly = Presque fini
 advancements-nearly-none = Rien n'est encore commencé. Choisis le jeu ou un mod en haut pour voir tout ce qu'on peut accomplir.
-advancements-hidden = Progrès cachés : { $n }. Le jeu les montrera une fois réalisés.
+advancements-hidden = Progrès cachés : { $n }. Le jeu les montrera une fois réalisés.
 advancements-unknown = { $n ->
-        [one] { $n } autre progrès est réalisé, mais son nom n'est pas ici : il vient sans doute d'un mod qui n'est plus
-       *[other] { $n } autres progrès sont réalisés, mais leurs noms ne sont pas ici : ils viennent sans doute de mods qui ne sont plus
+        [one] { $n } autre progrès est réalisé, mais son nom n'est pas ici : il vient sans doute d'un mod qui n'est plus
+       *[other] { $n } autres progrès sont réalisés, mais leurs noms ne sont pas ici : ils viennent sans doute de mods qui ne sont plus
     } dans le jeu.
 
 ## One advancement
@@ -78,7 +78,7 @@ advancements-left = { $n ->
     }
 advancements-found = { $n } sur { $all } faits
 # For a screen reader. $found: "Готово 49 из 56", $names: what is not done yet.
-advancements-found-but = { $found }. Il manque : { $names }
+advancements-found-but = { $found }. Il manque : { $names }
 advancements-lacking = Ce qui manque
 advancements-any = Un seul suffit
 advancements-or = { $a } ou { $b }
@@ -115,11 +115,11 @@ advancements-land-way = { $n } { $n ->
 advancements-land-here = tout près
 advancements-land-seen = présent sur les terres explorées
 # In another dimension. $dim: "Незер", $way: one of the texts above.
-advancements-land-in = { $dim } : { $way }
+advancements-land-in = { $dim } : { $way }
 advancements-land-none = absent des terres explorées
 advancements-land-under = sous terre, invisible sur la carte
 advancements-land-looking = recherche sur la carte…
-advancements-fair = Le fair-play est activé : on ne cherche que là où des joueurs sont déjà passés.
+advancements-fair = Le fair-play est activé : on ne cherche que là où des joueurs sont déjà passés.
 
 ## The days
 

@@ -35,7 +35,7 @@ world_side-opened-line = Otwarte skrzynie: { $n } { $n ->
         [few] chunki
        *[many] chunków
     }
-    .text = Skrzynie i beczki, które ktoś otworzył. To nic cennego, tylko ślad, że byli tu gracze: gra stawia skrzynie zamknięte. Przycinanie je zostawia, dopóki zaznaczone jest „Zostawiaj otwarte skrzynie”.
+    .text = Skrzynie i beczki, które ktoś otworzył. To nic cennego, tylko ślad, że byli tu gracze: gra stawia skrzynie zamknięte. Przycinanie je zostawia, dopóki zaznaczone jest „{ world_trim-opened }”.
 
 ## The chunk clicked on the map
 world_side-chunk = Chunk { $x }, { $z }

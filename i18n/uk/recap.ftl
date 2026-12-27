@@ -11,7 +11,10 @@ recap-whose = { $world }, { $player }
 # $name: the player; $when: a day ("26 декабря 2026 г.") or recap-days.
 recap-by = { $name }, { $when }
 # $from: the day the player came to the world, $to: the day they last played.
-recap-days = { $from } — { $to }
+recap-days = { $same ->
+        [yes] { $from } — { $to } { $year } р.
+       *[no] { $from } { $since } р. — { $to } { $year } р.
+    }
 # Beside the number, which stands before these words. $mods: yes, some are of mods.
 recap-done = { $n ->
         [one] досягнення
@@ -181,10 +184,10 @@ recap-place-about = { $place ->
 # them all.
 recap-loved-about = { $alone ->
         [yes] тут ти проводиш найбільше часу
-       *[no] тут проводили найбільше часу
+       *[no] тут були найдовше
     }
-recap-own = Вибрати вид…
-recap-own-about = відкрити світ і знайти краєвид
+recap-own = Вибрати краєвид…
+recap-own-about = відкрити світ і знайти його
 recap-shot = Знімок із гри…
 recap-shot-about = зроблений клавішею F2
 # The same place from another side.
@@ -211,7 +214,7 @@ recap-shot-pick = Знімок із гри
 ## Finding a view oneself, in the world's 3D map
 
 recap-own-hint = Знайди краєвид, який тобі подобається. На картинку потрапить те, що всередині рамки.
-recap-own-take = Взяти цей вид
+recap-own-take = Взяти цей краєвид
 recap-own-leave = Повернутися без нього
 
 ## Done with it
@@ -222,7 +225,7 @@ recap-save = Зберегти картинку
 # $file: the picture's name.
 recap-saved = Картинка в «Завантаженнях»: { $file }
 recap-save-failed = Не вдалося зберегти картинку: { $error }
-recap-show = Показати в папці
+recap-show = Показати в теці
 # For a screen reader: the picture. $what: all that is written on it.
 recap-picture = Картинка. { $what }
 # The file's name after the world's: "Путешествие — Итоги мира.png".
