@@ -15,6 +15,9 @@ settings-save = Enregistrer
     .tip = Montre d'abord ce qui va changer. L'ancien fichier va dans la sauvegarde et peut être remis.
 settings-undo = Annuler les changements
     .tip = Tout remettre comme c'est maintenant dans le fichier
+settings-undo-ask = Annuler les changements ?
+    .text = Tout redeviendra comme c'est maintenant dans le fichier.
+    .stay = Les garder
 settings-changed = { $n ->
         [one] { $n } réglage changé, pas encore enregistré
        *[other] { $n } réglages changés, pas encore enregistrés
@@ -65,7 +68,7 @@ settings-broken-text = Erreur à la ligne { $line } : { $why }. Tant que le fic
 settings-back-good = Remettre comme avant
     .tip = Remettre la dernière bonne copie de ce fichier – Modivi les garde lui-même
 settings-reset = Réinitialiser
-    .tip = Mettre le fichier dans la sauvegarde : le mod l'écrira de nouveau, comme prévu, au démarrage du jeu
+    .tip = Mettre le fichier dans la sauvegarde : le mod l'écrira de nouveau, comme prévu, au démarrage du jeu.
 settings-mend = Corriger à la main
 
 settings-why-empty = le fichier est vide

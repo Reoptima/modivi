@@ -1275,12 +1275,13 @@ fn item_row(ui: &mut egui::Ui, look: Look, toks: &[String], chosen: bool) -> egu
     let left = rect.left() + 64.0;
     let mut right_edge = rect.right() - 20.0;
     if let Some((text, mark)) = look.right {
-        let color = if mark { Color32::from(ORANGE) } else { v.weak_text_color() }; // `from`: the theme's own shade
+        let tint = ORANGE.gamma_multiply(0.18);
+        let color = if mark { crate::ui::ink_over(&v, *ORANGE, tint) } else { v.weak_text_color() };
         let g = ui.painter().layout_no_wrap(text, FontId::proportional(12.5), color);
         right_edge -= g.size().x;
         if mark {
             let pill = Rect::from_min_size(egui::pos2(right_edge - 7.0, rect.center().y - g.size().y / 2.0 - 3.0), g.size() + vec2(14.0, 6.0));
-            ui.painter().rect_filled(pill, pill.height() / 2.0, ORANGE.gamma_multiply(0.18));
+            ui.painter().rect_filled(pill, pill.height() / 2.0, tint);
             right_edge -= 7.0;
         }
         ui.painter().galley(egui::pos2(right_edge + if mark { 7.0 } else { 0.0 }, rect.center().y - g.size().y / 2.0), g, color);

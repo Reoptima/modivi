@@ -15,6 +15,9 @@ settings-save = Kaydet
     .tip = Önce neyin değişeceğini gösterir. Eski dosya yedeğe gider ve geri getirilebilir.
 settings-undo = Değişiklikleri geri al
     .tip = Her şeyi dosyada şu an yazdığı gibi geri getir
+settings-undo-ask = Değişiklikler geri alınsın mı?
+    .text = Her şey dosyada şu an yazdığı hâline döner.
+    .stay = Kalsın
 settings-changed = { $n ->
         [one] { $n } ayar değişti, henüz kaydedilmedi
        *[other] { $n } ayar değişti, henüz kaydedilmedi
@@ -65,7 +68,7 @@ settings-broken-text = { $line }. satırda hata: { $why }. Dosya böyle kaldık�
 settings-back-good = Eski haline döndür
     .tip = Bu dosyanın son sağlam kopyasını geri koy — Modivi bu kopyaları kendisi saklar
 settings-reset = Sıfırla
-    .tip = Dosyayı yedeğe taşı: mod, oyun açılınca onu olması gerektiği gibi yeniden yazar
+    .tip = Dosyayı yedeğe taşı: mod, oyun açılınca onu olması gerektiği gibi yeniden yazar.
 settings-mend = Elle düzelt
 
 settings-why-empty = dosya boş

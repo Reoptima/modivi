@@ -15,6 +15,9 @@ settings-save = Zapisz
     .tip = Najpierw pokaże, co się zmieni. Stary plik trafi do kopii zapasowej i można go przywrócić.
 settings-undo = Cofnij zmiany
     .tip = Przywrócić wszystko tak, jak jest teraz w pliku
+settings-undo-ask = Cofnąć zmiany?
+    .text = Wszystko będzie znowu tak, jak jest teraz w pliku.
+    .stay = Zostaw
 settings-changed = { $n ->
         [one] Zmieniono { $n } ustawienie, jeszcze niezapisane
         [few] Zmieniono { $n } ustawienia, jeszcze niezapisane
@@ -66,7 +69,7 @@ settings-broken-text = Błąd w wierszu { $line }: { $why }. Dopóki plik jest t
 settings-back-good = Przywróć jak było
     .tip = Wstawić ostatnią dobrą kopię tego pliku — Modivi sam je zachowuje
 settings-reset = Resetuj
-    .tip = Przenieść plik do kopii zapasowej: mod zapisze go od nowa, tak jak trzeba, gdy gra się uruchomi
+    .tip = Przenieść plik do kopii zapasowej: mod zapisze go od nowa, tak jak trzeba, gdy gra się uruchomi.
 settings-mend = Popraw ręcznie
 
 settings-why-empty = plik jest pusty

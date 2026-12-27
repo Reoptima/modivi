@@ -219,7 +219,11 @@ impl App {
             }
             ui.separator();
             ui.horizontal_wrapped(|ui| {
-                close = ui.button(t!("common-close")).clicked();
+                if !s.list.is_empty() {
+                    retry = ui
+                        .add_enabled(s.getting.is_none() && s.answers[selected].is_some(), green_button(Icon::Refresh, 15., serverflow::retry()))
+                        .clicked();
+                }
                 again = ui
                     .add_enabled(
                         s.getting.is_none() && s.answers.iter().all(Option::is_some),
@@ -227,11 +231,7 @@ impl App {
                     )
                     .tip(t!("server-again.tip"))
                     .clicked();
-                if !s.list.is_empty() {
-                    retry = ui
-                        .add_enabled(s.getting.is_none() && s.answers[selected].is_some(), green_button(Icon::Refresh, 15., serverflow::retry()))
-                        .clicked();
-                }
+                close = ui.button(t!("common-close")).clicked();
             });
         });
         ctx.data_mut(|d| d.insert_temp(typed_id, typed.clone()));

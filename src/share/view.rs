@@ -481,7 +481,7 @@ fn getting_stage(ui: &mut egui::Ui, g: &Getting) -> Do {
         }
         Stage::Taking => {
             let part = p.bytes.0 as f32 / p.bytes.1.max(1) as f32;
-            ui.add(egui::ProgressBar::new(part).fill(ACCENT).text(files));
+            crate::ui::progress(ui, part, &files);
             if !p.now.is_empty() {
                 ui.label(RichText::new(t!("sharing-get-now", file = p.now.as_str())).small().weak());
             }
@@ -953,8 +953,8 @@ impl App {
             });
             ui.separator();
             ui.horizontal_wrapped(|ui| {
-                cancel = ui.button(t!("common-cancel")).clicked();
                 start = primary(ui, !preview.sent.is_empty() && preview.blocked.is_none(), &t!("sharing-wifi-start"), ACCENT).clicked();
+                cancel = ui.button(t!("common-cancel")).clicked();
             });
         });
         if closed || cancel || start {
@@ -972,7 +972,7 @@ impl App {
             return;
         }
         if let Err(why) = pack::check_selection(r, &keep) {
-            self.log.push(why);
+            self.failed(why, String::new());
             return;
         }
         let (list, files) = pack::lan_list(r, &keep);
@@ -1400,7 +1400,7 @@ impl App {
     fn make_picture(&mut self, keep: HashSet<PathBuf>) {
         let Some(r) = &self.report else { return };
         if let Err(why) = pack::check_selection(r, &keep) {
-            self.log.push(why);
+            self.failed(why, String::new());
             return;
         }
         let (bytes, left, counts) = pack::picture_bytes(r, &keep);
@@ -1596,8 +1596,8 @@ impl App {
             ui.add_space(6.0);
             ui.separator();
             ui.horizontal_wrapped(|ui| {
-                back = ui.button(t!("common-cancel")).clicked();
                 save = primary(ui, true, &packflow::apply_label(), ACCENT).clicked();
+                back = ui.button(t!("common-cancel")).clicked();
             });
         });
         if save {
@@ -1680,7 +1680,11 @@ mod tests {
         app.sharing.export_pick = None;
         app.sharing.review_wifi = true;
         let t = w.settle(&mut app);
-        testkit::on_screen(&t, 418.0, &[packflow::confirm_title(), t!("common-cancel"), t!("sharing-wifi-start")]);
+        testkit::on_screen(&t, 418.0, &[packflow::confirm_title(), t!("common-cancel")]);
+        // The page behind has a button with the same words: the question's is the one in the row of «Отмена», before it.
+        let cancel = testkit::place(&t, &t!("common-cancel")).unwrap();
+        let go = t!("sharing-wifi-start");
+        assert!(t.nodes.iter().filter(|(_, n)| n.label() == Some(&go)).filter_map(|(_, n)| n.bounds()).any(|b| (b.y0 - cancel.y0).abs() < 1.5 && b.x1 <= cancel.x0), "«{go}» before «Отмена»");
         let edge = testkit::place(&t, &t!("common-close")).unwrap().x1 as f32;
         let bar = |s: &egui::Shape| matches!(s, egui::Shape::Rect(r) if r.rect.width() < 10.0 && r.rect.height() > 40.0 && (r.rect.right() - edge).abs() < 4.0);
         assert!(w.shapes.iter().any(|s| bar(&s.shape)), "the list's bar is not at {edge}");

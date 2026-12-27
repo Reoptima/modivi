@@ -15,6 +15,9 @@ settings-save = Salvar
     .tip = Primeiro mostra o que vai mudar. O arquivo antigo vai para o backup e pode ser trazido de volta.
 settings-undo = Desfazer mudanças
     .tip = Voltar tudo como está agora no arquivo
+settings-undo-ask = Desfazer as mudanças?
+    .text = Tudo volta a ficar como está agora no arquivo.
+    .stay = Manter
 settings-changed = { $n ->
         [one] { $n } configuração mudada, ainda não salva
        *[other] { $n } configurações mudadas, ainda não salvas
@@ -65,7 +68,7 @@ settings-broken-text = Erro na linha { $line }: { $why }. Enquanto o arquivo est
 settings-back-good = Voltar como estava
     .tip = Colocar a última cópia boa deste arquivo — o Modivi guarda essas cópias sozinho
 settings-reset = Redefinir
-    .tip = Mandar o arquivo para o backup: o mod vai gravá-lo de novo, do jeito certo, quando o jogo abrir
+    .tip = Mandar o arquivo para o backup: o mod vai gravá-lo de novo, do jeito certo, quando o jogo abrir.
 settings-mend = Corrigir à mão
 
 settings-why-empty = o arquivo está vazio

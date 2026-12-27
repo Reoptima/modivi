@@ -64,11 +64,11 @@ pub fn soft(color: Color32, k: f32) -> Color32 {
     if contrast() { color } else { color.gamma_multiply(k) }
 }
 
-// Each light shade reads on white at least 4.5 : 1, as the dark one does on the dark page; in the contrast mode
-// 7 : 1 on the page, windows and cards.
-pub const RED: Tone = Tone(Color32::from_rgb(230, 82, 72), Color32::from_rgb(196, 43, 38), Color32::from_rgb(255, 150, 140), Color32::from_rgb(150, 0, 0));
-pub const ORANGE: Tone = Tone(Color32::from_rgb(232, 160, 48), Color32::from_rgb(170, 92, 0), Color32::from_rgb(255, 196, 100), Color32::from_rgb(118, 52, 0));
-pub const BLUE: Tone = Tone(Color32::from_rgb(70, 136, 232), Color32::from_rgb(30, 100, 200), Color32::from_rgb(150, 195, 255), Color32::from_rgb(0, 62, 150));
+// Each reads at least 4.5 : 1 on the page, windows and cards, a card tinted with the colour itself too (`tinted`); in the
+// contrast mode 7 : 1. On a deeper tint (a pill, a count) its words are `ink_on` it.
+pub const RED: Tone = Tone(Color32::from_rgb(233, 106, 98), Color32::from_rgb(190, 42, 37), Color32::from_rgb(255, 150, 140), Color32::from_rgb(148, 0, 0));
+pub const ORANGE: Tone = Tone(Color32::from_rgb(232, 160, 48), Color32::from_rgb(153, 83, 0), Color32::from_rgb(255, 196, 100), Color32::from_rgb(118, 52, 0));
+pub const BLUE: Tone = Tone(Color32::from_rgb(87, 147, 234), Color32::from_rgb(29, 98, 196), Color32::from_rgb(150, 195, 255), Color32::from_rgb(0, 62, 150));
 /// A problem's colour by how bad it is, the same everywhere it is shown: an error red, «стоит исправить» orange, a note
 /// blue.
 pub fn level_color(level: crate::game::model::Level) -> Tone {
@@ -79,7 +79,7 @@ pub fn level_color(level: crate::game::model::Level) -> Tone {
     }
 }
 
-pub const GREEN: Tone = Tone(Color32::from_rgb(76, 180, 100), Color32::from_rgb(20, 128, 60), Color32::from_rgb(120, 225, 150), Color32::from_rgb(0, 88, 34));
+pub const GREEN: Tone = Tone(Color32::from_rgb(76, 180, 100), Color32::from_rgb(18, 116, 55), Color32::from_rgb(120, 225, 150), Color32::from_rgb(0, 85, 33));
 /// More colours for the parts of a whole («Место на диске»: what takes the room), the same in both themes; in the
 /// contrast mode as the others.
 pub const PURPLE: Tone = Tone(Color32::from_rgb(150, 110, 220), Color32::from_rgb(150, 110, 220), Color32::from_rgb(195, 170, 255), Color32::from_rgb(80, 30, 160));
@@ -87,7 +87,7 @@ pub const TEAL: Tone = Tone(Color32::from_rgb(60, 170, 190), Color32::from_rgb(6
 pub const PINK: Tone = Tone(Color32::from_rgb(200, 90, 120), Color32::from_rgb(200, 90, 120), Color32::from_rgb(255, 160, 185), Color32::from_rgb(130, 0, 50));
 pub const OLIVE: Tone = Tone(Color32::from_rgb(120, 160, 70), Color32::from_rgb(120, 160, 70), Color32::from_rgb(175, 215, 115), Color32::from_rgb(50, 80, 0));
 /// `ACCENT` as the colour of words and marks.
-pub const ACCENT_TEXT: Tone = Tone(ACCENT, Color32::from_rgb(20, 128, 60), GREEN.2, GREEN.3);
+pub const ACCENT_TEXT: Tone = Tone(Color32::from_rgb(24, 169, 94), Color32::from_rgb(18, 116, 55), GREEN.2, GREEN.3);
 /// Grey words: hints, `.weak()`. Solid, not the text colour made see-through as egui has it (2.6 : 1 on the dark
 /// window), so they read at least 4.5 : 1 on every background they lie on: the page, windows, cards, a row under
 /// the pointer, a tinted card.
@@ -109,10 +109,52 @@ pub fn for_white(color: Color32) -> Color32 {
     deepen(color, if contrast() { 7.2 } else { 4.6 })
 }
 
+/// How light a colour is (WCAG 2): 0 black, 1 white.
+fn light_of(color: Color32) -> f32 {
+    let lin = [color.r(), color.g(), color.b()].map(egui::ecolor::linear_f32_from_gamma_u8);
+    0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+}
+
+/// `ink` for small words on `back`: as it is where it reads 4.5 : 1 there (7 : 1 in the contrast mode), else as much paler
+/// (deeper on a light one) as it takes.
+pub fn ink_on(ink: Color32, back: Color32) -> Color32 {
+    ink_at(ink, back, if contrast() { 7.1 } else { 4.6 })
+}
+
+fn ink_at(ink: Color32, back: Color32, ratio: f32) -> Color32 {
+    let under = light_of(back);
+    let reads = |c: Color32| {
+        let l = light_of(c);
+        (l.max(under) + 0.05) / (l.min(under) + 0.05) >= ratio
+    };
+    if ink.a() < 255 || reads(ink) {
+        return ink; // see-through: words on their way out
+    }
+    let to = if under < 0.18 { Color32::WHITE } else { Color32::BLACK };
+    let (mut low, mut high) = (0.0, 1.0);
+    for _ in 0..7 {
+        let k = (low + high) / 2.0;
+        if reads(mix(ink, to, k)) { high = k } else { low = k }
+    }
+    mix(ink, to, high)
+}
+
+/// `ink_on` a see-through tint, wherever that lies: on the page, a window or a card.
+pub fn ink_over(v: &egui::Visuals, ink: Color32, tint: Color32) -> Color32 {
+    ink_on(ink, tint_on(v, tint))
+}
+
+/// What `fill` (a see-through tint) looks like where `ink` reads worst on it: on the page, a window or a card.
+fn tint_on(v: &egui::Visuals, fill: Color32) -> Color32 {
+    let backs = [v.panel_fill, v.window_fill, v.faint_bg_color].map(|b| b.blend(fill));
+    let by = |a: &Color32, b: &Color32| light_of(*a).total_cmp(&light_of(*b));
+    if v.dark_mode { backs.into_iter().max_by(by) } else { backs.into_iter().min_by(by) }.unwrap_or(fill)
+}
+
 /// `color` as deep as white words on it need to read `ratio` : 1.
 fn deepen(color: Color32, ratio: f32) -> Color32 {
     let lin = [color.r(), color.g(), color.b()].map(egui::ecolor::linear_f32_from_gamma_u8);
-    let light = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+    let light = light_of(color);
     // White is 1.0: (1.0 + 0.05) / (light + 0.05) >= ratio, asked a little over the mark so rounding to bytes cannot
     // undo it.
     let k = ((1.05 / ratio - 0.05) / light).min(1.0);
@@ -621,9 +663,11 @@ pub fn link_button(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Response
     .on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
-/// A rounded label with a coloured background, drawn with its right edge at `right`.
+/// A rounded label with a coloured background, drawn with its right edge at `right`. Its words are of `color`, made
+/// paler or deeper where they would not read on `fill`.
 pub fn pill_at(ui: &egui::Ui, right: egui::Pos2, text: &str, fill: impl Into<Color32>, color: impl Into<Color32>) -> egui::Rect {
-    let (fill, color) = (fill.into(), color.into());
+    let fill = fill.into();
+    let color = ink_over(ui.visuals(), color.into(), fill);
     let galley = ui.painter().layout_no_wrap(text.to_string(), FontId::proportional(12.5), color);
     let size = galley.size() + vec2(14.0, 6.0);
     let rect = egui::Rect::from_min_size(egui::pos2(right.x - size.x, right.y - size.y / 2.0), size);
@@ -989,12 +1033,16 @@ pub fn segmented<T: PartialEq + Copy>(ui: &mut egui::Ui, id: &str, items: &[(T, 
         let (fill, fg) = if chosen { (ACCENT.gamma_multiply(0.3), *GREEN) } else { (v.widgets.inactive.weak_bg_fill, v.text_color()) };
         let pill = Rect::from_min_size(egui::pos2(text_left + c.0 + 8.0, r.center().y - 10.0), vec2(c.1 + 12.0, 20.0));
         ui.painter().rect_filled(pill, 10.0, fill);
-        ui.painter().text(pill.center(), Align2::CENTER_CENTER, n.to_string(), small.clone(), fg);
+        // The chosen one lies on the light under it.
+        let under = if chosen { v.widgets.inactive.weak_bg_fill } else { tint_on(&v, Color32::TRANSPARENT) };
+        ui.painter().text(pill.center(), Align2::CENTER_CENTER, n.to_string(), small.clone(), ink_on(fg, under.blend(fill)));
         if *ups > 0 && parts > 2 {
             let up = Rect::from_min_size(egui::pos2(pill.right() + 6.0, pill.top()), vec2(c.2, 20.0));
-            ui.painter().rect_filled(up, 10.0, BLUE.gamma_multiply(0.18));
-            crate::ui::icons::paint(ui.painter(), Rect::from_center_size(up.left_center() + vec2(12.0, 0.0), vec2(12.0, 12.0)), Icon::Up, *BLUE);
-            ui.painter().text(up.left_center() + vec2(20.0, 0.0), Align2::LEFT_CENTER, ups.to_string(), small.clone(), *BLUE);
+            let tint = BLUE.gamma_multiply(0.18);
+            let ink = ink_on(*BLUE, under.blend(tint));
+            ui.painter().rect_filled(up, 10.0, tint);
+            crate::ui::icons::paint(ui.painter(), Rect::from_center_size(up.left_center() + vec2(12.0, 0.0), vec2(12.0, 12.0)), Icon::Up, ink);
+            ui.painter().text(up.left_center() + vec2(20.0, 0.0), Align2::LEFT_CENTER, ups.to_string(), small.clone(), ink);
         }
     }
     if let Some(r) = light {
@@ -1159,13 +1207,33 @@ pub fn chip_icon(ui: &mut egui::Ui, picked: bool, icon: Option<Icon>, text: impl
 /// A soft coloured button for an action that is welcome but not urgent ("Обновить" in a list).
 pub fn soft_button(ui: &mut egui::Ui, enabled: bool, icon: Option<Icon>, text: &str, color: impl Into<Color32>) -> egui::Response {
     let color = color.into();
-    // Lighter than the colour on the dark page, deeper on the light one: either way it reads at least 4.5 : 1.
-    let text = RichText::new(text).color(if ui.visuals().dark_mode { mix(color, Color32::WHITE, 0.35) } else { mix(color, Color32::BLACK, 0.3) });
+    let fill = color.gamma_multiply(0.18);
+    let text = RichText::new(text).color(tint_ink(ui.visuals(), color, fill));
     let b = match icon {
         Some(i) => Button::new((crate::ui::icons::atom(i, 15.0), text)),
         None => Button::new(text),
     };
-    ui.add_enabled(enabled, b.fill(color.gamma_multiply(0.18)).stroke(egui::Stroke::new(1.0, color.gamma_multiply(0.45))))
+    ui.add_enabled(enabled, b.fill(fill).stroke(egui::Stroke::new(1.0, color.gamma_multiply(0.45))))
+}
+
+/// The words of `color` on its own tint `fill`: lighter than the colour on the dark page, deeper on the light one, and
+/// more where that is not enough (`ink_on`).
+fn tint_ink(v: &egui::Visuals, color: Color32, fill: Color32) -> Color32 {
+    ink_over(v, if v.dark_mode { mix(color, Color32::WHITE, 0.35) } else { mix(color, Color32::BLACK, 0.3) }, fill)
+}
+
+/// A bar of work going on, `part` full, with words on it: white on its deep green, the theme's own past it.
+pub fn progress(ui: &mut egui::Ui, part: f32, words: &str) -> egui::Response {
+    let resp = ui.add(egui::ProgressBar::new(part).fill(for_white(ACCENT)));
+    name_for_reader(&resp, || words.to_string());
+    let (r, v) = (resp.rect, ui.visuals());
+    let edge = r.left() + (r.width() * part.clamp(0.0, 1.0)).max(r.height()); // as egui draws it: round at the least
+    let galley = ui.painter().layout_no_wrap(words.to_string(), egui::TextStyle::Button.resolve(ui.style()), Color32::PLACEHOLDER);
+    let at = r.left_center() + vec2(ui.spacing().item_spacing.x, -galley.size().y / 2.0);
+    for (part, color) in [(r.with_max_x(edge), Color32::WHITE), (r.with_min_x(edge), v.text_color())] {
+        ui.painter().with_clip_rect(part.intersect(ui.clip_rect())).galley(at, galley.clone(), color);
+    }
+    resp
 }
 
 /// A heading inside a window or a card, with its icon: the icon says what it is even in a language one cannot read.
@@ -1488,9 +1556,7 @@ pub fn ease(t: f32) -> f32 {
 pub fn pick_card(ui: &mut egui::Ui, icon: Icon, n: usize, label: &str, sub: &str, color: impl Into<Color32>, picked: bool) -> egui::Response {
     let color = color.into();
     let dark = ui.visuals().dark_mode;
-    // The words a shade lighter than the colour (deeper in the light theme): on its own tint the colour itself
-    // reads under 4.5 : 1.
-    let ink = if dark { mix(color, Color32::WHITE, 0.35) } else { mix(color, Color32::BLACK, 0.3) };
+    let ink = tint_ink(ui.visuals(), color, color.gamma_multiply(if dark { 0.22 } else { 0.22 * 0.7 }));
     // Not stretched: inside columns egui would spread the words of a wrapped line to the full width.
     // Playful: a card just picked has its frame snap on from a little bigger.
     let key = ui.next_auto_id().with("pick-card");
@@ -1527,14 +1593,16 @@ pub fn pick_card(ui: &mut egui::Ui, icon: Icon, n: usize, label: &str, sub: &str
 /// A tinted box with a headline: "all good", "found problems", warnings.
 pub fn banner(ui: &mut egui::Ui, color: impl Into<Color32>, title: &str, text: &str) {
     let color = color.into();
+    let fill = color.gamma_multiply(0.14);
+    let ink = ink_over(ui.visuals(), color, fill);
     egui::Frame::new()
-        .fill(color.gamma_multiply(0.14))
+        .fill(fill)
         .stroke(egui::Stroke::new(1.0, color.gamma_multiply(0.55)))
         .corner_radius(12.0)
         .inner_margin(egui::Margin::symmetric(18, 12))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.label(RichText::new(title).size(20.0).strong().color(color));
+            ui.label(RichText::new(title).size(20.0).strong().color(ink));
             if !text.is_empty() {
                 term::text(ui, text, |r| r);
             }
@@ -1681,6 +1749,16 @@ fn focus_in(ctx: &egui::Context, layer: egui::LayerId) {
         }
     }
     ctx.data_mut(|d| d.insert_temp(opened_key(), list));
+}
+
+/// Puts the focus of the window being drawn, as it opens, on `button`: the one that leaves all as it is, in a question
+/// whose first button loses something. Enter pressed at once does no harm then.
+pub fn focus_first(ui: &egui::Ui, button: &egui::Response) {
+    let layer = ui.layer_id();
+    let opening = || ui.data(|d| d.get_temp::<Vec<Opened>>(opened_key())).is_some_and(|all| all.iter().any(|w| w.layer == layer && !w.inside));
+    if ui.memory(|m| m.top_modal_layer()) == Some(layer) && opening() {
+        button.request_focus();
+    }
 }
 
 /// At the end of each frame: a window over the page not drawn in it has closed, and the focus it had goes back to
@@ -2259,6 +2337,43 @@ mod tests {
         }
         // The fill already dark enough stays as it is.
         assert_eq!(deepen(RED.1, 4.6), RED.1);
+    }
+
+    /// Small words on a colour read 4.5 : 1 in both themes, 7 : 1 in the contrast mode: each tone on the page, windows and
+    /// cards, on a card tinted with it, in a pill, on a soft button, a picked card and a banner, a count over the light of
+    /// the chosen tab, and white on a bar of work.
+    #[test]
+    fn words_on_a_tint_read_in_all_four_looks() {
+        use crate::testkit::contrast as ratio;
+        for (theme, hc) in [(Theme::Dark, false), (Theme::Light, false), (Theme::Dark, true), (Theme::Light, true)] {
+            let v = visuals(theme, hc);
+            let (least, asked) = if hc { (7.0, 7.1) } else { (4.5, 4.6) };
+            let backs = [v.panel_fill, v.window_fill, v.faint_bg_color];
+            for t in [RED, ORANGE, BLUE, GREEN, ACCENT_TEXT] {
+                let own = match (hc, theme) { (false, Theme::Dark) => t.0, (false, _) => t.1, (true, Theme::Dark) => t.2, _ => t.3 };
+                for back in backs {
+                    for under in [back, back.blend(own.gamma_multiply(0.07))] {
+                        assert!(ratio(own, under) >= least, "{theme:?} {hc}: {own:?} {:.2} : 1 on {under:?}", ratio(own, under));
+                    }
+                }
+                for tint in [0.12, 0.14, 0.16, 0.18, 0.22, 0.25, 0.28, 0.3] {
+                    for fill in [own, ACCENT].map(|c| c.gamma_multiply(tint)) {
+                        let ink = ink_at(own, tint_on(&v, fill), asked);
+                        for back in backs {
+                            let c = ratio(ink, back.blend(fill));
+                            assert!(c >= least, "{theme:?} {hc}: {own:?} at {tint}: {c:.2} : 1");
+                        }
+                        let light = v.widgets.inactive.weak_bg_fill.blend(fill);
+                        assert!(ratio(ink_at(own, light, asked), light) >= least, "{theme:?} {hc}: a count, {own:?}");
+                        // Still the same colour: its strongest part stays the strongest.
+                        let top = |c: Color32| (0..3).max_by_key(|&k| c[k]);
+                        assert_eq!(top(ink), top(own), "{theme:?} {hc}: {own:?} became {ink:?}");
+                    }
+                }
+            }
+            assert!(ratio(Color32::WHITE, deepen(ACCENT, if hc { 7.2 } else { 4.6 })) >= least);
+            assert!(ratio(v.text_color(), v.extreme_bg_color) >= least, "past the bar's end");
+        }
     }
 
     #[test]

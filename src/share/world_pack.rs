@@ -292,7 +292,7 @@ impl crate::App {
             ui.add_space(6.0);
             if let Some((_, done, total)) = &w.saving {
                 let part = *done as f32 / (*total).max(1) as f32;
-                ui.add(egui::ProgressBar::new(part).text(t!("world_share-saving", done = size_text(*done), total = size_text(*total))).fill(ACCENT));
+                crate::ui::progress(ui, part, &t!("world_share-saving", done = size_text(*done), total = size_text(*total)));
                 ui.add_space(6.0);
                 stop = ui.button(t!("common-stop")).clicked();
                 ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));

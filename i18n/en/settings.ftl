@@ -15,6 +15,9 @@ settings-save = Save
     .tip = First shows what will change. The old file goes to the backup, so it can be brought back.
 settings-undo = Undo changes
     .tip = Put everything back the way it is in the file now
+settings-undo-ask = Undo changes?
+    .text = Everything goes back to the way it is in the file now.
+    .stay = Keep them
 settings-changed = { $n ->
         [one] { $n } setting changed, not saved yet
        *[other] { $n } settings changed, not saved yet
@@ -65,7 +68,7 @@ settings-broken-text = Error on line { $line }: { $why }. While the file is like
 settings-back-good = Put back as it was
     .tip = Put back the last good copy of this file — Modivi keeps them itself
 settings-reset = Reset
-    .tip = Move the file to the backup: the mod writes it again, the way it's meant, when the game starts
+    .tip = Move the file to the backup: the mod writes it again, the way it's meant, when the game starts.
 settings-mend = Fix by hand
 
 settings-why-empty = the file is empty

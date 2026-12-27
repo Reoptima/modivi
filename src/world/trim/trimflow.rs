@@ -223,7 +223,7 @@ impl App {
             });
             ui.add_space(10.0);
             ui.separator();
-            egui::Sides::new().show(ui, |_| {}, |ui| in_order(ui, |ui| {
+            ui.horizontal_wrapped(|ui| {
                 if running {
                     if stopping {
                         ui.label(if f.total > 0 { super::finishing() } else { t!("trimflow-stopping") });
@@ -234,14 +234,21 @@ impl App {
                         stop = ui.button((icons::atom(Icon::Pause, 16.0), text)).clicked();
                     }
                 } else {
-                    back = ui.button(if restoring { t!("common-cancel") } else { t!("common-close") }).clicked();
-                    if !f.backups.is_empty() && !matches!(phase, Phase::Restoring | Phase::Restored | Phase::Failed) {
-                        let go = if restoring { t!("windows-undo") } else { t!("trimflow-restore") };
-                        restore = primary(ui, !restoring || !self.play.running && !self.queue.busy(), &go, ACCENT).clicked();
-
+                    // Gone well, there is nothing to do but close it; gone wrong, the world back is the thing to do.
+                    let well = matches!(phase, Phase::Finished | Phase::Stopped);
+                    let copies = !f.backups.is_empty() && !matches!(phase, Phase::Restoring | Phase::Restored | Phase::Failed);
+                    if well {
+                        back = primary(ui, true, &t!("common-close"), ACCENT).clicked();
+                        restore = copies && ui.button(t!("trimflow-restore")).clicked();
+                    } else {
+                        if copies {
+                            let go = if restoring { t!("windows-undo") } else { t!("trimflow-restore") };
+                            restore = primary(ui, !restoring || !self.play.running && !self.queue.busy(), &go, ACCENT).clicked();
+                        }
+                        back = ui.button(if restoring { t!("common-cancel") } else { t!("common-close") }).clicked();
                     }
                 }
-            }));
+            });
         });
         if stop {
             w.trim.stop();
@@ -356,6 +363,42 @@ mod tests {
             let t = crate::testkit::Window::new(&ctx, 813.0, 418.0).settle(&mut app);
             let names = if phase == Phase::Confirm { [title(phase, false), t!("common-cancel"), t!("windows-undo")] } else { [title(phase, false), t!("common-close"), t!("trimflow-restore")] };
             crate::testkit::on_screen(&t, 418.0, &names);
+        }
+        drop(app);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// After a trim «Закрыть» is the first button, and after one that went wrong the way back is. «Вернуть» in its question
+    /// is first too, but Enter pressed at once returns nothing.
+    #[test]
+    fn the_end_of_a_trim_and_its_question() {
+        crate::i18n::set("ru");
+        let root = crate::testkit::game_folder("trim-end");
+        let world = root.join("saves/W");
+        std::fs::create_dir_all(world.join("region")).unwrap();
+        std::fs::write(world.join("level.dat"), "").unwrap();
+        let ctx = egui::Context::default();
+        let mut app = App::before_check(&ctx, root.clone());
+        app.open_world(&world);
+        app.world.worker = None;
+        let (close, back, undo, cancel) = (t!("common-close"), t!("trimflow-restore"), t!("windows-undo"), t!("common-cancel"));
+        for (phase, first, second) in [(Phase::Finished, &close, &back), (Phase::Stopped, &close, &back), (Phase::Error, &back, &close), (Phase::Confirm, &undo, &cancel)] {
+            let w = app.world.win.as_mut().unwrap();
+            w.trim.result = Some(("30".into(), true));
+            w.trim.trimming = None;
+            let f = &mut w.trim.flow;
+            (f.shown, f.phase, f.prior, f.backups) = (true, phase, Phase::Finished, vec![PathBuf::from("b")]);
+            let mut win = crate::testkit::Window::new(&ctx, 900.0, 560.0);
+            let t = win.settle(&mut app);
+            // The lowest of the name: the cross at the top is «Закрыть» too.
+            let at = |name: &str| t.nodes.iter().filter(|(_, n)| n.role() == egui::accesskit::Role::Button && n.label() == Some(name)).filter_map(|(_, n)| n.bounds()).max_by(|a, b| a.y0.total_cmp(&b.y0)).unwrap();
+            assert!(at(first).x1 <= at(second).x0 && at(first).x0 < 200.0, "{first} {:?}, {second} {:?}", at(first), at(second));
+            if phase == Phase::Confirm {
+                let enter = [true, false].map(|pressed| egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed, repeat: false, modifiers: Default::default() });
+                win.draw_with(&mut app, enter.to_vec());
+                win.settle(&mut app);
+                assert!(app.queue.tasks.is_empty() && app.world.win.as_ref().unwrap().trim.flow.phase == Phase::Finished, "the question closed, nothing returned");
+            }
         }
         drop(app);
         let _ = std::fs::remove_dir_all(root);

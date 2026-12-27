@@ -524,13 +524,13 @@ impl App {
                     if rollback {
                         choose = true;
                         ui.separator();
-                        ui.allocate_ui_with_layout(vec2(ui.available_width(), 34.0), egui::Layout::right_to_left(egui::Align::Center), |ui| crate::ui::in_order(ui, |ui| {
-                            close = ui.button(t!("common-cancel")).clicked();
+                        ui.horizontal(|ui| {
                             let label = t!("versions-choose", version = &side.vs[side.pick.unwrap_or(side.group[0])].version);
                             if ui.add_enabled(can && pick.is_some(), green_button(Icon::Right,15.0,label)).clicked() {
                                 pressed = Some(Press::Go);
                             }
-                        }));
+                            close = ui.button(t!("common-cancel")).clicked();
+                        });
                     }
                     if ctx.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::ArrowDown)) {
                         clicked = Some((at+1).min(groups.len()-1));
@@ -556,7 +556,7 @@ impl App {
             ui.add_space(10.0);
             if !choose { close = ui.button(t!("common-close")).clicked(); }
         });
-        let mut install = None;
+        let (mut install, mut unchecked) = (None, false);
         if let Some((v, pin, place)) = go {
             // Asked about first, as every update and every «Поставить»; the window waits under the question.
             let back = kind == Kind::Mod && have.as_ref().is_some_and(|h| place == Place::Older || (v.version != h.version && v.date <= h.date));
@@ -569,7 +569,7 @@ impl App {
                         fixes.push(f);
                     } else {
                         *going = None;
-                        self.log.push(t!("versions-unchecked"));
+                        unchecked = true;
                     }
                 }
                 Some(old) => fixes.push(Fix::Update { kind, old, new: v }),
@@ -579,8 +579,11 @@ impl App {
         // Closed while its version waits (for the game to close, for «Продолжить»): it goes on waiting without the
         // window, which would hold the whole window under it till then.
         let leave = closed || close;
+        let path = w.path.clone();
+        if unchecked {
+            self.failed(t!("versions-unchecked"), String::new());
+        }
         if again && !leave {
-            let path = w.path.clone();
             self.show_versions(path, project, kind, title, None);
             return;
         }

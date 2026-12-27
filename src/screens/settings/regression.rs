@@ -193,11 +193,50 @@ fn the_questions_fit_a_low_window() {
     let tune = app.tune.as_mut().unwrap();
     (tune.nav.conflict, tune.nav.discard) = (None, true);
     let t = w.settle(&mut app);
-    let (words, no) = (tk::place(&t, &t!("settings-undo.tip")).unwrap(), t.nodes.iter().rev().filter(|(_, n)| n.label() == Some(&t!("common-cancel"))).find_map(|(_, n)| n.bounds()).unwrap());
+    let (words, no) = (tk::place(&t, &t!("settings-undo-ask.text")).unwrap(), tk::place(&t, &t!("settings-undo-ask.stay")).unwrap());
     assert!(no.y0 - words.y1 >= 8.0, "{words:?} {no:?}");
     let tune = app.tune.as_mut().unwrap();
     (tune.nav.discard, tune.leaving) = (false, true);
     tk::on_screen(&w.settle(&mut app), 418.0, &[t!("settings-leave"), t!("settings-leave-drop"), t!("settings-leave-stay")]);
+    let _ = fs::remove_dir_all(root);
+}
+
+/// The questions that may lose something open with the focus on the button that does not: Enter pressed at once leaves
+/// the edits, and the file, as they were. The button that does it is the first of the row all the same.
+#[test]
+fn enter_at_once_loses_nothing() {
+    crate::i18n::set("ru");
+    let (root, mut t) = example("editor-enter");
+    edit(&mut t, 0, "6", "9");
+    let (mut app, mut w) = app_for(root.clone(), t);
+    let enter = || [true, false].map(|pressed| egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed, repeat: false, modifiers: Default::default() }).to_vec();
+    for (k, first) in [t!("settings-undo"), t!("settings-keep-mine"), t!("settings-reset")].into_iter().enumerate() {
+        let tune = app.tune.as_mut().unwrap();
+        let path = files(tune).0[0].path.clone();
+        match k {
+            0 => tune.nav.discard = true,
+            1 => {
+                let mut new = read_file(&root, &path, &Words::default());
+                new.saved.push('\n');
+                files(tune).0[0].external = Some(Box::new(new));
+                tune.nav.conflict = Some(0);
+            }
+            _ => tune.nav.repair = Some((0, false)),
+        }
+        let draft = files(app.tune.as_mut().unwrap()).0[0].text.clone();
+        let t = w.settle(&mut app);
+        let back = if k == 0 { t!("settings-undo-ask.stay") } else { t!("common-cancel") };
+        // The last of the name: the page behind the question may have a button with the same words.
+        let at = |name: &str| t.nodes.iter().filter(|(_, n)| n.label() == Some(name)).filter_map(|(_, n)| n.bounds()).max_by(|a, b| a.y0.total_cmp(&b.y0)).unwrap();
+        assert!(t.nodes.iter().any(|(id, n)| *id == t.focus && n.label() == Some(&back)), "{first}: the focus");
+        if k > 0 { assert!(at(&first).x1 <= at(&back).x0, "{first} comes first"); }
+        w.draw_with(&mut app, enter());
+        w.settle(&mut app);
+        let tune = app.tune.as_mut().unwrap();
+        assert!(!tune.nav.discard && tune.nav.conflict.is_none() && tune.nav.repair.is_none(), "{first}: closed");
+        assert_eq!(files(tune).0[0].text, draft, "{first}: the edits stay");
+        assert!(app.queue.tasks.is_empty() && app.ask.open.is_none(), "{first}: nothing begun");
+    }
     let _ = fs::remove_dir_all(root);
 }
 

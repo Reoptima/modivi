@@ -18,6 +18,10 @@ settings-save = Сохранить
     .tip = Сначала покажет, что поменяется. Старый файл уйдёт в бэкап — его можно вернуть.
 settings-undo = Отменить изменения
     .tip = Вернуть всё, как записано в файле сейчас
+# The question after «Отменить изменения» is pressed; its main button is `settings-undo`, `.stay` keeps the changes.
+settings-undo-ask = Отменить изменения?
+    .text = Вернётся всё, как записано в файле сейчас.
+    .stay = Оставить
 # The bar at the bottom while something is not saved. $n: how many settings have another value.
 settings-changed = { $n ->
         [one] { $n } настройка изменена и ещё не сохранена
@@ -84,7 +88,7 @@ settings-broken-text = Ошибка в строке { $line }: { $why }. Пок�
 settings-back-good = Вернуть как было
     .tip = Поставить последнюю целую копию этого файла — Modivi сохраняет их сам
 settings-reset = Сбросить
-    .tip = Убрать файл в бэкап: мод запишет его заново, как задумано, когда игра запустится
+    .tip = Убрать файл в бэкап: мод запишет его заново, как задумано, когда игра запустится.
 settings-mend = Исправить вручную
 
 ## What is wrong in a broken file (after "Ошибка в строке 4:")

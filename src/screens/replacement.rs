@@ -156,12 +156,8 @@ fn popup(ctx: &egui::Context, req: &mut Request, it: Option<&Item>, pinned: bool
         });
         fade_below(ui, &body);
         ui.separator();
-        // As every question: the link on the left, the buttons at the right edge, the one that does it before «Отмена».
-        let mut other = false;
-        let (_, right) = egui::Sides::new().shrink_left().show(ui, |ui| {
-            other = failure.is_none() && it.is_some_and(|it| it.current.is_some()) && link_button(ui, t!("pages-other-versions")).clicked();
-        }, |ui| in_order(ui, |ui| {
-            let mut action = Action::None;
+        // As every question: the button that does it, «Отмена» after it, then the link.
+        ui.horizontal_wrapped(|ui| {
             if failure.is_some() {
                 if ui.add_enabled(it.is_some_and(|it| it.current.is_some()), green_button(Icon::Left, 15.0, t!("pages-other-versions"))).clicked() {
                     action = Action::Versions;
@@ -171,10 +167,8 @@ fn popup(ctx: &egui::Context, req: &mut Request, it: Option<&Item>, pinned: bool
                 action = Action::Apply;
             }
             if ui.button(if failure.is_some() { t!("common-close") } else { t!("common-cancel") }).clicked() { action = Action::Cancel; }
-            action
-        }));
-        if other { action = Action::Versions; }
-        if right != Action::None { action = right; }
+            if failure.is_none() && it.is_some_and(|it| it.current.is_some()) && link_button(ui, t!("pages-other-versions")).clicked() { action = Action::Versions; }
+        });
     });
     if closed { Action::Cancel } else { action }
 }
@@ -299,10 +293,9 @@ mod tests {
         vec![egui::Event::AccessKitActionRequest(ActionRequest { action: egui::accesskit::Action::Click, target_tree: TreeId::ROOT, target_node: *id, data: None })]
     }
 
-    /// The window's buttons stand at its right edge as in every question, the one that does it before «Отмена», and
-    /// «Другие версии» at the left; there was a gap after them.
+    /// The window's buttons as in every question: from its left edge, the one that does it first, «Отмена» after it.
     #[test]
-    fn buttons_at_the_right_edge() {
+    fn the_button_that_does_it_is_first() {
         crate::i18n::set("ru");
         let (mut app, mut win, fix) = game("ux-buttons");
         app.queue.pause();
@@ -311,8 +304,8 @@ mod tests {
         let at = |text: &str| t.nodes.iter().find(|(_, n)| n.label() == Some(text) && n.role() == Role::Button).and_then(|(_, n)| n.bounds()).unwrap_or_else(|| panic!("{text}"));
         let (apply, cancel) = (at(&t!("replacement-apply")), at(&t!("common-cancel")));
         assert!(apply.x1 <= cancel.x0, "the one that does it first: {apply:?} {cancel:?}");
-        // The window is 640 wide in the middle of 900: its right edge, less its margin, is at 750.
-        assert!(cancel.x1 > 735.0, "«Отмена» at the right edge: {cancel:?}");
+        // The window is 640 wide in the middle of 900.
+        assert!(apply.x0 < 165.0, "from the left edge: {apply:?}");
         let _ = std::fs::remove_dir_all(&app.root);
     }
 

@@ -1080,7 +1080,7 @@ impl App {
                     && it.current.as_ref().is_some_and(|v| v.project == new.project && v.date > new.date && v.version != new.version)
                 {
                     let Some(back) = game::rollback::Request::make(it, &r.profile, new.clone(), true) else {
-                        self.log.push(t!("versions-unchecked"));
+                        self.failed(t!("versions-unchecked"), String::new());
                         return;
                     };
                     *f = back;

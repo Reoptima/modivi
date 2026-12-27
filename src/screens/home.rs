@@ -914,7 +914,9 @@ impl UpCard {
 #[allow(clippy::too_many_arguments)]
 fn action_card(ui: &mut egui::Ui, icon: Icon, color: impl Into<Color32>, title: &str, text: &str, button: &str, main: bool, enabled: bool) -> egui::Response {
     let b = if main && icon == Icon::Up {
-        Button::new((icons::atom(Icon::Up, 15.0), RichText::new(button).color(BLUE))).fill(BLUE.gamma_multiply(0.12))
+        let fill = BLUE.gamma_multiply(0.12);
+        let ink = ink_over(ui.visuals(), *BLUE, BLUE.gamma_multiply(0.07).blend(fill)); // on the card's own tint (`tinted`)
+        Button::new((icons::atom(Icon::Up, 15.0), RichText::new(button).color(ink))).fill(fill)
     } else if main { green_button(Icon::Up, 15.0, button) } else { Button::new(button) };
     card_with(ui, icon, color.into(), title, text, b, enabled, true)
 }

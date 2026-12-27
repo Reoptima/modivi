@@ -158,11 +158,8 @@ pub fn wait_ask(ctx: &egui::Context, a: &mut WaitAsk, body: impl FnOnce(&mut egu
                     Some(tip) => back.tip(tip),
                     None => back,
                 };
-                if a.skip.is_some() && ui.memory(|m| m.top_modal_layer()) == Some(ui.layer_id())
-                    && ctx.data(|d| d.get_temp::<Vec<Opened>>(opened_key())).is_some_and(|windows|
-                        windows.iter().any(|w| w.layer == ui.layer_id() && !w.inside))
-                {
-                    back.request_focus();
+                if a.skip.is_some() {
+                    crate::ui::focus_first(ui, &back);
                 }
                 if back.clicked() {
                     answer = Some(false);

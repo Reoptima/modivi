@@ -854,7 +854,7 @@ impl App {
                                         if more.trim().is_empty() {
                                             return;
                                         }
-                                        let fold = egui::CollapsingHeader::new(RichText::new(t!("windows-news-fold")).small().color(ACCENT)).id_salt(("choice-news", n)).default_open(single).show(ui, |ui| changelog(ui, &more));
+                                        let fold = egui::CollapsingHeader::new(RichText::new(t!("windows-news-fold")).small().color(ACCENT_TEXT)).id_salt(("choice-news", n)).default_open(single).show(ui, |ui| changelog(ui, &more));
                                         fold.header_response.widget_info(|| egui::WidgetInfo::labeled(egui::accesskit::Role::Button, true, t!("windows-news-of", name = &text)));
                                     });
                                 });

@@ -138,12 +138,14 @@ impl Tune {
     pub(super) fn questions(&mut self, ctx: &egui::Context, can: bool, fixes: &mut Vec<Fix>) {
         if self.nav.discard {
             let mut done = false;
-            let close = dialog(ctx, "tune-discard", 440.0, Some((Icon::Undo, *ORANGE)), &t!("settings-undo"), |ui| {
-                ui.label(t!("settings-undo.tip"));
+            let close = dialog(ctx, "tune-discard", 440.0, Some((Icon::Undo, *ORANGE)), &t!("settings-undo-ask"), |ui| {
+                ui.label(t!("settings-undo-ask.text"));
                 ui.add_space(8.0);
                 ui.horizontal_wrapped(|ui| {
-                    if ui.button(t!("common-cancel")).clicked() { self.nav.discard = false; }
-                    done = ui.button(t!("settings-undo")).clicked();
+                    done = primary(ui, true, &t!("settings-undo"), ACCENT).clicked();
+                    let stay = ui.button(t!("settings-undo-ask.stay"));
+                    crate::ui::focus_first(ui, &stay);
+                    if stay.clicked() { self.nav.discard = false; }
                 });
             });
             if done { self.undo(); }
@@ -163,7 +165,9 @@ impl Tune {
                 ui.add_space(8.0);
                 ui.horizontal_wrapped(|ui| {
                     done = primary(ui, can && !f.dirty() && !f.stale && f.readable(), &title, ACCENT).clicked();
-                    if ui.button(t!("common-cancel")).clicked() { self.nav.repair = None; }
+                    let cancel = ui.button(t!("common-cancel"));
+                    crate::ui::focus_first(ui, &cancel);
+                    if cancel.clicked() { self.nav.repair = None; }
                 });
             });
             if done {
@@ -211,9 +215,11 @@ impl Tune {
             });
             if !merge { hint(ui, &t!("settings-no-merge")); }
             ui.horizontal_wrapped(|ui| {
-                cancel = ui.button(t!("common-cancel")).clicked();
-                disk = ui.button(t!("settings-take-disk")).clicked();
                 mine = primary(ui, merge, &t!("settings-keep-mine"), ACCENT).clicked();
+                disk = ui.button(t!("settings-take-disk")).clicked();
+                let back = ui.button(t!("common-cancel"));
+                crate::ui::focus_first(ui, &back);
+                cancel = back.clicked();
             });
         });
         if disk || mine {

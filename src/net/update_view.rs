@@ -515,7 +515,7 @@ fn buttons(ui: &mut egui::Ui, showing: Showing, stage: &Stage, found: Option<&Re
         (_, Stage::Getting { done, total, .. }) => {
             let d = done.load(Relaxed);
             let part = if *total > 0 { (d as f32 / *total as f32).min(1.0) } else { 0.0 };
-            ui.add(egui::ProgressBar::new(part).fill(ACCENT).text(t!("update-getting", done = size_text(d), total = size_text(*total))));
+            crate::ui::progress(ui, part, &t!("update-getting", done = size_text(d), total = size_text(*total)));
             ui.add_space(6.0);
             on(ui.button(t!("update-cancel")), Press::Stop);
         }

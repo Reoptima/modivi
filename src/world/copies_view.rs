@@ -446,7 +446,9 @@ fn question(ui: &mut egui::Ui, read: &Read, f: &Found, inside: &Inside, mc: &str
         if primary(ui, lack.is_none() && !running, &t!("copies_view-ask-go"), ACCENT).clicked() {
             *answer = Some(true);
         }
-        if ui.button(t!("common-cancel")).clicked() {
+        let cancel = ui.button(t!("common-cancel"));
+        crate::ui::focus_first(ui, &cancel);
+        if cancel.clicked() {
             *answer = Some(false);
         }
     });
@@ -531,6 +533,7 @@ mod tests {
 
         let asked = press(&mut w, &mut app, &t, &backs(&t)[0]);
         assert!(node(&asked, &t!("copies_view-ask-same")).is_some() && !off(&asked, &t!("copies_view-ask-go")));
+        assert!(asked.nodes.iter().any(|(id, n)| *id == asked.focus && n.label() == Some(&t!("common-cancel"))), "Enter at once returns nothing");
         app.play.running = true;
         let asked = w.settle(&mut app);
         assert!(off(&asked, &t!("copies_view-ask-go")));

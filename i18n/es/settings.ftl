@@ -15,6 +15,9 @@ settings-save = Guardar
     .tip = Primero muestra qué va a cambiar. El archivo viejo va a la copia de seguridad y se puede recuperar.
 settings-undo = Deshacer cambios
     .tip = Volver a dejarlo todo como está ahora en el archivo
+settings-undo-ask = ¿Deshacer los cambios?
+    .text = Todo volverá a quedar como está ahora en el archivo.
+    .stay = Conservarlos
 settings-changed = { $n ->
         [one] { $n } ajuste cambiado, sin guardar todavía
        *[other] { $n } ajustes cambiados, sin guardar todavía
@@ -65,7 +68,7 @@ settings-broken-text = Error en la línea { $line }: { $why }. Mientras el archi
 settings-back-good = Dejar como estaba
     .tip = Poner la última copia buena de este archivo: Modivi las guarda solo
 settings-reset = Reiniciar
-    .tip = Mover el archivo a la copia de seguridad: el mod lo vuelve a escribir, como está pensado, al arrancar el juego
+    .tip = Mover el archivo a la copia de seguridad: el mod lo vuelve a escribir, como está pensado, al arrancar el juego.
 settings-mend = Arreglar a mano
 
 settings-why-empty = el archivo está vacío
