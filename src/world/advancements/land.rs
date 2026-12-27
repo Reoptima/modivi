@@ -87,22 +87,9 @@ impl Ask {
         let structure = |s: &str| colors.structures.lock().map_or(0, |mut l| l.id(s));
         let kept = self.kept.as_ref().and_then(|(path, key)| crate::world::cache::load(path, *key, self.cut.0, &self.dir, biome, structure));
         let mut areas: HashMap<(i32, i32), Box<Area>> = kept.map_or_else(HashMap::new, |k| k.0.into_iter().map(|e| (e.key, e.area)).collect());
-        let left: Vec<(i32, i32)> = self.regions.iter().copied().filter(|k| !areas.contains_key(k)).collect();
-        let next = std::sync::atomic::AtomicUsize::new(0);
-        let read = std::sync::Mutex::new(Vec::new());
-        std::thread::scope(|s| {
-            for _ in 0..self.threads.clamp(1, left.len().max(1)) {
-                s.spawn(|| {
-                    crate::os::give_way(true);
-                    while let Some(&key) = left.get(next.fetch_add(1, Ordering::Relaxed)).filter(|_| !self.stop.load(Ordering::Relaxed)) {
-                        if let (Some(a), Ok(mut read)) = (draw::draw(&self.dir, key, self.cut, 0, colors, true).area, read.lock()) {
-                            read.push((key, a));
-                        }
-                    }
-                });
-            }
-        });
-        areas.extend(read.into_inner().unwrap_or_default());
+        let left: Vec<_> = self.regions.iter().filter(|k| !areas.contains_key(k)).map(|k| (*k, 0)).collect();
+        let read = draw::draw_all(&self.dir, &left, self.cut, colors, true, self.threads, &self.stop);
+        areas.extend(read.into_iter().filter_map(|d| Some((d.key, d.area?))));
         let fog = self.sight.map(|sight| {
             let been = areas.iter().map(|(k, a)| (*k, fair::been(a))).collect();
             fair::make(&been, &areas.keys().copied().collect::<Vec<_>>(), sight)

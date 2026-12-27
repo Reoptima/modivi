@@ -58,6 +58,7 @@ mod ride_view;
 mod portal;
 mod portal_view;
 mod put_view;
+mod recap;
 mod room;
 mod route;
 mod route_view;
@@ -127,6 +128,7 @@ pub enum Msg {
     Cut(PathBuf, things_view::Cut),                               // where the map is cut to show a place found
     Copies(PathBuf, Box<copies_view::Read>),                      // the world's copies on the disk
     Advancements(PathBuf, advancements::Told),                    // what there is to achieve, what the players have
+    Recap(u64, Box<recap::Told>),                                 // made for the picture of the world (of which opening)
 }
 
 /// What a dimension's map knows at once: the regions kept from the last time (`worldcache`), and which chunks every
@@ -285,7 +287,22 @@ struct Win {
     hints: hint::Hints,                // the hints the game does not give, asked about first
     hunt: blocks_view::Hunt,           // a block found all over the world
     advancements: advancements::State, // what the game and the mods set to achieve
+    recap: Option<Box<recap::Recap>>,  // «Итоги мира», the picture of the world
     tabs_wide: f32,                    // how wide the tabs are in one row
+}
+
+impl Win {
+    /// The cut a dimension's map opens with: the height, and how deep under it. In fair play none under the land; the Nether
+    /// where players were.
+    fn cut_of(&self, id: &str) -> (Option<i32>, Option<i32>) {
+        let start = self.starts.get(id).copied().flatten();
+        (if self.fair.on { fair::slice(id, start) } else { start }, fair::depth(id, self.fair.on))
+    }
+
+    /// The summary kept of a dimension's regions as they are cut to `depth`: the file and its key.
+    fn kept_of(&self, id: &str, depth: Option<i32>) -> Option<(PathBuf, u64)> {
+        self.summary.as_ref().map(|(home, key)| (cache::path(home, &self.dir, id), cut_key(*key, depth)))
+    }
 }
 
 /// One dimension on the map: its readers, what was read, where the map looks.
@@ -477,6 +494,7 @@ impl App {
             hints: Default::default(),
             hunt: Default::default(),
             advancements: advancements::State::new(achieve),
+            recap: None,
             tabs_wide: 0.0,
         }));
         if let Some(w) = self.world.win.as_mut() {
@@ -571,6 +589,11 @@ impl App {
                 if let Some(w) = self.world.win.as_mut().filter(|w| w.dir == dir) {
                     w.advancements.arrived(&ctx, told);
                 }
+            }
+            Msg::Recap(id, told) => {
+                let ctx = self.ctx.clone();
+                let more = self.world.win.as_mut().map_or_else(Vec::new, |w| recap::arrived(w, id, *told, &ctx));
+                self.recap_jobs(more, id);
             }
             Msg::Solid(made) => {
                 if let Some(w) = self.world.win.as_mut() {
@@ -711,14 +734,12 @@ impl App {
             View { x, z, scale: 0.5 }
         });
         // In fair play no cut under the land; the Nether where players were.
-        let start = w.starts.get(&d.id).copied().flatten();
-        let slice = if w.fair.on { fair::slice(&d.id, start) } else { start };
-        let depth = fair::depth(&d.id, w.fair.on);
+        let (slice, depth) = w.cut_of(&d.id);
         // Before the rest of the world is read: the regions kept from the last time, and the outline from the region
         // files' headers (a few hundredths of a second for a world of 800 regions).
-        let (dir, regions, world, summary, colors) = (d.dir.clone(), d.regions.clone(), w.dir.clone(), w.summary.clone(), w.colors.clone());
+        let (dir, regions, colors) = (d.dir.clone(), d.regions.clone(), w.colors.clone());
         // The summary keeps pictures of one cut: one looked at to a depth is kept apart (its own key).
-        let file = summary.as_ref().map(|(home, key)| (crate::world::cache::path(home, &world, &d.id), cut_key(*key, depth)));
+        let file = w.kept_of(&d.id, depth);
         w.map = Some(Map {
             present: d.regions.iter().copied().collect(),
             stale: HashSet::new(),
@@ -821,6 +842,7 @@ impl App {
     pub(crate) fn world_frame(&mut self, ctx: &egui::Context) {
         let census_to = self.census_to();
         let Some(mut w) = self.world.win.take() else { return };
+        recap::own::tick(&mut w);
         if self.trim_panel(&mut w, ctx) {
             self.world.win = Some(w);
             return;
@@ -932,7 +954,8 @@ impl App {
                 }
             }
         });
-        let asking = w.trim.asking.is_some() || w.hints.asking.is_some() || w.copies.asking();
+        let asking = w.trim.asking.is_some() || w.hints.asking.is_some() || w.copies.asking() || w.recap.is_some();
+        recap::show(ctx, &mut w);
         if w.tab == Tab::Copies {
             act = copies_view::ask(ctx, &mut w, running).or(act);
             if w.own && w.copies.wants(ctx.input(|i| i.focused), job.is_some()) {
@@ -1022,6 +1045,9 @@ impl App {
                 crate::Msg::World(Msg::Chest(Box::new(ask.make(&colors, &words))))
             });
         }
+        // Before the view is written as a picture of its own: it may be taken for the picture of the world.
+        let made_for = w.recap.as_ref().map(|r| r.id());
+        let jobs = recap::jobs(&mut w);
         if let Some(p) = view3d::pictured(&mut w) {
             let dir = w.dir.clone();
             self.spawn(move || crate::Msg::World(Msg::Picture(dir, layers::save_picture(Some(p)))));
@@ -1121,9 +1147,40 @@ impl App {
         map::note_typing(ctx); // Esc next frame in a field typed in is the field's
         let go = w.go.take();
         self.world.win = Some(w);
+        if let Some(id) = made_for {
+            self.recap_jobs(jobs, id);
+        }
         if let Some((k, look)) = go {
             self.world_show_dim(k, look);
         }
+    }
+}
+
+impl App {
+    /// What the picture of the world is to have made.
+    fn recap_jobs(&mut self, jobs: Vec<recap::Job>, id: u64) {
+        let Some(w) = &self.world.win else { return };
+        let gives_way = w.live.gives_way();
+        for job in jobs {
+            let (name, colors) = (w.name.clone(), w.colors.clone());
+            self.spawn(move || {
+                if gives_way {
+                    crate::os::give_way(true);
+                }
+                crate::Msg::World(Msg::Recap(id, Box::new(job.make(&name, &colors))))
+            });
+        }
+    }
+
+    /// At the end of the frame: the system's window for one's own screenshot as the picture's background, over Modivi. It
+    /// waits for the player off the window's thread.
+    pub(crate) fn recap_pick(&mut self, frame: &eframe::Frame) {
+        let Some((id, title, start)) = self.world.win.as_mut().and_then(|w| recap::wants_shot(w)) else { return };
+        let picker = crate::os::Picker::new(Some(frame), &title, &start, &[("PNG, JPG".into(), &["png", "jpg", "jpeg"])]);
+        self.spawn(move || {
+            let got = picker.pick(false).first().map(|p| recap::screenshot(p));
+            crate::Msg::World(Msg::Recap(id, Box::new(recap::Told::Shot(got))))
+        });
     }
 }
 

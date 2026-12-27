@@ -35,6 +35,9 @@ advancements-old = Oyunun bu sürümünde henüz böyle gelişimler yok: 1.12 s�
 advancements-empty = Bu oyunda adı olan hiçbir gelişim yok.
 advancements-page-left = Geriye kalanlar
 advancements-page-days = Geçmiş
+# Opens a picture of the world to keep or to show (recap.ftl).
+advancements-recap = Dünyanın özeti…
+    .tip = Saklamak ya da arkadaşlarına göstermek için bir resim: bu dünyadan bir manzara, sayılar ve gelişimler.
 
 ## The players' menu
 

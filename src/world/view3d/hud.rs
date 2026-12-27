@@ -150,7 +150,8 @@ pub(super) fn over_view(ui: &mut egui::Ui, w: &mut Win, area: Rect, now: f64) {
     want_cart(w);
     let sign = w.solid.hud.sign.take();
     // «Поставь …» stands in its place and tells of the block itself.
-    let hidden = w.bare || w.find.is_open() || w.solid.chest.is_some() || crate::world::put_view::putting(w).is_some();
+    // Nor is anything told while a view is looked for, for the picture of the world: its plate stands there.
+    let hidden = w.bare || w.recap.is_some() || w.find.is_open() || w.solid.chest.is_some() || crate::world::put_view::putting(w).is_some();
     let Some(o) = w.solid.open.as_ref() else { return };
     let hidden = hidden || o.closing || o.travel.is_some() || w.solid.through.is_some();
     // Said for a while: why a portal leads nowhere.

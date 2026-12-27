@@ -82,6 +82,8 @@ The map shows where players spent time. Red marks the chunks selected for remova
 
 Modivi can also copy a whole world into the same kind of zip that the game’s Make Backup button creates, and put the world back from one. The present world goes to the backup first. [Copies of a world](docs/en/worlds.md#a-worlds-window-map-advancements-trimming-and-copies)
 
+The world window also lists the advancements of the game and mods for every player, and makes a world recap: a picture with a view of the world, its numbers and advancements to show to friends. [Advancements and the world recap](docs/en/worlds.md#a-worlds-window-map-advancements-trimming-and-copies)
+
 <details>
 <summary><strong>See a world restored from history</strong></summary>
 

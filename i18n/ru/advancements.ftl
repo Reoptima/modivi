@@ -36,6 +36,9 @@ advancements-old = В этой версии игры достижений в т�
 advancements-empty = В этой игре нет ни одного достижения с названием.
 advancements-page-left = Что осталось
 advancements-page-days = История
+# Opens a picture of the world to keep or to show (recap.ftl).
+advancements-recap = Итоги мира…
+    .tip = Картинка на память или для друзей: вид из этого мира, цифры и достижения.
 
 ## The players' menu
 

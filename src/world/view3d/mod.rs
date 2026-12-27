@@ -18,6 +18,7 @@ mod plan_view;
 mod plates;
 mod signs;
 mod sky;
+pub(super) mod still;
 mod study;
 mod study_view;
 mod travel;
@@ -1174,9 +1175,19 @@ fn shown_areas(on: bool, night: bool, made: bool) -> u32 {
     if on && made { spawn::ALWAYS as u32 | if night { spawn::NIGHT as u32 } else { 0 } } else { 0 }
 }
 
+/// The view is to be drawn as a picture of its own.
+pub(super) fn shoot(w: &mut Win) {
+    w.solid.shoot = true;
+}
+
+/// That picture, once the card has drawn it: RGBA, its width and height.
+pub(super) fn shot(w: &Win) -> Option<(Vec<u8>, u32, u32)> {
+    w.solid.shot.lock().ok()?.take()
+}
+
 /// A picture of the view made: where to write it. `App::world_frame` writes it in the background.
 pub(super) fn pictured(w: &mut Win) -> Option<super::layers::Picture> {
-    let (raw, wide, high) = w.solid.shot.lock().ok()?.take()?;
+    let (raw, wide, high) = shot(w)?;
     let dim = w.map.as_ref().map(|m| super::dim_name(&m.dim.id)).unwrap_or_default();
     let path = super::layers::free_name(&crate::share::pack::downloads_dir(), &w.name, &format!("{dim} 3D"))?;
     Some((raw, wide, high, path))

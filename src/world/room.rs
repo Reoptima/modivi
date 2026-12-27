@@ -148,6 +148,15 @@ impl Room {
         self.kind(at) == What::Whole
     }
 
+    pub fn wet(&self, at: [i32; 3]) -> bool {
+        self.kind(at) == What::Water
+    }
+
+    /// Whether the block there is a whole one seen through: leaves, glass.
+    pub fn sheer(&self, [x, y, z]: [i32; 3]) -> bool {
+        self.column(x, z).map(|runs| self.in_column(runs, y)).is_some_and(|k| k.what == What::Whole && !k.hides)
+    }
+
     /// The boxes one walks into that touch the box from `lo` to `hi`: whole blocks and the parts of others. Under the
     /// box's floor all is solid (the world's bottom), beside the box nothing is.
     fn walls(&self, lo: [f32; 3], hi: [f32; 3]) -> Vec<Span> {
@@ -187,6 +196,15 @@ impl Room {
     /// Contact distance, in the same units as the ray against entity boxes.
     /// A block's centre can lie behind an entity that its front face hides.
     pub fn hit_past(&self, from: [f32; 3], dir: [f32; 3], reach: f32, past: &dyn Fn([i32; 3]) -> bool) -> Option<([i32; 3], usize, f32)> {
+        self.hit(from, dir, reach, past, false)
+    }
+
+    /// What one sees that way: water too stops the ray.
+    pub fn seen(&self, from: [f32; 3], dir: [f32; 3], reach: f32) -> Option<([i32; 3], usize, f32)> {
+        self.hit(from, dir, reach, &|_| false, true)
+    }
+
+    fn hit(&self, from: [f32; 3], dir: [f32; 3], reach: f32, past: &dyn Fn([i32; 3]) -> bool, water: bool) -> Option<([i32; 3], usize, f32)> {
         let mut b = from.map(|v| v.floor() as i32);
         let step = dir.map(|v| if v > 0.0 { 1 } else { -1 });
         let delta = dir.map(|v| if v == 0.0 { f32::INFINITY } else { 1.0 / v.abs() });
@@ -211,6 +229,7 @@ impl Room {
             }
             match self.kind(b) {
                 What::Whole => return Some((b, IN[k][(step[k] > 0) as usize], distance)),
+                What::Water if water => return Some((b, IN[k][(step[k] > 0) as usize], distance)),
                 What::Part(n) => {
                     let here = [0, 1, 2].map(|a| from[a] - b[a] as f32);
                     let hits = self.part(n).into_iter().flat_map(|p| &p.aim).filter_map(|s| enters(s, here, dir));
@@ -435,13 +454,13 @@ impl Body {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
 
     const WET: u16 = 20;
 
     /// A room of kinds: 0 air, 1 whole, from 2 on those of `shapes`, `WET` water.
-    fn room(cells: &[u16], size: [usize; 3], shapes: Vec<Part>) -> Room {
+    pub fn room(cells: &[u16], size: [usize; 3], shapes: Vec<Part>) -> Room {
         let whole = Kind { what: What::Whole, hides: true, color: [100; 3], ..Default::default() };
         let mut kinds = vec![Kind::default(), whole];
         kinds.extend((0..18).map(|n| Kind { what: What::Part(n), ..Default::default() }));

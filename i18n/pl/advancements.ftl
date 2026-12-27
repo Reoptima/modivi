@@ -35,6 +35,9 @@ advancements-old = W tej wersji gry nie ma jeszcze takich postępów: pojawiły 
 advancements-empty = W tej grze nie ma żadnego postępu z nazwą.
 advancements-page-left = Co zostało
 advancements-page-days = Historia
+# Opens a picture of the world to keep or to show (recap.ftl).
+advancements-recap = Podsumowanie świata…
+    .tip = Obraz na pamiątkę albo dla znajomych: widok z tego świata, liczby i postępy.
 
 ## The players' menu
 

@@ -2035,6 +2035,23 @@ pub mod sqlite_write {
 mod any_system {
     use super::*;
 
+    /// The clock's offset is that of a time zone there is, and on Linux and macOS what `date` says, in winter and in summer.
+    #[test]
+    fn offset_of_the_clock() {
+        for at in [1_768_478_400, 1_784_116_800] {
+            // The middle of January and of July 2026.
+            let ahead = local_offset(at);
+            assert!(ahead % 900 == 0 && ahead.abs() <= 14 * 3600, "{ahead}");
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            {
+                let when = if cfg!(target_os = "macos") { ["-r".to_string(), at.to_string()] } else { ["-d".to_string(), format!("@{at}")] };
+                let said = output("date", &[&when[0], &when[1], "+%z"]).unwrap();
+                let sign = if ahead < 0 { '-' } else { '+' };
+                assert_eq!(said, format!("{sign}{:02}{:02}", ahead.abs() / 3600, ahead.abs() / 60 % 60));
+            }
+        }
+    }
+
     /// Help with the keys, read from one answer of the system's tool: a key on, off, or under another section.
     #[test]
     fn key_help_from_one_answer() {
@@ -2360,23 +2377,6 @@ mod tests {
         assert!(is_java(Path::new(r"C:\runtime\java-runtime-epsilon\bin\JAVA.EXE")));
         assert!(!is_java(Path::new(r"C:\ProgramData\Microsoft\Windows Defender\Platform\4.18\MsMpEng.exe")));
         assert!(!is_java(Path::new(r"D:\Modivi.exe")));
-    }
-
-    /// The clock's offset is that of a time zone there is, and on Linux and macOS what `date` says, in winter and in summer.
-    #[test]
-    fn offset_of_the_clock() {
-        for at in [1_768_478_400, 1_784_116_800] {
-            // The middle of January and of July 2026.
-            let ahead = local_offset(at);
-            assert!(ahead % 900 == 0 && ahead.abs() <= 14 * 3600, "{ahead}");
-            #[cfg(any(target_os = "linux", target_os = "macos"))]
-            {
-                let when = if cfg!(target_os = "macos") { ["-r".to_string(), at.to_string()] } else { ["-d".to_string(), format!("@{at}")] };
-                let said = output("date", &[&when[0], &when[1], "+%z"]).unwrap();
-                let sign = if ahead < 0 { '-' } else { '+' };
-                assert_eq!(said, format!("{sign}{:02}{:02}", ahead.abs() / 3600, ahead.abs() / 60 % 60));
-            }
-        }
     }
 
     /// A plain file is no threat to whatever antivirus there is (or none), and stays where it is.

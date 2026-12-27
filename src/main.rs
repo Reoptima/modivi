@@ -1678,6 +1678,7 @@ impl eframe::App for App {
             self.request(fixes);
         }
         self.incoming_pick(frame);
+        self.recap_pick(frame);
         self.own_pick(frame);
         self.way_pick(frame);
         ui::focus_back(&ctx); // after every window of the frame is drawn

@@ -518,6 +518,27 @@ pub fn draw(dim: &Path, key: (i32, i32), (slice, depth): (Option<i32>, Option<i3
     SCRATCH.with_borrow_mut(|s| draw_in(dim, key, (slice, depth), level, colors, area, s))
 }
 
+/// Reads several regions, each to its own level, by so many threads that give way to the game; what is told to stop returns
+/// what it has.
+pub fn draw_all(dim: &Path, regions: &[((i32, i32), usize)], cut: (Option<i32>, Option<i32>), colors: &Colors, area: bool, threads: usize, stop: &AtomicBool) -> Vec<Drawn> {
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let read = std::sync::Mutex::new(Vec::with_capacity(regions.len()));
+    std::thread::scope(|s| {
+        for _ in 0..threads.clamp(1, regions.len().max(1)) {
+            s.spawn(|| {
+                crate::os::give_way(true);
+                while let Some(&(key, level)) = regions.get(next.fetch_add(1, Ordering::Relaxed)).filter(|_| !stop.load(Ordering::Relaxed)) {
+                    let one = draw(dim, key, cut, level, colors, area);
+                    if let Ok(mut read) = read.lock() {
+                        read.push(one);
+                    }
+                }
+            });
+        }
+    });
+    read.into_inner().unwrap_or_default()
+}
+
 /// A reader's picture of the region it draws: its colours, heights, water and air under the top, kept for the next
 /// region (1.8 MB made and dropped for each of hundreds of regions only churns the memory). It goes with the reader.
 type Scratch = (Vec<Color32>, Vec<i16>, Vec<bool>, Vec<(u32, Gap)>);

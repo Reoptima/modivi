@@ -179,10 +179,27 @@ pub fn details(world: &Path, uuid: &str) -> Details {
     d
 }
 
-/// What the game counted of a player in this world.
-fn stats(world: &Path, uuid: &str) -> Option<serde_json::Value> {
+/// What the game counted of a player in this world: `{"stats": {"minecraft:custom": {"minecraft:jump": 3}, …}}`.
+pub fn stats(world: &Path, uuid: &str) -> Option<serde_json::Value> {
     let file = ["players/stats", "stats"].iter().map(|f| world.join(f).join(format!("{uuid}.json"))).find(|p| p.is_file())?;
-    crate::game::scan::read_json(&file)
+    let j: serde_json::Value = crate::game::scan::read_json(&file)?;
+    Some(if j["stats"].is_object() { j } else { old_stats(&j) })
+}
+
+/// The same from before 1.13, one flat list: "stat.walkOneCm", "stat.mineBlock.minecraft.stone".
+fn old_stats(j: &serde_json::Value) -> serde_json::Value {
+    let (mut custom, mut mined) = (serde_json::Map::new(), serde_json::Map::new());
+    for (k, v) in j.as_object().into_iter().flatten() {
+        let Some(k) = k.strip_prefix("stat.") else { continue };
+        match k.strip_prefix("mineBlock.") {
+            Some(block) => mined.insert(block.replacen('.', ":", 1), v.clone()),
+            None => {
+                let snake: String = k.chars().flat_map(|c| c.is_uppercase().then_some('_').into_iter().chain(c.to_lowercase())).collect();
+                custom.insert(format!("minecraft:{snake}"), v.clone())
+            }
+        };
+    }
+    serde_json::json!({ "stats": { "minecraft:custom": custom, "minecraft:mined": mined } })
 }
 
 /// How long they played, in ticks: named otherwise before 1.17.
@@ -220,17 +237,21 @@ fn add(layer: &mut Layer, p: &Tag, uuid: String, names: &[(String, String)], see
     if let [x, y, z] = pos[..] {
         layer.players.push(Player { uuid, name: name.clone(), seen, dim, pos: [x, y, z] });
     }
-    let respawn = p.get("respawn").and_then(|r| place(r, "pos", "dimension")).or_else(|| {
-        let at = |k: &str| p.get(k).and_then(Tag::int).map(|v| v as i32);
-        let dim = p.get("SpawnDimension").map_or_else(|| OVERWORLD.to_string(), dimension);
-        Some((dim, [at("SpawnX")?, at("SpawnY")?, at("SpawnZ")?]))
-    });
-    if let Some((dim, at)) = respawn {
+    if let Some((dim, at)) = respawn(p) {
         layer.marks.push(mark(Kind::Respawn, dim, at));
     }
     if let Some((dim, at)) = p.get("LastDeathLocation").and_then(|d| place(d, "pos", "dimension")) {
         layer.marks.push(mark(Kind::Death, dim, at));
     }
+}
+
+/// Where a player's bed or respawn anchor is, by their NBT.
+pub fn respawn(p: &Tag) -> Option<(String, [i32; 3])> {
+    p.get("respawn").and_then(|r| place(r, "pos", "dimension")).or_else(|| {
+        let at = |k: &str| p.get(k).and_then(Tag::int).map(|v| v as i32);
+        let dim = p.get("SpawnDimension").map_or_else(|| OVERWORLD.to_string(), dimension);
+        Some((dim, [at("SpawnX")?, at("SpawnY")?, at("SpawnZ")?]))
+    })
 }
 
 /// `{pos: [x, y, z], dimension: "…"}`.
@@ -307,6 +328,24 @@ fn waypoints(game: &Path, world: &str) -> Vec<Mark> {
 mod tests {
     use super::*;
     use crate::world::nbt::write::{V, file, gzip};
+
+    /// Statistics from before 1.13 are read as the game's of today: one flat list then, its names in one word.
+    #[test]
+    fn statistics_of_an_old_world() {
+        let world = crate::testkit::temp("old-stats");
+        fs::create_dir_all(world.join("stats")).unwrap();
+        let of = |name: &str, text: &str| {
+            fs::write(world.join("stats").join(format!("{name}.json")), text).unwrap();
+            stats(&world, name)
+        };
+        let s = of("a", r#"{"stat.playOneMinute": 72000, "stat.walkOneCm": 1200, "stat.mineBlock.minecraft.stone": 7, "stat.useItem.minecraft.bed": 1, "achievement.openInventory": 1}"#).unwrap();
+        let custom = &s["stats"]["minecraft:custom"];
+        assert_eq!((custom["minecraft:play_one_minute"].as_u64(), custom["minecraft:walk_one_cm"].as_u64()), (Some(72_000), Some(1200)));
+        assert_eq!(s["stats"]["minecraft:mined"]["minecraft:stone"].as_u64(), Some(7));
+        assert_eq!(played(&world, "a"), 72_000);
+        assert!(of("b", "{ broken").is_none());
+        fs::remove_dir_all(world).unwrap();
+    }
 
     /// Two players as 26.3 writes them, one with the older spawn fields; the world's spawn; Xaero's waypoints.
     #[test]

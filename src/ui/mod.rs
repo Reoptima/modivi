@@ -11,6 +11,7 @@ pub mod images;
 pub mod markdown;
 pub mod motion;
 pub mod outline;
+pub mod raster;
 pub mod suggest;
 pub mod term;
 pub mod wait;

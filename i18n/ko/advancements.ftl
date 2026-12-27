@@ -35,6 +35,9 @@ advancements-old = 이 버전의 게임에는 아직 이런 발전 과제가 없
 advancements-empty = 이 게임에는 이름이 있는 발전 과제가 없어요.
 advancements-page-left = 남은 것
 advancements-page-days = 기록
+# Opens a picture of the world to keep or to show (recap.ftl).
+advancements-recap = 세계 돌아보기…
+    .tip = 간직하거나 친구에게 보여 줄 그림이에요. 이 세계의 풍경, 숫자, 발전 과제가 들어가요.
 
 ## The players' menu
 

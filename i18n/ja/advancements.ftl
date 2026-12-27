@@ -35,6 +35,9 @@ advancements-old = このバージョンのゲームには、まだこの形の�
 advancements-empty = このゲームには名前のある進捗がありません。
 advancements-page-left = 残っているもの
 advancements-page-days = 履歴
+# Opens a picture of the world to keep or to show (recap.ftl).
+advancements-recap = ワールドのまとめ…
+    .tip = 思い出に、または友だちに見せるための画像です。このワールドの景色、数字、進捗が入ります。
 
 ## The players' menu
 

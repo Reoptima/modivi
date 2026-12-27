@@ -3,15 +3,16 @@
 
 use super::one_view::{date, head, person_name};
 use super::view::{Ink, Kit, NAME, SMALL, words};
-use super::{Page, Person, State};
-use crate::ui::{Roomy, chip, chosen_fill, fold_arrow, keyboard_focus};
+use super::{Page, Person, State, feats};
+use crate::ui::icons::Icon;
+use crate::ui::{Roomy, Tip, chip, chosen_fill, fold_arrow, green_button, keyboard_focus};
 use crate::world::{Win, minutes_text};
 use eframe::egui::{self, accesskit, Rect, Sense, pos2, vec2};
 
 /// The tab's own buttons, at the right end of the tabs' row (`row`) or, where they do not fit there, under it.
 pub(in crate::world) fn controls(ui: &mut egui::Ui, w: &mut Win, row: bool) {
     let mut s = std::mem::take(&mut w.advancements);
-    if s.set.as_ref().is_some_and(|x| !x.defs.is_empty()) && s.record.is_some() {
+    if feats::ready(&s) {
         let (left, wraps) = (ui.available_width(), ui.layout().main_wrap);
         if row && (s.wide > 0.0 || wraps) {
             s.under = wraps || left < s.wide + 12.0;
@@ -25,21 +26,26 @@ pub(in crate::world) fn controls(ui: &mut egui::Ui, w: &mut Win, row: bool) {
         }
     }
     w.advancements = s;
+    if std::mem::take(&mut w.advancements.recap) {
+        crate::world::recap::open(w);
+    }
 }
 
 fn buttons(ui: &mut egui::Ui, w: &Win, s: &mut State) {
     let from = ui.cursor().left();
-    if s.people.len() > 1 {
-        menu(ui, w, s);
-    }
-    let mut end = 0.0;
-    for (page, text) in [(Page::Left, t!("advancements-page-left")), (Page::Days, t!("advancements-page-days"))] {
-        let resp = chip(ui, s.page == page, &text);
-        end = resp.rect.right();
-        if resp.clicked() {
-            s.page = page;
+    if s.set.as_ref().is_some_and(|x| !x.defs.is_empty()) {
+        if s.people.len() > 1 {
+            menu(ui, w, s);
+        }
+        for (page, text) in [(Page::Left, t!("advancements-page-left")), (Page::Days, t!("advancements-page-days"))] {
+            if chip(ui, s.page == page, &text).clicked() {
+                s.page = page;
+            }
         }
     }
+    let resp = ui.add(green_button(Icon::Picture, 16.0, t!("advancements-recap"))).tip(t!("advancements-recap.tip"));
+    let end = resp.rect.right();
+    s.recap = resp.clicked();
     if (s.wide - (end - from)).abs() > 0.5 {
         s.wide = end - from;
         ui.ctx().request_discard("the tab's buttons measured");
@@ -117,7 +123,7 @@ fn player(ui: &mut egui::Ui, kit: &Kit, who: &Person, chosen: bool) -> egui::Res
 /// "это ты · 142 ч", "28 ноября · 23 ч".
 fn about(who: &Person) -> String {
     let now = crate::time::now();
-    let local = |at: u64| at as i64 + crate::os::local_offset(now);
+    let local = |at: u64| at as i64 + crate::os::local_offset(at);
     let seen = match who.seen {
         _ if who.you => t!("advancements-you"),
         0 => String::new(),

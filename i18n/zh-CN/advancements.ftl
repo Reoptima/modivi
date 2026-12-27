@@ -35,6 +35,9 @@ advancements-old = 这个版本的游戏还没有这种进度：它们从 1.12 �
 advancements-empty = 这个游戏里没有带名称的进度。
 advancements-page-left = 还剩什么
 advancements-page-days = 历史
+# Opens a picture of the world to keep or to show (recap.ftl).
+advancements-recap = 世界回顾…
+    .tip = 一张留作纪念或给朋友看的图片：这个世界的景色、数字和进度。
 
 ## The players' menu
 

@@ -80,6 +80,14 @@ pub fn read(path: &Path, set: &Set) -> Option<Record> {
     Some(out)
 }
 
+/// When the first of all in a player's file was done, what has no words too: the game gives the first recipes within minutes
+/// of the player's coming to the world.
+pub fn first(path: &Path) -> Option<i64> {
+    std::fs::metadata(path).ok().filter(|m| m.len() <= MOST)?;
+    let j: Value = serde_json::from_slice(&std::fs::read(path).ok()?).ok()?;
+    j.as_object()?.values().filter_map(|v| v["criteria"].as_object()).flat_map(|c| c.values()).filter_map(|w| moment(w.as_str()?)).filter(|at| *at > 0).min()
+}
+
 /// Whether an id is of what gives a recipe ("minecraft:recipes/food/bread"), as the game and mods name them.
 fn recipe(id: &str) -> bool {
     id.split_once(':').is_some_and(|(_, p)| p.split('/').any(|f| f == "recipes" || f == "recipe"))

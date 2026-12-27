@@ -61,6 +61,8 @@ pub const OWN_CRASH_TOLD: &str = "own_crash_told";
 /// How the 3D view of a world's map shows the land (`world/view3d`): `{"side", "reach", "light", "moving"}`; no key: as
 /// usual.
 pub const MAP_3D: &str = "map_3d";
+/// The numbers chosen for the picture of a world (`world/recap/numbers.rs`), for all worlds: `["time", "way"]`.
+pub const RECAP_NUMBERS: &str = "recap_numbers";
 /// The kinds of questions whose button does not wait (`ui::wait::Waits`): `{"copies", "space", "trim", "hints"}` true;
 /// a kind not there waits.
 pub const NO_WAIT: &str = "no_wait";

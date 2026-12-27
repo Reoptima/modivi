@@ -256,6 +256,22 @@ advancements, the trim, the world's copies and its disk space.
     Everything is read in the background when the tab is opened, only what changed is read again while the game is
     played, and nothing is written to the world. Worlds of versions before 1.12 have nothing to show: such advancements
     did not exist yet.
+- **World recap**: a picture of 1920 × 1080 to keep or to show to friends. The **World recap…** button is in the
+  Advancements tab.
+  - The picture has a view of the world, the world's name, the player and the days they played, and the number of
+    advancements. Ticks choose what to add: up to six numbers from the player's statistics (time, distance, blocks, mobs
+    and others) and up to five advancements. Nothing has to be chosen. The set of numbers is remembered.
+  - The view is found by itself, in 3D: home (or the spawn point when there is no bed), the place whose chunks were
+    loaded the longest, and the place where the player left the world. For each, eight sides, several heights and
+    distances are compared; views with nothing to see are not offered. The best one comes first. A view can be turned to
+    another side and another time of day; sunrise and sunset are offered only when the sun is in the view or lights the
+    place.
+  - Other backgrounds: the map from above, a view the player finds in 3D, and a screenshot from the game (PNG or JPG),
+    cut to the picture's shape. When the graphics card cannot show the world in 3D, the map and the screenshot are left.
+  - `InhabitedTime` is the time of all players together, so in a world of several players the favorite place is named
+    accordingly.
+  - The picture has no coordinates, no seed and no structure icons.
+  - It can be copied, or saved to Downloads. Only the picture is written to the disk; nothing is written to the world.
 - **Copies**: a copy of the whole world, and the world put back from one.
   - **Make a copy** writes the zip the game itself makes with its **Make Backup** button: the same name and layout, in
     the game folder's `backups/`. Region files are stored as they are (their chunks are compressed already), so a copy

@@ -3,11 +3,12 @@
 //!
 //! What there is to achieve (`defs.rs`) and what each thing asks for (`parts.rs`), what the players have (`record.rs`), where
 //! the biomes still to be visited are (`land.rs`), the pictures (`pics.rs`), and what is drawn: the tab (`view.rs`), the one
-//! chosen (`one_view.rs`), the days (`days_view.rs`), the players (`people_view.rs`). Here: what the tab holds, and what is
-//! read for it in the background. Nothing is written to the world.
+//! chosen (`one_view.rs`), the days (`days_view.rs`), the players (`people_view.rs`); what is done, for the picture of the
+//! world (`feats.rs`). Here: what the tab holds, and what is read for it in the background. Nothing is written to the world.
 
 mod days_view;
 mod defs;
+pub(super) mod feats;
 mod land;
 mod one_view;
 mod parts;
@@ -19,12 +20,12 @@ mod tests;
 mod view;
 
 pub(super) use people_view::controls;
-pub(super) use view::tab;
+pub(super) use view::{edge, panel_fill, tab};
 
 use super::draw::Colors;
 use super::loot::packs::Mod;
 use super::marks::{self, Layer};
-use super::{Win, cut_key, fair, map};
+use super::{Win, map};
 use crate::game::jar;
 use crate::game::model::{Kind, Profile, Report};
 use crate::game::scan;
@@ -113,6 +114,7 @@ pub(super) struct State {
     light: Option<Light>, // «Показать» for another dimension than the map shows
     wide: f32,            // how wide the tab's own buttons are
     under: bool,          // they stand under the tabs: beside them there is no room
+    recap: bool,          // the picture of the world is asked for
 }
 
 /// A biome to light on a dimension's map once the land there is read.
@@ -407,9 +409,8 @@ fn land_ask(w: &mut Win) -> Option<Ask> {
     let stands = |dim: &str| w.layer.players.iter().find(|p| p.uuid.eq_ignore_ascii_case(&s.who) && p.dim == dim);
     let whose = |dim: &str| if stands(dim).is_some() { s.who.as_str() } else { "" };
     let d = all.iter().find(|d| d.id != shown && there.contains(d.id.as_str()) && s.land.there.get(&d.id).is_none_or(|t| t.0 != whose(&d.id)))?;
-    let start = w.starts.get(&d.id).copied().flatten();
-    let cut = (if w.fair.on { fair::slice(&d.id, start) } else { start }, fair::depth(&d.id, w.fair.on));
-    let kept = w.summary.as_ref().map(|(home, key)| (crate::world::cache::path(home, &w.dir, &d.id), cut_key(*key, cut.1)));
+    let cut = w.cut_of(&d.id);
+    let kept = w.kept_of(&d.id, cut.1);
     let from = stands(&d.id).map_or((0.0, 0.0), |p| (p.pos[0], p.pos[2]));
     let whose = whose(&d.id).to_string();
     let ask = land::Ask {

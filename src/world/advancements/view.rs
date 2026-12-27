@@ -8,6 +8,7 @@ use super::record::Record;
 use super::{Page, State, days_view, one_view};
 use crate::ui::{GREEN, Roomy, Tip, as_heading, chosen_fill, columns, contrast, hint, keyboard_focus, point, waiting};
 use crate::world::Win;
+use crate::world::stack::Stack;
 use crate::world::thing_icons::Icons;
 use eframe::egui::{self, Align, Color32, CornerRadius, FontId, Galley, Pos2, Rect, Sense, Stroke, StrokeKind, accesskit, epaint, pos2, vec2};
 use std::sync::Arc;
@@ -59,11 +60,11 @@ pub(super) enum Shade {
 }
 
 /// The panels' fill: a shade apart from the window's.
-pub(super) fn panel_fill(v: &egui::Visuals) -> Color32 {
+pub(in crate::world) fn panel_fill(v: &egui::Visuals) -> Color32 {
     if v.dark_mode { v.extreme_bg_color } else { v.panel_fill }
 }
 
-pub(super) fn edge(v: &egui::Visuals) -> Stroke {
+pub(in crate::world) fn edge(v: &egui::Visuals) -> Stroke {
     let c = v.widgets.inactive.bg_stroke.color;
     Stroke::new(1.0, if contrast() { c } else { c.gamma_multiply(0.45) })
 }
@@ -172,21 +173,25 @@ impl Kit<'_> {
 
     /// An advancement's badge, its middle at `at`: the game's frame with the thing in it. `k`: how bright the thing is.
     pub fn badge(&self, p: &egui::Painter, at: Pos2, points: f32, def: &Def, got: bool) {
-        let side = pics::sharp(p.ctx(), points);
-        let r = pics::on_grid(p.ctx(), Rect::from_center_size(at, vec2(side, side)));
-        if !self.pics.paint(p, r, &pics::frame(def.frame, got), 0.0, Color32::WHITE) {
-            let fill = if got { Color32::from_rgb(176, 128, 24) } else { Color32::from_gray(150) };
-            let round = match def.frame {
-                Frame::Task => side * 0.08,
-                Frame::Goal => side * 0.3,
-                Frame::Challenge => side * 0.02,
-            };
-            p.rect_filled(r.shrink(side * 0.06), round, fill);
-        }
-        let one = side / FRAME as f32;
-        let thing = Rect::from_min_size(r.min + vec2(one, one) * IN as f32, vec2(one, one) * 16.0);
-        self.icons.tinted(p, thing, &def.icon, &def.title, if got { 1.0 } else { 0.55 });
+        badge(p, self.pics, self.icons, (at, points), (def.frame, &def.icon, &def.title), got);
     }
+}
+
+pub(super) fn badge(p: &egui::Painter, pics: &Pics, icons: &Icons, (at, points): (Pos2, f32), (frame, icon, title): (Frame, &Stack, &str), got: bool) {
+    let side = pics::sharp(p.ctx(), points);
+    let r = pics::on_grid(p.ctx(), Rect::from_center_size(at, vec2(side, side)));
+    if !pics.paint(p, r, &pics::frame(frame, got), 0.0, Color32::WHITE) {
+        let fill = if got { Color32::from_rgb(176, 128, 24) } else { Color32::from_gray(150) };
+        let round = match frame {
+            Frame::Task => side * 0.08,
+            Frame::Goal => side * 0.3,
+            Frame::Challenge => side * 0.02,
+        };
+        p.rect_filled(r.shrink(side * 0.06), round, fill);
+    }
+    let one = side / FRAME as f32;
+    let thing = Rect::from_min_size(r.min + vec2(one, one) * IN as f32, vec2(one, one) * 16.0);
+    icons.tinted(p, thing, icon, title, if got { 1.0 } else { 0.55 });
 }
 
 /// Covers what a picture put outside its round corners.

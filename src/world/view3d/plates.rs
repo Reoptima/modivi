@@ -16,6 +16,7 @@ pub(super) fn over_view(ui: &mut egui::Ui, w: &mut Win, rect: Rect, now: f64) ->
         map::bare_back(ui, w, area);
         return false;
     }
+    crate::world::recap::own::frame(ui, w, rect);
     map::top_left(ui, w, area);
     let at = map::top_right(ui, w, area);
     let low = area.bottom() - map::plate_size(ui, "3d-buttons").y - 6.0;
@@ -29,6 +30,8 @@ pub(super) fn over_view(ui: &mut egui::Ui, w: &mut Win, rect: Rect, now: f64) ->
     crate::world::portal_view::plan_card(ui, w, area, strip.left() - 8.0, buttons.top() - 8.0);
     find::over_view(ui, w, area, line.top() - 8.0, buttons, strip);
     super::hud::over_view(ui, w, area, now);
+    let ray = if super::xray_view::on(w) { map::plate_size(ui, "3d-xray").y + 8.0 } else { 0.0 };
+    crate::world::recap::own::plate(ui, w, area, ray);
     close
 }
 
