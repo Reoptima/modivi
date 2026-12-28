@@ -12,7 +12,7 @@ world.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="../screenshots/en-fix-all.webp">
-  <img src="../screenshots/en-fix-all.gif" alt="The main page: one problem, the settings file of the Zoomify mod is broken; Fix everything puts back its last good copy, and Everything is ready to play" width="960">
+  <img src="../screenshots/en-fix-all.gif" alt="The main page: one problem, the settings file of the Zoomify mod is broken; Fix it puts back its last good copy, and Everything is ready to play" width="960">
 </picture>
 
 Below the problems is **Just so you know**: unneeded libraries, mods that are not from Modrinth, abandoned mods and other

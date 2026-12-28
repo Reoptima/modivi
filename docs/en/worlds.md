@@ -124,9 +124,9 @@ the same window, for looking only: [which tabs it has and what is read](together
 
 ![Search (Ctrl+F) for diamond in the example world Journey: the items by kind with how many and where, and beside the list the chest nearest the player with what else lies in it](../screenshots/en-find.webp)
 
-![Diamond ore found all over the example world: a dot in each chunk it lies in, and the plate with the nearest place, 1 of 37,751, the way back and forth, and into 3D](../screenshots/en-blocks.webp)
+![Diamond ore found all over the example world: a dot in each chunk it lies in, and the plate with the nearest place, 1 of 21,001, the way back and forth, and into 3D](../screenshots/en-blocks.webp)
 
-![Road through the Nether in the example world Nether Road: the portals of the two places on the Nether map with the road between them, and the planner's card with the pairs, the road's length and the running time](../screenshots/en-road.webp)
+![Road through the Nether in the example world Nether Road: the places for the two portals on the Nether map with the road between them, and the planner's card with the road's length and the running time](../screenshots/en-road.webp)
 
 - **In 3D** (the 3D button on the map): a square of 8 × 8 or 16 × 16 chunks in the blocks' own models and textures, read
   from the game's jar and the mods' jars, with the biomes' colours and the light the game saved. Nothing is written to
@@ -197,11 +197,11 @@ the same window, for looking only: [which tabs it has and what is read](together
 
 ![The example world Journey in 3D: orbiting a base by the sea, the far land up to the horizon](../screenshots/en-3d.webp)
 
-![A mineshaft chest nobody has opened, in 3D: what the game will put in it, each thing ringed by a dashed line, and which mods may add more](../screenshots/en-loot.webp)
+![A mineshaft's minecart with a chest nobody has opened, in 3D: what the game will put in it, each thing ringed by a dashed line, and which mods may add more](../screenshots/en-loot.webp)
 
 ![Pointing at a trial chambers' vault in 3D: it opens with a Trial Key, you have opened it, and so have Tomas and Kira (made-up names)](../screenshots/en-vault.webp)
 
-![X-ray in 3D: the stone around a mineshaft is hidden, its corridors, caves and lava show](../screenshots/en-xray.webp)
+![X-ray in 3D: the stone around a mineshaft is hidden, its corridors and the ores around them show](../screenshots/en-xray.webp)
 
 - **Trim** takes out land players hardly used; the game generates it again, untouched, if someone goes there later.
   There are four ways, from the gentlest, and each takes at least what the one before takes:

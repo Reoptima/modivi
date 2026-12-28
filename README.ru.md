@@ -27,7 +27,7 @@
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/update.webp">
-  <img src="docs/readme/update.gif" width="900" alt="В списке модов выбирают Update all, проверяют версии и подтверждают обновление. Установленные версии меняются, внизу появляется кнопка отмены.">
+  <img src="docs/readme/update.gif" width="900" alt="На главной — карточка «8 mods can be updated». В окне видны новые версии и мод, который пока нельзя обновить из-за конфликта с Iris. После обновления появляется кнопка отмены.">
 </picture>
 
 [Обновления, закрепление и откат версий](docs/ru/my-mods.md) · [Как восстановить файлы](docs/ru/history.md)

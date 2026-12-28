@@ -9,7 +9,7 @@ through their own installers, with the steps explained), then the mods: one chan
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="../screenshots/en-pick-mods.webp">
-  <img src="../screenshots/en-pick-mods.gif" alt="Pick mods: step 1, the mod loader (Fabric, recommended); step 2, what you want in the game: Prettier and Handier ticked, the list of what will be installed grows to Install 14 mods, and a question comes before installing" width="960">
+  <img src="../screenshots/en-pick-mods.gif" alt="Pick mods: step 1, the mod loader (Fabric, recommended); step 2, what you want in the game: Prettier and Handier ticked, the list of what will be installed grows to Install 15 mods, and a question comes before installing" width="960">
 </picture>
 
 ![The main page of a game without mods: the card Start playing with mods, with its Pick mods button](../screenshots/en-starter.webp)

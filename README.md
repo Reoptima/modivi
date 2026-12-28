@@ -27,7 +27,7 @@ Choose which updates to install. Modivi checks the selected versions for known c
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/update.webp">
-  <img src="docs/readme/update.gif" width="900" alt="Update all opens a list of versions. After confirmation, downloads finish and an Undo button appears.">
+  <img src="docs/readme/update.gif" width="900" alt="The home page says 8 mods can be updated. A window lists the new versions and the one held back by a conflict with Iris. After the update, an Undo button appears.">
 </picture>
 
 [Updates, pinned versions and downgrades](docs/en/my-mods.md) · [Restoring files](docs/en/history.md)
