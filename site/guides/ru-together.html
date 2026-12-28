@@ -245,8 +245,10 @@ NeoForge и более старые Forge такой мод загружают.<
 <li>Итог чтения карты, чтобы не читать её заново, Modivi хранит вне мира: в <code>&lt;сервер&gt;/modivi/maps/</code>.</li>
 </ul>
 </li>
-<li><p><strong>Плагины</strong> на сервере Paper, Spigot или Purpur (один сервер; без прокси и Folia):</p>
+</ul>
+<p><img loading="lazy" src="../../docs/screenshots/ru-server-world.webp" alt="Мир сервера из папки на этом компьютере: четыре его игрока в 3D, только просмотр (ники выдуманы)"></p>
 <ul>
+<li><strong>Плагины</strong> на сервере Paper, Spigot или Purpur (один сервер; без прокси и Folia):<ul>
 <li>читаются из <code>plugins/*.jar</code>: <code>paper-plugin.yml</code> главнее <code>plugin.yml</code>, как их читает сам Paper (<code>name</code>, <code>version</code>,
 <code>api-version</code> как написано, <code>depend</code>/<code>softdepend</code> в обоих видах списков YAML, <code>dependencies.server</code> с <code>required</code>);</li>
 <li>проблемы с кнопками: файл, который не плагин или мод, две копии одного плагина, нет нужного <code>depend</code>,
@@ -260,13 +262,11 @@ NeoForge и более старые Forge такой мод загружают.<
 <li>отмечаются галочками по несколько, как в списках модов: включаются, выключаются, обновляются и убираются вместе.</li>
 </ul>
 </li>
-<li><p><strong>«Настройки сервера»</strong> (самого сервера, его плагинов и его модов) открываются в том же окне настроек, что и у модов: <code>server.properties</code>,
+<li><strong>«Настройки сервера»</strong> (самого сервера, его плагинов и его модов) открываются в том же окне настроек, что и у модов: <code>server.properties</code>,
 <code>bukkit.yml</code>, <code>spigot.yml</code>, <code>config/paper-global.yml</code>, <code>config/paper-world-defaults.yml</code>, <code>purpur.yml</code> и файлы в
-<code>plugins/&lt;имя&gt;/</code>. Сохранение — пачка в папке сервера, возвращается из его истории.</p>
-</li>
-<li><p><strong>Бэкапы и возврат</strong> — в папке самого сервера: <code>&lt;сервер&gt;/modivi/backup/&lt;время&gt;/</code> с <code>journal.json</code>, а «Что менял
+<code>plugins/&lt;имя&gt;/</code>. Сохранение — пачка в папке сервера, возвращается из его истории.</li>
+<li><strong>Бэкапы и возврат</strong> — в папке самого сервера: <code>&lt;сервер&gt;/modivi/backup/&lt;время&gt;/</code> с <code>journal.json</code>, а «Что менял
 Modivi» этого сервера возвращает пачку. Пачки те же, что везде: сначала вопрос, несколько файлов сразу, сообщение
-с <strong>«Вернуть»</strong>.</p>
-</li>
+с <strong>«Вернуть»</strong>.</li>
 </ul>
 </main><footer><a href="ru.html">Все разделы</a> · <a href="../ru.html">На главную</a> · <a href="https://github.com/Reoptima/modivi">GitHub</a> · <a href="../../docs/ru/together.md">Markdown</a></footer></body></html>

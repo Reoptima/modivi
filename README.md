@@ -67,6 +67,18 @@ Inspect a villager to see their profession and trades. This fisherman buys strin
 
 </details>
 
+## See your advancements and sum up a world
+
+A world’s **Advancements** tab shows what every player has earned in the game and its mods, and what is left. If an advancement needs several mobs, biomes or items, each one is listed, and a biome on explored land opens on the map.
+
+<img src="docs/screenshots/en-advancements.webp" width="900" alt="The Advancements tab of the example world Journey: what is almost done, and the monsters still missing for Monsters Hunted.">
+
+**World recap** makes one picture out of a view of the world, its numbers and the advancements you choose. Modivi finds the view, or you pick your own in 3D. Copy the picture into a chat or save it to Downloads.
+
+<img src="docs/screenshots/en-recap.webp" width="900" alt="World recap of the example world: the finished picture, its numbers with ticks, and the backgrounds to choose from.">
+
+The world of a server kept in a folder on your computer opens the same way, for viewing only. [Advancements and recap](docs/en/worlds.md#a-worlds-window-map-advancements-trimming-and-copies) · [The world of your own server](docs/en/together.md#my-server-beta)
+
 ## Trim a world and preview the savings
 
 The map shows where players spent time. Red marks the chunks selected for removal. In this example, the terrain could shrink from **349 MB to 190 MB** or down to about **17 MB**, depending on the settings.
@@ -81,8 +93,6 @@ The map shows where players spent time. Red marks the chunks selected for remova
 [Trim settings](docs/en/worlds.md) · [Restore a backup](docs/en/history.md)
 
 Modivi can also copy a whole world into the same kind of zip that the game’s Make Backup button creates, and put the world back from one. The present world goes to the backup first. [Copies of a world](docs/en/worlds.md#a-worlds-window-map-advancements-trimming-and-copies)
-
-The world window also lists the advancements of the game and mods for every player, and makes a world recap: a picture with a view of the world, its numbers and advancements to show to friends. [Advancements and the world recap](docs/en/worlds.md#a-worlds-window-map-advancements-trimming-and-copies)
 
 <details>
 <summary><strong>See a world restored from history</strong></summary>

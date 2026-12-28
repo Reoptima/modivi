@@ -22,6 +22,7 @@ const paths={
  history:'M3 4v6h6M3 10a9 9 0 1 1 2 8M12 7v5l3 2',
  undo:'M3 10h11a5 5 0 0 1 0 10h-4M8 5l-5 5 5 5',
  warn:'M12 3 2 20h20zM12 9v4m0 3v.5',
+ cup:'M7 3h10v7a5 5 0 0 1-10 0zM7 5H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 4v4m-4 2h8',
  copy:'M9 9h12v12H9zM15 6V3H3v12h3',
  menu:'M3 6h18M3 12h18M3 18h18',
  map:'m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15M15 6v15',

@@ -35,7 +35,7 @@ function revisedHome(){
  ${act('world',icon('play',16)+T('3D tour','Обзор 3D')+'<small>0:28</small>','btn film')}</div>
  <div id="stops">${stops()}</div>
  <div class="worldNote"><span>${T('In Survival, Fair play hides unexplored areas and limits slices by default.','В выживании «Честная игра» по умолчанию скрывает неизведанные места и ограничивает срезы.')}</span>${docLink('worlds',T('World guide','Справка о мирах'))}</div>
- </div></section>${moreStories()}`
+ </div></section>${deeds()}${moreStories()}`
 }
 function chapters(){
  return [

@@ -33,6 +33,12 @@
 .playline .loopBtn,.playline .ic{color:#cbd5d8}
 .playline :is(.loopBtn,.ic):hover{color:var(--accent)}
 .worldBand{border-bottom:none;padding-bottom:clamp(45px,5vw,72px)}
+.deeds{background:#0e1317;padding-bottom:clamp(60px,7vw,110px)}
+.deeds>.wrap{border-top:1px solid #344040;padding-top:clamp(42px,5.4vw,82px)}
+.deeds .trimBoth{margin-top:24px}
+.still{display:block;padding:clamp(6px,.6vw,10px);transition:border-color .2s}
+.still img{display:block;width:100%;aspect-ratio:1.66;object-fit:contain;border-radius:9px}
+.still:is(:hover,:focus-visible){border-color:var(--accent)}
 .trimStory{background:linear-gradient(#0e1317 0%,#10161b 60%,#101519 100%);border-bottom:1px solid #303a3a;padding-bottom:clamp(60px,7vw,110px)}
 .trimStory>.wrap{border-top:1px solid #344040;padding-top:clamp(42px,5.4vw,82px)}
 .estimateStrip{display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:5%;align-items:center;margin:22px 0 clamp(40px,4.6vw,70px)}
@@ -63,11 +69,11 @@ kbd{border-radius:6px;height:31px;min-width:32px;display:grid;place-items:center
 .further a:hover{color:var(--accent)}
 .further span{display:block;margin-top:9px;font-size:15px;font-weight:400;color:var(--muted)}
 .expandedClip .dialoghead{margin-bottom:14px}
-.contrast:is([data-story]) header,.contrast .trimStory,.contrast .daily{background:#000}
+.contrast:is([data-story]) header,.contrast .trimStory,.contrast .deeds,.contrast .daily{background:#000}
 .contrast .topic,.contrast .featureCopy p,.contrast .trimStep p,.contrast .worldNote{color:#fff!important}
 .contrast .playline input::-webkit-slider-runnable-track{background:#fff}
 .contrast .playline input::-webkit-slider-thumb{outline:2px solid #030303}
-.contrast .storyPart,.contrast .trimStory>.wrap{border-color:#fff}
+.contrast .storyPart,.contrast :is(.trimStory,.deeds)>.wrap{border-color:#fff}
 @media(max-width:1130px) and (min-width:901px){
  [data-story] .nav nav{gap:16px}
  [data-story] .nav .navgit{display:none}
@@ -86,7 +92,7 @@ kbd{border-radius:6px;height:31px;min-width:32px;display:grid;place-items:center
  .storyPart .keystroke{grid-row:3}
  .trimBoth{grid-template-columns:1fr;gap:48px}
  .trimStep p{max-width:100%}
- .trimStory>.wrap,.further{max-width:680px}
+ :is(.trimStory,.deeds)>.wrap,.further{max-width:680px}
  .estimateStrip{grid-template-columns:repeat(3,1fr);gap:17px 5%}
  .estimateStrip>div:first-child{grid-column:1/-1}
  .further>div{grid-template-columns:1fr;gap:20px}
