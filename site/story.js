@@ -4,7 +4,7 @@ const sceneIds=['updates','conflicts','settings','sharing','map','restore']
 const expandMark='<svg class="icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>'
 function storyNav(all=false){
  const links=[['updates',T('Mods','Моды')],['worlds',T('Worlds','Миры')],['sharing',T('Sharing','Обмен')]]
- if(all)links.splice(2,0,['map',T('World trim & undo','Обрезка и возврат')],['settings',T('Mod settings','Настройки модов')])
+ if(all)links.splice(2,0,['advancements',T('Advancements','Достижения')],['map',T('World trim & undo','Обрезка и возврат')],['settings',T('Mod settings','Настройки модов')])
  return links.map(([id,title])=>anchor(id,title)).join('')
 }
 function content(i){
@@ -63,6 +63,27 @@ function storyPart(i,reverse=false){
 }
 function modStories(){
  return `<div class="modStories">${storyPart(0)}${storyPart(1,true)}</div>`
+}
+// What was done in a world: two windows of Modivi, each opening full size.
+function deedPart(name,title,text,alt,guide){
+ const file=docs+'screenshots/'+lang()+'-'+name+'.webp'
+ return `<section class="trimStep"><h2>${title}</h2><p>${text}</p>
+ <a class="recording still" href="${file}" target="_blank" rel="noopener"><img src="${file}" loading="lazy" alt="${alt}"></a>
+ ${docLink('worlds',guide)}</section>`
+}
+function deeds(){
+ return `<section class="deeds" tabindex="-1" id="advancements"><div class="wrap">
+ <div class="overline">${icon('cup',18)}${T('Advancements and recap','Достижения и итоги')}</div>
+ <div class="trimBoth">
+ ${deedPart('advancements',T('See what is left to do','Узнай, что осталось сделать'),
+  T('Advancements of the game and its mods, for every player in the world. Each missing mob, biome or item is listed.','Достижения игры и модов у каждого игрока мира. Видно, каких мобов, биомов или вещей ещё не хватает.'),
+  T('Advancements of a world: what is almost done and which monsters are missing','Достижения мира: что почти готово и каких мобов не хватает'),
+  T('How advancements are counted','Как считаются достижения'))}
+ ${deedPart('recap',T('Sum up your world in a picture','Собери итоги мира в картинку'),
+  T('Modivi finds a view of your world, and you choose the numbers and advancements. Send the picture to friends or save it.','Modivi найдёт красивый вид, а ты выбери цифры и достижения. Отправь картинку друзьям или сохрани её.'),
+  T('World recap: the picture, its numbers and backgrounds','Итоги мира: картинка, цифры и фоны'),
+  T('What goes into a recap','Что попадает в итоги'))}
+ </div></div></section>`
 }
 function trimPart(i){
  const {id,title,text,doc,guide}=content(i)

@@ -203,6 +203,9 @@ its jar.
   - While the server is running, the world's files are read in one low-priority thread and are not held open. The map,
     3D and the advancements update when the server saves the world.
   - What the map read is kept outside the world, in `<server>/modivi/maps/`, so that it is not read anew.
+
+![The world of a server from a folder on this computer: its four players in 3D, for viewing only (names are made up)](../screenshots/en-server-world.webp)
+
 - **Plugins** on a Paper, Spigot or Purpur server (one server; no proxies, no Folia):
   - read from `plugins/*.jar`: `paper-plugin.yml` wins over `plugin.yml`, as Paper reads them (`name`, `version`,
     `api-version` as written, `depend`/`softdepend` in both YAML list forms, `dependencies.server` with `required`);

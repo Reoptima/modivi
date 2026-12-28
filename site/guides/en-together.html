@@ -249,8 +249,10 @@ come from your own game of the same version. Without such a game the list is rea
 <li>What the map read is kept outside the world, in <code>&lt;server&gt;/modivi/maps/</code>, so that it is not read anew.</li>
 </ul>
 </li>
-<li><p><strong>Plugins</strong> on a Paper, Spigot or Purpur server (one server; no proxies, no Folia):</p>
+</ul>
+<p><img loading="lazy" src="../../docs/screenshots/en-server-world.webp" alt="The world of a server from a folder on this computer: its four players in 3D, for viewing only (names are made up)"></p>
 <ul>
+<li><strong>Plugins</strong> on a Paper, Spigot or Purpur server (one server; no proxies, no Folia):<ul>
 <li>read from <code>plugins/*.jar</code>: <code>paper-plugin.yml</code> wins over <code>plugin.yml</code>, as Paper reads them (<code>name</code>, <code>version</code>,
 <code>api-version</code> as written, <code>depend</code>/<code>softdepend</code> in both YAML list forms, <code>dependencies.server</code> with <code>required</code>);</li>
 <li>problems with their buttons: a file that is no plugin or is a mod, two copies of one plugin, a missing <code>depend</code>, an
@@ -264,13 +266,11 @@ no Spiget;</li>
 <li>ticked several at once, as in the lists of mods: switched on or off, updated or removed together.</li>
 </ul>
 </li>
-<li><p><strong>Server settings</strong> (the server&#39;s, its plugins&#39; and its mods&#39;) open in the same settings view as the game&#39;s mods&#39;: <code>server.properties</code>,
+<li><strong>Server settings</strong> (the server&#39;s, its plugins&#39; and its mods&#39;) open in the same settings view as the game&#39;s mods&#39;: <code>server.properties</code>,
 <code>bukkit.yml</code>, <code>spigot.yml</code>, <code>config/paper-global.yml</code>, <code>config/paper-world-defaults.yml</code>, <code>purpur.yml</code>, and the
-files in <code>plugins/&lt;name&gt;/</code>. Saving is a batch in the server&#39;s folder, undone from its history.</p>
-</li>
-<li><p><strong>Backups and undo</strong> in the server&#39;s own folder: <code>&lt;server&gt;/modivi/backup/&lt;time&gt;/</code> with its <code>journal.json</code>, and the
+files in <code>plugins/&lt;name&gt;/</code>. Saving is a batch in the server&#39;s folder, undone from its history.</li>
+<li><strong>Backups and undo</strong> in the server&#39;s own folder: <code>&lt;server&gt;/modivi/backup/&lt;time&gt;/</code> with its <code>journal.json</code>, and the
 server&#39;s own What Modivi changed undoes a batch. The same batches as everywhere: the question first, several files
-at once, the message with <strong>Undo</strong>.</p>
-</li>
+at once, the message with <strong>Undo</strong>.</li>
 </ul>
 </main><footer><a href="en.html">All guides</a> · <a href="../index.html">Modivi home</a> · <a href="https://github.com/Reoptima/modivi">GitHub</a> · <a href="../../docs/en/together.md">Markdown</a></footer></body></html>

@@ -259,6 +259,9 @@ the same window, for looking only: [which tabs it has and what is read](together
     Everything is read in the background when the tab is opened, only what changed is read again while the game is
     played, and nothing is written to the world. Worlds of versions before 1.12 have nothing to show: such advancements
     did not exist yet.
+
+![The Advancements tab of the example world Journey: what is almost done, and the monsters still missing for Monsters Hunted](../screenshots/en-advancements.webp)
+
 - **World recap**: a picture of 1920 × 1080 to keep or to show to friends. The **World recap…** button is in the
   Advancements tab.
   - The picture has a view of the world, the world's name, the player and the days they played, and the number of
@@ -275,6 +278,9 @@ the same window, for looking only: [which tabs it has and what is read](together
     accordingly.
   - The picture has no coordinates, no seed and no structure icons.
   - It can be copied, or saved to Downloads. Only the picture is written to the disk; nothing is written to the world.
+
+![World recap of the example world: the finished picture, its numbers with ticks, and the backgrounds to choose from](../screenshots/en-recap.webp)
+
 - **Copies**: a copy of the whole world, and the world put back from one.
   - **Make a copy** writes the zip the game itself makes with its **Make Backup** button: the same name and layout, in
     the game folder's `backups/`. Region files are stored as they are (their chunks are compressed already), so a copy
