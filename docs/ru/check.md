@@ -12,7 +12,7 @@
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="../screenshots/ru-fix-all.webp">
-  <img src="../screenshots/ru-fix-all.gif" alt="Главная страница: одна проблема — сломан файл настроек мода Zoomify; «Исправить всё» возвращает его последнюю целую копию — и «Всё готово к игре»" width="960">
+  <img src="../screenshots/ru-fix-all.gif" alt="Главная страница: одна проблема — сломан файл настроек мода Zoomify; «Исправить» возвращает его последнюю целую копию — и «Всё готово к игре»" width="960">
 </picture>
 
 Под проблемами — блок **«Просто к сведению: можно не трогать»**: лишние библиотеки, моды не с Modrinth, заброшенные
