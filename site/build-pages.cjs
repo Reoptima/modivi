@@ -50,7 +50,7 @@ function html(lang,title,body,text,page,orig=''){
  const pages={en:'guides/en'+page+'.html',ru:'guides/ru'+page+'.html'},twin=(lang==='ru'?'en':'ru')+page
  const t=(en,ru)=>lang==='ru'?ru:en
  return `<!DOCTYPE html><html lang="${lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · Modivi</title>
-${head(lang,title+' · Modivi',text,pages)}<link rel="icon" href="../assets/m.svg"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../guide.css"><body><header><a href="${lang}.html"><img width="32" alt="" src="../assets/m.svg"> Modivi · ${t('Guides','Справка')}</a><a href="${twin}.html">${t('Русский','English')}</a></header><main>${body}</main><footer><a href="${lang}.html">${t('All guides','Все разделы')}</a> · <a href="../${front[lang].file}">${t('Modivi home','На главную')}</a> · <a href="https://github.com/Reoptima/modivi">GitHub</a>${orig?' · <a href="'+orig+'">Markdown</a>':''}</footer></body></html>`
+${head(lang,title+' · Modivi',text,pages)}<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon.png"><link rel="apple-touch-icon" href="../assets/icon.png"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../guide.css"><body><header><a href="${lang}.html"><img width="32" alt="" src="../assets/m.svg"> Modivi · ${t('Guides','Справка')}</a><a href="${twin}.html">${t('Русский','English')}</a></header><main>${body}</main><footer><a href="${lang}.html">${t('All guides','Все разделы')}</a> · <a href="../${front[lang].file}">${t('Modivi home','На главную')}</a> · <a href="https://github.com/Reoptima/modivi">GitHub</a>${orig?' · <a href="'+orig+'">Markdown</a>':''}</footer></body></html>`
 }
 for(const lang of ['ru','en']){
  const title=lang==='ru'?'Справка по Modivi':'Modivi guides',names=[]
@@ -129,7 +129,7 @@ for(const lang of ['en','ru']){
 <html lang="${lang}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title>
-${head(lang,title,text,{en:'updates-en.html',ru:'updates-ru.html'})}<link rel="icon" href="assets/m.svg"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="updates.css"></head>
+${head(lang,title,text,{en:'updates-en.html',ru:'updates-ru.html'})}<link rel="icon" type="image/png" sizes="180x180" href="assets/icon.png"><link rel="apple-touch-icon" href="assets/icon.png"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="updates.css"></head>
 <body>
 <header><a href="${front[lang].file}"><img src="assets/m.svg" width="34" alt="">Modivi</a>
 <nav><a href="guides/${lang}.html">${t('Guides','Справка')}</a><a href="updates-${other}.html" lang="${other}">${t('Русский','English')}</a></nav></header>
