@@ -31,6 +31,11 @@ and suggestions with buttons (switch a suspect off, more memory, another version
 <li><strong>Grouping:</strong> identical crashes (same error, different numbers) become one card, with how many times and when.</li>
 <li><strong>Suspects:</strong><ul>
 <li>mods whose code was running, and mods whose mixins were applied at the failing frame;</li>
+<li>when the report names only an outer error, such as &quot;An unexpected critical error was encountered&quot;, the error behind
+it is taken from the report&#39;s own list of mods that failed to load (Forge, NeoForge) or from the game log. The log
+must be of the same launch: it has the report&#39;s UUID or file name, or, for a report without a UUID, the report was
+written while that game ran. Warnings in the log do not count. The mod named in that error comes first, the mod
+that was loading comes next;</li>
 <li>Sodium, Fabric API, Lithium and the like are shown last, because nearly every stack passes through them;</li>
 <li>a timeline: when the crashes happened and, where the log says so, when the last game without a crash began. A
 mod in the stack has not necessarily caused the crash;</li>
