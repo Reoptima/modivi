@@ -45,6 +45,7 @@ crash-missing-mod = { $who ->
        *[some] Algún mod
     } busca una parte de otro mod ({ $part }) y no la encuentra. Seguramente falta otro mod: en la página del mod dice qué necesita.
 crash-mixin = “{ $name }” no pudo meter su código en el juego. Pasa cuando el mod está hecho para otra versión de Minecraft o choca con otro mod. Actualízalo o desactívalo.
+crash-loading = El mod “{ $name }” no se cargó y el juego se detuvo. Pasa cuando está hecho para otra versión de Minecraft o tiene un error. Actualízalo o desactívalo.
 crash-disk-full = El disco se quedó sin espacio y el juego no pudo guardar un archivo. Libera espacio: en “{ space-title }” puedes ver qué ocupa más.
 crash-gpu = El juego se ejecutó con la tarjeta gráfica más débil, “{ $used }”, aunque tu ordenador tiene una más potente: “{ $better }”. { $os ->
     [windows] Actívala para Minecraft: en la configuración de gráficos de Windows pulsa “{ $browse }”, { $java ->
@@ -71,6 +72,7 @@ crash-shaders-try = Durante el crasheo estaban activados los shaders { $names }.
 crash-suspect-gone = “{ $name }” ya se quitó desde entonces. Si el crasheo no se repite, la culpa era suya.
 crash-suspect-updated = “{ $name }” se actualizó desde entonces (antes { $then }, ahora { $now }): quizá ya arreglaron el error.
 crash-suspect-off = Desactiva “{ $name }” y repite los mismos pasos en el juego. Vuelve a activar el mod y compara el resultado.
+crash-suspect-several = En el informe no se ve cuál de estos mods tiene la culpa. Pruébalos de uno en uno, empezando por “{ $name }”: desactívalo, repite los mismos pasos en el juego y vuelve a activarlo. Si sin uno de los mods no hay crasheo, lo más probable es que la culpa sea suya.
 crash-no-suspect = Según el informe no se ve qué mod tiene la culpa. Si el crasheo se repite, abre el informe y enséñaselo a quien reunió los mods o al autor del mod.
 crash-only-engine = En el error solo aparecen mods por los que pasa casi todo, y ellos casi nunca tienen la culpa. Si el crasheo se repite, enséñale el informe al autor de uno de ellos.
 crash-pack = También puedes desactivar un rato el paquete de recursos “{ $name }”: cambia justo lo que hizo fallar el juego.

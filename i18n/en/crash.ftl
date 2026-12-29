@@ -64,6 +64,8 @@ crash-missing-mod = { $who ->
 
 crash-mixin = “{ $name }” couldn't hook its code into the game. This happens when a mod is made for a different version of Minecraft or gets in another mod's way. Update it, or turn it off.
 
+crash-loading = The mod “{ $name }” didn't load, and the game stopped. This happens when it is made for a different version of Minecraft or has an error in it. Update it, or turn it off.
+
 crash-disk-full = The disk ran out of space, and the game couldn't save a file. Free up some space: “{ space-title }” shows what takes up the most.
 
 crash-gpu = The game ran on the weaker graphics card “{ $used }”, although the computer has a stronger one, “{ $better }”. { $os ->
@@ -100,6 +102,8 @@ crash-suspect-gone = “{ $name }” has been removed since then. If the crash d
 crash-suspect-updated = “{ $name }” has been updated since then (it was { $then }, now it's { $now }), so the error may already be fixed.
 
 crash-suspect-off = Turn off “{ $name }” and repeat the same steps in the game. Then turn the mod back on and compare results.
+
+crash-suspect-several = The report doesn't show which of these mods is to blame. Check them one at a time, starting with “{ $name }”: turn it off, repeat the same steps in the game, and turn it back on. If the crash is gone without one of the mods, that mod is most likely the cause.
 
 crash-no-suspect = The report doesn't show which mod is to blame. If the crash keeps happening, open the report and show it to whoever put your mods together, or to the mod's author.
 

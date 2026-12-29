@@ -64,6 +64,8 @@ crash-missing-mod = { $who ->
 
 crash-mixin = “{ $name }” modu kodunu oyuna ekleyemedi. Mod başka bir Minecraft sürümü için yapılmışsa ya da başka bir modu engelliyorsa böyle olur. Güncelle — ya da kapat.
 
+crash-loading = “{ $name }” modu yüklenmedi ve oyun durdu. Mod başka bir Minecraft sürümü için yapılmışsa ya da içinde hata varsa böyle olur. Güncelle — ya da kapat.
+
 crash-disk-full = Diskte yer kalmadı, oyun dosya yazamadı. Yer aç: “{ space-title }” bölümünde en çok neyin yer kapladığı görünür.
 
 crash-gpu = Oyun zayıf ekran kartı “{ $used }” ile çalıştı, oysa bilgisayarda daha güçlüsü var — “{ $better }”. { $os ->
@@ -100,6 +102,8 @@ crash-suspect-gone = “{ $name }” modu o zamandan beri kaldırılmış. Çök
 crash-suspect-updated = “{ $name }” modu o zamandan beri güncellendi (önceki: { $then }, şimdiki: { $now }) — hata düzelmiş olabilir.
 
 crash-suspect-off = “{ $name }” modunu kapat ve oyunda aynı adımları tekrarla. Sonra modu yeniden açıp sonucu karşılaştır.
+
+crash-suspect-several = Rapora bakılırsa bu modlardan hangisinin suçlu olduğu belli değil. Tek tek dene, “{ $name }” moduyla başla: onu kapat, oyunda aynı adımları tekrarla ve yeniden aç. Modlardan biri kapalıyken çökme olmuyorsa sorun büyük olasılıkla ondadır.
 
 crash-no-suspect = Rapora bakılırsa hangi modun suçlu olduğu belli değil. Çökme tekrarlanırsa raporu aç ve mod paketini hazırlayana ya da modun yapımcısına göster.
 

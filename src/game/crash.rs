@@ -3,6 +3,8 @@
 //! plain answers: what the game was busy with, which mods were involved, did it come back since, what to try.
 //! Only reads files; nothing here changes the game folder.
 
+#[path = "crash_cause.rs"]
+mod cause;
 #[path = "fabric_error.rs"]
 mod fabric_error;
 
@@ -10,6 +12,7 @@ use crate::game::changes::Batch;
 use crate::game::jar::json_str;
 use crate::game::model::{Item, Kind, Report};
 use crate::time::{mtime, now};
+use std::cell::RefCell;
 use std::cmp::Reverse;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fs::{self, File};
@@ -101,7 +104,7 @@ pub struct Crash {
     pub title: String,
     pub error: String,
     pub resolution: Vec<String>, // localized loader causes and current versions, never sent to GitHub
-    pub details: Vec<String>, // more lines for those who know, such as the loader's own words
+    pub details: Vec<String>, // more lines for those who know: the loader's own words, the errors behind the first one
     pub target: Option<Target>,
     pub packs: Vec<(String, Option<PathBuf>)>, // resource packs that were on and change the target; the file if still there
     pub shader: String,                        // "" not said, "(off)", or the shader pack's name
@@ -128,6 +131,13 @@ pub struct Missing {
     pub class: String,         // "dev.architectury.event.Event"
     pub owner: Option<String>, // the installed mod (or "Minecraft") that has it: then its version is the wrong one
     pub member: bool,          // a method or a field went missing, not a whole class
+}
+
+impl Crash {
+    /// Does its title, its error or one of those behind it have these words?
+    fn says(&self, s: &str) -> bool {
+        [&self.title, &self.error].into_iter().chain(&self.details).any(|l| l.contains(s))
+    }
 }
 
 /// Crashes with one cause, newest first.
@@ -217,6 +227,7 @@ struct Mods<'a> {
     items: &'a [Item],
     pkg: HashMap<&'a str, Option<usize>>,
     ids: HashMap<&'a str, usize>,
+    mixins: RefCell<HashMap<String, Option<usize>>>, // whose a mixin file is, once asked
 }
 
 impl<'a> Mods<'a> {
@@ -235,7 +246,7 @@ impl<'a> Mods<'a> {
                 ids.entry(id).or_insert(i);
             }
         }
-        Mods { items, pkg, ids }
+        Mods { items, pkg, ids, mixins: Default::default() }
     }
 
     /// "net.caffeinemc.mods.sodium.client.X" -> Sodium: the longest known package prefix, up to 4 levels.
@@ -247,6 +258,23 @@ impl<'a> Mods<'a> {
 
     fn by_id(&self, id: &str) -> Option<usize> {
         self.ids.get(id).copied()
+    }
+
+    /// Whose mixin file this is: the mod's that says so, else the one's that has it in its jar (a Forge mod names it only
+    /// in its manifest). Nobody's when different mods have it.
+    fn by_mixins(&self, file: &str) -> Option<usize> {
+        *self.mixins.borrow_mut().entry(file.to_string()).or_insert_with(|| {
+            let has = |it: &Item| crate::game::jar::open_jar(&it.path).is_some_and(|z| z.index_for_name(file).is_some());
+            let mods = || (0..self.items.len()).filter(|&i| self.items[i].kind == Kind::Mod);
+            let mut found: Vec<usize> = mods().filter(|&i| self.items[i].local.mixins.iter().any(|m| m == file)).collect();
+            if found.is_empty() {
+                found = mods().filter(|&i| has(&self.items[i])).collect();
+            }
+            found.sort_by_key(|&i| !self.items[i].enabled);
+            let first = *found.first()?;
+            let same = |i: &usize| !self.items[*i].enabled || self.items[*i].local.id == self.items[first].local.id;
+            found.iter().all(same).then_some(first)
+        })
     }
 
     fn suspect(&self, i: Option<usize>, id: &str, why: Why, then: &HashMap<String, (String, String)>) -> Suspect {
@@ -511,18 +539,29 @@ fn touches(names: &HashSet<String>, t: &Target) -> bool {
     })
 }
 
-fn read_report(path: &Path, text: &str, r: &Report, mods: &Mods, names: &mut Names) -> Crash {
+/// `told`: the errors the report tells without their whole chain, with what is behind them if that is known by now.
+fn read_report(path: &Path, text: &str, told: &[cause::Told], r: &Report, mods: &Mods, names: &mut Names) -> Crash {
     let line = |key: &str| text.lines().find_map(|l| l.strip_prefix(key)).unwrap_or("").trim().to_string();
     let error = text.lines().skip_while(|l| !l.starts_with("Description:")).skip(1).find(|l| !l.trim().is_empty()).unwrap_or("").trim().to_string();
     let head = text.split("A detailed walkthrough").next().unwrap_or("");
     let frames = frames(head);
     let d = details(text);
     let target = d.target.map(|(kind, id)| Target { kind, what: word(kind), name: names.of(r, mods, kind, &id), id });
-    let java = java_wanted(head);
-    let suspects = suspects_in(head, &frames, target.as_ref(), java.as_ref(), &d.known, r, mods);
+    // The errors behind the first one: what the loader or the log told, then the report's own chain.
+    let mut chain: Vec<String> = told.iter().flat_map(|t| std::iter::once(t.error.as_str()).chain(cause::errors(&t.behind))).map(String::from).collect();
+    let all = format!("{}\n{head}", chain.join("\n"));
+    chain.extend(head.lines().filter(|l| l.starts_with("Caused by: ")).map(|l| l.trim().to_string()));
+    let mut seen = HashSet::new();
+    chain.retain(|l| seen.insert(l.trim_start_matches("Caused by: ").to_string()));
+    chain.truncate(24);
+    let java = java_wanted(&all);
+    let suspects = suspects_in(head, told, &frames, target.as_ref(), java.as_ref(), &d.known, r, mods);
     let packs = target.as_ref().map(|t| packs_changing(&d.packs_on, t, r)).unwrap_or_default();
     let title = line("Description:");
-    let key = key(&title, &error, frames.first().map_or("", |f| f.1));
+    // The loader's report has one title and error for any mod that would not load: what it lists tells them apart. What
+    // only the log knows is not in the key: the log goes, the report stays.
+    let list: String = told.iter().filter(|t| t.loader).map(|t| format!("|{} {}", t.id, t.error)).collect();
+    let key = key(&title, &(error.clone() + &list), frames.first().map_or("", |f| f.1));
     Crash {
         source: Source::Report,
         path: path.to_path_buf(),
@@ -531,7 +570,7 @@ fn read_report(path: &Path, text: &str, r: &Report, mods: &Mods, names: &mut Nam
         title,
         error,
         resolution: Vec::new(),
-        details: Vec::new(),
+        details: chain,
         target,
         packs,
         shader: d.shader,
@@ -540,7 +579,7 @@ fn read_report(path: &Path, text: &str, r: &Report, mods: &Mods, names: &mut Nam
         key,
         gpu: weaker_card(&d.device, &d.cards).map(|(used, better)| Gpu { used, better, java: None }),
         java: java.map(|(_, need, have)| (need, have)),
-        missing: missing_in(head, mods),
+        missing: missing_in(&all, mods),
     }
 }
 
@@ -617,19 +656,65 @@ fn details(text: &str) -> Details {
     d
 }
 
+/// The mods whose mixin did not go in, as an error says: "… from mod iris failed injection check"; the Mixin of Forge
+/// names no mod, only the mod's file: "… in pehkui.mixins.json:X failed injection check". One taken out since counts if
+/// the report knew it (`known`).
+fn failed_mixin(line: &str, known: &HashMap<String, (String, String)>, mods: &Mods) -> Vec<(Option<usize>, String)> {
+    if line.trim_start().starts_with("at ") || !["FAILED", "failure", "failed"].iter().any(|w| line.contains(w)) {
+        return Vec::new();
+    }
+    let named = if line.contains("from mod ") { named_ids(line) } else { Vec::new() };
+    let mut out: Vec<_> = named.into_iter().map(|id| (mods.by_id(id), id.to_string())).filter(|(i, id)| i.is_some() || known.contains_key(id)).collect();
+    if out.is_empty() {
+        let file = line.split([' ', '[', ']', ':', '(', ')', ',']).find(|w| w.ends_with(".json") && !w.contains("refmap"));
+        out.extend(file.and_then(|f| mods.by_mixins(f)).map(|i| (Some(i), mods.items[i].local.id.clone())));
+    }
+    out
+}
+
+/// The mod whose file the game could not read, by its log: ">> Errors in element create:gear:", and the next line,
+/// "…: Failed to parse create:gear.json from pack mod/addon". The pack is the mod that has the file.
+fn unread_file(line: &str, mods: &Mods) -> Option<usize> {
+    if let Some((_, pack)) = line.split_once(" from pack ") {
+        let pack = pack.trim().trim_start_matches("mod/");
+        return mods.by_id(pack.split(':').next()?).or_else(|| mods.items.iter().position(|it| it.file == pack));
+    }
+    mods.by_id(line.strip_prefix(">> Errors in element ")?.split(':').next()?)
+}
+
 /// The mods involved in a report's crash: those the error names outright (a mixin of theirs that failed, a class
-/// made for a newer Java), the one whose block or mob the game was busy with, and those in the stack trace.
-fn suspects_in(head: &str, frames: &[(usize, &str)], target: Option<&Target>, java: Option<&(String, u32, u32)>, known: &HashMap<String, (String, String)>, r: &Report, mods: &Mods) -> Vec<Suspect> {
+/// made for a newer Java), the one that would not load, the one whose block or mob the game was busy with, and those
+/// in the stack trace. `told`: see `read_report`.
+#[allow(clippy::too_many_arguments)] // all the parts of one report
+fn suspects_in(head: &str, told: &[cause::Told], frames: &[(usize, &str)], target: Option<&Target>, java: Option<&(String, u32, u32)>, known: &HashMap<String, (String, String)>, r: &Report, mods: &Mods) -> Vec<Suspect> {
     let mut hits: Vec<(Option<usize>, String, Why)> = Vec::new();
-    for l in head.lines().filter(|l| l.contains("from mod ") && (l.contains("FAILED") || l.contains("failure") || l.contains("failed"))) {
-        for id in named_ids(l) {
-            if let Some(i) = mods.by_id(id) {
-                hit(&mut hits, Some(i), id, Why::Named);
-            }
-        }
+    let id = |i: usize| mods.items[i].local.id.as_str();
+    let behind = || told.iter().flat_map(|t| cause::errors(&t.behind));
+    for (i, id) in behind().chain(head.lines()).flat_map(|l| failed_mixin(l, known, mods)) {
+        hit(&mut hits, i, &id, Why::Named);
     }
     if let Some(i) = java.and_then(|(class, ..)| mods.by_class(class)) {
-        hit(&mut hits, Some(i), &mods.items[i].local.id, Why::Named);
+        hit(&mut hits, Some(i), id(i), Why::Named);
+    }
+    let (packs, elements): (Vec<&str>, Vec<&str>) = behind().partition(|l| l.contains(" from pack "));
+    for i in packs.into_iter().chain(elements).filter_map(|l| unread_file(l, mods)) {
+        hit(&mut hits, Some(i), id(i), Why::Owner);
+    }
+    // The mods that would not load. The loader names them, but the error behind may name another one.
+    let named = !hits.is_empty();
+    for t in told.iter().filter(|t| !t.id.is_empty()) {
+        let why = if named || t.vague() { Why::Code } else { Why::Named };
+        match mods.by_id(&t.id) {
+            Some(i) => hit(&mut hits, Some(i), &t.id, why),
+            None if known.contains_key(&t.id) => hit(&mut hits, None, &t.id, why),
+            None => {}
+        }
+    }
+    let stacks: Vec<_> = told.iter().flat_map(|t| self::frames(&t.behind)).collect();
+    walk(mods, &stacks, known, &mut hits);
+    // The report's own stack is then the loader's, where it tells of the failure: the mods in it have no part in it.
+    if !hits.is_empty() && told.iter().any(|t| t.loader) && told.iter().all(|t| !t.vague() || !t.behind.is_empty()) {
+        return mods.suspects(hits, &stacks, known);
     }
     if let Some(ns) = target.and_then(|t| t.id.split(':').next()).filter(|ns| *ns != "minecraft")
         && let Some(i) = mods.by_id(ns)
@@ -642,7 +727,7 @@ fn suspects_in(head: &str, frames: &[(usize, &str)], target: Option<&Target>, ja
             hit(&mut hits, Some(i), &it.local.id, Why::Mixin);
         }
     }
-    mods.suspects(hits, frames, known)
+    mods.suspects(hits, &[&stacks, frames].concat(), known)
 }
 
 /// Resource packs that were on then (`on`) and change the very thing the game broke on; the file if still there.
@@ -722,6 +807,7 @@ struct Session {
     packs: Option<Vec<String>>,            // the resource pack files that were on
     started: bool, // reached the menu or a world, even if it later crashed
     played: Option<bool>,                  // went into a world and was closed the normal way; None: log not read to the end
+    heard: cause::Heard,                   // what its log has for the crash reports
 }
 
 /// "[19:06:20] [main/INFO]: …" -> seconds of the day. Forge and NeoForge write the day too, its month in the system's
@@ -753,19 +839,24 @@ struct Log {
     world: bool, // a world of one's own started, or a server was joined
     menu: bool,
     clean: bool, // "Stopping!": the game was closed, it did not crash
+    heard: cause::Heard,
 }
 
-/// `whole`: read to the end, looking for a refused start too; else stop once the start is known.
-fn read_log(lines: impl Iterator<Item = String>, whole: bool) -> Log {
+/// `whole`: read to the end, looking for a refused start too; else stop once the start is known. `asks`: what the
+/// crash reports leave out, looked for in a log read whole.
+fn read_log(lines: impl Iterator<Item = String>, whole: bool, asks: &[cause::Ask]) -> Log {
     let mut log = Log::default();
+    let mut ear = cause::Ear::new(if whole { asks } else { &[] });
     let (mut explaining, mut listing) = (false, false);
     for l in lines {
-        if let Some(t) = tod(&l) {
+        let at = tod(&l);
+        if let Some(t) = at {
             log.first.get_or_insert(t);
             log.last = Some(t);
             explaining = false; // the next log line: the explanation is over
             listing = false;
         }
+        ear.hear(&l, at.map(|t| (t - log.first.unwrap_or(t)).rem_euclid(86400)));
         if listing {
             // "\t- sodium 0.9.2+mc26.3"; the parts inside a mod come indented under it.
             if let Some((id, ver)) = l.strip_prefix("\t- ").and_then(|m| m.split_once(' ')) {
@@ -826,6 +917,7 @@ fn read_log(lines: impl Iterator<Item = String>, whole: bool) -> Log {
             explaining = true;
         }
     }
+    log.heard = ear.done();
     // A change of a mod that did not go in is only a warning when the game went on without it.
     if log.world || log.menu {
         log.failed = None;
@@ -836,7 +928,7 @@ fn read_log(lines: impl Iterator<Item = String>, whole: bool) -> Log {
 /// Game starts from `logs/`, oldest first. The newest few are read through, to look for a refused start;
 /// of the ones before, only how they started (the mods are listed at the top, the packs soon after);
 /// of the oldest, only the first line. `latest` is the last game's log, already read.
-fn sessions(root: &Path, offset: i64, latest: Log) -> Vec<Session> {
+fn sessions(root: &Path, offset: i64, latest: Log, asks: &[cause::Ask]) -> Vec<Session> {
     let dir = root.join("logs");
     let mut names: Vec<(String, u32, PathBuf)> = fs::read_dir(&dir)
         .into_iter()
@@ -856,15 +948,15 @@ fn sessions(root: &Path, offset: i64, latest: Log) -> Vec<Session> {
     let mut out = Vec::new();
     for (k, (date, _, path)) in names.into_iter().enumerate() {
         let log = match k {
-            k if k >= full => read_log(lines(&path, 64 << 20), true),
-            k if k >= head => read_log(lines(&path, 4 << 20), false),
+            k if k >= full => read_log(lines(&path, 64 << 20), true, asks),
+            k if k >= head => read_log(lines(&path, 4 << 20), false, &[]),
             _ => Log { first: lines(&path, 1 << 16).find_map(|l| tod(&l)), ..Default::default() },
         };
         let Some(t) = log.first else { continue };
         let local = format!("{date} {:02}:{:02}:{:02}", t / 3600, t / 60 % 60, t % 60);
         let Some(start) = parse_local(&local).map(|s| (s - offset).max(0) as u64) else { continue };
         let played = (k >= full).then_some(log.world && log.clean);
-        out.push(Session { start, local, path, started: log.failed.is_none() && (log.world || log.menu), failed: log.failed, mods: log.mods, packs: log.packs, played });
+        out.push(Session { start, local, path, started: log.failed.is_none() && (log.world || log.menu), failed: log.failed, mods: log.mods, packs: log.packs, played, heard: log.heard });
     }
     // The last game: its log has times but no date. It ends at the file's time; it began as long before as it ran.
     let path = dir.join("latest.log");
@@ -872,7 +964,7 @@ fn sessions(root: &Path, offset: i64, latest: Log) -> Vec<Session> {
         let start = mtime(&path).saturating_sub((last - first).rem_euclid(86400) as u64);
         let local = local_text(start, offset);
         let played = Some(latest.world && latest.clean);
-        out.push(Session { start, local, path, started: latest.failed.is_none() && (latest.world || latest.menu), failed: latest.failed, mods: latest.mods, packs: latest.packs, played });
+        out.push(Session { start, local, path, started: latest.failed.is_none() && (latest.world || latest.menu), failed: latest.failed, mods: latest.mods, packs: latest.packs, played, heard: latest.heard });
     }
     out
 }
@@ -1090,8 +1182,19 @@ pub fn analyse(root: &Path, r: &Report, batches: &[Batch]) -> Vec<Group> {
     let mods = Mods::new(&r.items);
     let mut names = Names::new(root);
     let reports = newest(&root.join("crash-reports"), report_file, 10);
+    // One file at a time: a report is read, understood and let go.
+    // An empty report (the game closed before it was written) says nothing: it is no card of its own.
+    let read = |p: &Path| fs::read_to_string(p).ok().filter(|t| !t.trim().is_empty());
+    let (mut list, mut asks): (Vec<Crash>, Vec<cause::Ask>) = Default::default();
+    for p in &reports {
+        let Some(text) = read(p) else { continue };
+        let told = cause::told(&text);
+        let crash = read_report(p, &text, &told, r, &mods, &mut names);
+        asks.extend(cause::Ask::new(list.len(), p, &text, told));
+        list.push(crash);
+    }
     let latest_path = root.join("logs").join("latest.log");
-    let latest = read_log(lines(&latest_path, 64 << 20), true);
+    let latest = read_log(lines(&latest_path, 64 << 20), true, &asks);
     // Local time: a crash report gives both its own time and the file's; else the last log line and the file's.
     let offset = reports
         .iter()
@@ -1105,15 +1208,20 @@ pub fn analyse(root: &Path, r: &Report, batches: &[Batch]) -> Vec<Group> {
         })
         .map_or(0, |d| (d as f64 / 900.0).round() as i64 * 900);
 
-    // One file at a time: a report is read, understood and let go.
-    // An empty report (the game closed before it was written) says nothing: it is no card of its own.
-    let read = |p: &PathBuf| fs::read_to_string(p).ok().filter(|t| !t.trim().is_empty());
-    let mut list: Vec<Crash> = reports.iter().filter_map(|p| Some(read_report(p, &read(p)?, r, &mods, &mut names))).collect();
+    let sessions = sessions(root, offset, latest, &asks);
+    // The reports that left the real error out are read again, now with it.
+    for (k, ask) in asks.iter().enumerate() {
+        let c = &list[ask.crash];
+        let time = parse_local(&c.time).unwrap_or(c.unix as i64 + offset);
+        let told = sessions.iter().find_map(|s| s.heard.answer(k, ask, time - parse_local(&s.local)?));
+        if let Some((told, text)) = told.and_then(|t| Some((t, read(&c.path)?))) {
+            list[ask.crash] = read_report(&c.path.clone(), &text, &told, r, &mods, &mut names);
+        }
+    }
     for p in newest(root, java_file, 5) {
         let text: Vec<String> = lines(&p, 8 << 20).collect();
         list.push(read_driver(&p, &text.join("\n"), &mods, offset));
     }
-    let sessions = sessions(root, offset, latest);
     for (k, s) in sessions.iter().enumerate() {
         let Some((first, rest)) = &s.failed else { continue };
         // A crash report written during this game tells more: skip the log then.
@@ -1164,7 +1272,7 @@ pub fn analyse(root: &Path, r: &Report, batches: &[Batch]) -> Vec<Group> {
         } else {
             g.after = None; // the specific conflict is not evidence against a recent batch
         }
-        let short = |c: &Crash| c.source == Source::NoMemory || c.error.contains("OutOfMemoryError") || c.title.contains("OutOfMemoryError");
+        let short = |c: &Crash| c.source == Source::NoMemory || c.says("OutOfMemoryError");
         if g.crashes.iter().any(short) {
             let more = g.newest().source != Source::NoMemory;
             g.memory = crate::launcher::official::memory(root, &r.profile).map(|now| Memory { now, pc, give: give(now, pc, more) });
@@ -1304,8 +1412,9 @@ fn missing_in(text: &str, mods: &Mods) -> Option<Missing> {
         if !class.contains('.') || class.starts_with("java.") {
             return None;
         }
-        let game = class.starts_with("net.minecraft.") || class.starts_with("com.mojang.");
-        let owner = if game { Some("Minecraft".to_string()) } else { mods.by_class(&class).map(|i| mods.items[i].name().to_string()) };
+        const NOT_MODS: [(&str, &str); 5] = [("net.minecraft.", "Minecraft"), ("com.mojang.", "Minecraft"), ("net.neoforged.", "NeoForge"), ("net.minecraftforge.", "Forge"), ("net.fabricmc.loader.", "Fabric Loader")];
+        let game = NOT_MODS.iter().find(|(p, _)| class.starts_with(p));
+        let owner = if let Some((_, name)) = game { Some(name.to_string()) } else { mods.by_class(&class).map(|i| mods.items[i].name().to_string()) };
         Some(Missing { class, owner, member })
     })
 }
@@ -1432,9 +1541,9 @@ pub fn advice(g: &Group) -> Vec<Tip> {
     out
 }
 
-/// Does the error or the title of one of the group's crashes have these words?
+/// Does one of the group's crashes have these words?
 fn said(g: &Group, s: &str) -> bool {
-    g.crashes.iter().any(|c| c.error.contains(s) || c.title.contains(s))
+    g.crashes.iter().any(|c| c.says(s))
 }
 
 /// Memory: the game's own, or the whole computer's.
@@ -1484,7 +1593,7 @@ fn error_tips(g: &Group, real: &[&Suspect], out: &mut Vec<Tip>) {
         say(t!("crash-java-newer"), None);
     }
     if let Some(m) = g.crashes.iter().find_map(|c| c.missing.as_ref()) {
-        let caller = real.iter().copied().find(|s| s.why == Why::Code && m.owner.as_ref() != Some(&s.name));
+        let caller = real.iter().copied().find(|s| matches!(s.why, Why::Code | Why::Named) && m.owner.as_ref() != Some(&s.name));
         // The mod that looked, by its name, or "some mod".
         let (who, name) = caller.map_or(("some", ""), |s| ("named", s.name.as_str()));
         let part = m.class.rsplit_once('.').map_or(m.class.as_str(), |(p, _)| p);
@@ -1494,10 +1603,12 @@ fn error_tips(g: &Group, real: &[&Suspect], out: &mut Vec<Tip>) {
             None => say(t!("crash-missing-mod", who = who, name = name, part = part), None),
         }
     }
-    if (said(g, "MixinApplyError") || said(g, "InvalidInjectionException") || said(g, "MixinTransformerError") || said(g, "Mixin apply"))
-        && let Some(s) = c.suspects.iter().find(|s| s.why == Why::Named)
-    {
-        say(t!("crash-mixin", name = &s.name), versions(s));
+    if let Some(s) = c.suspects.iter().find(|s| s.why == Why::Named) {
+        if said(g, cause::MIXIN) || said(g, "Mixin apply") {
+            say(t!("crash-mixin", name = &s.name), versions(s));
+        } else if c.source == Source::Report && g.crashes.iter().all(|c| c.java.is_none() && c.missing.is_none()) {
+            say(t!("crash-loading", name = &s.name), versions(s));
+        }
     }
     if said(g, "No space left on device") || said(g, "not enough space on the disk") {
         say(t!("crash-disk-full"), Some(Help::Cleanup));
@@ -1532,12 +1643,15 @@ fn cause_tips(g: &Group, real: &[&Suspect], out: &mut Vec<Tip>) {
         blame_shaders = true;
     }
     // With shaders blamed, "switch Iris off" would only say the same thing the hard way.
-    let top = real.iter().copied().find(|s| !(blame_shaders && shader_loader(s)));
-    match top {
+    let left: Vec<&Suspect> = real.iter().copied().filter(|s| !(blame_shaders && shader_loader(s))).collect();
+    // Nobody is named, and the report shows several mods at work: none of them is to be told apart from the others.
+    let several = left.iter().filter(|s| s.enabled).count() > 1 && !left.iter().any(|s| matches!(s.why, Why::Named | Why::Owner));
+    match left.first() {
         // A crash that stopped coming back needs no experiments.
         _ if g.quiet() => {}
         Some(s) if s.path.is_none() => say(t!("crash-suspect-gone", name = &s.name)),
         Some(s) if !s.then.is_empty() && !s.now.is_empty() && s.then != s.now => say(t!("crash-suspect-updated", name = &s.name, then = &s.then, now = &s.now)),
+        Some(s) if s.enabled && several => say(t!("crash-suspect-several", name = &s.name)),
         Some(s) if s.enabled => say(t!("crash-suspect-off", name = &s.name)),
         None if c.source == Source::Report && c.suspects.is_empty() && c.missing.is_none() => say(t!("crash-no-suspect")),
         None if c.source == Source::Report && real.is_empty() => say(t!("crash-only-engine")),
@@ -1639,7 +1753,7 @@ mod tests {
     }
     use crate::game::model::Local;
 
-    fn jar(file: &str, id: &str, packages: &[&str]) -> Item {
+    pub(super) fn jar(file: &str, id: &str, packages: &[&str]) -> Item {
         let local = Local {
             id: id.into(),
             name: file.into(),
@@ -1697,7 +1811,7 @@ Details:
         let r = Report { items, ..Default::default() };
         let mods = Mods::new(&r.items);
         let root = std::env::temp_dir().join(format!("modivi-crash-{}", std::process::id()));
-        let c = read_report(Path::new("crash.txt"), REPORT, &r, &mods, &mut Names::new(&root));
+        let c = read_report(Path::new("crash.txt"), REPORT, &[], &r, &mods, &mut Names::new(&root));
         assert_eq!(c.target.as_ref().map(|t| (t.what, t.id.as_str())), Some(("блок", "minecraft:iron_ore")));
         assert_eq!((c.shader.as_str(), c.memory.as_str()), ("(off)", "12288 MiB"));
         assert_eq!(c.gpu.as_ref().map(|g| (g.used.as_str(), g.better.as_str())), Some(("Intel(R) UHD Graphics", "NVIDIA GeForce GTX 1650")));
@@ -1708,7 +1822,7 @@ Details:
         assert!(c.suspects[2].engine);
         // The same error with other numbers is the same crash.
         let other = REPORT.replace("19:07:34", "19:02:54").replace("java:24", "java:25");
-        assert_eq!(read_report(Path::new("b.txt"), &other, &r, &mods, &mut Names::new(&root)).key, c.key);
+        assert_eq!(read_report(Path::new("b.txt"), &other, &[], &r, &mods, &mut Names::new(&root)).key, c.key);
     }
 
     #[test]
@@ -1721,7 +1835,7 @@ Details:
         let fabric = "\tFabric Mods:\n\t\tgeode: GEODE Ores 0.9\n\t\t\tgeode_impl: GEODE Impl 0.9\n\t\tglowmod: Glow Mod 2.0\n\t\tsodium: Sodium 0.9.2\n";
         let neo = "\tMod List: \n\t\tgeode-0.9.jar                                     |GEODE Ores                    |geode                         |0.9                 |Manifest: NOSIGNATURE\n\t\tglow-2.0.jar                                      |Glow Mod                      |glowmod                       |2.0                 |Manifest: NOSIGNATURE\n";
         assert!(REPORT.contains(fabric));
-        let c = read_report(Path::new("crash.txt"), &REPORT.replace(fabric, neo), &r, &mods, &mut Names::new(&root));
+        let c = read_report(Path::new("crash.txt"), &REPORT.replace(fabric, neo), &[], &r, &mods, &mut Names::new(&root));
         let glow = c.suspects.iter().find(|s| s.why == Why::Mixin).map(|s| (s.name.as_str(), s.then.as_str()));
         assert_eq!(glow, Some(("Glow Mod", "2.0")));
 
@@ -1730,7 +1844,7 @@ Details:
 [22:56:36.923] [main/INFO] [loading.moddiscovery.ModDiscoverer/SCAN]: Found mod file \"[1.21.1] SecurityCraft v1.10.1.jar\" [locator: {mods folder locator at C:\\mc\\mods}]
 [22:56:37.778] [main/INFO] [loading.moddiscovery.ModDiscoverer/SCAN]: Found library file \"kotlinforforge-5.11.0-all.jar\" [locator: x]
 [12:14:52] [main/INFO] [ne.mi.fm.lo.mo.ModDiscoverer/SCAN]: Found mod file jei-1.20.1-forge-15.2.0.jar of type MOD with provider {mods folder locator at C:\\mc\\mods}";
-        let l = read_log(log.lines().map(String::from), false);
+        let l = read_log(log.lines().map(String::from), false, &[]);
         let files: Vec<&str> = l.mods.iter().map(|(f, _)| f.as_str()).collect();
         assert_eq!(files, ["neoforge-21.1.228-universal.jar", "[1.21.1] SecurityCraft v1.10.1.jar", "jei-1.20.1-forge-15.2.0.jar"]);
         assert_eq!(l.first, Some(22 * 3600 + 56 * 60 + 36));
@@ -1773,7 +1887,7 @@ More details:
 \t - Mod 'Sodium Extra' (sodium-extra) 0.5.4 requires any version of fabric-api, which is missing!
 \tat net.fabricmc.loader.impl.FormattedException.ofLocalized(FormattedException.java:51) ~[fabric-loader.jar:?]
 [12:00:02] [main/INFO]: Stopping!";
-        let read = read_log(log.lines().map(String::from), true);
+        let read = read_log(log.lines().map(String::from), true, &[]);
         let (first, rest) = read.failed.unwrap();
         assert_eq!(first, "Incompatible mods found!");
         assert_eq!(rest.len(), 5);
@@ -1787,13 +1901,13 @@ More details:
 [12:01:00] [Server thread/INFO]: Starting integrated minecraft server version 26.3
 [13:00:00] [Server thread/INFO]: Stopping server
 [13:00:03] [Render thread/INFO]: Stopping!";
-        let read = read_log(calm.lines().map(String::from), true);
+        let read = read_log(calm.lines().map(String::from), true, &[]);
         assert!(read.world && read.clean);
-        assert!(read_log("[12:00:00] [main/INFO]: Loading Minecraft".lines().map(String::from), true).failed.is_none());
+        assert!(read_log("[12:00:00] [main/INFO]: Loading Minecraft".lines().map(String::from), true, &[]).failed.is_none());
         // A mixin that did not go in, and the game played on without it.
         let warned = calm.replace("[12:01:00]", "[12:00:30] [main/WARN]: Mixin apply for mod glow failed glow.mixins.json:X from mod glow -> net.Y\n[12:01:00]");
-        assert!(read_log(warned.lines().map(String::from), true).failed.is_none());
-        assert!(read_log(warned.lines().take(2).map(String::from), true).failed.is_some());
+        assert!(read_log(warned.lines().map(String::from), true, &[]).failed.is_none());
+        assert!(read_log(warned.lines().take(2).map(String::from), true, &[]).failed.is_some());
     }
 
     /// Forge and NeoForge write the day in `latest.log` as well, the month in the system's language.
@@ -1809,7 +1923,7 @@ More details:
         let groups = analyse(&root, &Report::default(), &[]);
         assert_eq!(groups.iter().map(|g| (g.newest().source, g.newest().unix)).collect::<Vec<_>>(), [(Source::Startup, T0)]);
         let menu = format!("{log}[18Nov2026 11:07:42.100] [Render thread/INFO] [net.minecraft.client.Minecraft/]: Stopping!");
-        assert!(read_log(menu.lines().map(String::from), true).menu);
+        assert!(read_log(menu.lines().map(String::from), true, &[]).menu);
         let _ = fs::remove_dir_all(&root);
     }
 
@@ -1890,7 +2004,7 @@ More details:
 [18:39:36] [main/INFO]: SpongePowered MIXIN Subsystem
 [18:40:03] [Render thread/INFO]: Reloading ResourceManager: vanilla, sodium, file/Fresh.zip, geo/runtime
 [18:40:04] [Render thread/INFO]: not read: the start is known";
-        let l = read_log(log.lines().map(String::from), false);
+        let l = read_log(log.lines().map(String::from), false, &[]);
         let listed: Vec<String> = l.mods.iter().map(|(a, b)| format!("{a} {b}")).collect();
         assert_eq!(listed, ["fabricloader 0.20.1", "minecraft 26.3", "sodium 0.9.2", "voxy 0.2.6"]);
         assert_eq!(l.packs, Some(vec!["Fresh.zip".to_string()]));
@@ -1905,6 +2019,7 @@ More details:
             packs: Some(packs.iter().map(|p| p.to_string()).collect()),
             started: true,
             played: Some(false),
+            heard: Default::default(),
         };
         let before = [("sodium", "0.9.1"), ("distanthorizons", "2.3")];
         let sessions = [s(1, &before, &[]), s(2, &before, &[]), s(3, &[("sodium", "0.9.2"), ("voxy", "0.2.6")], &["Fresh.zip"])];
@@ -1987,14 +2102,14 @@ More details:
     // ---------- watching while the window is open ----------
 
     /// A file with its own time, as the game would have left it.
-    fn put(path: &Path, text: &[u8], at: u64) {
+    pub(super) fn put(path: &Path, text: &[u8], at: u64) {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, text).unwrap();
         File::options().write(true).open(path).unwrap().set_modified(SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(at)).unwrap();
     }
 
     /// 2026-11-18 11:06:40 UTC: the logs below are written in UTC, so the local time is the same.
-    const T0: u64 = 1_795_000_000;
+    pub(super) const T0: u64 = 1_795_000_000;
 
     /// The game crashed while it was open: its log grew all the time, which counts for nothing, then a crash report
     /// came. It is read once it is written, and told about once.

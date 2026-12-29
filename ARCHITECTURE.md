@@ -98,7 +98,7 @@ Every module and what it does.
 | `src/game/popular.rs` | A test run by hand: popular modpacks read as game folders, to look for false alarms |
 | `src/game/version.rs` | Version numbers and the rules mods write about them (Fabric and Quilt, Forge and NeoForge Maven ranges), which of two copies is newer |
 | `src/game/variants.rs` | A project's versions as the versions window shows them: one line per number, re-uploads once, the files of one number as its variants (told apart by the version's name), the one **Install** takes |
-| `src/game/crash.rs`, `fabric_error.rs` | Crash reports, game logs, JVM crashes, suspects, grouping, what changed, suggestions; Fabric's refusal to start, read from its own message |
+| `src/game/crash.rs`, `crash_cause.rs`, `fabric_error.rs` | Crash reports, game logs, JVM crashes, suspects, grouping, what changed, suggestions; the error behind the one a report names, from the report or the log of the same launch; Fabric's refusal to start, read from its own message |
 | `src/game/care.rs`, `data/known.txt` | Pinned versions, incompatibilities the mods do not declare, abandoned mods and similar ones |
 | `src/game/ahead.rs`, `src/screens/ahead.rs` | How many updates go in, counted before anyone asks, by the same `together.rs`; when that is done, and when Modrinth is asked again |
 | `src/game/install.rs` | What installing brings: the fitting versions of the mods asked for and all they need; reckoned with `together.rs`, once more with a newer loader if the one here is too old; another version of the mod that needs nothing here changed |

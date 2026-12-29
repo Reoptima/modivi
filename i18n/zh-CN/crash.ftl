@@ -51,6 +51,8 @@ crash-missing-mod = { $who ->
 
 crash-mixin = “{ $name }”没能把自己的代码放进游戏里。模组是为另一个 Minecraft 版本做的，或者和别的模组冲突时，就会这样。请更新它，或者把它关掉。
 
+crash-loading = 模组“{ $name }”没有加载成功，游戏停止了。模组是为另一个 Minecraft 版本做的，或者本身有错误时，就会这样。请更新它，或者把它关掉。
+
 crash-disk-full = 磁盘满了，游戏没法写入文件。请腾出一些空间：在“{ space-title }”里可以看到什么占得最多。
 
 crash-gpu = 游戏用的是较弱的显卡“{ $used }”，可电脑里有更强的——“{ $better }”。{ $os ->
@@ -87,6 +89,8 @@ crash-suspect-gone = “{ $name }”后来已经被移除了。如果不再崩�
 crash-suspect-updated = “{ $name }”后来更新过了（以前是 { $then }，现在是 { $now }）——错误也许已经修好了。
 
 crash-suspect-off = 关闭“{ $name }”，在游戏中重复相同操作。然后重新启用该模组并比较结果。
+
+crash-suspect-several = 从报告里看不出是这些模组中哪一个的错。请逐个检查，先从“{ $name }”开始：把它关掉，在游戏中重复相同操作，再重新打开。如果关掉某个模组后不再崩溃，问题很可能就出在它身上。
 
 crash-no-suspect = 从报告里看不出是哪个模组的错。如果还崩溃，就打开报告，给帮你装模组的人或者模组作者看。
 

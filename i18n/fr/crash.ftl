@@ -64,6 +64,8 @@ crash-missing-mod = { $who ->
 
 crash-mixin = « { $name } » n'a pas réussi à intégrer son code dans le jeu. Cela arrive quand le mod est fait pour une autre version de Minecraft ou gêne un autre mod. Mets-le à jour – ou désactive-le.
 
+crash-loading = Le mod « { $name } » ne s'est pas chargé et le jeu s'est arrêté. Cela arrive quand il est fait pour une autre version de Minecraft ou qu'il contient une erreur. Mets-le à jour – ou désactive-le.
+
 crash-disk-full = Il n'y a plus de place sur le disque, et le jeu n'a pas pu écrire un fichier. Libère de la place : dans « { space-title } », tu vois ce qui en prend le plus.
 
 crash-gpu = Le jeu tournait sur la carte graphique la plus faible, « { $used } », alors que l'ordinateur en a une plus forte : « { $better } ». { $os ->
@@ -100,6 +102,8 @@ crash-suspect-gone = « { $name } » a été retiré depuis. Si le plantage ne
 crash-suspect-updated = « { $name } » a été mis à jour depuis (c'était { $then }, c'est { $now }) – l'erreur est peut-être déjà corrigée.
 
 crash-suspect-off = Désactive « { $name } » et refais les mêmes actions dans le jeu. Réactive ensuite le mod et compare le résultat.
+
+crash-suspect-several = Le rapport ne montre pas lequel de ces mods est en cause. Vérifie-les un par un, en commençant par « { $name } » : désactive-le, refais les mêmes actions dans le jeu, puis réactive-le. Si le plantage disparaît sans l'un des mods, c'est très probablement lui.
 
 crash-no-suspect = Le rapport ne montre pas quel mod est en cause. Si le plantage revient, ouvre le rapport et montre-le à celui qui a rassemblé les mods ou à l'auteur du mod.
 

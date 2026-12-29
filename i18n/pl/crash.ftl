@@ -64,6 +64,8 @@ crash-missing-mod = { $who ->
 
 crash-mixin = „{ $name }” nie mógł wbudować swojego kodu w grę. Tak bywa, gdy mod jest zrobiony dla innej wersji Minecraft albo przeszkadza innemu modowi. Zaktualizuj go — albo wyłącz.
 
+crash-loading = Mod „{ $name }” się nie wczytał i gra się zatrzymała. Tak bywa, gdy jest zrobiony dla innej wersji Minecraft albo ma w sobie błąd. Zaktualizuj go — albo wyłącz.
+
 crash-disk-full = Na dysku skończyło się miejsce i gra nie mogła zapisać pliku. Zwolnij miejsce: w sekcji „{ space-title }” widać, co zajmuje najwięcej.
 
 crash-gpu = Gra działała na słabszej karcie graficznej „{ $used }”, chociaż w komputerze jest mocniejsza — „{ $better }”. { $os ->
@@ -100,6 +102,8 @@ crash-suspect-gone = „{ $name }” został od tamtej pory schowany. Jeśli cra
 crash-suspect-updated = „{ $name }” od tamtej pory się zaktualizował (było { $then }, jest { $now }) — możliwe, że błąd już naprawiono.
 
 crash-suspect-off = Wyłącz „{ $name }” i powtórz te same czynności w grze. Potem włącz mod ponownie i porównaj wynik.
+
+crash-suspect-several = Z raportu nie widać, który z tych modów jest winny. Sprawdzaj je po jednym, zacznij od „{ $name }”: wyłącz go, powtórz te same czynności w grze i włącz go z powrotem. Jeśli bez któregoś moda crash się nie pojawia, najpewniej chodzi o niego.
 
 crash-no-suspect = Z raportu nie widać, który mod jest winny. Jeśli crash się powtarza — otwórz raport i pokaż go temu, kto składał mody, albo autorowi moda.
 

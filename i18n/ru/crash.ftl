@@ -75,6 +75,8 @@ crash-missing-mod = { $who ->
        *[some] Какой-то мод
     } ищет часть другого мода ({ $part }), а её нет. Скорее всего, нужен ещё один мод: на странице мода написано, что он требует.
 crash-mixin = «{ $name }» не смог встроить свой код в игру. Так бывает, когда мод сделан для другой версии Minecraft или мешает другому моду. Обнови его — или выключи.
+# The mod loader could not load this mod, and the report names nobody else. The button shows its other versions.
+crash-loading = Мод «{ $name }» не загрузился, и игра остановилась. Так бывает, когда он сделан для другой версии Minecraft или в нём ошибка. Обнови его — или выключи.
 # { space-title }: this program's page that shows what takes space (its button opens it).
 crash-disk-full = На диске закончилось место, и игра не смогла записать файл. Освободи место: в разделе «{ space-title }» видно, что занимает больше всего.
 # The game ran on the weaker of two graphics cards. $used, $better: their names. $os: "windows", "macos" or
@@ -115,6 +117,8 @@ crash-suspect-gone = «{ $name }» с тех пор уже убран. Если 
 # $then, $now: its version at the crash and now.
 crash-suspect-updated = «{ $name }» с тех пор обновился (было { $then }, стало { $now }) — возможно, ошибку уже исправили.
 crash-suspect-off = Выключи «{ $name }» и повтори те же действия в игре. Затем включи мод обратно и сравни результат.
+# Several mods were at work when it broke, and nothing tells which one is to blame. $name: the first of them.
+crash-suspect-several = По отчёту не видно, какой из этих модов виноват. Проверяй по одному, начни с «{ $name }»: выключи его, повтори те же действия в игре и включи обратно. Если без какого-то мода вылета нет, дело, скорее всего, в нём.
 crash-no-suspect = По отчёту не видно, какой мод виноват. Если вылет повторяется — открой отчёт и покажи его тому, кто собирал моды, или автору мода.
 # Only mods like Sodium or Fabric API, that almost every error passes through, are in the error.
 crash-only-engine = В ошибке видны только моды, через которые проходит почти всё, — сами они виноваты редко. Если вылет повторяется, покажи отчёт автору одного из них.
