@@ -1091,6 +1091,32 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    /// A `.jsonc` file (JSON with comments, as Resourceful Config writes) in the view: whose it is, a note over a setting,
+    /// and a change that leaves every comment and trailing comma as it was.
+    #[test]
+    fn a_jsonc_file_in_the_view() {
+        let root = crate::testkit::temp("tune-jsonc");
+        std::fs::create_dir_all(root.join("config")).unwrap();
+        let path = root.join("config/demo.jsonc");
+        let text = "{\n  // Whether blocks break.\n  \"destroyBlocks\": true,\n  \"spawns\": {\n    /* Range: 0 ~ 8 */\n    \"most\": 4, // a day\n  },\n}\n";
+        std::fs::write(&path, text).unwrap();
+        let demo = crate::testkit::item("mods/demo.jar", crate::game::model::Local { id: "demo".into(), ..Default::default() });
+        let config = crate::game::model::Config { path: path.clone(), rel: "demo.jsonc".into(), owner: Some(0), broken: None, good: None, before: None };
+        let r = Report { items: vec![demo], configs: vec![config], ..Default::default() };
+        assert!(matches!(target_of(&r, &r.items[0].path), Some(Target::Mod { files, .. }) if files == [path.clone()]));
+        let words = Words::default();
+        let mut f = read_file(&root, &path, &words);
+        assert_eq!((f.format, f.loose), (Format::Json, false));
+        assert_eq!(f.rows.iter().map(|r| r.name.as_str()).collect::<Vec<_>>(), ["Destroy blocks", "Most"]);
+        assert_eq!(f.rows[0].about.as_deref(), Some("Whether blocks break."));
+        let es = f.entries.clone().unwrap();
+        f.text = config::edit(f.format, &f.text, &es[1], &Val::Num("6".into())).unwrap();
+        f.reparse(&words);
+        assert!(f.dirty() && f.entries.is_ok());
+        assert_eq!(f.text, text.replace("4, // a day", "6, // a day"));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     /// YAML files of mods in the settings view, as JSON and TOML are: rows by part, names from the mod's language
     /// file, a range from a comment, and the look before saving. Made-up files as mods write YAML: a far-land mod's
     /// client file, a web map's, a Bukkit-style one with what is left out.

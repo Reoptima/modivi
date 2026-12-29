@@ -217,10 +217,12 @@ mod tests {
         fs::write(dir.join("notes.txt"), "not a plugin").unwrap();
         fs::create_dir_all(dir.join("Essentials")).unwrap();
         fs::write(dir.join("Essentials/config.yml"), "ops-name-color: '4'\n").unwrap();
+        fs::write(dir.join("Essentials/kits.jsonc"), "{ /* one a day */ \"daily\": true, }").unwrap();
         fs::write(dir.join("Essentials/motd.txt"), "Hello").unwrap();
         let r = report(&root, "paper");
         let cf = configs(&root, &r.items);
-        assert!(matches!(&cf[..], [c] if c.rel == "plugins/Essentials/config.yml" && r.items[c.owner.unwrap()].file == "Essentials.jar"), "only what a settings view reads");
+        assert_eq!(cf.iter().map(|c| c.rel.as_str()).collect::<Vec<_>>(), ["plugins/Essentials/config.yml", "plugins/Essentials/kits.jsonc"], "only what a settings view reads");
+        assert!(cf.iter().all(|c| r.items[c.owner.unwrap()].file == "Essentials.jar"));
         let names: Vec<(&str, &str, bool)> = r.items.iter().map(|it| (it.name(), it.local.version.as_str(), it.enabled)).collect();
         assert_eq!(names.len(), 6, "{names:?}");
         let shop = r.items.iter().find(|it| it.local.id == "Shop").unwrap();

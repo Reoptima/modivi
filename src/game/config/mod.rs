@@ -27,7 +27,7 @@ use std::path::Path;
 
 #[derive(Clone, Copy, Debug, PartialEq, Hash)]
 pub enum Format {
-    Json, // JSON and JSON5 alike: comments, trailing commas, bare keys, single quotes
+    Json, // JSON, JSON5 and JSONC alike: comments, trailing commas, bare keys, single quotes
     Toml,
     Properties,
     Yaml,  // the plain kind: "key: value" lines nested by indentation (`yaml::entries` says what is left out)
@@ -53,7 +53,7 @@ fn ext(path: &Path) -> String {
 /// their text (`read`).
 pub fn format_of(path: &Path) -> Option<Format> {
     match ext(path).as_str() {
-        "json" | "json5" => Some(Format::Json),
+        "json" | "json5" | "jsonc" => Some(Format::Json),
         "toml" => Some(Format::Toml),
         "properties" => Some(Format::Properties),
         "yaml" | "yml" => Some(Format::Yaml),
@@ -297,6 +297,7 @@ mod tests {
         assert_eq!(f("config/a.snbt", include_str!("../../../data/test/made-up-ftb.snbt")), Some(Format::Snbt));
         assert_eq!(f("config/a.ini", "; a note\n[video]\nwidth = 800\n[sound]\nwidth = 3\n"), Some(Format::Lines));
         assert_eq!(f("config/a.json", ""), Some(Format::Json), "a name that says it");
+        assert_eq!(f("config/a.jsonc", "{\n  // Whether blocks break.\n  \"destroyBlocks\": true,\n}"), Some(Format::Json));
         // No settings: a mod's own data line, a list of numbers, a key written twice, a text, nothing, something
         // binary, FTB's quests, an old copy.
         for (name, text) in [

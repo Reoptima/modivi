@@ -88,7 +88,7 @@ lets you give one of them another key.
 
 - **Mod settings without starting the game.** Modivi reads the files in `config/` (up to four folders deep, up to
   2 MB each):
-  - JSON and JSON5 (comments, trailing commas, unquoted keys, single quotes);
+  - JSON, JSON5 and JSONC (comments, trailing commas, unquoted keys, single quotes);
   - TOML;
   - Java `.properties`;
   - YAML, the plain kind: nested `key: value` lines. Lists, `[…]`/`{…}` values, `|`/`>` texts, anchors and

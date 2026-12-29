@@ -772,6 +772,28 @@ mod tests {
     use crate::game::prefs::{save_mark, save_setting, setting, settings_path};
     use crate::testkit::fabric_mod as item;
 
+    /// A mod's `.jsonc` settings from the list to their repair: listed as its mod's, then broken, told on its line and put
+    /// back from the good copy.
+    #[test]
+    fn jsonc_settings_from_the_list_to_the_repair() {
+        crate::i18n::set("ru");
+        let root = crate::testkit::temp("scan-jsonc");
+        fs::create_dir_all(root.join("config")).unwrap();
+        let path = root.join("config/demo-client.jsonc");
+        let good = "{\n  // Whether blocks break.\n  \"destroyBlocks\": true,\n}\n";
+        fs::write(&path, good).unwrap();
+        let items = vec![item("other.jar", "other", "1", &[], &[]), item("demo.jar", "demo", "1", &[], &[])];
+        let list = configs(&root, &items);
+        assert!(matches!(&list[..], [c] if c.owner == Some(1) && c.rel == "demo-client.jsonc" && c.broken.is_none()));
+        fs::write(&path, "{\n  // Whether blocks break.\n  \"destroyBlocks\": tr").unwrap();
+        let configs = configs(&root, &items);
+        assert_eq!(configs[0].broken.as_ref().map(|b| b.line), Some(3));
+        let r = Report { profile: crate::testkit::fabric_game(), items, configs, ..Default::default() };
+        let (issues, _) = check(&r, &HashMap::new());
+        assert!(issues.iter().any(|i| matches!(&i.fix, Some((_, Fix::Write { path: p, text, .. })) if *p == path && text == good)), "{issues:?}");
+        let _ = fs::remove_dir_all(&root);
+    }
+
     /// What the files say is written again only when it changed, whatever order it is kept in.
     #[test]
     fn the_same_is_not_written_again() {

@@ -1491,6 +1491,11 @@ mod tests {
         assert!(Arc::ptr_eq(&first[0], &again[0]));
         let other = read_tunes(vec![w()], first.clone(), "en_us");
         assert!(!Arc::ptr_eq(&first[0], &other[0]));
+        // JSON with comments, under a name of its own.
+        let noted = dir.join("config").join("cool.jsonc");
+        std::fs::write(&noted, "{\n  // Whether the fog is there.\n  \"showFog\": true,\n}\n").unwrap();
+        let t = read_mod(Want { owner: None, name: "cool.jsonc".into(), jar: None, files: vec![(noted, "cool.jsonc".into())] }, 1, "ru_ru");
+        assert_eq!(t.rows.iter().map(|r| t.name(r)).collect::<Vec<_>>(), ["Show fog"]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
