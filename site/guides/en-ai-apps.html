@@ -1,0 +1,81 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AI apps (beta) · Modivi</title>
+<meta name="description" content="Modivi has no AI of its own. It can let an AI app on the same computer (Claude, ChatGPT with Codex, LM Studio or any other that connects programs over MCP) read the state of the game and, with a…">
+<link rel="canonical" href="https://modivi.me/guides/en-ai-apps.html">
+<link rel="alternate" hreflang="en" href="https://modivi.me/guides/en-ai-apps.html">
+<link rel="alternate" hreflang="ru" href="https://modivi.me/guides/ru-ai-apps.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Modivi">
+<meta property="og:title" content="AI apps (beta) · Modivi">
+<meta property="og:description" content="Modivi has no AI of its own. It can let an AI app on the same computer (Claude, ChatGPT with Codex, LM Studio or any other that connects programs over MCP) read the state of the game and, with a…">
+<meta property="og:url" content="https://modivi.me/guides/en-ai-apps.html">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:image" content="https://modivi.me/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Modivi, a mod and world manager for Minecraft: Java Edition">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon.png"><link rel="apple-touch-icon" href="../assets/icon.png"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../guide.css"><body><header><a href="en.html"><img width="32" alt="" src="../assets/m.svg"> Modivi · Guides</a><a href="ru-ai-apps.html">Русский</a></header><main><h1>AI apps (beta)</h1>
+<p>Modivi has no AI of its own. It can let an AI app on the same computer (Claude, ChatGPT with Codex, LM Studio or any
+other that connects programs over <a href="https://modelcontextprotocol.io">MCP</a>) read the state of the game and, with a
+separate permission, change it. All of it is off until the player turns it on in <strong>Settings → AI apps</strong>.</p>
+<h2 id="what-it-may-do">What it may do</h2>
+<table>
+<thead>
+<tr>
+<th>Tick</th>
+<th>What the app gets</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Let AI apps ask Modivi</strong></td>
+<td>The game&#39;s version and loader, the mods, the problems Modivi found, crashes, settings, the names of the worlds, and Modrinth&#39;s catalog for this version</td>
+</tr>
+<tr>
+<td><strong>They may change the game</strong></td>
+<td>Installing, updating and switching mods on and off, resource packs and shaders, updating the loader, and changing settings of the game and of mods</td>
+</tr>
+<tr>
+<td><strong>Do it at once, without the “Apply” button</strong></td>
+<td>The same, without a question for each change</td>
+</tr>
+</tbody></table>
+<p>Turning off a tick turns off the ones under it. The app is told at its next question that access is off.</p>
+<p>It cannot delete anything for good, trim worlds or put them back from copies, install files that are not from Modrinth,
+change Java&#39;s arguments or the game&#39;s memory, or change Modivi&#39;s settings and its own permissions. A path to a file is
+not accepted from it in any form.</p>
+<h2 id="how-a-change-is-made">How a change is made</h2>
+<p>The app sends what it wants, not files or steps. Modivi works out the plan: what comes along, which versions go
+together, what does not fit and why. The window shows the whole plan before anything is changed, with the app&#39;s own
+words apart, as Modivi does not check them. <strong>Apply</strong> carries it out as one change, <strong>Decline</strong> drops it, and the app
+learns which it was. If the game&#39;s files changed while the question was open, the plan is worked out anew and shown
+again.</p>
+<ul>
+<li>If a mod to be switched off has blocks or items in worlds, the plan names these worlds and Modivi copies them first.
+If a copy fails or there is no room for it, the mod stays.</li>
+<li>While the game is open, the change waits until it is closed.</li>
+<li>Each change is marked “Made by the AI app” in <strong>What Modivi changed</strong> and is undone there like any other (<a href="en-history.html">Backups
+and undo</a>).</li>
+</ul>
+<p>Where the app decides by itself, the home page shows what it did, with <strong>Put it back as it was</strong>. Some changes wait for
+the player even then: a mod that is new and has few downloads, a mod file that could not be read, worlds that could not
+be copied, and an undo that would take things out of worlds.</p>
+<h2 id="connecting">Connecting</h2>
+<p><strong>Connect…</strong> opens a window with a button for Claude and one for ChatGPT. Modivi writes a description of itself to
+<code>.minecraft/modivi/connect/</code> and asks the app to show it; the player presses <strong>Install</strong> in Claude or <strong>Connect</strong> in
+ChatGPT. Claude shows a red warning there, as it does for every extension that comes from a file. For other apps,
+<strong>Copy the setting</strong> gives the <code>mcpServers</code> text. Modivi does not change the settings of these apps itself.</p>
+<p>The app starts Modivi without a window (<code>--mcp</code>) from the place where its file lies. A Modivi in Downloads or a
+temporary folder therefore offers to move first, and after a move it has to be connected again. On macOS, a Modivi
+opened right from the disk image, or not moved to Applications with Finder, runs from a temporary place: it can be
+connected once it is opened from Applications. If ChatGPT still has the old place, remove the Modivi plugin there and
+connect it anew.</p>
+<h2 id="privacy">Privacy</h2>
+<p>Modivi&#39;s answers go to the app the player connected, and from there to its maker&#39;s servers, by that app&#39;s own rules.
+Modivi leaves out the system user name, the player&#39;s name and UUID, paths outside the game folder, server addresses,
+the chat, and values of settings that look like passwords or keys. The questions themselves add one kind of request to
+the network: Modrinth, for the catalog and versions, as the window makes too.</p>
+<p>Texts written by others (descriptions of mods, lines of logs) are passed on short and marked as quotes, and the app is
+told not to follow instructions in them. An AI can still be wrong or be misled, which is why the plan is shown first by
+default.</p>
+</main><footer><a href="en.html">All guides</a> · <a href="../index.html">Modivi home</a> · <a href="https://github.com/Reoptima/modivi">GitHub</a> · <a href="../../docs/en/ai-apps.md">Markdown</a></footer></body></html>

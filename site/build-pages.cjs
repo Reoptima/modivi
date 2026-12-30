@@ -45,7 +45,7 @@ function head(lang,title,text,pages){
 }
 const base='../docs/'
 fs.mkdirSync('guides',{recursive:true})
-const pages=['check','my-mods','worlds','history','game-and-mods','together','find','pick-mods','crashes','search','accessibility','modivi','performance','install']
+const pages=['check','my-mods','worlds','history','game-and-mods','together','ai-apps','find','pick-mods','crashes','search','accessibility','modivi','performance','install']
 function html(lang,title,body,text,page,orig=''){
  const pages={en:'guides/en'+page+'.html',ru:'guides/ru'+page+'.html'},twin=(lang==='ru'?'en':'ru')+page
  const t=(en,ru)=>lang==='ru'?ru:en
