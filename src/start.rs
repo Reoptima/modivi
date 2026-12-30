@@ -173,7 +173,9 @@ pub fn ring(root: &Path) {
 #[cfg(unix)]
 pub fn ring(root: &Path) {
     use std::io::Write;
-    let _ = std::os::unix::net::UnixStream::connect(door(root)).and_then(|mut door| door.write_all(ASKS));
+    if let Some(mut door) = knock(root) {
+        let _ = door.write_all(ASKS);
+    }
 }
 
 /// What is said at the door by `ring`; a second start says nothing.
@@ -183,7 +185,15 @@ const ASKS: &[u8] = b"?";
 /// Elsewhere a program cannot move another one's window: it asks that one to come forward itself (`listen`).
 #[cfg(unix)]
 fn show(root: &Path) -> bool {
-    std::os::unix::net::UnixStream::connect(door(root)).is_ok()
+    knock(root).is_some()
+}
+
+/// At the door, if a window holds the folder. That somebody answers is not enough: a window that has let go of it (`let_go`)
+/// does so until it closes, while an AI app's Modivi may hold the folder.
+#[cfg(unix)]
+fn knock(root: &Path) -> Option<std::os::unix::net::UnixStream> {
+    window(root)?;
+    std::os::unix::net::UnixStream::connect(door(root)).ok()
 }
 
 #[cfg(unix)]
@@ -196,14 +206,20 @@ fn door(root: &Path) -> PathBuf {
 #[cfg(unix)]
 pub fn listen(root: &Path, come: impl Fn() + Send + 'static, asked: impl Fn() + Send + 'static) {
     use std::io::Read;
-    if HELD.lock().unwrap_or_else(|e| e.into_inner()).is_none() {
+    let holds = || HELD.lock().unwrap_or_else(|e| e.into_inner()).is_some();
+    if !holds() {
         return; // the door is that of the window that holds the folder
     }
     let _ = std::fs::remove_file(door(root)); // left by one that fell
     if let Ok(calls) = std::os::unix::net::UnixListener::bind(door(root)) {
         std::thread::spawn(move || calls.incoming().flatten().for_each(|mut call| {
             let _ = call.set_read_timeout(Some(Duration::from_secs(1)));
-            if call.read(&mut [0]).is_ok_and(|n| n > 0) { asked() } else { come() }
+            match call.read(&mut [0]) {
+                // The next window has the folder and is not at the door yet: it looks for what was left once it opens.
+                Ok(1..) if !holds() => {}
+                Ok(1..) => asked(),
+                _ => come(),
+            }
         }));
     }
 }
@@ -343,7 +359,7 @@ mod tests {
         std::fs::copy(&path, root.join("copy")).unwrap();
         assert!(os::hold(&hold_path(&other)).is_err(), "no Modivi's folder there: it cannot be told");
         #[cfg(unix)]
-        {
+        let told = {
             let (tell, told) = std::sync::mpsc::channel();
             assert!(!show(&root), "nobody answers yet");
             let asks = tell.clone();
@@ -351,7 +367,8 @@ mod tests {
             assert!(show(&root) && told.recv_timeout(Duration::from_secs(5)) == Ok("come"), "asked to come forward");
             ring(&root);
             assert_eq!(told.recv_timeout(Duration::from_secs(5)), Ok("asks"));
-        }
+            told
+        };
         #[cfg(windows)]
         {
             let (tell, told) = std::sync::mpsc::channel();
@@ -378,12 +395,25 @@ mod tests {
         let Turn::Mine(mine) = turn(&root, Duration::ZERO) else { panic!("free") };
         assert!(mine.is_some() && matches!(turn(&root, Duration::from_millis(300)), Turn::Busy));
         assert!(take(&root).is_none() && !show(&root));
+        // The window that has let go is still at the door: it is asked for nothing.
+        #[cfg(unix)]
+        let nothing = || {
+            ring(&root);
+            told.recv_timeout(Duration::from_millis(300)).is_err()
+        };
+        #[cfg(unix)]
+        assert!(nothing(), "an AI app's Modivi has the folder");
         let done = std::thread::spawn(move || {
             std::thread::sleep(Duration::from_millis(300));
             drop(mine);
         });
         assert!(only(&root, &[]) && done.is_finished(), "opened after the change");
         let_go();
+        #[cfg(unix)]
+        {
+            let _next = hold(&root, "1").unwrap();
+            assert!(nothing(), "the next window has it");
+        }
         // Where nothing can be held, Modivi just opens.
         let blocked = other.join("modivi");
         std::fs::write(&blocked, b"a file where the folder should be").unwrap();
