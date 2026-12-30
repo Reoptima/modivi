@@ -78,7 +78,7 @@ Name: zhCN; MessagesFile: "compiler:Default.isl,zh-CN.isl"
 
 [Files]
 ; Always replaced: a beta and the release after it have the same number, and Inno Setup would keep the beta.
-Source: "{#Exe}"; DestDir: "{app}"; DestName: "Modivi.exe"; Flags: ignoreversion
+Source: "{#Exe}"; DestDir: "{app}"; DestName: "Modivi.exe"; Flags: ignoreversion; BeforeInstall: PutAside
 
 [Icons]
 Name: "{userprograms}\Modivi"; Filename: "{app}\Modivi.exe"
@@ -94,6 +94,7 @@ Type: files; Name: "{app}\Modivi.exe.new"
 Type: files; Name: "{app}\Modivi.exe.download"
 Type: files; Name: "{app}\Modivi.exe.old"
 Type: files; Name: "{app}\Modivi.exe.del"
+Type: files; Name: "{app}\Modivi.exe.del?"
 ; The folder too, if it was there before the installer.
 Type: dirifempty; Name: "{app}"
 
@@ -210,6 +211,51 @@ begin
   DesktopBox.SetBounds(Memo.Left, Memo.Top + Memo.Height - DesktopBox.Height, Memo.Width, DesktopBox.Height);
   DesktopBox.Anchors := [akLeft, akRight, akBottom];
   Memo.Height := Memo.Height - DesktopBox.Height - ScaleY(8);
+end;
+
+{ An AI app may keep Modivi open without a window (Modivi.exe --mcp), for days. `AppMutex` does not tell of it, and there
+  is nothing for the player to close. Windows does not let such a program be replaced, only renamed: it goes on under one
+  of the names an update gives it, and the next Modivi that starts deletes it (`net::update::sweep`). }
+function Runs(Exe: String): Boolean;
+begin
+  Result := FileExists(Exe) and not SaveStringToFile(Exe, '', True);
+end;
+
+procedure PutAside;
+var
+  Exe, Gone: String;
+  I: Integer;
+begin
+  Exe := ExpandConstant('{app}\Modivi.exe');
+  if not Runs(Exe) then
+    Exit;
+  for I := 1 to 9 do
+  begin
+    Gone := Exe + '.del';
+    if I > 1 then
+      Gone := Gone + IntToStr(I);
+    DeleteFile(Gone);
+    if RenameFile(Exe, Gone) then
+      Exit;
+  end;
+end;
+
+{ Before the uninstallation they are told to close (`os::Bell::to_leave`): one closes after the question it works at. }
+function CreateEvent(Rights: LongWord; All, Rung: Integer; Name: String): LongWord;
+external 'CreateEventW@kernel32.dll stdcall uninstallonly';
+function SetEvent(Event: LongWord): Integer;
+external 'SetEvent@kernel32.dll stdcall uninstallonly';
+
+procedure CurUninstallStepChanged(Step: TUninstallStep);
+var
+  I: Integer;
+begin
+  if Step <> usUninstall then
+    Exit;
+  SetEvent(CreateEvent(0, 1, 0, 'ModiviLeave'));
+  for I := 1 to 100 do
+    if Runs(ExpandConstant('{app}\Modivi.exe')) or Runs(ExpandConstant('{app}\Modivi.exe.del')) then
+      Sleep(200);
 end;
 
 function DesktopToo: Boolean;

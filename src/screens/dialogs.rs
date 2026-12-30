@@ -367,6 +367,7 @@ pub(crate) struct Ask {
     pub(crate) not_moved: Option<crate::world::copies_move::NotMoved>, // a move that did not start: its window, until it is answered
     pub(crate) precheck: bool,
     pub(crate) agreed: Vec<String>, // what the question being answered told of, for the task it makes (`App::agreeing`)
+    pub(crate) ai: Option<crate::mcp::plan_view::Going>, // the task being made is an AI app's
     pub(crate) seq: u64,
 }
 
@@ -762,6 +763,7 @@ impl App {
         self.wait_window(ctx); // «Жду»: the mods to wait for
         self.beside_window(ctx); // a newer version beside: its question, and what came of it
         self.sharing_windows(ctx);
+        self.ai_windows(ctx); // an AI app's plan; the one that connects them
         self.welcome_window(ctx); // over everything: on a first start it comes before the rest
     }
 

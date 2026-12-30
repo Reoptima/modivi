@@ -34,6 +34,13 @@ pub const UPDATE_BETAS: &str = "update_betas";
 pub const UPDATE_CHECKED: &str = "update_checked";
 /// The Modivi version whose article «Что нового» was shown.
 pub const NEWS_SEEN: &str = "news_seen";
+/// An AI app of the player's may ask Modivi about the game (`mcp`): true; anything else: it may not.
+pub const AI_TOOLS: &str = "ai_tools";
+/// The same may change the game by plans the player agrees to; and without asking the player each time.
+pub const AI_DEEDS: &str = "ai_deeds";
+pub const AI_ALONE: &str = "ai_alone";
+/// Where Modivi's file lay when an AI app was connected to it.
+pub const AI_EXE: &str = "ai_exe";
 /// Digests of crash events hidden from Home, scoped to their installation.
 pub const HIDDEN_CRASHES: &str = "hidden_crashes";
 /// Whether the catalog hides the mods already installed.
@@ -95,6 +102,19 @@ pub fn set_main(root: &Path) {
 /// The game folder Modivi was started with (`set_main`): the official launcher's, unless another was given.
 pub fn main_root() -> PathBuf {
     MAIN.get().cloned().unwrap_or_default()
+}
+
+/// The games that are only looked at (`only_look`).
+static LOOKED: std::sync::RwLock<Vec<PathBuf>> = std::sync::RwLock::new(Vec::new());
+
+/// From now on nothing is written while the game in `root` is read, Modivi's own caches and copies too: for a Modivi
+/// another program runs (`mcp`), beside the one with a window.
+pub fn only_look(root: &Path) {
+    LOOKED.write().unwrap_or_else(|e| e.into_inner()).push(root.to_path_buf());
+}
+
+pub fn looks(root: &Path) -> bool {
+    LOOKED.read().unwrap_or_else(|e| e.into_inner()).iter().any(|r| r == root)
 }
 
 /// The app's folder for what is not about one game (the settings, the icon cache): in the folder it was started

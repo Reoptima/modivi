@@ -176,7 +176,7 @@ impl App {
         if !std::mem::replace(&mut self.update.let_go, true)
             && let Ok(exe) = std::env::current_exe()
         {
-            if !self.place.came() && (side(&exe, "old").exists() || side(&exe, "del").exists()) {
+            if !self.place.came() && side(&exe, "old").exists() {
                 self.log.push(t!("update-done", version = CURRENT));
             }
             #[cfg(windows)]

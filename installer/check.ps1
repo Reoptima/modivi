@@ -44,9 +44,19 @@ foreach ($time in @('first', '', $false), @('asked for the desktop', '/DESKTOP=1
 Assert 'the shortcut leads to it' ((Get-Target) -eq "$App\Modivi.exe")
 Assert 'the list of programs has no version' (-not (Get-ItemProperty $entry).DisplayVersion)
 
+# An AI app keeps Modivi open, without a window, until it closes its input.
+$how = New-Object Diagnostics.ProcessStartInfo "$App\Modivi.exe", '--mcp'
+$how.UseShellExecute = $false
+$how.RedirectStandardInput = $true
+$open = [Diagnostics.Process]::Start($how)
+Invoke-Quiet $Setup
+Assert 'the exe goes in beside an open one' ((Get-FileHash "$App\Modivi.exe").Hash -eq (Get-FileHash $Exe).Hash)
+Assert 'which goes on under another name' ((Test-Path "$App\Modivi.exe.del") -and -not $open.HasExited)
+
 # What an update that was cut off leaves.
 Set-Content "$App\Modivi.exe.old", "$App\Modivi.exe.download" 'x'
 Invoke-Uninstall $App
+Assert 'the open one was told to close' $open.HasExited
 Assert 'nothing is left' (-not ((Test-Path $App) -or (Test-Path $Shortcut) -or (Test-Path $Desktop) -or (Test-Path $entry)))
 Assert 'the player''s things stay' (Test-Path "$Kept\kept.txt")
 

@@ -34,6 +34,8 @@ recreate a removed installation entry in the Modrinth App database.
 - **Confirmation first** for:
   - updates (with the changelog);
   - a mod that others depend on;
+  - an older version of a mod, or the undo of its installation, when worlds have its blocks or items: the question names
+    these worlds and offers to copy them first;
   - several files at once;
   - a loader install, and the first start with mods;
   - the game's memory;

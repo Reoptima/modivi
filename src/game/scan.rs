@@ -303,14 +303,17 @@ pub fn scan_local(root: &Path, profile: &Profile) -> Report {
     let t = Instant::now();
     let cache_path = cache_file(root);
     let kept = fs::read(&cache_path).unwrap_or_default();
-    let cache: HashMap<String, Local> = serde_json::from_slice(&kept).unwrap_or_default();
+    let mut cache: HashMap<String, Local> = serde_json::from_slice(&kept).unwrap_or_default();
+    if super::prefs::looks(root) {
+        cache.retain(|_, l| l.problem.is_empty()); // its words may be in the window's language
+    }
     let (mut items, stray, nested) = files(root);
     let sure = read_all(&mut items, &cache, profile.reader());
     let keep: BTreeMap<String, &Local> =
         items.iter().zip(&sure).filter(|(_, sure)| **sure).map(|(i, _)| (i.path.to_string_lossy().into_owned(), &i.local)).collect();
     // In one order each time, and written only when something in it changed.
     let keep = serde_json::to_vec(&keep).unwrap_or_default();
-    if keep != kept {
+    if keep != kept && !super::prefs::looks(root) {
         let _ = fs::create_dir_all(home(root));
         let _ = fs::write(&cache_path, keep);
     }
@@ -380,6 +383,12 @@ fn cache_file(root: &Path) -> PathBuf {
     for e in fs::read_dir(home(root)).into_iter().flatten().flatten() {
         let file = e.file_name().to_string_lossy().into_owned();
         if file.starts_with("cache") && file.ends_with(".json") && file != name {
+            if super::prefs::looks(root) {
+                if file.starts_with(&format!("cache-{READ}")) {
+                    return e.path(); // the window's, as good for reading
+                }
+                continue;
+            }
             let _ = fs::remove_file(e.path());
         }
     }

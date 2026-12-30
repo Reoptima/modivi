@@ -118,6 +118,8 @@ search-go-support = { support-title }
 search-go-game = Oyun seç
     .words = oyun sürümü yükleme başlatıcı launcher Prism Modrinth App CurseForge ATLauncher
 
+search-go-ai = { mcp-title }
+    .words = yapay zeka AI claude chatgpt codex mcp bağla
 search-go-wait = { setup-wait-title }
     .words = bekle bekleme saniye zamanlayıcı geri sayım sil hemen düğme bekleme
 

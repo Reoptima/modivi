@@ -15,6 +15,7 @@ mod fault;
 mod game;
 mod launcher;
 mod matching;
+mod mcp;
 mod net;
 mod no_window;
 mod os;
@@ -83,6 +84,7 @@ enum Msg {
     Access(access::System),                           // the system's accessibility settings, read again
     Place(place::view::Event), // Modivi in the Start menu, and its file moved to a lasting place
     Own(own_server::view::Msg),                       // «Свой сервер»: a folder picked, the server read, its answer
+    Ai(mcp::plan_view::Msg), // an AI app's plan found and worked out, one being connected
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -165,6 +167,7 @@ struct App {
     update: update_view::Update,    // Modivi's own new version
     place: place::view::Place,      // Modivi in the Start menu, and where its own file lies
     support: support::Support,      // a quiet way to support Modivi: the card on «Ещё», a rare note
+    ai: mcp::plan_view::Ai,         // the player's AI apps: what they may do, and what one asks for
     own_crash: own_crash::view::OwnCrash, // Modivi closed last time because of an error of its own: one line on the first page
     tour: Option<tour::Tour>,
     learning: tour::Learning,
@@ -200,6 +203,10 @@ fn main() -> eframe::Result {
     let given = start::Given::read(std::env::args_os().skip(1));
     let root = given.root.unwrap_or_else(game_dir);
     prefs::set_main(&root); // the settings are read from here, whichever game is shown
+    if given.mcp {
+        mcp::serve(&root); // before all that writes or opens a window
+        return Ok(());
+    }
     if !given.check {
         own_crash::watch(&root);
     }
@@ -486,13 +493,8 @@ fn warnings(r: &Report, fixes: &[Fix]) -> (Vec<usize>, Vec<String>, Vec<world::m
         .into_iter()
         .map(|(i, users)| t!("main-needed-by", name = r.items[i].name(), users = short_list(&users.iter().map(|&j| r.items[j].name()).collect::<Vec<_>>(), 6)))
         .collect();
-    let mut names = HashSet::new();
-    for (i, worlds) in world::mods::risks(r, &leaving) {
-        names.extend(worlds.iter().map(|w| &w.name));
-        let shown: Vec<_> = worlds.iter().map(|w| w.shown().to_string()).collect();
-        warn.push(t!("main-worlds-risk", name = r.items[i].name(), place = world::mods::place(&shown)));
-    }
-    let worlds = r.worlds.iter().filter(|w| names.contains(&w.name)).cloned().collect();
+    let (lines, worlds) = world::mods::losses(r, &leaving, &[]);
+    warn.extend(lines);
     (leaving, warn, worlds)
 }
 
@@ -527,6 +529,7 @@ impl queue::Reason {
         match self {
             Self::None => String::new(),
             Self::Undo(n) => t!("main-why-undo-before", n = *n),
+            Self::Copies => t!("main-why-copies-before"),
             Self::Version(was, now) => t!("main-why-version", was = was, now = now),
             Self::Needed(name, users) => t!("main-why-needed", name = name, users = short_list(&users.iter().map(String::as_str).collect::<Vec<_>>(), 6)),
         }
@@ -580,15 +583,17 @@ impl App {
         os::direct3d::opened();
         os::catch_quit();
         let ctx = cc.egui_ctx.clone();
-        start::listen(&root, move || {
+        let come = move || {
             for forward in [egui::ViewportCommand::Minimized(false), egui::ViewportCommand::Focus] {
                 ctx.send_viewport_cmd(forward);
             }
             ctx.request_repaint();
-        });
+        };
         let home = root.clone();
         std::thread::spawn(move || launcher::fresh::sweep_all(&home));
-        let mut app = App::before_check(&cc.egui_ctx, root);
+        let mut app = App::before_check(&cc.egui_ctx, root.clone());
+        start::listen(&root, come, app.ai.bell(&cc.egui_ctx));
+        app.ai_listens();
         // The launcher selected at startup can have its own options.txt.
         if app.game.is_some() {
             let before = i18n::current();
@@ -629,6 +634,7 @@ impl App {
         let support = support::Support::start(&root);
         let place = place::view::Place::start(&root, support.returning());
         let own_crash = own_crash::view::OwnCrash::start(&root);
+        let ai = mcp::plan_view::Ai::load(&root);
         let update = update_view::Update::start(&root);
         let learning = tour::Learning::load(&root);
         let tour = (prefs::setting(&root, prefs::TOUR).is_null() && !learning.paused()).then(tour::Tour::new); // opens by itself once
@@ -697,6 +703,7 @@ impl App {
             place,
             support,
             own_crash,
+            ai,
             tx,
             rx,
             ctx,
@@ -766,6 +773,13 @@ impl App {
         }
         if fixes.len() > 1 && fixes.iter().any(|f| matches!(f, Fix::Rollback(_))) {
             let (back, rest): (Vec<_>, Vec<_>) = fixes.into_iter().partition(|f| matches!(f, Fix::Rollback(_)));
+            // Worlds are copied before an older version comes: with no copy it does not.
+            if at.is_none() && !rest.is_empty() && rest.iter().all(|f| matches!(f, Fix::CopyWorld { .. })) {
+                let game = self.game_at(None, &rest);
+                let copies = self.enqueue_as(game.clone(), rest, None, None);
+                for f in back { self.enqueue_as(game.clone(), vec![f], None, Some(copies)); }
+                return;
+            }
             if !rest.is_empty() { self.run_at(at.clone(), rest); }
             for f in back { self.run_at(at.clone(), vec![f]); }
             return;
@@ -857,19 +871,28 @@ impl App {
         let asked = r.map(|r| queue::needed_names(r, &fixes)).unwrap_or_default();
         let agreed = self.ask.agreed.iter().cloned().chain(r.map(|r| queue::needed_keys(r, &fixes)).unwrap_or_default()).collect();
         let said: Vec<(Fix, changes::Said)> = r.map(|r| fixes.iter().flat_map(|f| said_of(r, &game.root, f, self.opts.seen.as_ref().map(|s| &s.keys)).into_iter().map(|s| (f.clone(), s))).collect()).unwrap_or_default();
-        let removal = r.filter(|_| game.at.is_none() && fixes.iter().all(|f| matches!(f, Fix::Backup(_) | Fix::CopyWorld { .. })))
+        // An undo that takes mods out of worlds: its own undo offers the worlds back too.
+        let undone = fixes.iter().find_map(|f| if let Fix::Restore(p) = f { Some(p) } else { None }).filter(|_| fixes.iter().any(|f| matches!(f, Fix::CopyWorld { .. })));
+        let removal = if let Some(p) = undone {
+            vec![(p.clone(), fixes.iter().filter_map(|f| if let Fix::CopyWorld { world } = f { Some(world.clone()) } else { None }).collect())]
+        } else { r.filter(|_| game.at.is_none() && fixes.iter().all(|f| matches!(f, Fix::Backup(_) | Fix::CopyWorld { .. })))
             .map(|r| {
                 world::mods::risks(r, &leaving(r, &fixes)).into_iter().map(|(i, worlds)| {
                     (r.items[i].path.clone(), worlds.iter().map(|w| w.name.clone()).collect())
                 }).collect()
-            }).unwrap_or_default();
+            }).unwrap_or_default() };
         // It goes: the rows it changes are ticked no more (in the game's lists, among its notes and a server's plugins).
         lists::untick(&mut self.lists.checked, &fixes);
         lists::untick(&mut self.home.notes.ticked, &fixes);
         self.own.untick(&fixes);
+        // An AI app's plan knows this itself: it may be for a game that is not shown.
+        let (said, removal, ai) = match self.ask.ai.take() {
+            Some(a) => (a.said, a.removal, Some((a.id, a.alone))),
+            None => (said, removal, None),
+        };
         let id = self.queue.push(title, game, fixes, undo);
         if let Some(t) = self.queue.get(id) {
-            t.removal = removal;
+            (t.removal, t.ai) = (removal, ai);
             (t.asked, t.after, t.said, t.agreed) = (asked, after, said, agreed);
         }
         self.next_task();
@@ -925,7 +948,7 @@ impl App {
         let Some(t) = self.queue.get(id) else { return };
         t.state = queue::State::Runs;
         let removal = t.removal.clone();
-        let (fixes, said, agreed) = (t.fixes.clone(), t.said.clone(), t.agreed.clone());
+        let (fixes, said, agreed, ai) = (t.fixes.clone(), t.said.clone(), t.agreed.clone(), t.ai.clone());
         let what = if t.undo.1 { changes::What::Undo } else if matches!(fixes.as_slice(), [Fix::Rollback(_)]) {
             changes::What::Rollback
         } else {
@@ -948,6 +971,7 @@ impl App {
             Fix::Loader { version, mc } => Some((mc.clone(), version.clone())),
             _ => None,
         });
+        let undo_of_batch = fixes.iter().any(|f| matches!(f, Fix::Restore(_)));
         // An undo may take a launcher version away or bring one back.
         let undo = game.p.official() && fixes.iter().any(|f| matches!(f, Fix::Restore(_)));
         let send = self.sender();
@@ -1015,6 +1039,9 @@ impl App {
                 } else {
                     world::copies::record_removal(&root, b, removal, &went);
                 }
+            }
+            if let (Some(ai), Ok(went)) = (&ai, went.lock()) {
+                mcp::plan_view::carried(&root, ai, batch.as_deref(), &went, undo_of_batch);
             }
             if ran.journal_failed {
                 send(Msg::Failed(t!("main-failed-error", error = t!("queue-journal-error")), changes::backup_dir(&root).join(&job.stamp).display().to_string()));
@@ -1119,15 +1146,20 @@ impl App {
         if fixes.iter().any(|f| matches!(f, Fix::Rollback(_))) {
             let single = fixes.len() == 1;
             let count = fixes.len();
+            let older: Vec<_> = fixes.iter().filter_map(|f| if let Fix::Rollback(req) = f { Some((r.items.iter().position(|it| it.path == req.old)?, 0)) } else { None }).collect();
+            let (mut warn, risk) = if at.is_none() { world::mods::losses(r, &[], &older) } else { Default::default() };
+            warn.push(t!("versions-risk"));
             let choices = fixes.into_iter().map(|fix| {
                 let text = change_line(r, &self.root, &fix);
                 Choice { look: None, group: "", text, more: String::new(), on: single, fix }
             }).collect();
+            let worlds = self.removal_worlds(risk);
             self.ask.open = Some(Confirm {
+                worlds,
                 title: if single { t!("main-back-files", n = 1) } else { t!("main-changes", n = count) },
                 counted: if single { None } else { Some(|n| t!("main-changes", n = n)) },
                 ok: if single { t!("main-back-files.ok") } else { t!("main-changes.ok") },
-                warn: vec![t!("versions-risk")], notes: vec![t!("main-rollback-check")], choices,
+                warn, notes: vec![t!("main-rollback-check")], choices,
                 ..Default::default()
             });
             return;
@@ -1695,6 +1727,7 @@ impl eframe::App for App {
         self.access_frame(&ctx); // the system's settings read again when the window is come back to
         self.ahead_frame(&ctx); // and Modrinth asked again
         self.games_frame(&ctx); // and the installations
+        self.ai_frame(&ctx); // and what an AI app left
         // Ctrl+K: the search over everything (its window is drawn here too, so a pick shows in this very frame).
         self.finder_frame(&ctx);
         self.ctrl_f(&ctx);
@@ -1787,6 +1820,7 @@ impl App {
             Msg::Memory(m) => self.memory_read(m),
             Msg::Access(s) => self.access_came(s),
             Msg::Own(m) => self.own_msg(m),
+            Msg::Ai(m) => self.ai_msg(m),
         }
     }
 
@@ -1918,6 +1952,7 @@ impl App {
             None => {}
         }
         self.history_changed(); // an undo, or a backup deleted
+        self.ai_look(); // what an AI app did by itself may be taken back
         // An installation made or taken away: the list of games is read again (one taken away while shown gives way).
         if self.queue.tasks.iter().any(|t| t.id == id && t.fixes.iter().any(|f| f.makes_game() || matches!(f, Fix::Unmake { .. }))) {
             self.games_again();

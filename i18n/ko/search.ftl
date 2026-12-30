@@ -118,6 +118,8 @@ search-go-support = { support-title }
 search-go-game = 게임 고르기
     .words = 게임 버전 설치 설정 런처 Prism Modrinth App CurseForge ATLauncher
 
+search-go-ai = { mcp-title }
+    .words = AI 인공지능 claude chatgpt codex mcp 연결
 search-go-wait = { setup-wait-title }
     .words = 기다리기 대기 초 타이머 카운트다운 지우기 바로 버튼 기다리지 않기
 

@@ -260,6 +260,7 @@ main-why-needed = „{ $name }” jest teraz potrzebny dla: { $users }. Jeśli m
 
 main-task-new-install = Utwórz instalację „{ $name }”
 
+main-why-copies-before = Świat nie został wcześniej skopiowany, więc dalej nic nie zmieniono.
 main-why-undo-before = Zmiany przed tą nie udało się cofnąć do końca, więc reszty nie ruszam — inaczej pliki się pomieszają. Niecofnięte: { $n } { $n ->
         [one] zmiana
         [few] zmiany

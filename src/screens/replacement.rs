@@ -1,5 +1,5 @@
 //! The same version change from a problem, a mod page or the versions window.
-use crate::{App, Tab, apply::Fix, game::{care, model::{Cause, Item, Issue, Report}, rollback::Request}, ui::*};
+use crate::{App, Tab, apply::Fix, game::{care, model::{Cause, Item, Issue, Report}, rollback::Request}, ui::*, world::copies_move::{Worlds, short_line, worlds_box}};
 use eframe::egui::{self, Button, RichText, vec2};
 use std::path::PathBuf;
 
@@ -41,7 +41,7 @@ pub(crate) fn reason(issue: &Issue, it: &Item, r: &Report) -> String {
 }
 
 #[derive(PartialEq)]
-pub(crate) enum Action { None, Versions, Page, Apply, Cancel, Off }
+pub(crate) enum Action { None, Versions, Page, Apply, Cancel, Off, Space }
 
 /// The card of a problem another version of `it` mends. `named`: with its picture, its name and a way to its page;
 /// on its own page these are there already.
@@ -127,13 +127,21 @@ fn comparison(ui: &mut egui::Ui, req: &Request, it: Option<&Item>) {
     });
 }
 
-fn popup(ctx: &egui::Context, req: &mut Request, it: Option<&Item>, pinned: bool, failure: Option<&str>) -> Action {
+/// What worlds lose with that version, and their copies made first.
+#[derive(Default)]
+struct Risk<'a> {
+    warn: &'a [String],
+    worlds: Option<&'a mut Worlds>,
+}
+
+fn popup(ctx: &egui::Context, req: &mut Request, it: Option<&Item>, pinned: bool, failure: Option<&str>, mut risk: Risk<'_>) -> Action {
     let mut action = Action::None;
     let title = if failure.is_some() { t!("replacement-failed") } else { t!("replacement-title", version = &req.new.version) };
     let screen = ctx.content_rect();
     let closed = dismissible(ctx, "replacement", (screen.width()-76.0).clamp(180.0,640.0), &title, |ui| {
         ui.add_space(8.0);
-        let room = (screen.height() - if ui.available_width() < 520.0 { 230.0 } else { 180.0 }).max(100.0);
+        let short = risk.worlds.as_ref().is_some_and(|w| w.short());
+        let room = (screen.height() - if ui.available_width() < 520.0 { 230.0 } else { 180.0 } - if short { 30.0 } else { 0.0 }).max(100.0);
         let body = egui::ScrollArea::vertical().max_height(room).id_salt(("replacement-body",failure.is_some())).roomy(ui, |ui| {
             comparison(ui, req, it);
             ui.add_space(12.0);
@@ -143,8 +151,12 @@ fn popup(ctx: &egui::Context, req: &mut Request, it: Option<&Item>, pinned: bool
             } else {
                 ui.add(egui::Label::new(t!("main-rollback-check")).wrap());
                 ui.add_space(8.0);
-                banner(ui, ORANGE, &t!("windows-careful"), &t!("versions-risk"));
+                banner(ui, ORANGE, &t!("windows-careful"), &risk.warn.join("\n"));
                 ui.add_space(8.0);
+                if let Some(w) = &mut risk.worlds {
+                    worlds_box(ui, w, &[]);
+                    ui.add_space(4.0);
+                }
                 if pinned { req.pin = true; }
                 ui.add_enabled_ui(!pinned, |ui| {
                     tick(ui, &mut req.pin, t!("replacement-pin", version = &req.new.version));
@@ -156,6 +168,10 @@ fn popup(ctx: &egui::Context, req: &mut Request, it: Option<&Item>, pinned: bool
         });
         fade_below(ui, &body);
         ui.separator();
+        if let Some(w) = risk.worlds.as_ref().filter(|_| short) && short_line(ui, w) {
+            action = Action::Space;
+        }
+        let ready = risk.worlds.as_ref().is_none_or(|w| w.known() && !w.short());
         // As every question: the button that does it, «Отмена» after it, then the link.
         ui.horizontal_wrapped(|ui| {
             if failure.is_some() {
@@ -163,7 +179,7 @@ fn popup(ctx: &egui::Context, req: &mut Request, it: Option<&Item>, pinned: bool
                     action = Action::Versions;
                 }
                 if it.is_some_and(|it| it.enabled) && ui.button(t!("pages-switch-off")).clicked() { action = Action::Off; }
-            } else if ui.add_enabled(it.is_some(), green_button(Icon::Check, 15.0, t!("replacement-apply"))).clicked() {
+            } else if ui.add_enabled(it.is_some() && ready, green_button(Icon::Check, 15.0, t!("replacement-apply"))).clicked() {
                 action = Action::Apply;
             }
             if ui.button(if failure.is_some() { t!("common-close") } else { t!("common-cancel") }).clicked() { action = Action::Cancel; }
@@ -185,7 +201,7 @@ impl App {
         let it = report.and_then(|r| r.items.iter().find(|it| it.path == req.old && it.local.sha1 == req.original));
         let pinned = report.zip(it).is_some_and(|(r,it)| care::pinned(r,it));
         let path = req.old.clone();
-        let action = popup(ctx, req, it, pinned, None);
+        let action = popup(ctx, req, it, pinned, None, Risk { warn: &c.warn, worlds: c.worlds.as_mut() });
         match action {
             Action::Apply => {
                 self.close_versions();
@@ -196,6 +212,12 @@ impl App {
                 self.page.going = None;
                 if let Some(c) = self.ask.open.take() { self.asked_back(c.from); }
                 if action == Action::Versions && self.page.versions_of.is_none() { self.open_versions(path); }
+            }
+            Action::Space => {
+                self.page.going = None;
+                self.ask.open = None;
+                self.close_versions();
+                self.open_space();
             }
             _ => {}
         }
@@ -212,7 +234,7 @@ impl App {
         let Some(r) = self.report.as_ref().filter(|r| r.profile == req.profile) else { return };
         let it = r.items.iter().find(|it| it.path == req.old && it.local.sha1 == req.original);
         let path = req.old.clone();
-        let action = popup(ctx, req, it, false, Some(error));
+        let action = popup(ctx, req, it, false, Some(error), Risk::default());
         if action != Action::None { self.home.replacement = None; }
         match action {
             Action::Versions => self.open_versions(path),
@@ -333,6 +355,32 @@ mod tests {
             assert!(matches!(&app.queue.tasks[0].fixes[..], [Fix::Rollback(req)] if req.pin == existing));
             let _ = std::fs::remove_dir_all(&app.root);
         }
+    }
+
+    /// Worlds played with the newer version: named, and copied before the older one comes.
+    #[test]
+    fn worlds_are_named_and_copied_first() {
+        crate::i18n::set("ru");
+        let (mut app, mut win, fix) = game("ux-worlds");
+        let mut w = testkit::world(&app.root, "Остров", "26.3", crate::time::now() - 60, 100);
+        w.mods = vec!["Demo".into()];
+        app.report.as_mut().unwrap().worlds = vec![w];
+        app.queue.pause();
+        app.request(vec![fix]);
+        let warn = t!("worlds-older", name = "Luminous pathways", place = "мире «Остров»");
+        let warn = &warn[warn.find("Если").unwrap()..];
+        let t = win.until(&mut app, 60.0, |t| testkit::node(t, &t!("replacement-apply")).is_some_and(|n| !n.is_disabled()));
+        let has = |t: &TreeUpdate, text: &str| t.nodes.iter().any(|(_, n)| [n.label(), n.value()].iter().flatten().any(|x| x.contains(text)));
+        assert!(has(&t, warn) && has(&t, "В мире «Остров»") && has(&t, &t!("copies_move-one")));
+        // Not enough room: no copy, no change, and the way to make some.
+        let free = app.ask.open.as_mut().unwrap().worlds.as_mut().unwrap().free.replace(0);
+        let t = win.settle(&mut app);
+        assert!(testkit::node(&t, &t!("replacement-apply")).unwrap().is_disabled() && testkit::node(&t, &t!("world-tab-space")).is_some());
+        app.ask.open.as_mut().unwrap().worlds.as_mut().unwrap().free = free;
+        win.press(&mut app, &t!("replacement-apply"));
+        let tasks: Vec<_> = app.queue.tasks.iter().map(|t| (&t.fixes[..], t.id, t.after)).collect();
+        assert!(matches!(tasks[..], [([Fix::CopyWorld { world }], copy, None), ([Fix::Rollback(_)], _, Some(after))] if world == "Остров" && after == copy));
+        let _ = std::fs::remove_dir_all(&app.root);
     }
 
     /// The words of a clash name the version that is wrong, on the row of either mod; «keep just one of them» stays where

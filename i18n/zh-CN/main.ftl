@@ -203,6 +203,7 @@ main-why-needed = 现在需要“{ $name }”的有：{ $users }。如果还是�
 
 main-task-new-install = 创建配置“{ $name }”
 
+main-why-copies-before = 在这之前世界没有复制成功，所以后面什么都没有改。
 main-why-undo-before = 前一条改动没能完整恢复，为了不让文件混在一起，剩下的我没有动。没有恢复的：{ $n } 次改动。可以在“{ history-title }”里重新恢复。
 
 main-task-key = 更改按键设置

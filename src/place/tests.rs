@@ -33,6 +33,18 @@ fn where_the_file_lies() {
     let _ = fs::remove_dir_all(dir);
 }
 
+#[test]
+fn what_macos_opens_from_a_passing_place() {
+    let app = "Modivi.app/Contents/MacOS/modivi";
+    for at in ["/Volumes/Modivi", "/Volumes/Modivi 1", "/private/var/folders/x1/abc/T/AppTranslocation/5F0C-11/d"] {
+        assert!(passing(&format!("{at}/{app}")), "{at}");
+    }
+    for at in ["/Applications", "/Users/anna/Applications", "/Users/anna/Downloads", "/Volumes/Data", "/Volumes/Data/Applications", "/Volumes/Modivi backup", "/Volumes/Modivi/Games"] {
+        assert!(!passing(&format!("{at}/{app}")), "{at}");
+    }
+    assert!(!passing("/opt/modivi/modivi") && !passing(r"C:\Games\Modivi.exe"));
+}
+
 #[cfg(windows)]
 #[test]
 fn the_menu() {

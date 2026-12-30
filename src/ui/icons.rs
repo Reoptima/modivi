@@ -79,6 +79,7 @@ pub enum Icon {
     Paw,  // mobs: a paw's print
     Ruler, // «Изучить»: a ruler lying aslant, with its marks
     XRay,  // «Рентген» in 3D: a block as its edges only, near and far, and what lies in it seen through
+    Spark, // AI apps: a star of four points and a small one, as they mark themselves
     Moves, // the buttons that move a world's map and 3D view, shown or hidden: four arrows out from the middle
 }
 
@@ -493,6 +494,11 @@ pub fn turned(p: &egui::Painter, rect: Rect, icon: Icon, color: impl Into<Color3
                 p.circle_filled(at(0.28, mid), s * 0.055, color);
                 line(&[(0.48, mid), (0.74, mid)]);
             }
+        }
+        Icon::Spark => {
+            closed(&[(0.42, 0.14), (0.52, 0.48), (0.84, 0.58), (0.52, 0.68), (0.42, 0.94), (0.32, 0.68), (0.04, 0.58), (0.32, 0.48)]);
+            line(&[(0.82, 0.06), (0.82, 0.32)]);
+            line(&[(0.69, 0.19), (0.95, 0.19)]);
         }
         Icon::Star => {
             // Five points, the inner corners at 0.4 of the outer ones, as GitHub's star.

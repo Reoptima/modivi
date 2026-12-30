@@ -316,6 +316,18 @@ pub(crate) fn study(r: &Report, ask: &Ask, mut had: Read, read: impl Fn(Vec<(Pat
     }
 }
 
+/// What the loader only warns of once everything that goes in is in (a mod's `conflicts`): it starts the game all the
+/// same, so it keeps nothing out, but the player should know.
+pub(crate) fn warnings(r: &Report, ask: &Ask, had: &Read, study: &Study) -> Vec<Issue> {
+    let come = opened(r, ask);
+    let come: Vec<&Opened> = come.iter().filter(|c| had.takes(c.of)).collect();
+    let now = roomy(r, ask, &come, had);
+    let mut s = Search::new(&now, r.items.len(), ask, &come, had);
+    let goes = |n: &&New| study.ups.iter().any(|u| u.why.is_none() && u.new.sha1 == n.remote.sha1);
+    let put: Vec<Put> = s.news.values().filter(goes).map(|n| Put { at: n.at, local: &n.local, remote: Some(&n.remote), fresh: n.at >= s.here }).collect();
+    s.trial.brings(&put, &s.off).into_iter().filter(|i| i.level == Level::Info).collect()
+}
+
 /// A new file with what it says; where it was not read, what the mods that come with it lack is taken to be in it.
 struct Opened<'a> {
     of: &'a Coming,

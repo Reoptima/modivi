@@ -104,6 +104,7 @@ impl From<&str> for Title {
 pub enum Reason {
     None,
     Undo(usize),
+    Copies, // the worlds were not copied first
     Version(String, String),
     Needed(String, Vec<String>),
 }
@@ -131,6 +132,9 @@ pub struct Task {
     /// What each change is, for its batch's line in «Что менял Modivi» (`changes::Said`): worked out as it was asked.
     pub said: Vec<(Fix, crate::game::changes::Said)>,
     pub removal: Vec<(PathBuf, Vec<String>)>, // each removed mod and its worlds, kept across retries
+    /// An AI app's plan (`mcp`): its id, and whether it goes without the player's yes. What is not done of it at closing
+    /// is not kept here: it still lies where the AI app left it.
+    pub ai: Option<(String, bool)>,
     pub agreed: Vec<String>, // the problems it brings that the player was asked about and took (`checks::key`)
     pub kept: Vec<crate::stage::Kept>, // what it left as it was, and why
     /// The problems the game had before it (`checks::key`), and since then those told of as new: what it brought is told once.
@@ -265,6 +269,7 @@ impl Queue {
             after: None,
             said: Vec::new(),
             removal: Vec::new(),
+            ai: None,
             agreed: Vec::new(),
             kept: Vec::new(),
             before: None,
@@ -305,7 +310,7 @@ impl Queue {
     /// again, what the pause held back. What it tried without luck is offered in «Готово» of this run alone.
     pub fn undone(&self) -> Vec<(Game, String, Vec<Fix>)> {
         let over = |t: &Task| matches!(t.state, State::Done | State::Stopped) || (t.state == State::Checking && !t.holds());
-        self.tasks.iter().filter(|t| !over(t)).map(|t| (t.game.clone(), t.title.text(), t.left())).collect()
+        self.tasks.iter().filter(|t| !over(t) && t.ai.is_none()).map(|t| (t.game.clone(), t.title.text(), t.left())).collect()
     }
 
     /// Closing now would cut work short. A task whose fixes are done, its game only being read again, loses nothing by
@@ -425,6 +430,7 @@ impl Queue {
         if self.tasks.iter().any(|t| t.id == before && t.state == State::Done && t.failed() == 0) {
             return true;
         }
+        let copies = self.tasks.iter().any(|t| t.id == before && t.fixes.iter().all(|f| matches!(f, Fix::CopyWorld { .. })));
         let mut rest = Vec::new();
         let mut last = id;
         while let Some(t) = self.tasks.iter().find(|t| t.after == Some(last) && t.state == State::Waits) {
@@ -433,7 +439,7 @@ impl Queue {
         }
         self.tasks.retain(|t| !rest.contains(&t.id));
         if let Some(t) = self.get(id) {
-            (t.state, t.why) = (State::Decide, Reason::Undo(rest.len() + 1));
+            (t.state, t.why) = (State::Decide, if copies { Reason::Copies } else { Reason::Undo(rest.len() + 1) });
         }
         false
     }

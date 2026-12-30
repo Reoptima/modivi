@@ -4,6 +4,7 @@
 //! anew each time the world is saved, with what the game had then. A world opened without a mod loses
 //! everything of that mod in it, for good, and the list forgets the mod; so Modivi says so before that can happen.
 
+use crate::game::changes::{Batch, Undo, What};
 use crate::game::model::{Item, Kind, Report};
 use crate::world::nbt::{self, Tag};
 use std::collections::{BTreeSet, HashMap};
@@ -93,7 +94,7 @@ pub fn read(root: &Path, items: &[Item]) -> Vec<World> {
             Some(World { name, title, known: mods.is_some(), mods: mods.unwrap_or_default(), played, picture: Vec::new() })
         })
         .collect();
-    if now != before {
+    if now != before && !crate::game::prefs::looks(root) {
         let _ = fs::create_dir_all(crate::game::prefs::home(root));
         let _ = crate::game::prefs::write_whole(&memory, &serde_json::to_vec(&now).unwrap_or_default());
     }
@@ -214,6 +215,9 @@ pub fn at_risk(r: &Report, leaving: &[usize]) -> Vec<(String, Vec<String>)> {
 
 /// Keep folder identities even when two worlds have the same title.
 pub(crate) fn risks<'a>(r: &'a Report, leaving: &[usize]) -> Vec<(usize, Vec<&'a World>)> {
+    if leaving.is_empty() {
+        return Vec::new();
+    }
     let owners = Owners::new(&r.items);
     let stays = |j: usize| r.items[j].enabled && r.profile.accepts(&r.items[j]) && !leaving.contains(&j);
     leaving
@@ -228,6 +232,58 @@ pub(crate) fn risks<'a>(r: &'a Report, leaving: &[usize]) -> Vec<(usize, Vec<&'a
             (!worlds.is_empty()).then_some((i, worlds))
         })
         .collect()
+}
+
+/// The mods that go once these batches, the newest first, are undone, and those that go back to an earlier version, each
+/// with the time of the first update undone. Each file is followed back through them all: one that came and was updated
+/// since goes.
+pub(crate) fn brought(r: &Report, undone: &[&Batch]) -> (Vec<usize>, Vec<(usize, u64)>) {
+    let mut put: HashMap<&str, Vec<(usize, &Undo)>> = HashMap::new(); // by the file a step put there
+    for (k, b) in undone.iter().enumerate() {
+        for s in b.steps.iter().filter(|s| s.dir == Kind::Mod.dir() && s.base.is_none()) {
+            if let Some(new) = &s.new {
+                put.entry(new).or_default().push((k, s));
+            }
+        }
+    }
+    let (mut gone, mut older) = (Vec::new(), Vec::new());
+    for (i, it) in r.items.iter().enumerate().filter(|(_, it)| it.kind == Kind::Mod && it.enabled) {
+        let (mut file, mut from, mut back) = (Some(it.file.as_str()), 0, None);
+        while let Some((k, s)) = file.and_then(|f| put.get(f)?.iter().find(|(k, _)| *k >= from)) {
+            (file, from) = (s.old.as_deref(), k + 1);
+            // Undoing an undo or a return to an older version brings the newer one.
+            if !s.renamed && undone[*k].what == What::Change {
+                back = Some(undone[*k].time);
+            }
+        }
+        if file.is_none_or(|f| f.ends_with(".disabled")) {
+            gone.push(i);
+        } else if let Some(time) = back {
+            older.push((i, time));
+        }
+    }
+    (gone, older)
+}
+
+/// What worlds lose when the mods `gone` go and the mods `older` go back to an earlier version, in the window's words, and
+/// these worlds. With the newer version (its time) they were only played from then on.
+pub(crate) fn losses(r: &Report, gone: &[usize], older: &[(usize, u64)]) -> (Vec<String>, Vec<World>) {
+    let (mut lines, mut names) = (Vec::new(), Vec::new());
+    let back: Vec<usize> = older.iter().map(|o| o.0).collect();
+    for (all, back) in [(risks(r, gone), false), (risks(r, &back), true)] {
+        for (i, mut worlds) in all {
+            let since = older.iter().find(|o| back && o.0 == i).map_or(0, |o| o.1);
+            worlds.retain(|w| !back || w.played > since);
+            if worlds.is_empty() {
+                continue;
+            }
+            let shown: Vec<_> = worlds.iter().map(|w| w.shown().to_string()).collect();
+            let (name, place) = (r.items[i].name(), place(&shown));
+            lines.push(if back { t!("worlds-older", name = name, place = place) } else { t!("main-worlds-risk", name = name, place = place) });
+            names.extend(worlds.into_iter().map(|w| w.name.clone()));
+        }
+    }
+    (lines, r.worlds.iter().filter(|w| names.contains(&w.name)).cloned().collect())
 }
 
 /// Mods whose things are in worlds but which the game would not load now: (namespace, a switched-off file
@@ -271,6 +327,28 @@ mod tests {
     use crate::game::model::Local;
 
     use crate::world::nbt::write::{V, file as nbt_file, gzip};
+
+    /// Several changes undone together: what is left of each mod in the end is what counts.
+    #[test]
+    fn what_undoing_several_changes_takes() {
+        let r = Report { items: vec![jar("boats", &[], &[], true), jar("mill", &[], &[], true), jar("lamp", &[], &[], true), Item { file: "off.jar.disabled".into(), ..jar("off", &[], &[], false) }], ..Default::default() };
+        let batch = |time, old: &str, new: &str| Batch {
+            time,
+            steps: vec![Undo { dir: "mods".into(), old: Some(old.into()).filter(|o: &String| !o.is_empty()), new: Some(new.into()), renamed: old.ends_with(".disabled") || new.ends_with(".disabled"), ..Default::default() }],
+            ..Default::default()
+        };
+        let (came, first, last) = (batch(10, "", "boats-1.jar"), batch(20, "boats-1.jar", "boats-2.jar"), batch(30, "boats-2.jar", "boats.jar"));
+        assert_eq!(brought(&r, &[&last]), (vec![], vec![(0, 30)]));
+        assert_eq!(brought(&r, &[&last, &first]), (vec![], vec![(0, 20)]), "played with the first of them already");
+        assert_eq!(brought(&r, &[&last, &first, &came]), (vec![0], vec![]), "it came and was updated: it goes");
+        assert_eq!(brought(&r, &[&first, &came]), (vec![], vec![]), "a later update stays");
+        let (on, off) = (batch(50, "mill.jar.disabled", "mill.jar"), batch(40, "mill.jar", "mill.jar.disabled"));
+        assert_eq!(brought(&r, &[&on]), (vec![1], vec![]));
+        assert_eq!(brought(&r, &[&on, &off]), (vec![], vec![]), "on as it was");
+        assert_eq!(brought(&r, &[&batch(60, "off.jar", "off.jar.disabled")]), (vec![], vec![]), "it comes back");
+        let back = Batch { what: What::Rollback, ..batch(70, "lamp-2.jar", "lamp.jar") };
+        assert_eq!(brought(&r, &[&back]), (vec![], vec![]), "the newer version comes back");
+    }
 
     fn jar(name: &str, ids: &[&str], folders: &[&str], enabled: bool) -> Item {
         let local = Local {

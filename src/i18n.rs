@@ -281,7 +281,11 @@ pub fn auto(root: &Path) -> (&'static str, Source) {
 
 /// The game's code for the language the window speaks: mods and shader packs name their settings in it.
 pub fn game_code() -> &'static str {
-    match current() {
+    game_code_of(current())
+}
+
+pub fn game_code_of(code: &str) -> &'static str {
+    match code {
         "en" => "en_us",
         "es" => "es_es",
         "pt-BR" => "pt_br",
@@ -348,10 +352,21 @@ fn from_system() -> Option<&'static str> {
 
 /// Picks the language at start: the one saved in the settings, if it is still offered, else `auto`.
 pub fn init(root: &Path) -> &'static str {
-    let saved = crate::game::prefs::setting(root, crate::game::prefs::LANG);
-    let code = saved.as_str().filter(|c| ready(c)).and_then(|c| LANGS.iter().find(|l| l.code == c)).map_or_else(|| auto(root).0, |l| l.code);
+    let code = of_player(root);
     set(code);
     code
+}
+
+/// The language the player's window speaks, whatever this program speaks now.
+pub fn of_player(root: &Path) -> &'static str {
+    let saved = crate::game::prefs::setting(root, crate::game::prefs::LANG);
+    saved.as_str().filter(|c| ready(c)).and_then(|c| LANGS.iter().find(|l| l.code == c)).map_or_else(|| auto(root).0, |l| l.code)
+}
+
+/// A text with no values as the player's window has it, for the answers to an AI app: they are in English, but where a
+/// thing is they have to tell in the player's words.
+pub fn in_window(root: &Path, id: &str) -> String {
+    in_file(of_player(root), id).unwrap_or_else(|| text(id, None))
 }
 
 // ---------- fonts ----------
@@ -626,6 +641,10 @@ mod tests {
     /// Code files whose texts kept the name of the file they were in before the code was laid out in folders:
     /// (file under `src/`, its `.ftl`).
     const KEPT: &[(&str, &str)] = &[
+        ("mcp/connect.rs", "mcp"),
+        ("mcp/connect_view.rs", "mcp"),
+        ("mcp/plan.rs", "mcp"),
+        ("mcp/plan_view.rs", "mcp"),
         ("access/view.rs", "access"),
         ("screens/tour_help.rs", "tour"),
         ("apply.rs", "net"),

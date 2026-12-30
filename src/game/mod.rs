@@ -17,6 +17,8 @@ pub mod intact;
 pub mod jar;
 pub mod keys;
 pub mod keys_view;
+pub(crate) mod last_good;
+pub(crate) mod linked;
 pub mod model;
 pub(crate) mod moving;
 pub mod options;

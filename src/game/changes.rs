@@ -95,6 +95,8 @@ pub struct Batch {
     pub said: Vec<Said>,      // what its changes were (`Said`); empty for older batches
     pub moved: Option<Move>,  // it moved the game to another version
     pub removal: Vec<(String, PathBuf)>, // worlds saved before removing mods
+    pub ai: bool,  // an AI app asked for it (`mark_ai`)
+    pub new: bool, // it did it by itself, and the player has not seen it yet
 }
 
 #[derive(Default, Deserialize)]
@@ -1063,8 +1065,9 @@ pub fn batch(path: &Path) -> Option<Batch> {
     let j = crate::game::scan::read_json::<serde_json::Value>(&journal_path(path)).unwrap_or_default();
     let said = serde_json::from_value(j["said"].clone()).unwrap_or_default();
     let moved = serde_json::from_value(j["move"].clone()).ok();
+    let (ai, new) = (j["ai"].is_string(), j["ai_new"] == true);
     let Removal { removal } = serde_json::from_value(j).unwrap_or_default();
-    Some(Batch { removal, path: path.to_path_buf(), time, age: now.saturating_sub(time), what, journal: journal_path(path).exists(), unfinished, steps, name: None, said, moved })
+    Some(Batch { removal, ai, new, path: path.to_path_buf(), time, age: now.saturating_sub(time), what, journal: journal_path(path).exists(), unfinished, steps, name: None, said, moved })
 }
 
 /// The name of the one mod (or pack) a batch changed, from its own file: the copy kept in the batch, else the one in
@@ -1299,6 +1302,33 @@ pub(crate) fn add_removal(batch: &Path, copies: &[(String, PathBuf)]) {
     if !copies.is_empty() {
         add(batch, "removal", serde_json::json!(copies));
     }
+}
+
+/// Says in a batch's journal that an AI app asked for it (`mcp`), by the id of its plan: only such a batch it may take
+/// back, and once (None: it was). `alone`: the player did not press a button for it, so the first page tells of it.
+pub(crate) fn mark_ai(batch: &Path, plan: Option<&str>, alone: bool) {
+    add(batch, "ai", plan.into());
+    if alone || plan.is_none() {
+        add(batch, "ai_new", alone.into());
+    }
+}
+
+/// The player has seen what an AI app did by itself.
+pub(crate) fn seen_ai(batch: &Path) {
+    add(batch, "ai_new", false.into());
+}
+
+/// What AI apps did by themselves and the player has not seen, newest first; of the last changes only.
+pub(crate) fn new_by_ai(root: &Path) -> Vec<Batch> {
+    batch_dirs(root).iter().rev().take(30).filter_map(|d| batch(d)).filter(|b| b.ai && b.new).collect()
+}
+
+/// The newest batch an AI app asked for that was not taken back, and the id of its plan; `plan`: that one's.
+pub(crate) fn by_ai(root: &Path, plan: Option<&str>) -> Option<(PathBuf, String)> {
+    batch_dirs(root).into_iter().rev().find_map(|b| {
+        let id = crate::game::scan::read_json::<serde_json::Value>(&journal_path(&b))?["ai"].as_str()?.to_string();
+        plan.is_none_or(|p| p == id).then_some((b, id))
+    })
 }
 
 fn add(batch: &Path, key: &str, value: serde_json::Value) {

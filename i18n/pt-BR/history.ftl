@@ -21,6 +21,7 @@ history-what-exactly = O que exatamente: { $n } { $n ->
        *[other] arquivos
     }
 history-old = registro antigo: os arquivos tirados voltam, mas as versões novas ficam — o que sobrar, a página “Meu jogo” avisa depois
+history-ai = Feito pela IA
 history-undo = Voltar como estava
 
 history-delete-tip = Apagar a cópia para sempre. Depois não dá mais para desfazer esta mudança.

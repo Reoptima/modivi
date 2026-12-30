@@ -202,6 +202,7 @@ main-why-needed = Agora “{ $name }” é necessário para: { $users }. Se aind
 
 main-task-new-install = Criar a instalação “{ $name }”
 
+main-why-copies-before = O mundo não foi copiado antes disso, então não mudei mais nada.
 main-why-undo-before = A mudança anterior não foi desfeita por completo, então não mexo no resto: senão os arquivos se misturam. Sem desfazer: { $n } { $n ->
         [one] mudança
        *[other] mudanças

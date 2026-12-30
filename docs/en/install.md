@@ -112,6 +112,7 @@ settings.
 Modivi.exe --check                  # run all checks and print them as text, no window
 Modivi.exe "D:\Games\.minecraft"    # open another game folder (an instance's game folder works too)
 Modivi.exe "D:\Downloads\pack.mrpack"    # take a file in, as if it were dropped into the window
+Modivi.exe --mcp                    # started by AI apps: answers them over standard input and output, no window
 ```
 
 The last one is also what dropping a file onto the icon of `Modivi.exe` and **Open with** do. The file is taken in once the

@@ -104,6 +104,9 @@ pub(crate) fn open(root: &Path) -> Arc<Peeks> {
     if let Some(p) = open.iter().filter(|(at, _)| *at == path).find_map(|(_, p)| p.upgrade()) {
         return p;
     }
+    if crate::game::prefs::looks(root) {
+        return Arc::new(Peeks { path: PathBuf::new(), now: Mutex::new(Now { kept: load(&path), ..Default::default() }), read: Condvar::new() });
+    }
     // Read otherwise by an older Modivi: not taken.
     for e in std::fs::read_dir(&home).into_iter().flatten().flatten() {
         let file = e.file_name().to_string_lossy().into_owned();

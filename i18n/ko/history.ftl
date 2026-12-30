@@ -18,6 +18,7 @@ history-shared = { $when } 기록과 같은 파일이 있어요. 디스크에는
 
 history-what-exactly = 자세히: 파일 { $n }개
 history-old = 오래된 기록이에요. 뺀 파일은 돌아오지만 새 버전은 그대로 남아요. 남는 것은 나중에 ‘내 게임’ 페이지가 알려 줘요
+history-ai = AI가 했어요
 history-undo = 원래대로 되돌리기
 
 history-delete-tip = 사본을 완전히 지워요. 그러면 이 변경은 더 이상 되돌릴 수 없어요.

@@ -27,7 +27,11 @@ pub struct History {
     read: u64,                // the newest reading asked for: an older one's answer is dropped
     at: Option<crate::own_server::Server>, // a server's history («Свой сервер»), not the game's
     picked: HashSet<PathBuf>, // the entries ticked, by their folder
+    warned: Option<(Ticked, Vec<String>)>, // what undoing them warns of, until something of `Ticked` or the list changes
 }
+
+/// What a warning about the entries ticked was worked out from: them, the report (`App::scans`) and the language.
+type Ticked = (HashSet<PathBuf>, u64, &'static str);
 
 impl History {
     fn transition(&self, b: &Batch) -> Option<&(String, String)> {
@@ -188,6 +192,22 @@ fn said_line(s: &changes::Said) -> String {
         (false, true) if !s.from.is_empty() => format!("{} {}", s.name, s.from),
         _ => s.name.clone(),
     }
+}
+
+/// One change of an AI app in a line of its own: «Обновлено: Iris с 1.9.1 на 1.9.3». It switches mods off and never removes
+/// them. `on`: this one was here and is switched on.
+pub(crate) fn did_line(s: &changes::Said, on: bool) -> String {
+    if !s.setting.is_empty() {
+        let line = setting_line(s);
+        return t!("history-settings-said", what = if s.name.is_empty() { t!("history-what-options-of", what = line) } else { t!("history-what-settings-of", name = &s.name, what = line) });
+    }
+    let act = match (s.from.is_empty(), s.to.is_empty()) {
+        (false, false) => Act::Updated,
+        (_, true) => Act::Off,
+        _ if on => Act::On,
+        _ => Act::Added,
+    };
+    t!("history-files", act = act_key(act), what = said_line(s))
 }
 
 /// A setting of the game's own (`options.txt`) as the window names it; the others by their key made readable.
@@ -459,6 +479,7 @@ impl App {
                 let when = |local: i64| crate::game::crash::when(&crate::game::crash::time_text(local));
                 // A tick stays on an entry still there: one whose copy was deleted, or that was undone, is gone.
                 self.history.picked.retain(|p| list.iter().any(|(b, _)| &b.path == p));
+                self.history.warned = None;
                 self.history.list = Some(list.into_iter().map(|(batch, local)| Entry { batch, when: when(local), size: None, own: 0, with: None }).collect());
             }
             Read::Sizes(read, sizes, room) if read == self.history.read => {
@@ -474,6 +495,13 @@ impl App {
     pub(crate) fn history_window(&mut self, ctx: &egui::Context) {
         if !self.history.open {
             return;
+        }
+        // Not at every frame: with many mods and many entries ticked it takes longer than a frame.
+        let lang = crate::i18n::current();
+        if !self.history.warned.as_ref().is_some_and(|((picked, scans, at), _)| *scans == self.scans && *at == lang && *picked == self.history.picked) {
+            let chosen: Vec<&Batch> = self.history.list.iter().flatten().map(|e| &e.batch).filter(|b| self.history.picked.contains(&b.path)).collect();
+            let said = self.undo_warnings(&chosen);
+            self.history.warned = Some(((self.history.picked.clone(), self.scans, lang), said));
         }
         let (root, items) = self.history_of();
         let (now, screen) = (crate::time::now(), ctx.content_rect().height());
@@ -495,9 +523,8 @@ impl App {
                 None => waiting(ui, &t!("history-reading")),
                 Some(list) if list.is_empty() => { ui.label(t!("history-empty")); }
                 Some(list) => {
-                    let selected: Vec<_> = list.iter().filter(|e| picked.contains(&e.batch.path)).map(|e| &e.batch).collect();
-                    let n = selected.len();
-                    let warnings = if manage { Vec::new() } else { self.undo_warnings(&selected) };
+                    let n = picked.len();
+                    let warnings = self.history.warned.as_ref().filter(|_| !manage).map_or(&[][..], |w| &w.1);
                     let room = self.history.room.as_ref();
                     ui.horizontal_wrapped(|ui| {
                         let mut all = n == list.len();
@@ -654,8 +681,20 @@ impl App {
         }
     }
 
+    /// What worlds of the game shown lose when these changes, the newest first, are undone (the mods they brought go, the
+    /// ones they updated go back), and these worlds.
+    pub(crate) fn undo_losses(&self, chosen: &[&Batch]) -> (Vec<String>, Vec<crate::world::mods::World>) {
+        let Some(r) = self.report.as_ref().filter(|_| chosen.iter().all(|b| b.path.starts_with(&self.root))) else { return Default::default() };
+        let (gone, older) = crate::world::mods::brought(r, chosen);
+        crate::world::mods::losses(r, &gone, &older)
+    }
+
     pub(crate) fn undo_warnings(&self, chosen: &[&Batch]) -> Vec<String> {
         let mut warnings: Vec<String> = crate::world::copies_move::alone(chosen).into_iter().collect();
+        let lost = self.undo_losses(chosen).0;
+        if !lost.is_empty() {
+            warnings.push(lost.join("\n"));
+        }
         if chosen.iter().any(|b| b.steps.iter().any(|s| s.dir == crate::launcher::others::MODRINTH_STEP)) {
             warnings.push(t!("history-instance-limit"));
         }
@@ -697,6 +736,9 @@ impl App {
         let items = self.history_of().1;
         let now = crate::time::now();
         let chosen: Vec<&Batch> = ks.iter().map(|&k| &list[k].batch).collect();
+        // The worlds that lose something by it are copied first, a task each: with no copy the rest does not go.
+        let worlds = if at.is_none() { self.undo_losses(&chosen).1 } else { Vec::new() };
+        let copies = worlds.iter().map(|w| Fix::CopyWorld { world: w.name.clone() });
         let ask = Confirm {
             warn: self.undo_warnings(&chosen),
             title: t!("history-undo-many", n = chosen.len()),
@@ -709,8 +751,8 @@ impl App {
                 let detail = historyflow::detail(&e.when, self.history.transition(&e.batch));
                 (format!("{}. {what}\n    {detail}", i + 1), String::new())
             }).collect(),
-            each: chosen.iter().map(|b| t!("history-undo-task", what = headline(b, items))).collect(),
-            fixes: chosen.iter().map(|b| Fix::Restore(b.path.clone())).collect(),
+            each: worlds.iter().map(|w| t!("main-task-copy-world", name = w.shown())).chain(chosen.iter().map(|b| t!("history-undo-task", what = headline(b, items)))).collect(),
+            fixes: copies.chain(chosen.iter().map(|b| Fix::Restore(b.path.clone()))).collect(),
             at,
             from: Asker::History,
             ..Default::default()
@@ -775,13 +817,18 @@ impl App {
             notes.push(historyflow::detail(&e.when, self.history.transition(&b)));
         }
         notes.push(t!("history-undo-note"));
+        let worlds = match at {
+            Some(_) => None,
+            None if !b.removal.is_empty() => Some(self.undo_worlds(&b)),
+            None => { let (_, worlds) = self.undo_losses(&[&b]); self.removal_worlds(worlds) }
+        };
         let ask = Some(Confirm {
             warn: self.undo_warnings(&[&b]),
             title: t!("windows-undo-title"),
             ok: t!("windows-undo"),
             notes,
             files: b.steps.iter().map(step_text).collect(),
-            worlds: (at.is_none() && !b.removal.is_empty()).then(|| self.undo_worlds(&b)),
+            worlds,
             fixes: vec![Fix::Restore(b.path)],
             at,
             ..Default::default()
@@ -881,6 +928,9 @@ fn entry(ui: &mut egui::Ui, row: Row<'_>, items: &[Item]) -> Option<Pick> {
             ui.add(egui::Label::new(RichText::new(short).small().weak()).wrap()).tip(meta);
             if let Some(when) = with {
                 ui.add(egui::Label::new(RichText::new(t!("history-shared", when = when)).small().weak()).wrap());
+            }
+            if b.ai {
+                ui.add(egui::Label::new(RichText::new(t!("history-ai")).small().weak()).wrap());
             }
             if !b.journal {
                 ui.add(egui::Label::new(RichText::new(t!("history-old")).small().weak()).wrap());
@@ -1206,6 +1256,41 @@ mod tests {
         assert!(tree.nodes.iter().any(|(_, node)| node.value().or(node.label()).is_some_and(|s| s.contains(&warning))));
         window.draw_with(&mut app, press(find(&tree, Role::Button, &label).unwrap().0));
         assert!(app.ask.open.as_ref().is_some_and(|c| !c.warn.is_empty()));
+    }
+
+    /// A warning for many mods scrolls: the list and the buttons stay in a small window. It is worked out anew when the
+    /// game is read again.
+    #[test]
+    fn a_long_warning_leaves_room() {
+        crate::i18n::set("ru");
+        let root = game_folder("history-many-lost");
+        let ctx = egui::Context::default();
+        let mut app = App::before_check(&ctx, root.clone());
+        app.queue.pause();
+        let ids: Vec<String> = (0..60).map(|k| format!("mill{k}")).collect();
+        let items = ids.iter().map(|id| crate::testkit::fabric_mod(root.join(format!("mods/{id}.jar")).to_str().unwrap(), id, "1", &[], &[])).collect();
+        let world = crate::world::mods::World { mods: ids.clone(), known: true, ..crate::testkit::world(&root, "Island", "26.3", crate::time::now() - 60, 100) };
+        app.report = Some(crate::game::model::Report { profile: crate::testkit::fabric_game(), items, worlds: vec![world], online: Some(String::new()), ..Default::default() });
+        app.scans += 1;
+        let steps: Vec<Undo> = ids.iter().map(|id| Undo { dir: "mods".into(), new: Some(format!("{id}.jar")), ..Default::default() }).collect();
+        changes::write_journal(&root, "came", &steps);
+        three(&root);
+        app.history.open = true;
+        let list = changes::batches(&root);
+        app.history.picked = list.iter().map(|b| b.path.clone()).collect();
+        let picked = app.history.picked.clone();
+        app.history_msg(Read::List(app.history.read, list.into_iter().map(|b| (b, 0)).collect()));
+        assert_eq!(app.history.picked, picked);
+        let mut win = Window::new(&ctx, 900.0, 560.0);
+        let t = win.settle(&mut app);
+        crate::testkit::on_screen(&t, 560.0, &[t!("history-bulk-undo", n = 4), t!("common-close"), t!("common-bulk-all")]);
+        let place = crate::world::mods::place(&["Island".into()]);
+        let says = |t: &TreeUpdate, id: &str| t.nodes.iter().any(|(_, n)| n.value().or(n.label()).is_some_and(|v| v.contains(&t!("main-worlds-risk", name = id, place = &place))));
+        assert!(says(&t, "mill0") && says(&t, "mill59"), "all of it can be read");
+        app.report.as_mut().unwrap().worlds.clear();
+        app.scans += 1;
+        assert!(!says(&win.settle(&mut app), "mill0"));
+        let _ = std::fs::remove_dir_all(root);
     }
 
     /// Three changes, the newest first, each with the copy of one mod it took away.

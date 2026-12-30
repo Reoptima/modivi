@@ -227,9 +227,11 @@ pub fn as_now(root: &Path) -> Vec<(String, PathBuf)> {
     copies_of(root, &faces(root).into_iter().map(|w| w.name).collect::<Vec<_>>())
 }
 
-/// Tie current copies to the mods actually removed, even after a partial retry.
+/// Tie current copies to the mods actually removed (or to the change undone that brought them), even after a partial retry.
 pub fn record_removal(root: &Path, batch: &Path, removal: Vec<(PathBuf, Vec<String>)>, went: &[crate::apply::Fix]) {
-    let mut names: Vec<_> = removal.into_iter().filter(|(p, _)| went.contains(&crate::apply::Fix::Backup(p.clone()))).flat_map(|(_, w)| w).collect();
+    use crate::apply::Fix;
+    let left = |p: &Path| went.iter().any(|f| matches!(f, Fix::Backup(q) | Fix::Disable(q) | Fix::Restore(q) if q == p));
+    let mut names: Vec<_> = removal.into_iter().filter(|(p, _)| left(p)).flat_map(|(_, w)| w).collect();
     if !names.is_empty() {
         names.sort();
         names.dedup();

@@ -37,8 +37,8 @@ fn report_path(root: &Path) -> PathBuf {
     prefs::shared(root).join("crash.txt")
 }
 
-/// From here on an error inside Modivi, on any thread, leaves a report.
-pub fn watch(root: &Path) {
+/// The player's own folders, for `without_folders`, and what a report needs.
+pub fn ready(root: &Path) {
     let mut hide = Vec::new();
     for (folder, name) in [(Some(root.to_path_buf()), "<game folder>"), (std::env::home_dir(), "~")] {
         // Not a folder as short as a disk: every path would lose its beginning.
@@ -47,6 +47,11 @@ pub fn watch(root: &Path) {
         }
     }
     let _ = READY.set(Ready { file: report_path(root), system: os::version(), hide });
+}
+
+/// From here on an error inside Modivi, on any thread, leaves a report.
+pub fn watch(root: &Path) {
+    ready(root);
     let usual = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         usual(info); // to the terminal, where there is one
@@ -127,7 +132,6 @@ fn report(ready: &Ready, place: &str, thread: &str, what: &str, card: Option<&st
 }
 
 /// A text for a report without the player's own folders, as in the report of a fall.
-#[cfg(windows)]
 pub fn without_folders(text: &str) -> String {
     hidden(text, READY.get().map_or(&[], |r| &r.hide))
 }

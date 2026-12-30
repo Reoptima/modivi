@@ -291,6 +291,8 @@ main-why-needed = «{ $name }» теперь нужен для: { $users }. Ес
 
 main-task-new-install = Создать установку «{ $name }»
 
+# The same, when the worlds that were to be copied before it were not.
+main-why-copies-before = Мир перед этим не скопировался, поэтому дальше я ничего не менял.
 # One of several changes undone at once, held for the player: the one before it did not come back whole. $n: how many
 # were not put back (it and the ones after it).
 main-why-undo-before = Изменение перед этим не вернулось до конца, поэтому остальные я не трогаю — иначе перепутаются файлы. Не возвращено: { $n } { $n ->

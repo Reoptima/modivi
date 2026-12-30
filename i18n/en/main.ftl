@@ -246,6 +246,7 @@ main-why-needed = “{ $name }” is now needed by: { $users }. If you still wan
 
 main-task-new-install = Create installation “{ $name }”
 
+main-why-copies-before = The world was not copied before this, so I changed nothing after it.
 main-why-undo-before = The change before this one didn't go back completely, so I'm not touching the rest, or the files would get mixed up. Not put back: { $n } { $n ->
         [one] change
        *[other] changes

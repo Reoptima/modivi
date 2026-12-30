@@ -132,6 +132,7 @@ pub fn check(root: &Path) -> Vec<Checked> {
         let empty = bytes.iter().all(|b| b.is_ascii_whitespace());
         match settings {
             _ if empty && format == Format::Json => out.push((p, Some(Broken { line: 1, what: Why::Empty }), Some(Sha1::digest(&bytes).into()))),
+            Ok(_) if !empty && crate::game::prefs::looks(root) => out.push((p, None, None)),
             Ok(_) if !empty => {
                 if let Some(dir) = copy.parent() {
                     let _ = fs::create_dir_all(dir);

@@ -240,6 +240,7 @@ main-why-needed = „{ $name }“ wird jetzt gebraucht von: { $users }. Wenn du 
 
 main-task-new-install = Installation „{ $name }“ erstellen
 
+main-why-copies-before = Die Welt wurde davor nicht kopiert, deshalb habe ich danach nichts geändert.
 main-why-undo-before = Die Änderung davor wurde nicht ganz rückgängig gemacht, deshalb fasse ich den Rest nicht an – sonst kommen die Dateien durcheinander. Nicht rückgängig gemacht: { $n } { $n ->
         [one] Änderung
        *[other] Änderungen

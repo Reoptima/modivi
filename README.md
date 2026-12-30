@@ -211,9 +211,11 @@ Modivi has no ads or telemetry. It does not require a Modivi account.
 
 Images in release notes and mod descriptions load from the linked sites while the relevant page is open. Windows antivirus scans run locally. Your antivirus settings control what the scanner sends to its provider.
 
+**AI apps (beta)** are off until you turn them on in **Settings → AI apps**. An app you connect, such as Claude or ChatGPT, then gets Modivi's answers about the game, and its maker's servers process them under that app's rules. The answers leave out user and player names, paths outside the game folder, server addresses, chat and settings that look like passwords.
+
 **Wi-Fi sharing** uses the local network. The exchange includes a four-digit code, game and loader versions, file counts, icon URLs, file names, versions and hashes. The recipient requests the missing files. When online, Modivi can also check hashes against Modrinth. Windows may ask for network access the first time you share.
 
-[What the other player receives](docs/en/together.md) · [File checks](docs/en/history.md)
+[AI apps](docs/en/ai-apps.md) · [What the other player receives](docs/en/together.md) · [File checks](docs/en/history.md)
 
 </details>
 

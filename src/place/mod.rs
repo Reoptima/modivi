@@ -64,6 +64,18 @@ pub enum At {
     Temp,      // opened right from an archive: the system clears it
 }
 
+/// macOS: opened right from Modivi's disk image, or from the folder macOS makes up for an app that was downloaded and not
+/// moved with Finder since (App Translocation). The next time it is not there. An app kept on another disk stays.
+fn passing(exe: &str) -> bool {
+    let mut parts = exe.split('/').skip(1);
+    if parts.clone().any(|p| p == "AppTranslocation") {
+        return true;
+    }
+    // Opened twice, the image is "Modivi 1".
+    let image = |disk: &str| disk.strip_prefix("Modivi").is_some_and(|n| n.trim_start().chars().all(|c| c.is_ascii_digit()));
+    parts.next() == Some("Volumes") && parts.next().is_some_and(image) && parts.next() == Some("Modivi.app")
+}
+
 /// What the Start menu has.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Entry {

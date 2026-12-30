@@ -22,6 +22,7 @@ history-what-exactly = Co dokładnie: { $n } { $n ->
        *[many] plików
     }
 history-old = stary wpis: wrócą schowane pliki, a nowe wersje zostaną — resztę potem podpowie strona „Moja gra”
+history-ai = Zrobiła to AI
 history-undo = Przywróć jak było
 
 history-delete-tip = Usuń kopię na zawsze. Tej zmiany nie da się już wtedy cofnąć.

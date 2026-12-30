@@ -21,6 +21,7 @@ pub struct Place {
     moving: bool,
     failed: Option<String>,
     desktop: bool, // a shortcut on the desktop too
+    passing: bool, // macOS: its file is not there the next time (`passing`)
     from: Option<(PathBuf, bool)>, // this program was copied from that file and opened here; whether with `desktop`
 }
 
@@ -42,7 +43,8 @@ enum Wish {
 
 impl Place {
     pub(crate) fn start(root: &Path, returning: bool) -> Place {
-        Place::with(Spots::of_system(), returning && prefs::setting(root, prefs::START_MENU).is_null())
+        let passing = cfg!(target_os = "macos") && std::env::current_exe().is_ok_and(|exe| passing(&exe.to_string_lossy()));
+        Place { passing, ..Place::with(Spots::of_system(), returning && prefs::setting(root, prefs::START_MENU).is_null()) }
     }
 
     fn with(spots: Option<Spots>, may_offer: bool) -> Place {
@@ -63,6 +65,29 @@ impl Place {
         self.looked = false;
     }
 
+    /// Its file lies where it stays, as far as is known.
+    pub(crate) fn settled(&self) -> bool {
+        !self.passing && self.known.as_ref().is_none_or(|k| k.at == At::Stays)
+    }
+
+    /// Only the player can move it to a lasting place, with Finder.
+    pub(crate) fn to_drag(&self) -> bool {
+        self.passing
+    }
+
+    /// As if macOS had opened it from its disk image.
+    #[cfg(test)]
+    pub(crate) fn in_image() -> Place {
+        Place { passing: true, ..Default::default() }
+    }
+
+    /// As if its file lay in «Загрузки».
+    #[cfg(test)]
+    pub(crate) fn in_downloads() -> Place {
+        let known = Known { file: "Modivi.exe".into(), home: PathBuf::new(), at: At::Downloads, entry: Entry::None, desktop: false, pinned: false, there: None };
+        Place { known: Some(known), looked: true, ..Default::default() }
+    }
+
     /// The question's tick: a newer Modivi in that place is not replaced unless the player says so.
     fn ask(&mut self) {
         let newer = |there: &str| cmp_ver(there, CURRENT) == std::cmp::Ordering::Greater;
@@ -73,7 +98,7 @@ impl Place {
 
 impl App {
     /// Reads where the file lies and what the menu has, once until `forget`.
-    fn place_look(&mut self) {
+    pub(crate) fn place_look(&mut self) {
         let Some(spots) = self.place.spots.clone().filter(|_| !self.place.looked) else { return };
         let Ok(exe) = std::env::current_exe() else { return };
         self.place.looked = true;
@@ -110,6 +135,11 @@ impl App {
                 self.place.forget();
             }
         }
+    }
+
+    /// Asks whether the file is to move to a lasting place.
+    pub(crate) fn place_move(&mut self) {
+        self.place_wish(Wish::Move);
     }
 
     fn place_wish(&mut self, wish: Wish) {

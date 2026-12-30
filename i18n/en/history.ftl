@@ -21,6 +21,7 @@ history-what-exactly = What exactly: { $n } { $n ->
        *[other] files
     }
 history-old = an old entry: removed files come back, but new versions stay, and the “My game” page will point out anything extra later
+history-ai = Made by the AI app
 history-undo = Put it back as it was
 
 history-delete-tip = Delete the copy for good. This change can't be undone after that.

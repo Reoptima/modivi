@@ -18,6 +18,7 @@ history-shared = { $when }の記録と同じファイルがあります。ディ
 
 history-what-exactly = 詳しく：{ $n }個のファイル
 history-old = 古い記録です。外したファイルは戻りますが、新しいバージョンはそのまま残ります。いらないものは、あとで「自分のゲーム」のページが教えてくれます。
+history-ai = AIによる変更
 history-undo = 元に戻す
 
 history-delete-tip = コピーを完全に消します。消すと、この変更はもう元に戻せません。

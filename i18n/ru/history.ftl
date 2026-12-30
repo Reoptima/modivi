@@ -30,6 +30,8 @@ history-what-exactly = Что именно: { $n } { $n ->
        *[many] файлов
     }
 history-old = старая запись: вернутся убранные файлы, а новые версии останутся — лишнее потом подскажет страница «Моя игра»
+# Under an entry an AI app of the player's made (Claude, ChatGPT), not the player.
+history-ai = Сделала нейросеть
 history-undo = Вернуть как было
 # Hover text of the button with a bin.
 history-delete-tip = Удалить копию навсегда. Вернуть это изменение будет нельзя.

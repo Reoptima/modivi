@@ -122,5 +122,7 @@ search-go-support = { support-title }
     .words = поддержать помочь звёздочка звезда github гитхаб ссылка рассказать донат ko-fi kofi patreon патреон предложить идею отзыв
 search-go-game = Выбрать игру
     .words = версия игры установка лаунчер Prism Modrinth App CurseForge ATLauncher
+search-go-ai = { mcp-title }
+    .words = нейросеть ии искусственный интеллект клод чатгпт claude chatgpt codex mcp коннектор подключить
 search-go-wait = { setup-wait-title }
     .words = ждать подождать ожидание секунды таймер отсчёт удалить сразу кнопка не ждать

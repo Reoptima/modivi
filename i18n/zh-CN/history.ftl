@@ -18,6 +18,7 @@ history-shared = 与 { $when } 的记录有相同的文件：它们在磁盘上�
 
 history-what-exactly = 具体内容：{ $n } 个文件
 history-old = 旧记录：被移除的文件会回来，但新版本会保留——多出来的东西之后“我的游戏”页面会提醒你
+history-ai = 由 AI 完成
 history-undo = 恢复原样
 
 history-delete-tip = 永久删除这个副本。删掉后，这次改动就再也无法恢复。

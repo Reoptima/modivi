@@ -335,7 +335,7 @@ impl File {
     }
 }
 
-fn fits_value(old: &Val, value: &Val, hints: &Hints) -> bool {
+pub(crate) fn fits_value(old: &Val, value: &Val, hints: &Hints) -> bool {
     match (old, value) {
         (Val::Num(a), Val::Num(b)) => {
             let Ok(n) = b.parse::<f64>() else { return false };

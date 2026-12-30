@@ -28,7 +28,7 @@ pub(crate) struct Worlds {
     reason: Reason,
     back: bool, // it is undone
     read: Option<Vec<Row>>, // none: not read yet
-    free: Option<u64>,
+    pub(crate) free: Option<u64>,
     all: bool, // all are shown, however many
 }
 
@@ -251,6 +251,11 @@ pub(crate) fn alone(chosen: &[&Batch]) -> Option<String> {
     Some(t!("copies_move-back-alone", mc = &moved.to))
 }
 
+/// One of the worlds copied before that change was played since.
+pub(crate) fn played_since(root: &std::path::Path, b: &Batch) -> bool {
+    b.removal.iter().any(|(name, _)| crate::time::mtime(&root.join("saves").join(name).join("level.dat")) > b.time)
+}
+
 impl crate::App {
     /// The worlds of the game shown for the question before it moves to version `mc`; none when it has none. They are
     /// read in the background: how big each is takes a walk through its files.
@@ -307,9 +312,7 @@ impl crate::App {
         // A toast can undo a removal directly until a world has been played again.
         let saved = |f: &Fix| {
             let Fix::Restore(p) = f else { return None };
-            batch(p).filter(|b| b.moved.is_some() || b.removal.iter().any(|(name, _)| {
-                crate::time::mtime(&self.root.join("saves").join(name).join("level.dat")) > b.time
-            }))
+            batch(p).filter(|b| b.moved.is_some() || played_since(&self.root, b) || !self.undo_losses(&[b]).0.is_empty())
         };
         let Some(b) = fixes.iter().find_map(saved) else { return false };
         if b.moved.is_some() {
@@ -360,7 +363,7 @@ impl crate::App {
         let mc = t.fixes.iter().find_map(|f| if let Fix::Loader { mc, .. } = f { Some(mc.clone()) } else { None });
         let mods = t.fixes.iter().filter(|f| match f {
             Fix::Backup(path) => path.parent().is_some_and(|p| p.ends_with(crate::Kind::Mod.dir())),
-            Fix::Toggle { kind: crate::Kind::Mod, on: false, .. } => true,
+            Fix::Toggle { kind: crate::Kind::Mod, on: false, .. } | Fix::Restore(_) => true,
             _ => false,
         }).count();
         if mc.is_none() && mods == 0 {
@@ -654,6 +657,48 @@ mod tests {
         assert_eq!(copied, ["w0", "w2", "w3", "w4", "w5"], "not the one with a copy, not the one unticked");
         // An answer for a question closed since goes nowhere.
         app.move_worlds_came(Came { id: 0, saves: Vec::new(), free: None });
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// An undo of what brought a mod whose things are in worlds since, or a newer version of one: these worlds are named
+    /// and copied first; alone or among several.
+    #[test]
+    fn an_undo_that_takes_things_out_of_worlds() {
+        let _offline = crate::testkit::answers(|_, _| None);
+        let root = game_folder("undo-loses");
+        let (mut app, mut win) = with_mods(&root);
+        let step = |old: Option<&str>, new: &str| changes::Undo { dir: "mods".into(), old: old.map(Into::into), new: Some(new.into()), ..Default::default() };
+        for (stamp, steps) in [("came", vec![step(None, "mill.jar")]), ("updated", vec![step(Some("boats-0.9.jar"), "boats.jar")]), ("plain", vec![step(None, "light.jar")])] {
+            changes::write_journal(&root, stamp, &steps);
+        }
+        let undo = |stamp: &str| Fix::Restore(changes::backup_dir(&root).join(stamp));
+        let has = |t: &TreeUpdate, text: &str| t.nodes.iter().any(|(_, n)| [n.label(), n.value()].iter().flatten().any(|x| x.contains(text)));
+        // Nothing in the worlds, or a newer version nobody played with: undone as before.
+        for stamp in ["plain", "updated"] {
+            app.undo_in(None, vec![undo(stamp)]);
+            assert!(app.ask.open.is_none(), "{stamp}");
+            app.queue.remove(app.queue.tasks[0].id);
+            app.queue.pause();
+        }
+        app.undo_in(None, vec![undo("came")]);
+        let t = wait(&mut app, &mut win);
+        assert!(has(&t, &t!("main-worlds-risk", name = "mill", place = crate::world::mods::place(&["Island".into()]))));
+        assert_eq!(["Island", "Lake"].map(|w| tick_of(&t, w)), [Some(true), None]);
+        win.press(&mut app, &t!("windows-undo"));
+        assert!(matches!(&app.queue.tasks[0].fixes[..], [Fix::Restore(_), Fix::CopyWorld { world }] if world == "Island"));
+        app.queue.remove(app.queue.tasks[0].id);
+        app.queue.pause();
+        // Played with the newer version since.
+        for w in &mut app.report.as_mut().unwrap().worlds {
+            w.played = crate::time::now() + 60;
+        }
+        app.undo_in(None, vec![undo("updated")]);
+        let t = wait(&mut app, &mut win);
+        assert!(has(&t, &t!("worlds-older", name = "boats", place = crate::world::mods::place(&["Island".into(), "Lake".into()]))));
+        app.ask.open = None;
+        let b: Vec<Batch> = ["came", "updated"].iter().map(|s| batch(&changes::backup_dir(&root).join(s)).unwrap()).collect();
+        let said = app.undo_warnings(&b.iter().collect::<Vec<_>>());
+        assert!(matches!(&said[..], [all] if all.lines().count() == 2), "in one warning: {said:?}");
         let _ = std::fs::remove_dir_all(&root);
     }
 

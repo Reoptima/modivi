@@ -246,6 +246,7 @@ main-why-needed = « { $name } » est maintenant nécessaire à : { $users }.
 
 main-task-new-install = Créer la configuration « { $name } »
 
+main-why-copies-before = Le monde n'a pas été copié avant, je n'ai donc rien changé ensuite.
 main-why-undo-before = Le changement d'avant n'a pas été annulé complètement, alors je ne touche pas au reste : sinon, les fichiers se mélangeraient. Pas annulés : { $n } { $n ->
         [one] changement
        *[other] changements

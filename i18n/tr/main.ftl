@@ -203,6 +203,7 @@ main-why-needed = “{ $name }” artık şunlar için gerekli: { $users }. Yine
 
 main-task-new-install = “{ $name }” yüklemesini oluştur
 
+main-why-copies-before = Bundan önce dünya kopyalanamadı, bu yüzden sonrasında hiçbir şeyi değiştirmedim.
 main-why-undo-before = Bundan önceki değişiklik sonuna kadar geri alınamadı, bu yüzden kalanlara dokunmuyorum: yoksa dosyalar karışır. Geri alınmayan: { $n } değişiklik. Onları “{ history-title }” içinden yeniden geri alabilirsin.
 
 main-task-key = Tuş atamasını değiştir

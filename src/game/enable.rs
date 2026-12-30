@@ -170,6 +170,12 @@ fn free(path: &Path) -> bool {
 }
 
 impl Request {
+    /// A mod switched off, switched on by the player's word: a step of a batch, so its undo switches it off again.
+    pub fn of(r: &Report, path: &Path, peers: Vec<PathBuf>) -> Fix {
+        let files = r.items.iter().filter(|it| it.kind == Kind::Mod).map(|it| (it.path.clone(), it.local.sha1.clone())).collect();
+        Fix::Enable(Box::new(Request { path: path.to_owned(), profile: r.profile.clone(), java: r.java, snapshot: fingerprint(&files), peers }))
+    }
+
     pub fn apply(&self, root: &Path, p: &Profile, watch: &dyn Watch, enabled: &mut HashSet<PathBuf>) -> Result<changes::Undo, String> {
         let stale = || t!("scan-enable-changed");
         let active = || if watch.stopped() { Err(t!("net-why-stopped")) } else { Ok(()) };

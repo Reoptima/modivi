@@ -95,7 +95,9 @@ the same way.
   the file (also for an older version picked in the versions window, and with the pre-update check switched off), it
   checks the downloaded jar against the enabled mods and Modrinth's declarations; a new conflict, a broken
   requirement or a check that could not finish stops the replacement. The mod is then pinned (by default), and the
-  old file can be put back from the history. Incompatibilities the mods do not declare can still get through.
+  old file can be put back from the history. If the mod's things are in worlds, the question names these worlds and offers to
+  copy them first: what the older version does not have would be lost there. Incompatibilities the mods do not declare
+  can still get through.
 - **Pinned versions.** A mod, pack or shader can be pinned on its page. "Update all", the update counts and **Fix
   everything** leave it alone; its page still says when a newer version is out, with an **Update anyway** button.
   Pins are kept per game, in `modivi/pins.json` of that game folder, by the mod's id and its Modrinth project. Updated

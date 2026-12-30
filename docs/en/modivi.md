@@ -8,6 +8,8 @@
   the light one or the fast one. A card that did not draw the window is let go at the next start.
 - **The tour and What's new.** A short tour on the first start, more tips on request, and an article on what this
   version can do.
+- **AI apps (beta).** Claude, ChatGPT or another app on this computer may read the state of the game through Modivi and, with
+  a separate permission, change it. Off until it is turned on. [What it may do and how](ai-apps.md)
 - **Updating Modivi.** At most once a day Modivi asks GitHub for a newer release; it downloads one, checked by SHA-256,
   only when you press **Update**.
 
@@ -22,7 +24,8 @@
   - any change can be put back, and so can the undo itself;
   - each entry says what was done, worked out from its journal ("Updated: 6 mods", "World “Home” trimmed",
     "Mod settings changed: 2 files"; the example is from the window), with the date and time, the size of its backup,
-    and the files it touched under a fold; the sizes are counted in the background;
+    and the files it touched under a fold; the sizes are counted in the background; a change made through an
+    [AI app](ai-apps.md) says so;
   - an entry of one mod's update names the mod and the version it would go back to, a batch lists its mods; an entry
     whose files were changed again later says so before it is undone;
   - backups are deleted in a mode of their own, one or several at once, after the confirmation of the Disk space
@@ -61,7 +64,8 @@
     the same wait off), and the wait before a hint the game doesn't give (finding a block all over the world, what lies
     in containers nobody opened);
   - **Game and Modivi**: the game's memory, written to `-Xmx` in the launcher profile (official launcher only), the
-    tour, and whether to look for a new Modivi, with a check by hand, and whether to offer its betas too.
+    tour, and whether to look for a new Modivi, with a check by hand, and whether to offer its betas too, and
+    [what AI apps may do](ai-apps.md).
 
 ### Modivi in the Start menu (Windows)
 

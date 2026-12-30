@@ -21,6 +21,7 @@ history-what-exactly = Was genau: { $n } { $n ->
        *[other] Dateien
     }
 history-old = alter Eintrag: Entfernte Dateien kommen zurück, neue Versionen bleiben – was dann übrig ist, zeigt dir die Seite „Mein Spiel“
+history-ai = Von der KI gemacht
 history-undo = Rückgängig machen
 
 history-delete-tip = Kopie endgültig löschen. Diese Änderung lässt sich danach nicht mehr rückgängig machen.

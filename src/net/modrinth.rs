@@ -213,6 +213,7 @@ pub(crate) fn remote(v: &Value, sha1: Option<&str>) -> Option<Remote> {
         changelog: s(&v["changelog"]),
         incompatible: named("incompatible"),
         required: named("required"),
+        exact: v["dependencies"].as_array().into_iter().flatten().filter(|d| d["dependency_type"] == "required").filter_map(|d| Some((d["project_id"].as_str()?.into(), d["version_id"].as_str()?.into()))).collect(),
         optional: named("optional"),
         embedded: named("embedded"),
         games: strings(&v["game_versions"]),
@@ -509,6 +510,36 @@ pub(crate) fn projects(ids: &[&str]) -> HashMap<String, Project> {
     out
 }
 
+/// What is told of a project before any file of it is looked at.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct About {
+    pub id: String,
+    pub slug: String,
+    pub title: String,
+    pub kind: Option<Kind>, // None: a modpack, a plugin or anything else that does not go into the game as one file
+    pub downloads: u64,
+    pub out: String, // since when anyone can see it there, "2026-12-29"
+}
+
+/// The same of several projects, by their ids or addresses.
+pub(crate) fn about(ids: &[&str]) -> Result<Vec<About>, String> {
+    let mut out = Vec::new();
+    for chunk in ids.chunks(100) {
+        let list = get(&format!("/projects?ids={}", q(json!(chunk))))?;
+        let kind = |x: &Value| match x["project_type"].as_str() {
+            Some("mod") => Some(Kind::Mod),
+            Some("resourcepack") => Some(Kind::Pack),
+            Some("shader") => Some(Kind::Shader),
+            _ => None,
+        };
+        // "published" is the day its page was begun: it may have been approved, and seen by the first player, much later.
+        let day = |x: &Value| ["approved", "published"].iter().find_map(|k| x[*k].as_str()?.get(..10)).unwrap_or("").to_string();
+        let one = |x: &Value| About { id: s(&x["id"]), slug: s(&x["slug"]), title: s(&x["title"]), kind: kind(x), downloads: x["downloads"].as_u64().unwrap_or(0), out: day(x) };
+        out.extend(list.as_array().into_iter().flatten().map(one));
+    }
+    Ok(out)
+}
+
 /// A project's names and sides alone.
 pub(crate) fn named(x: &Value) -> Project {
     Project { title: s(&x["title"]), slug: s(&x["slug"]), client: s(&x["client_side"]), server: s(&x["server_side"]), ..Default::default() }
@@ -793,7 +824,7 @@ pub fn vanished(root: &Path, items: &[Item], p: &Profile) -> Vec<Gone> {
             (None, None) => {}
         }
     }
-    if now != old && !items.iter().any(|it| it.local.busy) {
+    if now != old && !items.iter().any(|it| it.local.busy) && !crate::game::prefs::looks(root) {
         let _ = fs::create_dir_all(&home);
         let _ = crate::game::prefs::write_whole(&path, &serde_json::to_vec(&now).unwrap_or_default());
     }
@@ -837,7 +868,7 @@ fn said_path(root: &Path) -> PathBuf {
 /// After a lookup that worked: remembers what Modrinth said about the files there now. Written when that changed; else only
 /// the file's own time moves, once an hour, so the date it shows stays close.
 pub fn remember(root: &Path, items: &[Item]) {
-    if items.iter().any(|it| it.local.busy) {
+    if items.iter().any(|it| it.local.busy) || crate::game::prefs::looks(root) {
         return; // keep the previous complete lookup for the next offline scan
     }
     let path = said_path(root);

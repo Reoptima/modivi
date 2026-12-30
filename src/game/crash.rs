@@ -446,7 +446,7 @@ fn mixin_ids(method: &str) -> Vec<&str> {
 }
 
 /// "at knot//net.x.Y.method(Y.java:12)" -> "net.x.Y.method".
-fn frame(line: &str) -> &str {
+pub(crate) fn frame(line: &str) -> &str {
     let f = line.split('(').next().unwrap_or("").trim();
     f.rsplit('/').next().unwrap_or(f)
 }
@@ -820,7 +820,7 @@ fn tod(line: &str) -> Option<i64> {
 
 /// A text file's lines (a log may be gzipped), read one at a time: logs run to megabytes, and holding them
 /// whole leaves the memory taken after they are dropped.
-fn lines(path: &Path, limit: u64) -> Box<dyn Iterator<Item = String>> {
+pub(crate) fn lines(path: &Path, limit: u64) -> Box<dyn Iterator<Item = String>> {
     let Ok(f) = File::open(path) else { return Box::new(std::iter::empty()) };
     let r: Box<dyn Read> = if path.extension().is_some_and(|e| e == "gz") { Box::new(flate2::read::GzDecoder::new(f)) } else { Box::new(f) };
     Box::new(BufReader::new(r.take(limit)).split(b'\n').map_while(Result::ok).map(|b| String::from_utf8_lossy(&b).trim_end_matches('\r').to_string()))
@@ -923,6 +923,26 @@ fn read_log(lines: impl Iterator<Item = String>, whole: bool, asks: &[cause::Ask
         log.failed = None;
     }
     log
+}
+
+/// The last game that went well (its menu or a world opened, and it was closed the normal way): when it started, and its
+/// mods: ids with versions (Fabric, Quilt) or file names alone (NeoForge, Forge). Looked for in the newest few logs.
+pub(crate) fn last_good(root: &Path) -> Option<(String, Vec<(String, String)>)> {
+    let dir = root.join("logs");
+    let names = fs::read_dir(&dir).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().into_owned());
+    let mut packed: Vec<(String, u32, String)> = names.filter_map(|n| {
+        let stem = n.strip_suffix(".log.gz")?;
+        let (date, number) = (stem.get(..10)?, stem.get(11..)?.parse().ok()?);
+        Some((date.to_string(), number, n))
+    }).collect();
+    packed.sort();
+    let all = std::iter::once((String::new(), "latest.log".to_string())).chain(packed.into_iter().rev().take(8).map(|(date, _, n)| (date, n)));
+    all.into_iter().find_map(|(date, name)| {
+        let log = read_log(lines(&dir.join(name), 64 << 20), true, &[]);
+        let well = log.failed.is_none() && log.clean && (log.world || log.menu) && !log.mods.is_empty();
+        let t = log.first.unwrap_or(0);
+        well.then(|| (format!("{date} {:02}:{:02}", t / 3600, t / 60 % 60).trim().to_string(), log.mods))
+    })
 }
 
 /// Game starts from `logs/`, oldest first. The newest few are read through, to look for a refused start;

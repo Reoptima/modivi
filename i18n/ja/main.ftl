@@ -203,6 +203,7 @@ main-why-needed = 「{ $name }」は今、次のModに必要です：{ $users }�
 
 main-task-new-install = 起動構成「{ $name }」を作る
 
+main-why-copies-before = その前にワールドをコピーできなかったので、その先は何も変えていません。
 main-why-undo-before = この前の変更が最後までもどらなかったので、ファイルがまざらないように、残りはさわっていません。戻していないもの：{ $n }個の変更。「{ history-title }」から、もう一度戻せます。
 
 main-task-key = キー割り当てを変更

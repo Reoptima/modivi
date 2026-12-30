@@ -67,6 +67,7 @@ pub(crate) enum Place {
     Festive,
     Card,
     Parts,
+    Ai,
     Wait,
     Folder,
     Tune,
@@ -101,7 +102,7 @@ const FIRST: [Place; 9] = [Place::Home, Place::Mods, Place::Catalog, Place::Spee
 /// for it by. The words are made when asked for, in the language `t!` speaks on that thread (see
 /// `i18n::in_english`).
 type Named = (Place, Icon, Spot, fn() -> String, fn() -> String);
-const PLACES: [Named; 41] = [
+const PLACES: [Named; 42] = [
     (Place::Home, Icon::Home, Spot::Menu, || t!("search-go-home"), || t!("search-go-home.words")),
     (Place::Mods, Icon::Cube, Spot::Build, || t!("search-go-mods"), || t!("search-go-mods.words")),
     (Place::Updates, Icon::Up, Spot::Build, || t!("search-go-updates"), || t!("search-go-updates.words")),
@@ -130,6 +131,7 @@ const PLACES: [Named; 41] = [
     (Place::Festive, Icon::Contrast, Spot::Settings, || t!("search-go-festive"), || t!("search-go-festive.words")),
     (Place::Card, Icon::Card, Spot::Settings, || t!("search-go-card"), || t!("search-go-card.words")),
     (Place::Parts, Icon::Down, Spot::Settings, || t!("search-go-parts"), || t!("search-go-parts.words")),
+    (Place::Ai, Icon::Spark, Spot::Settings, || t!("search-go-ai"), || t!("search-go-ai.words")),
     (Place::Wait, Icon::Trash, Spot::Settings, || t!("search-go-wait"), || t!("search-go-wait.words")),
     (Place::Folder, Icon::Folder, Spot::More, || t!("search-go-folder"), || t!("search-go-folder.words")),
     (Place::Tune, Icon::Sliders, Spot::More, || t!("search-go-tune"), || t!("search-go-tune.words")),
@@ -1129,11 +1131,11 @@ impl App {
             Place::History => self.open_history(),
             Place::Cleaning => self.open_space(),
             Place::Access => self.open_access(),
-            Place::Settings | Place::Memory | Place::Language | Place::Playful | Place::Festive | Place::Card | Place::Parts | Place::Wait => {
+            Place::Settings | Place::Memory | Place::Language | Place::Playful | Place::Festive | Place::Card | Place::Parts | Place::Ai | Place::Wait => {
                 self.finder_leave();
                 // On the part it is in: the page opens on the one shown last.
                 match p {
-                    Place::Memory => self.open_settings_at(Part::Game),
+                    Place::Memory | Place::Ai => self.open_settings_at(Part::Game),
                     Place::Language | Place::Playful | Place::Festive | Place::Card => self.open_settings_at(Part::Look),
                     Place::Parts => self.open_settings_at(Part::Mods),
                     Place::Wait => self.open_settings_at(Part::Safety),

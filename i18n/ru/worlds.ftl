@@ -10,3 +10,5 @@ worlds-place = { $count ->
            *[other] {" "}и ещё { $rest }
         }
     }
+# What a world loses when a mod goes back to the version before. $place: worlds-place; $name: the mod.
+worlds-older = В { $place } есть вещи из «{ $name }». Если зайти туда со старой версией мода, то, чего в ней нет, пропадёт навсегда.

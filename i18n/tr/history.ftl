@@ -18,6 +18,7 @@ history-shared = { $when } tarihli kayıtla ortak dosyalar var: diskte yalnızca
 
 history-what-exactly = Ayrıntı: { $n } dosya
 history-old = eski kayıt: kaldırılan dosyalar geri gelir, yeni sürümler kalır — fazlalığı sonra “Oyunum” sayfası söyler
+history-ai = Bunu yapay zekâ yaptı
 history-undo = Eski haline döndür
 
 history-delete-tip = Kopyayı kalıcı olarak sil. Bu değişiklik artık geri alınamaz.

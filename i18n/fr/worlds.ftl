@@ -8,3 +8,4 @@ worlds-place = { $count ->
             }
         }
     }
+worlds-older = Dans { $place }, il y a des choses de « { $name } ». Si tu y entres avec une version plus ancienne du mod, ce qu'elle ne connaît pas disparaîtra pour toujours.

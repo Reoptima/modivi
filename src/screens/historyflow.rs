@@ -62,7 +62,9 @@ pub(super) fn notice(ui: &mut egui::Ui, heading: &str, text: &str, warning: bool
                 ui.set_opacity(0.65 + k * 0.35);
                 ui.vertical(|ui| {
                     if !warning { ui.strong(heading); }
-                    ui.add(egui::Label::new(text).wrap());
+                    // Many mods, many lines: they scroll, so the list and the buttons stay in the window.
+                    let room = 5.0 * ui.text_style_height(&egui::TextStyle::Body);
+                    egui::ScrollArea::vertical().id_salt("notice").max_height(room).roomy(ui, |ui| ui.add(egui::Label::new(text).wrap()));
                 });
             });
         });

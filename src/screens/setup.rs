@@ -347,6 +347,7 @@ impl App {
                 section_card(ui, Icon::Help, &t!("setup-tour-title"), "", |ui| {
                     asked.tour = ui.button((icons::atom(Icon::Help, 15.0), t!("setup-tour-again"))).tip(t!("setup-tour-again.tip")).clicked();
                 });
+                self.ai_part(ui);
                 self.place_part(ui);
                 crate::net::update_view::settings_part(ui, &mut self.update);
             }

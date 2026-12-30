@@ -333,6 +333,9 @@ fn load_pins(root: &Path) -> Vec<Pin> {
 }
 
 fn save_pins(root: &Path, list: &[Pin]) {
+    if prefs::looks(root) {
+        return;
+    }
     let _ = fs::create_dir_all(prefs::home(root));
     let _ = prefs::write_whole(&pins_path(root), &serde_json::to_vec_pretty(list).unwrap_or_default());
 }

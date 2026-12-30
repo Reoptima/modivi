@@ -15,6 +15,7 @@ pub struct Given {
     pub root: Option<PathBuf>, // the game's folder; none: the official launcher's
     pub files: Vec<PathBuf>,   // dropped onto Modivi's icon, or opened with Modivi
     pub check: bool,           // `--check`: the checks as text, no window
+    pub mcp: bool,             // `--mcp`: answers to an AI app through stdin and stdout, no window (`mcp`)
     pub desktop: bool,         // it was asked for a shortcut on the desktop too
     pub moved: Option<PathBuf>, // this program was copied from that file and opened here (`place::move_to`)
     pub again: bool,           // the window did not open with the graphics card chosen: opened once more, without it
@@ -33,6 +34,7 @@ impl Given {
             let path = PathBuf::from(&a);
             match a.to_str() {
                 Some("--check") => given.check = true,
+                Some("--mcp") => given.mcp = true,
                 Some(flag) if flag.starts_with(MOVED) => given.moved = Some(flag[MOVED.len()..].into()),
                 Some(DESKTOP) => given.desktop = true,
                 Some(AGAIN) => given.again = true,
@@ -56,32 +58,73 @@ pub fn same_again() -> impl Iterator<Item = OsString> {
 // ---------- one window to a game folder ----------
 
 /// The file of Modivi's folder this window holds while it is open: two windows would each write the settings and the
-/// history without the other's changes. The system lets go of it with the program, also when that falls.
+/// history without the other's changes. The system lets go of it with the program, also when that falls. It says whose
+/// the folder is: the number of the window's program, or `LENT`.
 static HELD: Mutex<Option<os::Held>> = Mutex::new(None);
+/// Not a window's: an AI app's Modivi changes the game (`turn`).
+const LENT: &str = "ai";
 
 fn hold_path(root: &Path) -> PathBuf {
     prefs::home(root).join("open.lock")
 }
 
-/// Holds the folder for this window. None: another window has it. Where it cannot be told, true: Modivi just opens.
-fn take(root: &Path) -> Option<()> {
+/// Holds the folder until what this gives is dropped, and writes there whose it is. None: another one has it. Nothing in
+/// it: it cannot be told.
+fn hold(root: &Path, whose: &str) -> Option<Option<os::Held>> {
     use std::io::Write;
-    let path = hold_path(root);
     let _ = std::fs::create_dir_all(prefs::home(root));
-    if let Ok(got) = os::hold(&path) {
-        let mut file = got?;
-        // Whose window it is: the next start brings that one forward (`show`).
-        let _ = file.0.set_len(0).and_then(|()| file.0.write_all(std::process::id().to_string().as_bytes()));
+    let Ok(got) = os::hold(&hold_path(root)) else { return Some(None) };
+    let mut file = got?;
+    let _ = file.0.set_len(0).and_then(|()| file.0.write_all(whose.as_bytes()));
+    Some(Some(file))
+}
+
+/// Holds the folder for this window. None: another one has it. Where it cannot be told, true: Modivi just opens.
+fn take(root: &Path) -> Option<()> {
+    // Whose window it is: the next start brings that one forward (`show`).
+    if let Some(file) = hold(root, &std::process::id().to_string())? {
         *HELD.lock().unwrap_or_else(|e| e.into_inner()) = Some(file);
     }
     Some(())
 }
 
+/// Whose turn it is to change the player's files.
+pub enum Turn {
+    Mine(Option<os::Held>), // until it is dropped
+    Window, // Modivi is open: its window makes all changes
+    Busy,   // another AI app's Modivi is at it, and did not finish in time
+}
+
+/// The folder for one change that an AI app's Modivi makes, with no window (`mcp::deeds`): it holds it as a window does.
+/// Another one that does the same is waited for, as long as `most`.
+pub fn turn(root: &Path, most: Duration) -> Turn {
+    let since = Instant::now();
+    loop {
+        if let Some(held) = hold(root, LENT) {
+            return Turn::Mine(held);
+        }
+        if window(root).is_some() {
+            return Turn::Window;
+        }
+        if since.elapsed() > most {
+            return Turn::Busy;
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    }
+}
+
+/// The number of the program whose window holds the folder, or held it last. None: an AI app's Modivi did.
+fn window(root: &Path) -> Option<u32> {
+    std::fs::read_to_string(hold_path(root)).ok()?.parse().ok()
+}
+
 /// Whether this is the only window for the folder. If not, the one already open was brought forward, and this one is to
-/// close. One that is only opening or closing is waited for; one that neither shows nor goes away does not keep the
-/// player out for ever. `files`, given to this one, the player is asked to drag into that window.
+/// close. One that is only opening or closing is waited for, and so is a change an AI app makes; one that neither shows
+/// nor goes away does not keep the player out for ever. `files`, given to this one, the player is asked to drag into
+/// that window.
 pub fn only(root: &Path, files: &[PathBuf]) -> bool {
     let since = Instant::now();
+    let mut told = false;
     while take(root).is_none() {
         if show(root) {
             if !files.is_empty() {
@@ -89,8 +132,13 @@ pub fn only(root: &Path, files: &[PathBuf]) -> bool {
             }
             return false;
         }
-        if since.elapsed() > Duration::from_secs(10) {
+        let lent = std::fs::read_to_string(hold_path(root)).is_ok_and(|whose| whose == LENT);
+        if since.elapsed() > Duration::from_secs(if lent { 300 } else { 10 }) {
             break;
+        }
+        // Most changes are over before anyone would read this.
+        if lent && since.elapsed() > Duration::from_secs(3) && !std::mem::replace(&mut told, true) {
+            std::thread::spawn(|| os::message("Modivi", &t!("start-ai-waits")));
         }
         std::thread::sleep(Duration::from_millis(100));
     }
@@ -110,8 +158,27 @@ pub fn hold_again(root: &Path) {
 /// Brings the window that holds the folder in front of the others; false: there is none to be seen (yet).
 #[cfg(windows)]
 fn show(root: &Path) -> bool {
-    std::fs::read_to_string(hold_path(root)).ok().and_then(|pid| pid.parse().ok()).is_some_and(os::bring_forward)
+    window(root).is_some_and(os::bring_forward)
 }
+
+/// Tells the window that holds the folder that an AI app asks it for something (`mcp::ask`). Until then nothing of it
+/// wakes for that.
+#[cfg(windows)]
+pub fn ring(root: &Path) {
+    if let Some(bell) = window(root).and_then(os::Bell::of) {
+        bell.ring();
+    }
+}
+
+#[cfg(unix)]
+pub fn ring(root: &Path) {
+    use std::io::Write;
+    let _ = std::os::unix::net::UnixStream::connect(door(root)).and_then(|mut door| door.write_all(ASKS));
+}
+
+/// What is said at the door by `ring`; a second start says nothing.
+#[cfg(unix)]
+const ASKS: &[u8] = b"?";
 
 /// Elsewhere a program cannot move another one's window: it asks that one to come forward itself (`listen`).
 #[cfg(unix)]
@@ -124,20 +191,32 @@ fn door(root: &Path) -> PathBuf {
     prefs::home(root).join("open.sock")
 }
 
-/// Comes forward whenever a second start asks for it. Nothing but the call itself goes from one to the other.
+/// `come` whenever a second start asks this window to come forward, `asked` whenever an AI app left a request (`ring`).
+/// Nothing but the call itself goes from one to the other.
 #[cfg(unix)]
-pub fn listen(root: &Path, come: impl Fn() + Send + 'static) {
+pub fn listen(root: &Path, come: impl Fn() + Send + 'static, asked: impl Fn() + Send + 'static) {
+    use std::io::Read;
     if HELD.lock().unwrap_or_else(|e| e.into_inner()).is_none() {
         return; // the door is that of the window that holds the folder
     }
     let _ = std::fs::remove_file(door(root)); // left by one that fell
     if let Ok(calls) = std::os::unix::net::UnixListener::bind(door(root)) {
-        std::thread::spawn(move || calls.incoming().flatten().for_each(|_| come()));
+        std::thread::spawn(move || calls.incoming().flatten().for_each(|mut call| {
+            let _ = call.set_read_timeout(Some(Duration::from_secs(1)));
+            if call.read(&mut [0]).is_ok_and(|n| n > 0) { asked() } else { come() }
+        }));
     }
 }
 
+/// Windows brings a window forward itself (`show`). An AI app's request is listened for only where the player lets AI
+/// apps in: once that is turned on, this is to be called again.
 #[cfg(windows)]
-pub fn listen(_root: &Path, _come: impl Fn() + Send + 'static) {}
+pub fn listen(root: &Path, _come: impl Fn() + Send + 'static, asked: impl Fn() + Send + 'static) {
+    if prefs::setting(root, prefs::AI_TOOLS) == true
+        && let Some(bell) = os::Bell::of(std::process::id()) {
+        std::thread::spawn(move || while bell.wait() { asked() });
+    }
+}
 
 // ---------- the window did not open ----------
 
@@ -241,6 +320,7 @@ mod tests {
         assert_eq!(read(&[pack.as_ref()]), Given { files: vec![pack.clone()], ..Default::default() });
         assert_eq!(read(&[dir.as_ref(), pack.as_ref()]), Given { root: Some(dir.clone()), files: vec![pack.clone()], ..Default::default() });
         assert_eq!(read(&["--check".as_ref(), dir.as_ref()]), Given { root: Some(dir.clone()), files: vec![], check: true, ..Default::default() });
+        assert_eq!(read(&["--mcp".as_ref(), dir.as_ref()]), Given { root: Some(dir.clone()), mcp: true, ..Default::default() });
         assert_eq!(read(&["-psn_0_12345".as_ref(), "--new-flag".as_ref()]), Given::default());
         let moved = format!("{MOVED}{}", pack.display());
         assert_eq!(read(&[AGAIN.as_ref(), dir.as_ref()]), Given { root: Some(dir.clone()), again: true, ..Default::default() });
@@ -266,14 +346,44 @@ mod tests {
         {
             let (tell, told) = std::sync::mpsc::channel();
             assert!(!show(&root), "nobody answers yet");
-            listen(&root, move || tell.send(()).unwrap());
-            assert!(show(&root) && told.recv_timeout(Duration::from_secs(5)).is_ok(), "asked to come forward");
+            let asks = tell.clone();
+            listen(&root, move || tell.send("come").unwrap(), move || asks.send("asks").unwrap());
+            assert!(show(&root) && told.recv_timeout(Duration::from_secs(5)) == Ok("come"), "asked to come forward");
+            ring(&root);
+            assert_eq!(told.recv_timeout(Duration::from_secs(5)), Ok("asks"));
         }
+        #[cfg(windows)]
+        {
+            let (tell, told) = std::sync::mpsc::channel();
+            listen(&root, || {}, || panic!("AI apps are off: nobody listens"));
+            ring(&root);
+            prefs::save_setting(&root, prefs::AI_TOOLS, true.into());
+            listen(&root, || {}, move || tell.send(()).unwrap());
+            assert!(told.recv_timeout(Duration::from_millis(300)).is_err(), "it sleeps until it is asked");
+            // The windows of other tests listen in this same process, and each ring wakes one of them all.
+            let heard = (0..100).any(|_| {
+                ring(&root);
+                told.recv_timeout(Duration::from_millis(100)).is_ok()
+            });
+            assert!(heard);
+        }
+        // An AI app's Modivi does not change the game beside a window.
+        assert!(matches!(turn(&root, Duration::ZERO), Turn::Window));
         // What a program another test starts at this very moment has: a copy of the open file.
         #[cfg(unix)]
         let _copy = HELD.lock().unwrap().as_ref().unwrap().0.try_clone().unwrap();
         let_go();
         assert!(matches!(os::hold(&path), Ok(Some(_))), "free again");
+        // With no window it holds the folder itself: another such one waits, and so does a window that is opened.
+        let Turn::Mine(mine) = turn(&root, Duration::ZERO) else { panic!("free") };
+        assert!(mine.is_some() && matches!(turn(&root, Duration::from_millis(300)), Turn::Busy));
+        assert!(take(&root).is_none() && !show(&root));
+        let done = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(300));
+            drop(mine);
+        });
+        assert!(only(&root, &[]) && done.is_finished(), "opened after the change");
+        let_go();
         // Where nothing can be held, Modivi just opens.
         let blocked = other.join("modivi");
         std::fs::write(&blocked, b"a file where the folder should be").unwrap();

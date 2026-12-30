@@ -149,6 +149,8 @@ pub struct Remote {
     pub changelog: String,
     pub incompatible: Vec<String>, // project ids
     pub required: Vec<String>,     // the same
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub exact: Vec<(String, String)>, // of the required, those in one version only: project id, version id
     // For Prism Launcher's record of the file (`launcher::prism`); in lists kept from before it, empty.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub optional: Vec<String>, // project ids

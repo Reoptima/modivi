@@ -34,7 +34,7 @@ fn wide(path: &Path) -> Vec<u16> {
 pub fn open(target: impl AsRef<std::ffi::OsStr>) {
     // Explorer reads its own marks in a command line (`=`, `,`): an address with values in it would open a folder.
     #[cfg(windows)]
-    if target.as_ref().to_str().is_some_and(|t| t.starts_with("https://")) {
+    if target.as_ref().to_str().is_some_and(|t| t.contains("://")) {
         return browse(target.as_ref());
     }
     let cmd = if cfg!(windows) {
@@ -47,7 +47,7 @@ pub fn open(target: impl AsRef<std::ffi::OsStr>) {
     let _ = std::process::Command::new(cmd).arg(target).spawn();
 }
 
-/// Opens a web page in the player's browser.
+/// Opens a web page in the player's browser, or another link in the app for its kind.
 #[cfg(windows)]
 fn browse(url: &std::ffi::OsStr) {
     use std::os::windows::ffi::OsStrExt;
@@ -349,6 +349,63 @@ pub fn hold(path: &Path) -> std::io::Result<Option<Held>> {
         Ok(()) => Ok(Some(Held(f))),
         Err(TryLockError::WouldBlock) => Ok(None),
         Err(TryLockError::Error(e)) => Err(e),
+    }
+}
+
+/// A bell that one program rings for another: an event of the system, by its name. Who waits for it sleeps until then.
+#[cfg(windows)]
+pub struct Bell(isize);
+
+#[cfg(windows)]
+mod bell {
+    #[link(name = "kernel32", kind = "raw-dylib")]
+    unsafe extern "system" {
+        pub fn CreateEventW(rights: *const std::ffi::c_void, stays: i32, rung: i32, name: *const u16) -> isize;
+        pub fn SetEvent(event: isize) -> i32;
+        pub fn WaitForSingleObject(event: isize, ms: u32) -> u32;
+        pub fn CloseHandle(handle: *mut std::ffi::c_void) -> i32;
+    }
+}
+
+#[cfg(windows)]
+impl Bell {
+    /// For the window of the program with this number (`start::ring`).
+    pub fn of(pid: u32) -> Option<Bell> {
+        Self::named(&format!("ModiviAsked-{pid}"), false)
+    }
+
+    /// For every Modivi that works for an AI app: the uninstaller rings it (`installer/modivi.iss`), as it cannot delete
+    /// a program that runs.
+    pub fn to_leave() -> Option<Bell> {
+        Self::named("ModiviLeave", true)
+    }
+
+    /// The one there is, or a new one. `all`: it wakes all who wait, also those who come later.
+    fn named(name: &str, all: bool) -> Option<Bell> {
+        let name: Vec<u16> = name.encode_utf16().chain([0]).collect();
+        // SAFETY: the name ends with a zero and lives through the call; no rights given means the usual ones.
+        let event = unsafe { bell::CreateEventW(std::ptr::null(), all.into(), 0, name.as_ptr()) };
+        (event != 0).then_some(Bell(event))
+    }
+
+    pub fn ring(&self) {
+        // SAFETY: the handle is open until this is dropped.
+        unsafe { bell::SetEvent(self.0) };
+    }
+
+    /// Returns when it is rung; false: it cannot be waited for.
+    pub fn wait(&self) -> bool {
+        const FOR_EVER: u32 = u32::MAX;
+        // SAFETY: as in `ring`.
+        unsafe { bell::WaitForSingleObject(self.0, FOR_EVER) == 0 }
+    }
+}
+
+#[cfg(windows)]
+impl Drop for Bell {
+    fn drop(&mut self) {
+        // SAFETY: the handle is this one's own, and nobody uses it after this.
+        unsafe { bell::CloseHandle(self.0 as *mut std::ffi::c_void) };
     }
 }
 
@@ -1217,6 +1274,7 @@ fn macs_version() {
     }
 }
 
+pub mod apps;
 mod areas;
 #[cfg(windows)]
 mod dialog;
@@ -2276,10 +2334,10 @@ mod tests {
     /// released); else it is this one, with the tests.
     #[test]
     fn only_libraries_every_windows_has() {
-        const HAS: [&str; 24] = [
+        const HAS: [&str; 25] = [
             "advapi32.dll", "api-ms-win-core-synch-l1-2-0.dll", "api-ms-win-core-winrt-l1-1-0.dll", "api-ms-win-core-winrt-string-l1-1-0.dll",
             "bcryptprimitives.dll", "combase.dll", "crypt32.dll", "dnsapi.dll", "dwmapi.dll", "gdi32.dll", "imm32.dll", "kernel32.dll",
-            "ntdll.dll", "ole32.dll", "oleaut32.dll", "opengl32.dll", "rstrtmgr.dll", "secur32.dll", "shell32.dll", "uiautomationcore.dll",
+            "ntdll.dll", "ole32.dll", "oleaut32.dll", "opengl32.dll", "rstrtmgr.dll", "secur32.dll", "shell32.dll", "shlwapi.dll", "uiautomationcore.dll",
             "user32.dll", "userenv.dll", "uxtheme.dll", "ws2_32.dll",
         ];
         let named = std::env::var_os("MODIVI_EXE").map(PathBuf::from);

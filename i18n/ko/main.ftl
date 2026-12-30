@@ -203,6 +203,7 @@ main-why-needed = 이제 ‘{ $name }’이(가) 필요한 모드: { $users }. �
 
 main-task-new-install = 설치 설정 ‘{ $name }’ 만들기
 
+main-why-copies-before = 그 전에 세계를 복사하지 못해서 그다음은 아무것도 바꾸지 않았어요.
 main-why-undo-before = 이 앞의 변경이 끝까지 되돌려지지 않아서, 파일이 섞이지 않도록 나머지는 건드리지 않았어요. 되돌리지 않은 것: 변경 { $n }개. ‘{ history-title }’에서 다시 되돌릴 수 있어요.
 
 main-task-key = 키 설정 변경

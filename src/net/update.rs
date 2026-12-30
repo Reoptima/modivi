@@ -168,6 +168,23 @@ pub(crate) fn side(exe: &Path, ext: &str) -> PathBuf {
     exe.with_file_name(format!("{name}.{ext}"))
 }
 
+/// Names for old programs that still run. There may be several: an AI app keeps Modivi open for days (`mcp`), and Modivi
+/// is updated beside it.
+fn gone(exe: &Path) -> impl Iterator<Item = PathBuf> {
+    (1..=9).map(move |n| side(exe, &if n == 1 { "del".to_string() } else { format!("del{n}") }))
+}
+
+/// Frees the name of an old program or a failed new one: deletes it or, as Windows does not delete a program that runs
+/// but lets it be renamed, gives it one of `gone`. False: neither can be done.
+fn aside(it: &Path, exe: &Path) -> bool {
+    clear(it).is_ok() || !it.exists() || gone(exe).any(|to| fs::rename(it, to).is_ok())
+}
+
+/// Deletes the old programs put aside that have closed since; false: one still runs. Every Modivi does it as it starts.
+pub(crate) fn sweep(exe: &Path) -> bool {
+    gone(exe).filter(|p| p.exists() && clear(p).is_err()).count() == 0
+}
+
 /// Gets the new version next to the running program (`<name>.new`) and checks it: its SHA-256 must be the one in
 /// the release's sums file, and the one GitHub keeps, if it keeps one. Err("") when stopped with «Отменить».
 pub(super) fn fetch(a: &Asset, exe: &Path, done: &AtomicU64, stop: &AtomicBool) -> Result<PathBuf, String> {
@@ -308,7 +325,7 @@ pub(crate) fn swap(exe: &Path, new: &Path) -> Result<(), String> {
         let _ = clear(new);
         in_folder(e)
     };
-    if old.exists() {
+    if !aside(&old, exe) {
         clear(&old).map_err(failed)?; // left from an update before
     }
     fs::rename(exe, &old).map_err(failed)?;
@@ -394,6 +411,8 @@ fn roll_back(exe: &Path) -> String {
         }
         std::thread::sleep(Duration::from_millis(100));
     }
+    // An AI app started just now may run the new one already.
+    aside(exe, exe);
     if fs::rename(&old, exe).is_ok() { t!("update-error-start") } else { t!("update-error-start-file", file = old.display().to_string()) }
 }
 
@@ -404,12 +423,9 @@ pub(super) fn tidy(exe: &Path) {
     for half in ["new", "download"] {
         let _ = clear(&side(exe, half));
     }
-    let (old, gone) = (side(exe, "old"), side(exe, "del"));
-    if old.exists() && clear(&old).is_err() {
-        let _ = fs::rename(&old, &gone);
-    }
+    aside(&side(exe, "old"), exe);
     for _ in 0..240 {
-        if !gone.exists() || clear(&gone).is_ok() {
+        if sweep(exe) {
             return;
         }
         std::thread::sleep(Duration::from_millis(250));
@@ -660,6 +676,50 @@ mod tests {
         // A missing new file changes nothing.
         assert!(swap(&exe, &dir.join("none")).is_err());
         assert_eq!(fs::read(&exe).unwrap(), b"old");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// Old programs that go on running, as an AI app lets them (here a little one of Windows): each update puts its own
+    /// aside, none is in the way of the next one, and they go once they have closed. Nor is a new one that failed.
+    #[cfg(windows)]
+    #[test]
+    fn old_programs_that_go_on_running() {
+        let dir = crate::testkit::temp("update-kept-open");
+        let exe = dir.join("Modivi.exe");
+        let small = Path::new(&std::env::var("SystemRoot").unwrap()).join("System32/ping.exe");
+        let open = || std::process::Command::new(&exe).args(["-n", "100", "127.0.0.1"]).stdout(std::process::Stdio::null()).spawn().unwrap();
+        let end = |mut c: std::process::Child| {
+            c.kill().unwrap();
+            c.wait().unwrap();
+        };
+        // Windows lets go of a file a moment after its program closed.
+        let soon = |done: &dyn Fn() -> bool| (0..50).any(|_| done() || { std::thread::sleep(Duration::from_millis(100)); false });
+        fs::copy(&small, &exe).unwrap();
+        let first = open();
+        let update = || {
+            fs::copy(&small, side(&exe, "new")).unwrap();
+            swap(&exe, &side(&exe, "new")).unwrap();
+        };
+        update();
+        assert!(aside(&side(&exe, "old"), &exe) && !side(&exe, "old").exists() && side(&exe, "del").exists());
+        let second = open();
+        update();
+        assert!(aside(&side(&exe, "old"), &exe) && !side(&exe, "old").exists() && side(&exe, "del2").exists());
+        assert!(!sweep(&exe) && exe.exists());
+        end(first);
+        assert!(soon(&|| { sweep(&exe); !side(&exe, "del").exists() }) && side(&exe, "del2").exists());
+        end(second);
+        assert!(soon(&|| sweep(&exe)));
+        // The new one failed in its window, but an AI app runs it: the old one is back all the same.
+        fs::write(side(&exe, "new"), fs::read(&small).unwrap()).unwrap();
+        fs::write(&exe, b"the old one").unwrap();
+        swap(&exe, &side(&exe, "new")).unwrap();
+        let failed = open();
+        assert_eq!(roll_back(&exe), t!("update-error-start"));
+        assert_eq!(fs::read(&exe).unwrap(), b"the old one");
+        end(failed);
+        assert!(soon(&|| sweep(&exe)));
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
         let _ = fs::remove_dir_all(&dir);
     }
 
