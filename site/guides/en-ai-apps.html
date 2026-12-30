@@ -41,6 +41,11 @@ separate permission, change it. All of it is off until the player turns it on in
 </tr>
 </tbody></table>
 <p>Turning off a tick turns off the ones under it. The app is told at its next question that access is off.</p>
+<p>The ticks cover what an app does through Modivi. An app with its own access to the computer&#39;s files (one that runs
+commands, for example) can also change the game directly. Modivi cannot prevent that, does not list such a change in
+<strong>What Modivi changed</strong> and cannot undo it. While changes are not allowed, Modivi tells the app where the player can allow
+them, and asks it to say so before it edits the files another way. An open Modivi window shows such changes once the
+player comes back to it.</p>
 <p>It cannot delete anything for good, trim worlds or put them back from copies, install files that are not from Modrinth,
 change Java&#39;s arguments or the game&#39;s memory, or change Modivi&#39;s settings and its own permissions. A path to a file is
 not accepted from it in any form.</p>
@@ -68,8 +73,8 @@ ChatGPT. Claude shows a red warning there, as it does for every extension that c
 <p>The app starts Modivi without a window (<code>--mcp</code>) from the place where its file lies. A Modivi in Downloads or a
 temporary folder therefore offers to move first, and after a move it has to be connected again. On macOS, a Modivi
 opened right from the disk image, or not moved to Applications with Finder, runs from a temporary place: it can be
-connected once it is opened from Applications. If ChatGPT still has the old place, remove the Modivi plugin there and
-connect it anew.</p>
+connected once it is opened from Applications. ChatGPT keeps the old place when Modivi is connected a second time: remove
+the Modivi plugin there first, then connect it.</p>
 <h2 id="privacy">Privacy</h2>
 <p>Modivi&#39;s answers go to the app the player connected, and from there to its maker&#39;s servers, by that app&#39;s own rules.
 Modivi leaves out the system user name, the player&#39;s name and UUID, paths outside the game folder, server addresses,
