@@ -10,7 +10,7 @@ use crate::game::model::{Issue, Item, Level, Report, Site};
 use crate::screens::incoming::For;
 use crate::ui::find_box;
 use crate::ui::*;
-use crate::{App, Tab, game::changes, in_tab, on_page, os::open, safe_update};
+use crate::{App, Tab, again_button, game::changes, in_tab, on_page, os::open, safe_update};
 use eframe::egui::{self, Align, Align2, Button, Color32, Layout, RichText, vec2};
 use std::collections::HashMap;
 
@@ -423,7 +423,7 @@ impl App {
     fn lists_page(&mut self, ui: &mut egui::Ui, fixes: &mut Vec<Fix>, whole: bool) {
         let Some(r) = self.report.as_ref() else { return };
         let mut tab = if self.tab == Tab::Libraries { Tab::Mods } else { self.tab };
-        let (mut go_catalog, mut pick) = (false, None);
+        let (mut go_catalog, mut pick, mut again) = (false, None, false);
         // The words under the title wrap in a narrow window, so as not to run under the buttons.
         egui::Sides::new().shrink_left().show(
             ui,
@@ -470,7 +470,8 @@ impl App {
             ui.multiply_opacity(ease(t));
             ui.ctx().request_repaint();
         }
-        hint(ui, intro(tab).1);
+        // Over the search and the updates, there also when the list is empty or has nothing to update.
+        level_row(ui, ui.spacing().interact_size.y, |_| {}, |ui| hint(ui, intro(tab).1), |ui| again = again_button(ui, self.reading));
         ui.add_space(4.0);
 
         // The search box, the filters and the order, in a row that wraps when the window is narrow: the box sits by
@@ -621,10 +622,13 @@ impl App {
         if let Some(what) = pick {
             self.pick_files(what);
         }
+        if again {
+            self.games_again();
+        }
     }
 }
 
-/// Under this height «Мои моды» scrolls whole: its head takes about 330 points, a row 50.
+/// Under this height «Мои моды» scrolls whole: its head takes about 340 points, a row 50.
 const LIST_LOW: f32 = 480.0;
 
 /// The next part of the first page (`k`) fades in a little after the one before it, once the page opens (see
@@ -1394,6 +1398,92 @@ mod tests {
         for _ in 0..3 { w.settle(&mut app); }
         let rows = tops(&w.settle(&mut app), "m");
         assert!(rows.iter().filter(|r| r.0 >= 0.0 && r.1 <= 418.0).count() >= 4, "{rows:?}");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// «Проверить снова» is over each list, reads the game as the first page's button does, and leaves the list where it
+    /// was: the search, the ticks, how far it is scrolled.
+    #[test]
+    fn a_list_is_checked_again_from_its_own_page() {
+        crate::i18n::set("ru");
+        let root = testkit::game_folder("list-again");
+        let put = |id: &str| {
+            let about = format!(r#"{{"schemaVersion":1,"id":"{id}","name":"{id}","version":"1.0"}}"#);
+            testkit::zip(&root.join(format!("mods/{id}.jar")), &[("fabric.mod.json", &about)]);
+        };
+        (0..30).for_each(|k| put(&format!("mod{k:02}")));
+        let ctx = egui::Context::default();
+        let mut app = App::before_check(&ctx, root.clone());
+        let mut w = testkit::Window::new(&ctx, 1100.0, 700.0);
+        app.run(Vec::new());
+        while app.reading { w.settle(&mut app); }
+        let again = t!("main-refresh");
+        for tab in lists::TABS {
+            (app.tab, app.lists.tab) = (tab, tab);
+            assert!(testkit::node(&w.settle(&mut app), &again).is_some_and(|n| !n.is_disabled()), "{}", intro(tab).0);
+        }
+        (app.tab, app.lists.tab) = (Tab::Mods, Tab::Mods);
+        // Tab comes to it from the kinds above and goes on to the row under it.
+        let mut stops: Vec<(String, egui::accesskit::Rect)> = Vec::new();
+        while stops.len() < 60 && stops.iter().rev().nth(1).is_none_or(|s| s.0 != again) {
+            w.draw_with(&mut app, vec![egui::Event::Key { key: egui::Key::Tab, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE }]);
+            let t = w.settle(&mut app);
+            let n = t.nodes.iter().find(|(id, _)| *id == t.focus).map(|(_, n)| n);
+            stops.push((n.and_then(|n| n.label()).unwrap_or_default().into(), n.and_then(|n| n.bounds()).unwrap_or_default()));
+        }
+        let [.., above, at, under] = &stops[..] else { panic!("{stops:?}") };
+        assert!(at.0 == again && above.1.y1 <= at.1.y0 && at.1.y1 <= under.1.y0, "{above:?} {at:?} {under:?}");
+        app.lists.filter = "mod".into();
+        let ticked: std::collections::HashSet<_> = ["mod11", "mod12"].map(|id| root.join(format!("mods/{id}.jar"))).into();
+        app.lists.checked = ticked.clone();
+        w.settle(&mut app);
+        let at = |t: &egui::accesskit::TreeUpdate| testkit::place(t, "mod12.jar").expect("its row").y0;
+        let top = at(&w.settle(&mut app));
+        let turn = egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: vec2(0.0, -300.0), phase: egui::TouchPhase::Move, source: egui::MouseWheelSource::Wheel, modifiers: Default::default() };
+        w.draw_with(&mut app, vec![egui::Event::PointerMoved(egui::pos2(700.0, 600.0)), turn]);
+        for _ in 0..3 { w.settle(&mut app); }
+        let before = at(&w.settle(&mut app));
+        assert!(before < top - 100.0, "it is scrolled: {top} {before}");
+        put("mod99");
+        let scans = app.scans;
+        w.press(&mut app, &again);
+        assert!(app.reading);
+        while app.reading {
+            if let Some(b) = testkit::node(&w.draw(&mut app), &again) && app.reading { assert!(b.is_disabled(), "once is enough"); }
+        }
+        let t = w.settle(&mut app);
+        assert!(app.scans > scans && app.report.as_ref().unwrap().items.iter().any(|it| it.local.id == "mod99"));
+        assert!((at(&t) - before).abs() < 1.0, "{before} {}", at(&t));
+        assert!(app.lists.filter == "mod" && app.lists.checked == ticked && app.tab == Tab::Mods);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// The button over a list stands whole beside the words, in each language, in the smallest window and with big text
+    /// (there the window is fewer points wide).
+    #[test]
+    #[ignore] // switches the global language
+    fn the_button_over_a_list_fits() {
+        let root = testkit::game_folder("list-again-fits");
+        let ctx = egui::Context::default();
+        let mut app = App::before_check(&ctx, root.clone());
+        let items: Vec<Item> = (0..6).map(|k| testkit::item(&format!("mods/m{k}.jar"), testkit::fabric(&format!("m{k}"), "1.0"))).collect();
+        app.report = Some(crate::game::model::Report { profile: testkit::fabric_game(), copy_of: vec![None; 6], items, online: Some(String::new()), ..Default::default() });
+        for lang in crate::i18n::LANGS {
+            crate::i18n::set(lang.code);
+            for (wide, tall) in [(900.0, 560.0), (782.0, 487.0), (692.0, 431.0), (600.0, 373.0)] {
+                let mut w = testkit::Window::new(&ctx, wide, tall);
+                for tab in lists::TABS {
+                    (app.tab, app.lists.tab) = (tab, tab);
+                    let t = w.settle(&mut app);
+                    let what = format!("{} {wide} {}", lang.code, intro(tab).0);
+                    let b = testkit::place(&t, &t!("main-refresh")).unwrap_or_else(|| panic!("{what}: no button"));
+                    let words = testkit::place(&t, intro(tab).1).unwrap_or_else(|| panic!("{what}: no words"));
+                    assert!((b.x1 - f64::from(wide - 28.0)).abs() < 3.0, "{what}: {b:?}");
+                    assert!(words.x1 <= b.x0 && words.x1 - words.x0 > 120.0 && testkit::level(&t, intro(tab).1, &t!("main-refresh")), "{what}: {words:?} {b:?}");
+                }
+            }
+        }
+        crate::i18n::set("ru");
         let _ = std::fs::remove_dir_all(&root);
     }
 

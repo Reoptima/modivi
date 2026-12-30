@@ -55,6 +55,8 @@ the same way.
     check is off;
   - when Modrinth's answer is more than an hour old, Modivi asks again once you come back to its window. The list, its
     scroll position and the ticks stay as they were.
+- **Check again**, above each list and on the home page, reads the game's files anew and asks Modrinth about new versions.
+  The search, the scroll position and the ticks stay as they were.
 - **Changes made without Modivi** (a mod put in by hand, or by another program) show up once you come back to its window.
   Modivi compares the names, sizes and times of the mods, resource packs, shaders, settings files and `options.txt`, and
   reads the game again only if something differs. While the game is open, a task is running or a window with a question is

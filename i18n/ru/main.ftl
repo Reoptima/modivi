@@ -81,7 +81,7 @@ main-play-none = { $launcher ->
         [atlauncher] ATLauncher
        *[official] Лаунчер Minecraft
     } не найден на этом компьютере. Открой его сам.
-# Button: look at the files again.
+# Button: look at the files again. On the first page beside the game and over each list of «Мои моды»; named in an answer (`answers.ftl`).
 main-refresh = Проверить снова
     .tip = Заново посмотреть файлы и обновления
 # Small line under it. $n: how many files (0: no game yet, or nothing put in it); $whole and $tenths: the seconds it took, as in 0,3 (the sign between them is the language's own).

@@ -1528,7 +1528,7 @@ impl App {
             if b.tip(tip).clicked() {
                 self.open_games();
             }
-            refresh = ui.add_enabled(!self.reading, Button::new((icons::atom(Icon::Refresh, 15.0), t!("main-refresh")))).tip(t!("main-refresh.tip")).clicked();
+            refresh = again_button(ui, self.reading);
             if let Some(r) = &self.report {
                 // Seconds with one decimal: the decimal sign is the text's business.
                 let (whole, tenths) = tenths(r.ms as f64 / 1000.0);
@@ -2101,6 +2101,12 @@ impl App {
         let body = egui::Frame::new().fill(ui.visuals().panel_fill).inner_margin(egui::Margin { left: 28, right: 28, top: 2, bottom: 12 });
         egui::CentralPanel::default().frame(body).show(ui, |ui| self.content(ui, fixes));
     }
+}
+
+/// «Проверить снова», on the first page and over each list. Whether it was pressed: the game is read again then
+/// (`App::games_again`), and the page stays as it is.
+fn again_button(ui: &mut egui::Ui, reading: bool) -> bool {
+    ui.add_enabled(!reading, Button::new((icons::atom(Icon::Refresh, 15.0), t!("main-refresh")))).tip(t!("main-refresh.tip")).clicked()
 }
 
 /// How tall «Играть» at the foot of the wide menu is (`App::play_card` in `App::panels`): the frame around it, the
