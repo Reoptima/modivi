@@ -90,6 +90,7 @@ Every module and what it does.
 | `src/game/scan.rs`, `model.rs` | Scanning the game folder; what is known of it once read: files, problems, the game itself (`Profile`), the whole `Report` |
 | `src/game/version_file.rs` | What a launcher version starts: the game version and the mod loader, read from the version's JSON and those it inherits from |
 | `src/game/checks.rs` | The checks (one function per kind of problem), dependency graph, readiness and migration plan |
+| `src/game/classes.rs` | Which classes a jar has and which of other mods' its code calls: what an update would take away from them, and what a new version needs that is not there yet; kept by SHA-1 |
 | `src/game/together.rs` | Which updates and new mods go in as they are, which only together, which not for now and what is in the way, and which mods come along with them |
 | `src/game/moving.rs` | A move to another game version worked out by the new files themselves |
 | `src/game/causes.rs` | Problems with one cause joined into one card, and the version of a lacking mod that suits most of its users |

@@ -110,6 +110,11 @@ scan-breaks = ‘{ $name }’ 모드와 ‘{ $other }’ 모드는 함께 쓸 �
 scan-conflicts = ‘{ $name }’ 모드와 ‘{ $other }’ 모드는 함께 쓰면 문제가 생길 수 있어요. 만든 사람이 그렇게 적었어요.
 
 scan-incompatible = ‘{ $name }’ 모드와 ‘{ $other }’ 모드는 함께 쓸 수 없어요 (Modrinth에 그렇게 적혀 있어요). 하나만 남겨 주세요.
+# The code of one mod calls what the other has not got in this version: the one that is to be put in; or the one that is here, when only a newer one has it. $name, $version: the mod that calls; $other, $new: the other and that version of it. $sure: 1 it does not start without it, 0 it can do without that mod.
+scan-gone = { $sure ->
+    [1] “{ $name }” { $version }이(가) “{ $other }” { $new } 버전에 없는 부분을 사용합니다.
+   *[0] “{ $name }” { $version }이(가) “{ $other }” { $new } 버전에 없는 부분을 사용하므로 제대로 작동하지 않을 수 있습니다.
+}
 
 scan-unused-library = ‘{ $name }’ 모드는 다른 모드를 위한 라이브러리인데, 지금은 필요한 모드가 없어요. 빼도 돼요.
 

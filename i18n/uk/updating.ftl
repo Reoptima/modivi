@@ -21,6 +21,11 @@ updating-versions = { $from } до { $to }
 updating-with = разом із: { $names }
 updating-refuses = не працює з «{ $name }» { $version }
 updating-refused = «{ $name }» { $version } не працює з цією версією
+# Under the update of a mod. $name, $version: a mod here whose code calls what this version has not got. $sure: 1 it does not go in because of that, 0 that mod can do without this one.
+updating-uses = { $sure ->
+        [1] «{ $name }» { $version } користується частинами цього мода, яких у цій версії немає
+       *[0] «{ $name }» { $version } користується частинами цього мода, яких у цій версії немає, і може працювати з помилками
+    }
 updating-needs = { $what ->
         [new] потрібен мод «{ $name }», а його зараз не можна встановити
        *[old] потрібна нова версія «{ $name }»
@@ -113,6 +118,11 @@ updating-blockers = { $n ->
     }
 # Under such a mod. $n: how many updates.
 updating-holds = заважає оновити: { $n }
+# Under a mod in the way, small: a version of it that is not offered would do. $channel: beta or alpha; $version: its number.
+updating-beta = { $channel ->
+        [alpha] Є його альфа-версія { $version }, за описом вона підходить.
+       *[beta] Є його бета-версія { $version }, за описом вона підходить.
+    } Такі версії пропоную, якщо вибрати їх у «{ setup-title }» → «{ setup-channel-title }».
 updating-blocker-needed = Цей мод потрібен іншим, тому вимкнути його не можна
 updating-blocker-both = { $what ->
         [new] Заважає не лише цей мод

@@ -9,6 +9,7 @@
 //! Worked out by the very checks the game is looked at with (`checks::Trial`), off the window's thread.
 
 use super::checks::{self, Put, Trial};
+use super::classes::File;
 use super::model::{Cause, Dep, Issue, Item, Kind, Level, Local, Project, Remote, Report};
 use super::version::{allows, at_least, cmp_ver};
 use crate::apply::Fix;
@@ -46,6 +47,9 @@ pub(crate) struct Coming {
 #[derive(Clone, Default)]
 pub(crate) struct Read {
     pub news: HashMap<PathBuf, Result<Local, String>>, // the new versions: what each says of itself, or why it could not be read
+    /// Of the mods for which another version is asked for, or none: what the one that is out says of itself. It does not go
+    /// in; by it is known that a new file calls what the mod beside it has not got yet (`checks::early`).
+    later: HashMap<PathBuf, Option<Local>>,
     adds: Vec<Add>,          // the mods they lack here
     looked: HashSet<String>, // the ids looked for, found or not
     /// Of the files the new mods' pages ask for (`Coming::by`): the projects whose version there does not get on with
@@ -199,6 +203,7 @@ pub(crate) struct Who {
 pub(crate) enum Why {
     Refuses(Who), // the new version does not take this mod in this version
     Refused(Who), // this mod does not take the new version
+    Uses(Who),    // this mod calls what the new version has no more, whatever it says
     Needs(Who),   // it goes in only with this one's new version, which cannot go in
     Twice(Who),   // it is here already: this file
     Other(Box<Issue>), // not about another mod here: the loader, the game, Java, a mod that is lacking
@@ -210,6 +215,8 @@ pub(crate) enum Doubt {
     Unread(String),     // the new version was not read, and why: nothing is known of it
     Parts,              // a jar packed inside it was not
     With(Who),          // it goes in with this one, of which one of the two is true
+    Uses(Who),          // this mod, which can do without it, calls what the new version has no more
+    Calls(String),      // the new version calls what a mod it can do without has not got yet: in words
 }
 
 /// A mod that is not here: it comes with the updates that need it, or is asked for (`Ask::coming`).
@@ -253,6 +260,7 @@ pub(crate) struct Blocker {
     pub holds: usize,        // how many updates it is in the way of
     pub needed: bool,        // other mods need it: it cannot simply go
     pub frees: Vec<PathBuf>, // the updates that go in once it is switched off
+    pub beta: Option<Box<Remote>>, // a version of it they would go in with, but not one of those offered (`linked::betas`)
 }
 
 #[derive(Clone, Debug, Default)]
@@ -299,6 +307,13 @@ pub(crate) fn study(r: &Report, ask: &Ask, mut had: Read, read: impl Fn(Vec<(Pat
         let study = s.study();
         want = ask.more.iter().filter(|(p, _)| s.lacks.iter().any(|&i| &r.items[i].path == p)).cloned().collect();
         want.retain(|(p, _)| !had.news.contains_key(p));
+        let later: Vec<(PathBuf, Remote)> = s.lacks.intersection(&s.unseen).filter_map(|&i| Some((r.items[i].path.clone(), r.items[i].update.clone()?))).collect();
+        if !later.is_empty() {
+            let (found, failed) = read(later);
+            had.later.extend(found.into_iter().map(|(p, l)| (p, Some(l))));
+            had.later.extend(failed.into_iter().map(|(p, _)| (p, None)));
+            continue;
+        }
         if !want.is_empty() {
             continue;
         }
@@ -324,8 +339,10 @@ pub(crate) fn warnings(r: &Report, ask: &Ask, had: &Read, study: &Study) -> Vec<
     let now = roomy(r, ask, &come, had);
     let mut s = Search::new(&now, r.items.len(), ask, &come, had);
     let goes = |n: &&New| study.ups.iter().any(|u| u.why.is_none() && u.new.sha1 == n.remote.sha1);
-    let put: Vec<Put> = s.news.values().filter(goes).map(|n| Put { at: n.at, local: &n.local, remote: Some(&n.remote), fresh: n.at >= s.here }).collect();
-    s.trial.brings(&put, &s.off).into_iter().filter(|i| i.level == Level::Info).collect()
+    let mut set: Vec<usize> = s.news.values().filter(goes).map(|n| n.at).collect();
+    set.sort_unstable();
+    let off = s.off.clone();
+    s.all(&set, &off).into_iter().filter(|i| i.level == Level::Info).collect()
 }
 
 /// A new file with what it says; where it was not read, what the mods that come with it lack is taken to be in it.
@@ -383,12 +400,20 @@ struct New {
     unread: Option<String>,
 }
 
+impl New {
+    fn file(&self) -> File<'_> {
+        let far = self.local.at.is_none();
+        File { local: &self.local, path: Path::new(""), sum: if far { &self.remote.sha1 } else { &self.local.sha1 }, far }
+    }
+}
+
 /// A set of updates grown from one until it breaks nothing it can help.
 #[derive(Clone, Default)]
 struct Grown {
     set: Vec<usize>, // items, in order
     by: HashMap<usize, usize>, // for which one of the set another was added
     stops: Rc<Vec<Issue>>, // what no update mends
+    tried: Vec<usize>, // those whose updates do not mend it
 }
 
 /// The problems with these updates in and these mods off, by their places.
@@ -402,7 +427,9 @@ struct Search<'a> {
     asked: Vec<usize>,
     more: HashSet<usize>, // could be read
     off: Vec<usize>,
-    lacks: HashSet<usize>, // of `more`: a problem turned on them, and they are not read
+    lacks: HashSet<usize>, // of `more` and `unseen`: a problem turned on them, and they are not read
+    later: HashMap<usize, New>, // `Read::later`
+    unseen: HashSet<usize>, // could be read for that
     agreed: &'a HashSet<String>,
     whole: bool,
     loader: bool, // the game is to have another version of it
@@ -429,6 +456,19 @@ impl<'a> Search<'a> {
             };
             news.entry(*i).or_insert(New { at: *i, remote: remote.clone(), local, unread });
         }
+        let (mut later, mut unseen) = (HashMap::new(), HashSet::new());
+        let mut listed: HashMap<usize, &str> = HashMap::new(); // these may go in, or were asked for
+        for (i, v) in asked.iter().chain(&more) {
+            listed.entry(*i).or_insert(&v.sha1);
+        }
+        for (i, it) in r.items[..here].iter().enumerate().filter(|(_, it)| it.enabled && it.kind == Kind::Mod) {
+            let Some(remote) = it.update.as_ref().filter(|v| listed.get(&i) != Some(&v.sha1.as_str())) else { continue };
+            match had.later.get(&it.path) {
+                Some(Some(l)) => drop(later.insert(i, New { at: i, remote: remote.clone(), local: l.clone(), unread: None })),
+                Some(None) => {}
+                None => drop(unseen.insert(i)),
+            }
+        }
         let mut asked: Vec<usize> = asked.into_iter().map(|(i, _)| i).filter(|i| news.contains_key(i)).collect();
         let more = more.into_iter().map(|(i, _)| i).filter(|i| !news.contains_key(i)).collect();
         // In the order `roomy` made their places.
@@ -444,7 +484,7 @@ impl<'a> Search<'a> {
                 pages.entry(j).or_default().push(i);
             }
         }
-        Search { r, here, trial: Trial::new(r, HashMap::new()), news, asked, more, off, lacks: HashSet::new(), agreed: &ask.agreed, whole: ask.whole, loader: ask.loader.is_some(), pages, tried: Vec::new(), seen: HashMap::new() }
+        Search { r, here, trial: Trial::new(r, HashMap::new()), news, asked, more, off, lacks: HashSet::new(), later, unseen, agreed: &ask.agreed, whole: ask.whole, loader: ask.loader.is_some(), pages, tried: Vec::new(), seen: HashMap::new() }
     }
 
     /// The problems these updates bring; `off`: with these mods switched off too.
@@ -453,9 +493,8 @@ impl<'a> Search<'a> {
         if let Some(was) = self.seen.get(&key) {
             return was.clone();
         }
-        let put: Vec<Put> = set.iter().map(|i| &self.news[i]).map(|n| Put { at: n.at, local: &n.local, remote: Some(&n.remote), fresh: n.at >= self.here }).collect();
         // Of two mods whose author only advises against having both, the loader warns and starts the game.
-        let mut list: Vec<Issue> = self.trial.brings(&put, off).into_iter().filter(|i| i.level != Level::Info).collect();
+        let mut list: Vec<Issue> = self.all(set, off).into_iter().filter(|i| i.level != Level::Info).collect();
         if !self.agreed.is_empty() {
             list.retain(|i| !checks::taken(self.agreed, &self.key(i)));
         }
@@ -466,6 +505,19 @@ impl<'a> Search<'a> {
             list.retain(|p| !alone.iter().any(|q| same(p, q)));
         }
         self.seen.entry(key).or_insert(Rc::new(list)).clone()
+    }
+
+    /// The same with the warnings.
+    fn all(&mut self, set: &[usize], off: &[usize]) -> Vec<Issue> {
+        let put: Vec<Put> = set.iter().map(|i| &self.news[i]).map(|n| Put { at: n.at, local: &n.local, remote: Some(&n.remote), fresh: n.at >= self.here }).collect();
+        let mut out = self.trial.brings(&put, off);
+        let (early, unread) = self.trial.early(set, |x| {
+            let known = self.news.get(&x).filter(|_| x < self.here).into_iter().chain(self.later.get(&x));
+            (known.filter(|n| n.unread.is_none()).map(New::file).collect(), self.more.contains(&x) || self.unseen.contains(&x))
+        });
+        self.lacks.extend(unread);
+        out.extend(early);
+        out
     }
 
     /// `checks::key`, by the ids of the mods as they are read.
@@ -522,12 +574,19 @@ impl<'a> Search<'a> {
             let after = self.look(&all, off);
             let (mut stops, mut add) = (Vec::new(), Vec::new());
             for (p, may) in bad.iter().zip(may) {
-                let ways: Vec<usize> = match may[..] {
-                    [_] => may.into_iter().filter(|_| !after.iter().any(|q| same(p, q))).collect(),
-                    _ => may.into_iter().filter(|&x| !self.look(&with(&g.set, x), off).iter().any(|q| same(p, q))).collect(),
-                };
+                let mut left = None; // what is left of it with an update that does not mend it
+                let mut ways = Vec::new();
+                for &x in &may {
+                    let with_it = if may.len() == 1 { after.clone() } else { self.look(&with(&g.set, x), off) };
+                    match with_it.iter().find(|q| same(p, q)) {
+                        Some(q) => left = Some(q.clone()),
+                        None => ways.push(x),
+                    }
+                }
                 let Some(&first) = ways.first() else {
-                    stops.push(p.clone());
+                    // Told of the version that would go in, not of the one that would go.
+                    stops.push(left.unwrap_or_else(|| p.clone()));
+                    g.tried.extend(may);
                     continue;
                 };
                 let by = self.parties(p).into_iter().find(|i| g.set.contains(i)).or(g.set.first().copied());
@@ -549,6 +608,7 @@ impl<'a> Search<'a> {
                 g.stops = Rc::new(stops);
                 return g;
             }
+            g.tried.clear();
             for (x, by) in add {
                 self.join(&mut g, x, by);
             }
@@ -612,8 +672,8 @@ impl<'a> Search<'a> {
         }
         if let Some(p) = mods.iter().copied().find(own) {
             let Some(o) = self.other(p, &g.set, Some(i)) else { return Why::Other(Box::new(p.clone())) };
-            let who = self.who(o, g.set.contains(&o));
-            return if self.parties(p).first() == Some(&i) { Why::Refuses(who) } else { Why::Refused(who) };
+            let calls = matches!(p.cause, Some(Cause::Pair("gone", ..)));
+            return self.odds(p, i, self.who(o, g.set.contains(&o) || calls && g.tried.contains(&o)));
         }
         let first = match (mods.first(), rest.iter().copied().find(own)) {
             (None, Some(p)) => return Why::Other(Box::new(p.clone())),
@@ -632,6 +692,15 @@ impl<'a> Search<'a> {
             }
         }
         Why::Needs(self.who(at, false))
+    }
+
+    /// Why `i` does not go in beside `who`, by the problem between them.
+    fn odds(&self, p: &Issue, i: usize, who: Who) -> Why {
+        match &p.cause {
+            _ if self.parties(p).first() == Some(&i) => Why::Refuses(who),
+            Some(Cause::Pair("gone", ..)) => Why::Uses(who),
+            _ => Why::Refused(who),
+        }
     }
 
     /// The mods that the updates which cannot go in lack here.
@@ -706,8 +775,7 @@ impl<'a> Search<'a> {
             let two: Vec<usize> = self.parties(p).into_iter().filter(|i| set.contains(i)).collect();
             let Some(&out) = two.iter().rev().min_by_key(|&&x| users(x)) else { break };
             let told = match two.iter().find(|&&x| x != out) {
-                Some(&o) if two[0] == out => Why::Refuses(self.who(o, true)),
-                Some(&o) => Why::Refused(self.who(o, true)),
+                Some(&o) => self.odds(p, out, self.who(o, true)),
                 None => Why::Other(Box::new(p.clone())),
             };
             for &j in set.iter().filter(|j| **j != out && grown[*j].set.contains(&out)) {
@@ -727,6 +795,23 @@ impl<'a> Search<'a> {
             }
         }
 
+        let mut set: Vec<usize> = order.iter().copied().filter(|i| !why.contains_key(i)).collect();
+        set.sort_unstable();
+        let mut may: HashMap<usize, Doubt> = HashMap::new(); // by the update
+        for p in self.all(&set, &off) {
+            match p.cause {
+                Some(Cause::Pair("gone", user, of, _)) => drop(may.entry(of).or_insert_with(|| Doubt::Uses(self.who(user, set.contains(&user))))),
+                Some(Cause::Pair("early", user, ..)) if p.level == Level::Info => drop(may.entry(user).or_insert(Doubt::Calls(p.text))),
+                _ => {}
+            }
+        }
+        // One that calls what only another's update has, and that one does not go in: it breaks this by itself, whatever is
+        // wrong with the other.
+        let mut alone: HashMap<usize, Issue> = HashMap::new();
+        for &i in order.iter().filter(|i| matches!(why.get(i), Some(Why::Needs(_)))) {
+            let own = self.look(&[i], &off).iter().find(|p| matches!(p.cause, Some(Cause::Pair("early", user, ..)) if user == i)).cloned();
+            alone.extend(own.map(|p| (i, p)));
+        }
         let blockers = self.blockers(&order, &grown, &why);
         let mut others: Vec<Issue> = Vec::new();
         for p in order.iter().filter(|i| !clash.contains(i)).flat_map(|i| grown[i].stops.iter()) {
@@ -763,8 +848,8 @@ impl<'a> Search<'a> {
             with: grown[&i].set.iter().copied().filter(|&x| x != i).map(|x| self.path(x)).collect(),
             clash: why.contains_key(&i) && clash.contains(&i) && !fresh(i),
             why: why.get(&i).cloned(),
-            doubt: self.doubt(i, &grown[&i].set),
-            stops: grown[&i].stops.iter().chain(odds.get(&i)).map(|p| self.stop(p)).collect(),
+            doubt: self.doubt(i, &grown[&i].set).or_else(|| may.get(&i).cloned()),
+            stops: alone.get(&i).into_iter().chain(grown[&i].stops.iter()).chain(odds.get(&i)).map(|p| self.stop(p)).collect(),
         }).collect();
         let places = ups.iter().enumerate().map(|(k, u)| (u.path.clone(), k)).collect();
         let loader = if self.loader { self.look(&[], &[]).iter().map(|p| self.stop(p)).collect() } else { Vec::new() };
@@ -849,7 +934,7 @@ impl<'a> Search<'a> {
                     }
                 }
             }
-            out.push(Blocker { who: self.who(o, false), holds: list.len(), needed, frees });
+            out.push(Blocker { who: self.who(o, false), holds: list.len(), needed, frees, beta: None });
         }
         out
     }
@@ -999,6 +1084,7 @@ mod tests {
                 Some(Why::Refuses(w)) => format!("refuses {}", who(w)),
                 Some(Why::Refused(w)) => format!("refused by {}", who(w)),
                 Some(Why::Needs(w)) => format!("needs new {}", w.name),
+                Some(Why::Uses(w)) => format!("used by {} {}", w.name, w.version),
                 Some(Why::Other(i)) => format!("{:?}", i.cause.as_ref().unwrap()),
             };
             format!("{}: {why}", id(&u.path))

@@ -18,6 +18,11 @@ updating-versions = { $from }에서 { $to }(으)로
 updating-with = 함께: { $names }
 updating-refuses = ‘{ $name }’ { $version } 버전과 함께 쓸 수 없어요
 updating-refused = ‘{ $name }’ { $version } 버전이 이 버전과 맞지 않아요
+# Under the update of a mod. $name, $version: a mod here whose code calls what this version has not got. $sure: 1 it does not go in because of that, 0 that mod can do without this one.
+updating-uses = { $sure ->
+        [1] “{ $name }” { $version }이(가) 이 버전에 없는 부분을 사용합니다
+       *[0] “{ $name }” { $version }이(가) 이 버전에 없는 부분을 사용하므로 제대로 작동하지 않을 수 있습니다
+    }
 updating-needs = { $what ->
         [new] ‘{ $name }’ 모드가 필요한데 지금은 설치할 수 없어요
        *[old] ‘{ $name }’의 새 버전이 필요해요
@@ -89,6 +94,11 @@ updating-card = 충돌 때문에 지금 업데이트할 수 없어요: { $n }개
 updating-blockers = 충돌하는 모드:
 # Under such a mod. $n: how many updates.
 updating-holds = 막고 있는 업데이트: { $n }개
+# Under a mod in the way, small: a version of it that is not offered would do. $channel: beta or alpha; $version: its number.
+updating-beta = { $channel ->
+        [alpha] 설명에 따르면 맞는 알파 버전 { $version }이(가) 있습니다.
+       *[beta] 설명에 따르면 맞는 베타 버전 { $version }이(가) 있습니다.
+    } 이런 버전은 “{ setup-title }” → “{ setup-channel-title }”에서 선택하면 제안합니다.
 updating-blocker-needed = 다른 모드에 필요해서 끌 수 없어요
 updating-blocker-both = { $what ->
         [new] 방해하는 모드가 또 있어요

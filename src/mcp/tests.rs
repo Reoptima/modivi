@@ -498,7 +498,7 @@ type Made<'a> = (&'static str, &'static str, &'a [(&'a str, &'a str)], u64);
 fn modrinth(out: &'static str, all: &[Made]) -> (crate::testkit::Answers, impl Fn(&str, &str) -> Item + use<>) {
     let version = |n: usize, (id, v, _, size): &Made| {
         let file = json!({"primary": true, "url": format!("https://cdn.modrinth.com/{id}-{v}.jar"), "filename": format!("{id}-{v}.jar"), "hashes": {"sha1": format!("{id}-{v}")}, "size": size});
-        json!({"id": format!("v-{id}-{v}"), "project_id": format!("p-{id}"), "version_number": v, "version_type": "release", "date_published": format!("2026-01-{:02}T00:00:00Z", 28 - n), "loaders": ["fabric"], "game_versions": ["26.3"], "files": [file]})
+        json!({"id": format!("v-{id}-{v}"), "project_id": format!("p-{id}"), "version_number": v, "version_type": if v.contains("beta") { "beta" } else { "release" }, "date_published": format!("2026-01-{:02}T00:00:00Z", 28 - n), "loaders": ["fabric"], "game_versions": ["26.3"], "files": [file]})
     };
     for (id, v, needs, size) in all {
         peeks::fake::add(&format!("{id}-{v}"), fabric_mod("x.jar", id, v, needs, &[]).local, *size);
@@ -590,6 +590,85 @@ fn the_loader_is_updated_where_modivi_can() {
     assert!(steps.is_empty() && w.told["notes"].to_string().contains("its own installer"), "{}", w.told);
     r.loader_latest = None;
     assert!(planned(&root, &r, json!({"why": "x", "update_loader": true})).unwrap().1.told["notes"].to_string().contains("no newer"));
+}
+
+/// The newest map has not got what a mod here calls, whatever the two write: an older one goes in, and why is told, with
+/// the beta that would do. One that can do without the map is told of beside it.
+#[test]
+fn a_new_version_without_what_another_calls() {
+    let needs: &[(&str, &str)] = &[("aicmap", "*")];
+    let (_net, item) = modrinth("2020-02-02T00:00:00Z", &[("aicmap", "3", &[], 9), ("aicmap", "2", &[], 9), ("aicmap", "1", &[], 9), ("aicpins", "2-beta", needs, 9), ("aicpins", "1", needs, 9)]);
+    let root = temp("mcp-classes");
+    std::fs::create_dir_all(root.join("mods")).unwrap();
+    let made = |id: &str, v: &str, more: &str, has: &[&str], calls: &[&str]| crate::testkit::coded(&format!(r#"{{"id":"{id}","name":"{id}","version":"{v}"{more}}}"#), has, calls, &[]);
+    let old = made("aicmap", "1", "", &["map/main/Map", "map/api/Pin"], &[]);
+    for (v, has) in [("3", &["map/main/Map", "map/new/Pin"]), ("2", &["map/main/Map", "map/api/Pin"])] {
+        let mut l = crate::game::model::Local { classes: Some(String::new()), ..Default::default() };
+        crate::game::jar::read_mod(&mut zip::ZipArchive::new(std::io::Cursor::new(made("aicmap", v, "", has, &[]))).unwrap(), &mut l, 0, 1 << 20, "fabric");
+        peeks::fake::add(&format!("aicmap-{v}"), l, 9);
+    }
+    let game = |link: &str| {
+        let mut r = Report { profile: fabric_game(), items: vec![item("aicmap", "1"), item("aicpins", "1")], online: Some(String::new()), channel: "release".into(), ..Default::default() };
+        r.items[1].update = None;
+        let pins = made("aicpins", "1", &format!(r#","{link}":{{"aicmap":"*"}}"#), &["pins/main/Pins"], &["map/api/Pin"]);
+        for (it, bytes) in r.items.iter_mut().zip([&old, &pins]) {
+            it.path = root.join(&it.path);
+            std::fs::write(&it.path, bytes).unwrap();
+            it.local = crate::game::model::Local { at: None, ..crate::game::scan::read_file(&it.path, "", "fabric") };
+        }
+        crate::game::scan::relations(&mut r);
+        r
+    };
+    let (steps, w) = planned(&root, &game("depends"), json!({"why": "x", "update": ["aicmap"]})).unwrap();
+    assert_eq!(steps, ["to v-aicmap-2"], "{}", w.told);
+    let why = w.told["not_the_newest_because"].to_string();
+    assert!(why.contains("aicpins 1, which is installed, calls parts of this mod") && why.contains("its version 2-beta (beta) would go with it"), "{}", w.told);
+    // That very version, and no other.
+    let (steps, w) = planned(&root, &game("depends"), json!({"why": "x", "update": ["aicmap@3"]})).unwrap();
+    assert!(steps.is_empty() && w.told["does_not_fit"].to_string().contains("calls parts of this mod") && w.told["verdict"].as_str().unwrap().starts_with("Not all"), "{}", w.told);
+    let (steps, w) = planned(&root, &game("suggests"), json!({"why": "x", "update": ["aicmap"]})).unwrap();
+    assert_eq!(steps, ["to v-aicmap-3"], "{}", w.told);
+    assert!(w.told["fits"].to_string().contains("may stop working") && w.told["warnings_the_game_still_starts"].is_null() && w.warn.len() == 1 && !w.unsure, "{} {:?}", w.told, w.warn);
+}
+
+/// The new pins call what only the new map has, and their page and file say nothing of it: the plan takes both, and the map
+/// only for the pins. A version of the map that cannot be read is passed over and named.
+#[test]
+fn a_new_version_that_calls_what_only_another_new_one_has() {
+    let needs: &[(&str, &str)] = &[("aiemap", "*")];
+    let (_net, item) = modrinth("2020-02-02T00:00:00Z", &[("aiemap", "4", &[("fabricloader", ">=99")], 9), ("aiemap", "3", &[], 9), ("aiemap", "2", &[], 9), ("aiemap", "1", &[], 9), ("aiepins", "2", needs, 9), ("aiepins", "1", needs, 9)]);
+    let root = temp("mcp-early");
+    std::fs::create_dir_all(root.join("mods")).unwrap();
+    let made = |id: &str, v: &str, more: &str, has: &[&str], calls: &[&str]| crate::testkit::coded(&format!(r#"{{"id":"{id}","name":"{id}","version":"{v}"{more}}}"#), has, calls, &[]);
+    for (v, more) in [("4", r#","depends":{"fabricloader":">=99"}"#), ("3", ""), ("2", "")] {
+        let mut l = crate::game::model::Local { classes: Some(String::new()), ..Default::default() };
+        crate::game::jar::read_mod(&mut zip::ZipArchive::new(std::io::Cursor::new(made("aiemap", v, more, &["map/main/Sheet", "map/new/Pin"], &[]))).unwrap(), &mut l, 0, 1 << 20, "fabric");
+        peeks::fake::add(&format!("aiemap-{v}"), l, 9);
+    }
+    crate::game::classes::was_here("aiepins-2", &["map/new/Pin"]);
+    let mut r = Report { profile: fabric_game(), items: vec![item("aiemap", "1"), item("aiepins", "1")], online: Some(String::new()), channel: "release".into(), ..Default::default() };
+    let old = [made("aiemap", "1", "", &["map/main/Sheet", "map/api/Pin"], &[]), made("aiepins", "1", r#","depends":{"aiemap":"*"}"#, &["pins/main/Pins"], &["map/main/Sheet"])];
+    for (it, bytes) in r.items.iter_mut().zip(&old) {
+        it.path = root.join(&it.path);
+        std::fs::write(&it.path, bytes).unwrap();
+        it.local = crate::game::model::Local { at: None, ..crate::game::scan::read_file(&it.path, "", "fabric") };
+    }
+    crate::game::scan::relations(&mut r);
+    // The newest map does not go in here: the one before it does.
+    let ask = || planned(&root, &r, json!({"why": "x", "update": ["aiepins"]})).unwrap();
+    let (steps, w) = ask();
+    assert_eq!(steps, ["to v-aiemap-3", "to v-aiepins-2"], "{}", w.told);
+    assert!(w.told["notes"].is_null(), "{}", w.told);
+    peeks::fake::lose("aiemap-3");
+    let (steps, w) = ask();
+    assert_eq!(steps, ["to v-aiemap-2", "to v-aiepins-2"], "{}", w.told);
+    assert!(w.told["notes"].to_string().contains("could not be read now, so they were passed over") && w.told["notes"].to_string().contains("aiemap 3"), "{}", w.told);
+    // With nothing in the newest map's way it comes for the pins alone.
+    let mut l = crate::game::model::Local { classes: Some(String::new()), ..Default::default() };
+    crate::game::jar::read_mod(&mut zip::ZipArchive::new(std::io::Cursor::new(made("aiemap", "4", "", &["map/main/Sheet", "map/new/Pin"], &[]))).unwrap(), &mut l, 0, 1 << 20, "fabric");
+    peeks::fake::add("aiemap-4", l, 9);
+    let (steps, w) = ask();
+    assert_eq!((steps, w.helps.as_slice()), (vec!["to v-aiemap-4".to_string(), "to v-aiepins-2".into()], &["for|p-aiemap|p-aiepins".to_string()][..]), "{}", w.told);
 }
 
 /// Files too big to read: said so, and nobody but the player lets them in.

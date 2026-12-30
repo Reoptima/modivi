@@ -10,7 +10,7 @@ use crate::game::scan;
 use crate::apply::Fix;
 use crate::game::install;
 use crate::game::model::{Item, Kind, Local, Profile, Remote, Report, loader_title};
-use crate::game::together::{Ask, Coming, Found, Lack, Read, Stop, Study, Up, Why};
+use crate::game::together::{Ask, Coming, Doubt, Found, Lack, Read, Stop, Study, Up, Why};
 use crate::net::modrinth::Peeked;
 use crate::ui::*;
 use crate::game::{checks, model};
@@ -101,7 +101,7 @@ fn read_jar(path: &Path, reader: &str) -> Result<Item, String> {
     if !meta.is_file() {
         return Err(t!("dropped-broken"));
     }
-    let mut l = Local { size: meta.len(), mtime: meta.modified().map_or(0, crate::time::secs), ..Default::default() };
+    let mut l = Local { size: meta.len(), mtime: meta.modified().map_or(0, crate::time::secs), at: Some(path.to_path_buf()), ..Default::default() };
     scan::fill(path, Kind::Mod, &mut l, reader).map_err(|_| t!("dropped-broken"))?;
     if l.loaders.is_empty() {
         return Err(t!("dropped-not-mod"));
@@ -138,7 +138,7 @@ pub fn plan(paths: Vec<PathBuf>, r: &Report) -> Plan {
         HashMap::new()
     };
     let peeks = net::peeks::apart();
-    let peek = |list: Vec<(PathBuf, Remote)>| if online { peeks.read(list, p.reader(), None) } else { Peeked::default() };
+    let peek = |list: Vec<(PathBuf, Remote)>| if online { peeks.read_for(list, r, None) } else { Peeked::default() };
     let find = |lack| if online { net::modrinth::lacking(lack, p, &r.channel) } else { Vec::new() };
     let mut plan = decide(read, r, online, &fitting, peek, find);
     plan.offline = !online && plan.files.iter().any(|d| !matches!(d.state, State::Bad(_)));
@@ -320,7 +320,12 @@ fn reckon(files: &mut [(Dropped, Option<PathBuf>)], newer: &[bool], r: &Report, 
                 }
             }
             d.path = path.clone();
-            (d.doubt, d.extra, d.with, d.off) = (u.doubt.is_some(), extra, with, off);
+            match &u.doubt {
+                Some(Doubt::Uses(w)) => d.notes.push(t!("updating-uses", sure = 0, name = &w.name, version = &w.version)),
+                Some(Doubt::Calls(text)) => d.notes.push(text.clone()),
+                _ => {}
+            }
+            (d.doubt, d.extra, d.with, d.off) = (!matches!(u.doubt, None | Some(Doubt::Uses(_) | Doubt::Calls(_))), extra, with, off);
             d.fixes = solves(r, &d.item, old.as_deref());
         }
     }

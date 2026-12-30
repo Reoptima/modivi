@@ -64,6 +64,7 @@ pub(crate) struct Ready {
     removal: Vec<(PathBuf, Vec<String>)>,
     wait: Vec<String>,
     warn: Vec<String>,
+    helps: Vec<String>,
     why: String, // the AI app's words
     rows: Vec<Row>,
     checked: Option<bool>, // mods change: true, nothing speaks against it; false, not all could be read
@@ -167,6 +168,7 @@ fn work(root: &Path, ask: &Ask) -> Result<Ready, String> {
         removal: w.removal,
         wait: w.wait,
         warn: w.warn,
+        helps: w.helps,
         why: clean::foreign(&why, 300),
         rows,
     })
@@ -376,7 +378,8 @@ impl crate::App {
         self.ask.ai = Some(Going { id: now.ask.id.clone(), alone, said, removal: ready.removal });
         let fixes: Vec<Fix> = ready.steps.into_iter().map(|(f, _)| f).collect();
         let title = Title::Caption(crate::i18n::current(), title, Box::new(Title::Changes(fixes.len())));
-        let task = self.enqueue_as(ready.game, fixes, Some(title), None);
+        let mut task = 0;
+        self.agreeing(ready.helps, |app| task = app.enqueue_as(ready.game, fixes, Some(title), None));
         if let Some(now) = &mut self.ai.now {
             now.stage = Stage::Goes(task);
         }

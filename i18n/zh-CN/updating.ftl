@@ -18,6 +18,11 @@ updating-versions = { $from } 升到 { $to }
 updating-with = 一起更新：{ $names }
 updating-refuses = 不能和“{ $name }”{ $version } 一起用
 updating-refused = “{ $name }”{ $version } 不能和这个版本一起用
+# Under the update of a mod. $name, $version: a mod here whose code calls what this version has not got. $sure: 1 it does not go in because of that, 0 that mod can do without this one.
+updating-uses = { $sure ->
+        [1] “{ $name }” { $version } 使用了此模组在这个版本中没有的部分
+       *[0] “{ $name }” { $version } 使用了此模组在这个版本中没有的部分，可能无法正常工作
+    }
 updating-needs = { $what ->
         [new] 需要模组“{ $name }”，但它现在不能安装
        *[old] 需要“{ $name }”的新版本
@@ -92,6 +97,11 @@ updating-card = 因为冲突，现在不能更新：{ $n } 个
 updating-blockers = 与这些模组冲突：
 # Under such a mod. $n: how many updates.
 updating-holds = 挡住的更新：{ $n } 个
+# Under a mod in the way, small: a version of it that is not offered would do. $channel: beta or alpha; $version: its number.
+updating-beta = { $channel ->
+        [alpha] 它有一个 Alpha 版本 { $version }，按说明可以配合使用。
+       *[beta] 它有一个 Beta 版本 { $version }，按说明可以配合使用。
+    } 在“{ setup-title }”→“{ setup-channel-title }”中选择后，我会提供这类版本。
 updating-blocker-needed = 其他模组需要它，所以不能关闭
 updating-blocker-both = { $what ->
         [new] 碍事的不只是这个模组

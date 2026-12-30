@@ -18,6 +18,11 @@ updating-versions = { $from }から{ $to }へ
 updating-with = 一緒に：{ $names }
 updating-refuses = 「{ $name }」{ $version }とは一緒に動きません
 updating-refused = 「{ $name }」{ $version }は、このバージョンでは動きません
+# Under the update of a mod. $name, $version: a mod here whose code calls what this version has not got. $sure: 1 it does not go in because of that, 0 that mod can do without this one.
+updating-uses = { $sure ->
+        [1] 「{ $name }」{ $version } が、このバージョンにはない部分を使っています
+       *[0] 「{ $name }」{ $version } が、このバージョンにはない部分を使っているため、正しく動かないことがあります
+    }
 updating-needs = { $what ->
         [new] 「{ $name }」が必要ですが、今は入れられません
        *[old] 「{ $name }」の新しいバージョンが必要です
@@ -89,6 +94,11 @@ updating-card = 競合のため、今はアップデートできません：{ $n
 updating-blockers = 競合しているMod：
 # Under such a mod. $n: how many updates.
 updating-holds = 止めているアップデート：{ $n }個
+# Under a mod in the way, small: a version of it that is not offered would do. $channel: beta or alpha; $version: its number.
+updating-beta = { $channel ->
+        [alpha] アルファ版 { $version } があり、説明によれば合います。
+       *[beta] ベータ版 { $version } があり、説明によれば合います。
+    } このようなバージョンは、「{ setup-title }」→「{ setup-channel-title }」で選ぶと提案します。
 updating-blocker-needed = ほかのModに必要なので、オフにできません
 updating-blocker-both = { $what ->
         [new] じゃましているModは、これだけではありません

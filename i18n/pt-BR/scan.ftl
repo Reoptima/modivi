@@ -78,6 +78,11 @@ scan-rule-or = {" "}ou{" "}
 scan-breaks = “{ $name }” e “{ $other }” não funcionam juntos — quem diz isso é o autor. Fique só com um.
 scan-conflicts = “{ $name }” e “{ $other }” podem funcionar mal juntos — quem diz isso é o autor.
 scan-incompatible = “{ $name }” e “{ $other }” não funcionam juntos (assim está indicado no Modrinth). Fique só com um.
+# The code of one mod calls what the other has not got in this version: the one that is to be put in; or the one that is here, when only a newer one has it. $name, $version: the mod that calls; $other, $new: the other and that version of it. $sure: 1 it does not start without it, 0 it can do without that mod.
+scan-gone = { $sure ->
+    [1] “{ $name }” { $version } usa partes de “{ $other }” que a versão { $new } não tem.
+   *[0] “{ $name }” { $version } usa partes de “{ $other }” que a versão { $new } não tem e pode não funcionar direito.
+}
 scan-unused-library = “{ $name }” é uma biblioteca de outros mods, mas agora nenhum deles precisa dela. Dá para tirá-la.
 scan-bad-file = Na pasta “{ $folder }” há “{ $file }”: { $problem }.
 scan-datapack-format = O pacote de dados “{ $name }” do mundo “{ $world }” foi feito para outra versão do jogo — pode não funcionar (formato { $lo }–{ $hi }, o jogo pede { $want }).

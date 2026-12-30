@@ -992,7 +992,7 @@ pub(crate) struct Pieces {
     got: u64,   // downloaded so far
     most: u64,  // and no more than this
     purse: Option<Arc<Purse>>, // nor more than is in it
-    broke: bool, // a request failed: what was read is not all there is
+    broke: Option<String>, // a request failed, and how: what was read is not all there is
 }
 
 /// Per file, a safety net. A part packed inside is read whole (packed again in the jar, it cannot be read from its end),
@@ -1020,12 +1020,12 @@ impl Pieces {
     /// Bytes `from..=to` of the file, into `buf`.
     fn get(&mut self, from: u64, to: u64) -> std::io::Result<()> {
         if self.purse.as_ref().is_some_and(|p| !p.take(to - from + 1)) {
-            self.broke = true;
+            self.broke = Some(t!("net-read-enough"));
             return Err(std::io::Error::other(t!("net-read-enough")));
         }
         let got = self.ask(from, to);
-        if got.is_err() {
-            self.broke = true;
+        if let Err(e) = &got {
+            self.broke = Some(e.to_string());
             if let Some(p) = &self.purse {
                 p.miss();
             }
@@ -1094,7 +1094,7 @@ fn open(url: &str, size: u64, most: u64, purse: Option<&Arc<Purse>>) -> Result<z
     if size == 0 {
         return Err(t!("net-no-size"));
     }
-    let mut pieces = Pieces { url: url.to_string(), len: size, pos: 0, buf: Vec::new(), at: 0, piece: 32 << 10, got: 0, most, purse: purse.cloned(), broke: false };
+    let mut pieces = Pieces { url: url.to_string(), len: size, pos: 0, buf: Vec::new(), at: 0, piece: 32 << 10, got: 0, most, purse: purse.cloned(), broke: None };
     // A tiny file: one request for all of it costs no more than its pieces would. (For bigger ones the pieces
     // win: 40-80 KB of a 400 KB mod.)
     if size <= 128 << 10 && !super::parts() {
@@ -1108,7 +1108,7 @@ fn open(url: &str, size: u64, most: u64, purse: Option<&Arc<Purse>>) -> Result<z
 /// Modivi itself asks `Peeks`, which keeps the answers.
 #[cfg(test)]
 pub fn peek(r: &Remote, reader: &str) -> Result<(Local, u64), String> {
-    let p = peek_with(r, reader, None)?;
+    let p = peek_with(r, reader, true, None)?;
     if p.local.loaders.is_empty() { Err(t!("net-unreadable")) } else { Ok((p.local, p.bytes)) }
 }
 
@@ -1120,15 +1120,19 @@ pub(super) struct Peek {
     pub bytes: u64,
 }
 
-/// `purse`: the bytes there are for it; none: as many as it takes.
-pub(super) fn peek_with(r: &Remote, reader: &str, purse: Option<&Arc<Purse>>) -> Result<Peek, String> {
+/// `classes`: with the list of its classes. `purse`: the bytes there are for it; none: as many as it takes.
+pub(super) fn peek_with(r: &Remote, reader: &str, classes: bool, purse: Option<&Arc<Purse>>) -> Result<Peek, String> {
     #[cfg(test)]
-    if let Some(p) = super::peeks::fake::peek(r, purse) {
+    if let Some(p) = super::peeks::fake::peek(r, classes, purse) {
         return p;
     }
     if !on_cdn(&r.url) {
         return Err(t!("net-suspicious-link", url = &r.url));
     }
+    peek_at(r, reader, classes, purse)
+}
+
+fn peek_at(r: &Remote, reader: &str, classes: bool, purse: Option<&Arc<Purse>>) -> Result<Peek, String> {
     let mut zip = open(&r.url, r.size, PIECES_LIMIT, purse)?;
     // Nearly all of it is mods packed inside, which are read whole: in pieces, with what each brings too much, that is
     // more than the file.
@@ -1140,13 +1144,17 @@ pub(super) fn peek_with(r: &Remote, reader: &str, purse: Option<&Arc<Purse>>) ->
         }
         zip = zip::ZipArchive::new(p).map_err(|e| e.to_string())?;
     }
-    let mut l = Local::default();
+    let mut l = Local { classes: classes.then(String::new), ..Default::default() };
     crate::game::jar::read_mod(&mut zip, &mut l, 0, PIECES_SKIP, reader);
     let p = zip.into_inner();
-    if purse.is_some_and(|x| p.broke && x.out()) {
+    if purse.is_some_and(|x| p.broke.is_some() && x.out()) {
         return Err(t!("net-read-enough"));
     }
-    Ok(Peek { local: l, whole: !p.broke, bytes: p.got })
+    // Without its description it is not known what mod it is: taken for read, it would seem not to be the one others need.
+    if let Some(e) = p.broke.as_ref().filter(|_| l.id.is_empty()) {
+        return Err(e.clone());
+    }
+    Ok(Peek { local: l, whole: p.broke.is_none(), bytes: p.got })
 }
 
 /// New versions as `Peeks::read` read them: (old file, what its new version says), and (old file, why it was not read).
@@ -1174,6 +1182,33 @@ mod tests {
         assert!(!sodium.fits(&game("1.21.11", "fabric"), Kind::Mod));
         assert!(page(&["26.3"], &["minecraft"]).fits(&game("26.3", "fabric"), Kind::Pack));
         assert!(page(&["26.3"], &["iris", "optifine"]).fits(&game("26.3", ""), Kind::Shader));
+    }
+
+    /// The server gives a jar's list of files, and then not its description: it is not read, not a mod of no name.
+    #[test]
+    fn a_description_that_does_not_come() {
+        use std::io::{Read, Write};
+        let noise: Vec<u8> = (0..300_000u32).map(|i| (i.wrapping_mul(2_654_435_761) >> 13) as u8).collect();
+        let jar = crate::testkit::jar(&[("fabric.mod.json", br#"{"id":"map","version":"2"}"#), ("big.bin", &noise)]);
+        let server = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let r = Remote { url: format!("http://{}/map.jar", server.local_addr().unwrap()), size: jar.len() as u64, ..Default::default() };
+        let refuses = Arc::new(std::sync::atomic::AtomicBool::new(true));
+        let no = refuses.clone();
+        std::thread::spawn(move || {
+            for mut s in server.incoming().flatten() {
+                let mut asked = [0u8; 2048];
+                let n = s.read(&mut asked).unwrap_or(0);
+                let text = String::from_utf8_lossy(&asked[..n]).to_lowercase();
+                let range = text.split("range: bytes=").nth(1).and_then(|x| x.lines().next()?.trim().split_once('-')).and_then(|(a, b)| Some((a.parse::<usize>().ok()?, b.parse::<usize>().ok()?)));
+                let Some((from, to)) = range else { continue };
+                let (head, body) = if from < 1000 && no.load(std::sync::atomic::Ordering::Relaxed) { ("507 Insufficient Storage", &b""[..]) } else { ("206 Partial Content", &jar[from..=to]) };
+                let _ = s.write_all(&[format!("HTTP/1.1 {head}\r\nConnection: close\r\nContent-Length: {}\r\n\r\n", body.len()).as_bytes(), body].concat());
+            }
+        });
+        let got = peek_at(&r, "fabric", false, None).map(|p| p.local.id);
+        assert!(got.as_ref().is_err_and(|e| e.contains("507")), "{got:?}");
+        refuses.store(false, std::sync::atomic::Ordering::Relaxed);
+        assert_eq!(peek_at(&r, "fabric", false, None).map(|p| (p.local.id, p.whole)), Ok(("map".into(), true)));
     }
 
     /// Answers of the wrong shape, cut short or with a part missing: what can be read of them is, and nothing falls.

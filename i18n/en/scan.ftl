@@ -113,6 +113,11 @@ scan-breaks = “{ $name }” and “{ $other }” don't work together, the auth
 scan-conflicts = “{ $name }” and “{ $other }” may not work well together, the author says.
 
 scan-incompatible = “{ $name }” and “{ $other }” don't work together (it says so on Modrinth). Keep just one.
+# The code of one mod calls what the other has not got in this version: the one that is to be put in; or the one that is here, when only a newer one has it. $name, $version: the mod that calls; $other, $new: the other and that version of it. $sure: 1 it does not start without it, 0 it can do without that mod.
+scan-gone = { $sure ->
+    [1] “{ $name }” { $version } uses parts of “{ $other }” that version { $new } does not have.
+   *[0] “{ $name }” { $version } uses parts of “{ $other }” that version { $new } does not have, so it may not work properly.
+}
 
 scan-unused-library = “{ $name }” is a library for other mods, but right now no mod needs it. You can remove it.
 

@@ -302,10 +302,13 @@ impl Updates {
         }
     }
 
-    /// The problems the player takes with what is ticked although it cannot go in (`checks::key`).
+    /// The problems the player takes with what is ticked although it cannot go in (`checks::key`); and what of it is ticked
+    /// only for the sake of others (`stage::helping`).
     pub(crate) fn agreed(&self, choices: &[Choice]) -> Vec<String> {
         let held = choices.iter().filter(|c| c.on).filter_map(|c| self.up(c)).filter(|u| u.why.is_some()).flat_map(|u| &u.stops);
-        held.chain(self.study.iter().filter(|_| self.loader().is_some()).flat_map(|s| &s.loader)).map(|s| s.key.clone()).collect()
+        let problems = held.chain(self.study.iter().filter(|_| self.loader().is_some()).flat_map(|s| &s.loader)).map(|s| s.key.clone());
+        let ticked: HashSet<&PathBuf> = choices.iter().filter(|c| c.on).filter_map(|c| self.up(c)).map(|u| &u.path).collect();
+        problems.chain(self.study.iter().flat_map(|s| crate::stage::helping(s, |u| ticked.contains(&u.path)))).collect()
     }
 
     /// The loader's version that goes in too.
@@ -390,6 +393,7 @@ impl Updates {
                 None => {}
                 Some(Why::Refuses(w)) => out.push((t!("updating-refuses", name = &w.name, version = &w.version), true)),
                 Some(Why::Refused(w)) => out.push((t!("updating-refused", name = &w.name, version = &w.version), true)),
+                Some(Why::Uses(w)) => out.push((t!("updating-uses", sure = 1, name = &w.name, version = &w.version), true)),
                 Some(Why::Needs(w)) => {
                     let new = self.study.as_ref().and_then(|s| s.up(&w.path)).is_some_and(|w| w.fresh.is_some());
                     out.push((t!("updating-needs", what = if new { "new" } else { "old" }, name = &w.name), install));
@@ -402,6 +406,8 @@ impl Updates {
                 Some(Doubt::Unread(_)) => out.push((t!("updating-unread"), true)),
                 Some(Doubt::Parts) => out.push((t!("updating-parts"), true)),
                 Some(Doubt::With(w)) => out.push((t!("updating-parts-with", name = &w.name), true)),
+                Some(Doubt::Uses(w)) => out.push((t!("updating-uses", sure = 0, name = &w.name, version = &w.version), true)),
+                Some(Doubt::Calls(text)) => out.push((term::plain(text), true)),
             }
         }
         if let Some(secs) = age(c) {
@@ -460,12 +466,14 @@ impl App {
         let (all, send) = (u.add.is_none() && u.off.is_empty(), self.sender());
         self.spawn(move || {
             let purse = crate::net::peeks::Purse::new(u64::MAX);
-            let (peeks, reader) = (crate::net::peeks::open(&root), r.profile.reader());
-            let (get, find) = (|list| peeks.read(list, reader, Some(&purse)), |lack| crate::game::ahead::lacking(lack, &r, &channel, &purse));
-            let (read, study, loader) = if loader { crate::game::install::study(&r, &ask, read, get, find) } else {
+            let peeks = crate::net::peeks::open(&root);
+            let (get, find) = (|list| peeks.read_for(list, &r, Some(&purse)), |lack| crate::game::ahead::lacking(lack, &r, &channel, &purse));
+            let (read, mut study, loader) = if loader { crate::game::install::study(&r, &ask, read, get, find) } else {
                 let (read, study) = together::study(&r, &ask, read, get, find);
                 (read, study, None)
             };
+            let versions = |it: &crate::game::model::Item| it.current.as_ref().and_then(|c| crate::net::modrinth::versions_only(&c.project, Kind::Mod, &r.profile).ok()).unwrap_or_default();
+            crate::game::linked::betas(&r, &ask, &mut study, versions, get);
             let unread = study.ups.iter().any(|u| matches!(u.doubt, Some(Doubt::Unread(_))));
             if all && !unread && !purse.missed() && let Some(count) = crate::game::ahead::Count::of(&r, &study) {
                 send(crate::Msg::Counted(count));
@@ -946,6 +954,9 @@ fn cards(ui: &mut egui::Ui, c: &Confirm, r: Option<&Report>, going: &dyn Fn(&Fix
                 } else if let Some(worlds) = u.risk.get(&b.who.path) {
                     lines.push((risk(&b.who, worlds), true));
                 }
+                if let Some(v) = &b.beta {
+                    lines.push((t!("updating-beta", channel = &v.channel, version = &v.version), false));
+                }
                 let button = (!b.frees.is_empty()).then(|| (t!("updating-off", n = b.frees.len()), idle));
                 if blocker(ui, r, &b.who, &lines, button) {
                     act = Some(Act::Off(b.clone()));
@@ -1109,7 +1120,7 @@ pub(super) fn status(ui: &mut egui::Ui, c: &Confirm) -> Option<Act> {
                 hint(ui, &t!("updating-not-read", errors = errors));
             }
             // With new mods in two halves something here is changed too.
-            if ticked().any(|ch| doubt(ch).is_some() || !fresh(ch) && u.add.is_some()) {
+            if ticked().any(|ch| !matches!(doubt(ch), None | Some(Doubt::Uses(_) | Doubt::Calls(_))) || !fresh(ch) && u.add.is_some()) {
                 hint(ui, &t!("updating-doubt"));
             }
         }
@@ -1396,6 +1407,19 @@ pub(super) mod tests {
         assert_eq!(c.on(), ["free", "needy"]);
     }
 
+    /// An update the player did not ask for goes with the task as such: for whom it is there.
+    #[test]
+    fn an_update_brought_along_is_known_as_one() {
+        let mut c = Case::new("updating-brought", (1280.0, 820.0), &[FREE, ("app", &[], &[], &[("base", ">=2")], &[], 200), ("base", &[], &[], &[], &[], 200)]);
+        c.ask(&["free", "app"]);
+        c.study();
+        assert_eq!(c.on(), ["app", "base", "free"]);
+        let agreed = |c: &Case| c.app.ask.open.as_ref().map(|q| q.updates.as_ref().unwrap().agreed(&q.choices)).unwrap();
+        assert_eq!(agreed(&c), ["for|pbase|papp"]);
+        c.tick("base");
+        assert!(agreed(&c).is_empty());
+    }
+
     /// A mod that is not here comes with the updates that need it: a line among those needed, which says for whom, counted
     /// neither in the title nor on the button, its tick tied to theirs.
     #[test]
@@ -1426,6 +1450,36 @@ pub(super) mod tests {
         c.press(Role::Button, &t!("updating-about", name = "Lib"));
         assert!(has(&c.tree(), &t!("updating-new-about")));
         assert!(c.app.ask.open.as_ref().unwrap().choices.iter().any(|c| matches!(&c.fix, Fix::Get { kind: Kind::Mod, new } if new.file == "lib-2.jar")));
+    }
+
+    /// The new map has not got what a mod beside it calls: said with it, and under that mod which beta of it would do. To the
+    /// one that can do without the map, it is a word under a line that goes.
+    #[test]
+    fn a_new_version_lacks_what_another_calls() {
+        let needs: &[(&str, &str)] = &[("map", "*")];
+        let mut c = Case::new("updating-uses", (1280.0, 820.0), &[FREE, ("map", &[], &[], &[], &[], 200), ("pins", needs, &[], &[], &[], -1), ("atlas", &[], &[], &[], &[], 200), ("roads", &[], &[], &[], &[], -1)]);
+        let jar = |id: &str, has: &[&str], names: &[&str]| crate::testkit::coded(&format!(r#"{{"id":"{id}","version":"1"}}"#), has, names, &[]);
+        for (id, bytes) in [("map", jar("map", &["map/api/Pin"], &[])), ("pins", jar("pins", &["pins/main/Pins"], &["map/api/Pin"])), ("atlas", jar("atlas", &["atlas/api/Page"], &[])), ("roads", jar("roads", &["roads/main/Roads"], &["atlas/api/Page"]))] {
+            let at = c.root.join(format!("{id}-1.jar"));
+            std::fs::write(&at, bytes).unwrap();
+            let path = c.path(id);
+            let it = c.app.report.as_mut().unwrap().items.iter_mut().find(|it| it.path == path).unwrap();
+            (it.local.at, it.local.optional) = (Some(at), if id == "roads" { vec!["atlas".into()] } else { Vec::new() });
+            if let Some(Ok(l)) = c.news.get_mut(&path) {
+                l.classes = Some(String::new());
+            }
+        }
+        crate::game::scan::relations(c.app.report.as_mut().unwrap());
+        c.ask(&["free", "map", "atlas"]);
+        c.study();
+        assert_eq!(c.on(), ["atlas", "free"]);
+        let s = c.app.ask.open.as_mut().unwrap().updates.as_mut().unwrap().study.as_mut().unwrap();
+        s.blockers[0].beta = Some(Box::new(Remote { version: "2.1".into(), channel: "beta".into(), ..Default::default() }));
+        let t = c.tree();
+        for words in [t!("updating-uses", sure = 1, name = "pins", version = "1"), t!("updating-uses", sure = 0, name = "roads", version = "1"), t!("updating-beta", channel = "beta", version = "2.1")] {
+            assert!(has(&t, &words), "«{words}»");
+        }
+        assert!(!has(&t, &t!("updating-doubt")) && !has(&t, &t!("updating-fine")), "neither that it is not read nor that all is well");
     }
 
     /// Not read to the end: said under the mod, and that nothing breaks is not said.

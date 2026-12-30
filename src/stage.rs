@@ -5,7 +5,7 @@
 
 use crate::apply::{self, Fix, Job, Shared};
 use crate::game::model::{Kind, Local, Remote, Report};
-use crate::game::together::{self, Ask, Coming, Stop, Study};
+use crate::game::together::{self, Ask, Coming, Stop, Study, Up};
 use crate::game::{changes, checks, scan};
 use crate::launcher::prism;
 use std::collections::{HashMap, HashSet};
@@ -78,6 +78,16 @@ impl Kept {
 /// Among the problems a player took (`Shared::agreed`): a pack put in as its author made it. What one of its mods lacks is
 /// told once it is in, as of any mod there; only one that gets in the way of the batch's updates stays out.
 pub(crate) const AS_IT_IS: &str = "as it is";
+
+/// Also among those: an update nobody asked for, and one it is to help, by their projects. With none of these in, it stays
+/// out as well.
+const FOR: &str = "for|";
+
+/// Such words for the updates that go in by a study (`goes`).
+pub(crate) fn helping(study: &Study, goes: impl Fn(&Up) -> bool) -> Vec<String> {
+    let of = |u: &Up| study.users(&u.path).filter(|x| !x.added && goes(x)).map(|x| format!("{FOR}{}|{}", u.new.project, x.new.project)).collect::<Vec<_>>();
+    study.ups.iter().filter(|u| u.added && u.fresh.is_none() && goes(u)).flat_map(of).collect()
+}
 
 /// Whether a batch goes this way: it brings mods into a game that is there. One that moves the game to another version
 /// `mc` was asked about as a whole, so it does only when a mod's file in it takes the place of another.
@@ -162,7 +172,7 @@ fn now(job: &Job, fixes: &[Fix], shared: &Shared) -> Report {
 /// What the files say, read whole, and what comes of them with the batch's other changes. `failed`: the fixes whose files
 /// did not come.
 pub(crate) fn judge(job: &Job, fixes: &[Fix], files: &[File], failed: &[usize], shared: &Shared) -> Verdict {
-    let r = now(job, fixes, shared);
+    let mut r = now(job, fixes, shared);
     let read = |f: &File| scan::read_file(&f.tmp, &f.new.file, job.p.reader());
     let locals: Vec<Option<Local>> = crate::net::each(files, 8, |f| (f.kind == Kind::Mod).then(|| read(f)));
     let off: Vec<(usize, PathBuf)> = fixes.iter().enumerate().filter_map(|(i, f)| match f {
@@ -183,6 +193,8 @@ pub(crate) fn judge(job: &Job, fixes: &[Fix], files: &[File], failed: &[usize], 
         return out;
     }
 
+    shared.offer(&mut r.items);
+    let r = r;
     let mods = || files.iter().zip(&locals).filter_map(|(f, l)| Some((f, l.as_ref()?)));
     let study = |off: Vec<PathBuf>| -> Study {
         let ask = Ask {
@@ -192,7 +204,15 @@ pub(crate) fn judge(job: &Job, fixes: &[Fix], files: &[File], failed: &[usize], 
             agreed: shared.agreed.iter().cloned().collect(),
             ..Default::default()
         };
-        let read = |list: Vec<(PathBuf, Remote)>| (list.into_iter().filter_map(|(p, _)| mods().find(|(f, _)| f.old.as_ref() == Some(&p)).map(|(_, l)| (p, l.clone()))).collect(), Vec::new());
+        // A version that is not in the batch is only looked at, from afar.
+        let read = |list: Vec<(PathBuf, Remote)>| {
+            let here = |p: &PathBuf, v: &Remote| mods().find(|(f, _)| f.old.as_ref() == Some(p) && f.new.sha1 == v.sha1 && f.new.file == v.file).map(|(_, l)| l.clone());
+            let (came, rest): (Vec<_>, Vec<_>) = list.into_iter().map(|(p, v)| (here(&p, &v), p, v)).partition(|(l, ..)| l.is_some());
+            let rest: Vec<(PathBuf, Remote)> = rest.into_iter().map(|(_, p, v)| (p, v)).collect();
+            let (mut found, lost) = if rest.is_empty() { Default::default() } else { crate::net::peeks::open(&job.root).read_for(rest, &r, None) };
+            found.extend(came.into_iter().filter_map(|(l, p, _)| Some((p, l?))));
+            (found, lost)
+        };
         together::study(&r, &ask, together::Read::default(), read, |_| Vec::new()).1
     };
     let s = study(off.iter().map(|(_, p)| p.clone()).collect());
@@ -201,6 +221,16 @@ pub(crate) fn judge(job: &Job, fixes: &[Fix], files: &[File], failed: &[usize], 
     let replaced: HashSet<PathBuf> = fixes.iter().filter_map(replaces).cloned().collect();
     let lost_old: HashSet<&PathBuf> = failed.iter().filter_map(|&i| replaces(&fixes[i])).collect();
     let lost_new = failed.iter().any(|&i| replaces(&fixes[i]).is_none());
+
+    let not_come = || Why::NotCome(failed.iter().map(|&i| shared.called(&fixes[i])).collect());
+    // The updates nobody asked for, each with those of the batch it is to help. If one of these is not in it, it is in the
+    // game already.
+    let project = |f: &Fix| if let Fix::Update { new, .. } | Fix::Get { new, .. } = f { Some(new.project.clone()) } else { None };
+    let helps: HashMap<usize, Vec<usize>> = files.iter().filter(|f| f.old.is_some()).filter_map(|f| {
+        let whom = shared.agreed.iter().filter_map(|a| a.strip_prefix(FOR)?.split_once('|')).filter(|(x, _)| *x == f.new.project);
+        let users: Vec<usize> = whom.map(|(_, id)| fixes.iter().position(|x| project(x).as_deref() == Some(id))).collect::<Option<_>>()?;
+        (!users.is_empty()).then_some((f.fix, users))
+    }).collect();
 
     let as_it_is = job.p.server() || shared.agreed.iter().any(|a| a == AS_IT_IS);
     let mut held: HashMap<usize, (Why, Vec<String>)> = HashMap::new();
@@ -212,12 +242,20 @@ pub(crate) fn judge(job: &Job, fixes: &[Fix], files: &[File], failed: &[usize], 
             continue;
         }
         let lost = |s: &Stop| s.lacks && lost_new || s.on.iter().any(|p| lost_old.contains(p));
-        let why = match up.stops.first() {
-            Some(_) if up.stops.iter().any(lost) => Why::NotCome(failed.iter().map(|&i| shared.called(&fixes[i])).collect()),
-            Some(s) => Why::Problem(s.text.clone()),
-            None => continue,
-        };
-        held.entry(f.fix).or_insert((why, up.stops.iter().map(|s| s.key.clone()).collect()));
+        let Some(first) = up.stops.first() else { continue };
+        let lost = up.stops.iter().any(lost);
+        let because = |s: &Stop| if lost { not_come() } else { Why::Problem(s.text.clone()) };
+        // One that calls what only another's new version has can go in without it if the player takes that: what is wrong
+        // with the other is not its own.
+        let own = matches!(up.why, Some(together::Why::Needs(_))) && first.key.starts_with("early|");
+        let keys: Vec<String> = up.stops.iter().take(if own { 1 } else { usize::MAX }).map(|s| s.key.clone()).collect();
+        // One of two new files calls what the other has no more: they were to go in together, and neither does.
+        for s in up.stops.iter().filter(|s| s.key.starts_with("gone|")) {
+            for i in s.on.iter().filter_map(|p| owner.get(p)).filter(|i| **i != f.fix) {
+                held.entry(*i).or_insert((because(s), vec![s.key.clone()]));
+            }
+        }
+        held.entry(f.fix).or_insert((because(first), keys));
     }
     // What needs one that stays out stays out too, and what comes only for those.
     loop {
@@ -225,7 +263,11 @@ pub(crate) fn judge(job: &Job, fixes: &[Fix], files: &[File], failed: &[usize], 
             let because = needs.iter().find(|j| held.contains_key(j)).copied();
             let users = || out.needs.iter().filter(|(_, n)| n.contains(&i)).map(|(j, _)| *j);
             let idle = || matches!(fixes[i], Fix::Get { .. }).then(|| users().next().filter(|_| users().all(|j| held.contains_key(&j)))).flatten();
-            Some((i, held[&because.or_else(idle)?].clone()))
+            if let Some(j) = because.or_else(idle) {
+                return Some((i, held[&j].clone()));
+            }
+            let whom = helps.get(&i).filter(|whom| whom.iter().chain(&users().collect::<Vec<_>>()).all(|j| held.contains_key(j) || failed.contains(j)))?;
+            Some((i, whom.iter().find_map(|j| held.get(j)).cloned().unwrap_or_else(|| (not_come(), Vec::new()))))
         }).collect();
         if more.is_empty() {
             break;
@@ -470,6 +512,111 @@ mod tests {
         let (ran, _) = g.go("b", &[Fix::Restore(back)], Shared::default());
         assert_eq!(ran.failed, 0);
         assert_eq!(g.mods(), ["end-1.jar", "solo-1.jar", "wover-1.jar"], "one way back for all");
+    }
+
+    /// The new map has not got what the new mod beside it calls, which is seen only in the files: neither goes in. That the
+    /// player takes it, they do.
+    #[test]
+    fn two_new_files_that_do_not_go_together() {
+        let made = |id: &str, v: &str, needs: &str, has: &[&str], names: &[&str]| crate::testkit::coded(&format!(r#"{{"id":"{id}","name":"{id}","version":"{v}"{needs}}}"#), has, names, &[]);
+        let needs = r#","depends":{"map":"*"}"#;
+        let g = Game::new("stage-classes", &[
+            ("map-1.jar", made("map", "1", "", &["map/main/Map", "map/api/Pin"], &[])),
+            ("pins-1.jar", made("pins", "1", needs, &["pins/main/Pins"], &["map/api/Pin"])),
+            ("solo-1.jar", jar("solo", "1", "", &[])),
+        ]);
+        let map = g.up("map-1.jar", g.new_file("map-2.jar", &made("map", "2", "", &["map/main/Map", "map/new/Pin"], &[]), true));
+        let pins = |v: &str, calls: &str| g.up("pins-1.jar", g.new_file(&format!("pins-{v}.jar"), &made("pins", v, needs, &["pins/main/Pins"], &[calls]), true));
+        let solo = g.up("solo-1.jar", g.new_file("solo-2.jar", &jar("solo", "2", "", &[]), true));
+        let (ran, _) = g.go("a", &[map.clone(), pins("2", "map/api/Pin"), solo], Shared::default());
+        assert_eq!((g.mods(), ran.kept.len()), (vec!["map-1.jar".to_string(), "pins-1.jar".into(), "solo-2.jar".into()], 1), "{:?}", ran.kept);
+        assert_eq!(ran.kept[0].names, ["map-1.jar", "pins-1.jar"]);
+        assert!(ran.kept[0].keys.iter().any(|k| k == "gone|pins|map"), "{:?}", ran.kept[0].keys);
+        // The map by itself does not go in either; with a version of the other that calls the new part, both do.
+        let (ran, _) = g.go("b", std::slice::from_ref(&map), Shared::default());
+        assert_eq!((ran.kept.len(), g.mods()[0].as_str()), (1, "map-1.jar"));
+        let (ran, _) = g.go("c", &[map, pins("3", "map/new/Pin")], Shared::default());
+        assert_eq!((g.mods(), ran.kept.len()), (vec!["map-2.jar".to_string(), "pins-3.jar".into(), "solo-2.jar".into()], 0), "{:?}", ran.kept);
+    }
+
+    /// The new pins call what only the new map has, the new roads what only the old one has: none goes in, each for its own
+    /// reason. Of the pins alone it is known by the version of the map that is out, if one is.
+    #[test]
+    fn a_new_file_that_calls_what_is_not_there_yet() {
+        let made = |id: &str, v: &str, link: &str, has: &[&str], names: &[&str]| {
+            let needs = if link.is_empty() { String::new() } else { format!(r#","{link}":{{"map":"*"}}"#) };
+            crate::testkit::coded(&format!(r#"{{"id":"{id}","name":"{id}","version":"{v}"{needs}}}"#), has, names, &[])
+        };
+        // Bytes no other test has: what is known of a file is kept by its sum.
+        let (old, new) = (made("map", "1", "", &["map/main/Atlas", "map/api/Pin"], &[]), made("map", "2", "", &["map/main/Atlas", "map/new/Pin"], &[]));
+        let game = |name: &str, link: &str| Game::new(name, &[
+            ("map-1.jar", old.clone()),
+            ("pins-1.jar", made("pins", "1", link, &["pins/main/Pins"], &["map/main/Atlas"])),
+            ("roads-1.jar", made("roads", "1", "depends", &["roads/main/Roads"], &["map/api/Pin"])),
+        ]);
+        let pins = |g: &Game, link: &str| g.up("pins-1.jar", g.new_file("pins-2.jar", &made("pins", "2", link, &["pins/main/Pins"], &["map/main/Atlas", "map/new/Pin"]), true));
+        let map = |g: &Game| g.new_file("map-2.jar", &new, true);
+        let g = game("stage-early", "depends");
+        let roads = g.up("roads-1.jar", g.new_file("roads-2.jar", &made("roads", "2", "depends", &["roads/main/Roads"], &["map/api/Pin", "map/main/Atlas"]), true));
+        let (ran, _) = g.go("a", &[g.up("map-1.jar", map(&g)), pins(&g, "depends"), roads], Shared::default());
+        assert_eq!(g.mods(), ["map-1.jar", "pins-1.jar", "roads-1.jar"]);
+        let mut told: Vec<(Vec<String>, String)> = ran.kept.iter().map(|k| (k.names.clone(), if let Why::Problem(p) = &k.why { p.clone() } else { String::new() })).collect();
+        told.sort();
+        let gone = |name: &str, new: &str, sure: i64| t!("scan-gone", sure = sure, name = name, version = "2", other = "map", new = new);
+        assert_eq!(told, [(vec!["map-1.jar".to_string(), "roads-1.jar".into()], gone("roads", "2", 1)), (vec!["pins-1.jar".into()], gone("pins", "1", 1))]);
+        let own = ran.kept.iter().find(|k| k.names == ["pins-1.jar"]).unwrap();
+        assert_eq!(own.keys, ["early|pins|map"]);
+
+        // Alone: with the version that is out, as the last check told of it.
+        let known = |g: &Game| {
+            let path = g.0.join("mods/map-1.jar");
+            let v = map(g);
+            let mut l = Local { classes: Some(String::new()), ..Default::default() };
+            crate::game::jar::read_mod(&mut zip::ZipArchive::new(std::io::Cursor::new(&new)).unwrap(), &mut l, 0, 1 << 20, "fabric");
+            crate::net::peeks::fake::add(&v.sha1, l, 9);
+            let current = Some(Remote { version: "1".into(), sha1: sha(&old), ..v.clone() });
+            Shared::of(&[crate::game::model::Item { current, update: Some(v), ..crate::testkit::item(&path.to_string_lossy(), scan::read_file(&path, "", "fabric")) }])
+        };
+        let (ran, _) = g.go("b", &[pins(&g, "depends")], known(&g));
+        assert!(ran.kept.len() == 1 && ran.kept[0].why == Why::Problem(gone("pins", "1", 1)) && g.mods()[1] == "pins-1.jar", "{:?}", ran.kept);
+        // The player takes it; and where nobody knows of a newer map, nothing is said.
+        let mut taken = known(&g);
+        taken.agreed = ran.kept[0].keys.clone();
+        let (ran, _) = g.go("c", &[pins(&g, "depends")], taken);
+        assert!(ran.kept.is_empty() && g.mods()[1] == "pins-2.jar", "{:?}", ran.kept);
+        let g = game("stage-early-unknown", "depends");
+        let (ran, _) = g.go("a", &[pins(&g, "depends")], Shared::default());
+        assert!(ran.kept.is_empty() && g.mods()[1] == "pins-2.jar", "{:?}", ran.kept);
+        // Pins that can do without the map go in.
+        let g = game("stage-early-likes", "suggests");
+        let (ran, _) = g.go("a", &[pins(&g, "suggests")], known(&g));
+        assert!(ran.kept.is_empty() && g.mods()[1] == "pins-2.jar", "{:?}", ran.kept);
+    }
+
+    /// An update that is only in the batch for the sake of another stays out with it, whatever keeps that one out; one the
+    /// player asked for goes in.
+    #[test]
+    fn what_came_for_another_stays_with_it() {
+        let needs = r#","depends":{"nolib":"*"}"#;
+        let game = |name: &str| Game::new(name, &[("lib-1.jar", jar("lib", "1", "", &[])), ("app-1.jar", jar("app", "1", "", &[]))]);
+        let fixes = |g: &Game, comes: bool| [g.up("lib-1.jar", g.new_file("lib-2.jar", &jar("lib", "2", "", &[]), true)), g.up("app-1.jar", g.new_file("app-2.jar", &jar("app", "2", needs, &[]), comes))];
+        let helps = |of: &str| {
+            let mut s = Shared::default();
+            s.agreed = vec![format!("{FOR}lib|{of}")];
+            s
+        };
+        let g = game("stage-helps");
+        let (ran, _) = g.go("a", &fixes(&g, true), helps("app"));
+        assert_eq!((g.mods(), ran.kept.len()), (vec!["app-1.jar".to_string(), "lib-1.jar".into()], 1), "{:?}", ran.kept);
+        assert!(ran.kept[0].names.len() == 2 && ran.kept[0].by_word(), "{:?}", ran.kept);
+        let (ran, _) = g.go("b", &fixes(&g, false), helps("app"));
+        assert_eq!((g.mods()[1].as_str(), &ran.kept[0].why), ("lib-1.jar", &Why::NotCome(vec!["app-1.jar".into()])));
+        // Not only for that one: what else it was for is in already.
+        let (ran, _) = g.go("c", &fixes(&g, true), helps("other"));
+        assert_eq!((g.mods(), ran.kept.len()), (vec!["app-1.jar".to_string(), "lib-2.jar".into()], 1), "{:?}", ran.kept);
+        let g = game("stage-asked");
+        g.go("a", &fixes(&g, true), Shared::default());
+        assert_eq!(g.mods(), ["app-1.jar", "lib-2.jar"]);
     }
 
     /// One of them did not come: those it holds together stay as they were, and the one that has nothing to do with it goes.

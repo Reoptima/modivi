@@ -582,12 +582,13 @@ pub(crate) fn read_file(path: &Path, file: &str, reader: &str) -> Local {
     let it = Item { kind: Kind::Mod, path: path.to_path_buf(), file: file.into(), ..Default::default() };
     let read = || read_local(&it, &HashMap::new(), reader).0;
     // A new file is often held by an antivirus for a moment.
-    let l = read();
-    if !l.busy {
-        return l;
+    let mut l = read();
+    if l.busy {
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        l = read();
     }
-    std::thread::sleep(std::time::Duration::from_millis(300));
-    read()
+    l.at = Some(path.to_path_buf());
+    l
 }
 
 /// Why a file told nothing about itself. What is wrong with the file itself is kept in the scan cache: it stays so

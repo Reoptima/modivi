@@ -21,6 +21,11 @@ updating-versions = { $from } a { $to }
 updating-with = junto con: { $names }
 updating-refuses = no funciona con “{ $name }” { $version }
 updating-refused = “{ $name }” { $version } no funciona con esta versión
+# Under the update of a mod. $name, $version: a mod here whose code calls what this version has not got. $sure: 1 it does not go in because of that, 0 that mod can do without this one.
+updating-uses = { $sure ->
+        [1] «{ $name }» { $version } usa partes de este mod que esta versión no tiene
+       *[0] «{ $name }» { $version } usa partes de este mod que esta versión no tiene, y puede que no funcione bien
+    }
 updating-needs = { $what ->
         [new] necesita “{ $name }”, que ahora no se puede instalar
        *[old] necesita la versión nueva de “{ $name }”
@@ -113,6 +118,11 @@ updating-blockers = { $n ->
     }
 # Under such a mod. $n: how many updates.
 updating-holds = impide actualizar: { $n }
+# Under a mod in the way, small: a version of it that is not offered would do. $channel: beta or alpha; $version: its number.
+updating-beta = { $channel ->
+        [alpha] Tiene una versión alfa, { $version }, que según su descripción encaja.
+       *[beta] Tiene una versión beta, { $version }, que según su descripción encaja.
+    } Ofrezco esas versiones si las eliges en «{ setup-title }» → «{ setup-channel-title }».
 updating-blocker-needed = Otros mods necesitan este, así que no se puede desactivar
 updating-blocker-both = { $what ->
         [new] Este mod no es el único que lo impide

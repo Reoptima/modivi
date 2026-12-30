@@ -128,13 +128,14 @@ pub struct Done {
 /// Modrinth from there (`titles`); a file nobody knows goes by its own name.
 #[derive(Default)]
 pub struct Shared {
-    pub(crate) agreed: Vec<String>, // the problems it brings that the player was asked about and took (`checks::key`)
+    pub(crate) agreed: Vec<String>, // the problems it brings that the player was asked about and took (`checks::key`), and `stage::helping`
     pub(crate) regions_only: bool, // restoring a trimmed world without the original game version
     names: Mutex<HashMap<PathBuf, String>>,
     titles: Mutex<HashMap<String, String>>, // Modrinth's projects: what they are called there
     enabled: Mutex<HashSet<PathBuf>>,
     put: Mutex<HashSet<String>>, // Modrinth's projects a fix of the batch put in, or is putting in
     known: HashMap<String, (Option<Remote>, Option<crate::game::model::Project>)>, // what Modrinth told of the files at the last check, by their SHA-1
+    offered: HashMap<String, Remote>, // and the newer versions there were of them
     watch: Option<Arc<dyn Watch>>,
     asked: Mutex<prism::Asked>, // what Prism Launcher's records take from Modrinth
 }
@@ -144,6 +145,7 @@ impl Shared {
         Shared {
             names: Mutex::new(items.iter().map(|it| (it.path.clone(), it.name().to_string())).collect()),
             known: items.iter().filter(|it| it.kind == Kind::Mod).map(|it| (it.local.sha1.clone(), (it.current.clone(), it.project.clone()))).collect(),
+            offered: items.iter().filter(|it| it.kind == Kind::Mod).filter_map(|it| Some((it.local.sha1.clone(), it.update.clone()?))).collect(),
             ..Default::default()
         }
     }
@@ -154,6 +156,13 @@ impl Shared {
             if let Some((current, project)) = self.known.get(&it.local.sha1) {
                 (it.current, it.project) = (current.clone(), project.clone());
             }
+        }
+    }
+
+    /// And the newer versions there were.
+    pub(crate) fn offer(&self, items: &mut [Item]) {
+        for it in items {
+            it.update = self.offered.get(&it.local.sha1).cloned();
         }
     }
 

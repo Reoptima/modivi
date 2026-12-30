@@ -110,6 +110,11 @@ scan-breaks = 「{ $name }」と「{ $other }」は一緒に動きません。�
 scan-conflicts = 「{ $name }」と「{ $other }」は、一緒だとうまく動かないかもしれません。作った人がそう書いています。
 
 scan-incompatible = 「{ $name }」と「{ $other }」は一緒に動きません（Modrinthにそう書いてあります）。どちらか1つにしてください。
+# The code of one mod calls what the other has not got in this version: the one that is to be put in; or the one that is here, when only a newer one has it. $name, $version: the mod that calls; $other, $new: the other and that version of it. $sure: 1 it does not start without it, 0 it can do without that mod.
+scan-gone = { $sure ->
+    [1] 「{ $name }」{ $version } は、「{ $other }」のバージョン { $new } にはない部分を使っています。
+   *[0] 「{ $name }」{ $version } は、「{ $other }」のバージョン { $new } にはない部分を使っているため、正しく動かないことがあります。
+}
 
 scan-unused-library = 「{ $name }」はほかのModのためのライブラリですが、今は使っているModがありません。外しても大丈夫です。
 

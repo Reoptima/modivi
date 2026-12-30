@@ -74,11 +74,26 @@ the same way.
     update: a line that says what needs it, with a tick tied to theirs. The version is the one that meets the
     requirement, with its own dependencies and incompatibilities; it is not always the latest. Without one that fits,
     the update stays among those another mod is in the way of, with the cause named;
+  - what the mods' code calls is compared too. When classes are gone from the new version of a mod and an enabled mod that
+    requires it calls them, the update does not go in, whatever the two descriptions say, and the window names that mod. A
+    class that this mod, another enabled mod or a jar packed inside still has is not gone. If a mod only suggests the
+    updated one, the update goes in with a warning under it. When the mod in the way has a beta or alpha version that would
+    do and the update channel does not offer such versions, the window names it. The same is checked in the downloaded
+    files, and when an older version is put back. Missing methods in a class that is still there are not looked for;
+  - the other direction is checked as well: a new version of a mod may call classes that the installed version of the mod
+    it needs does not have yet, while its newer version does. Then the two updates go in together, and without the second
+    one the first stays out. What a new version calls is known once its file has been downloaded, so this usually shows
+    before the replacement and not in the window. Without a newer version to compare with nothing is said: a missing class
+    may belong to an optional mod that is not installed. Nor is it said of a mod that also calls classes only the installed
+    version has: it is written for both;
+  - to know what a mod calls, its jar is read whole, once: the result is kept in `modivi/calls.json` by the file's SHA-1.
+    Jars are read only when a class is gone;
   - a new version that could not be read stays in the list, marked as not checked. When only a part packed inside was
     not read, the mod is marked as not fully checked, and the window does not say that nothing will break.
 - **Updates that need each other go in together or not at all.** All the files are downloaded first. Before replacing
   anything, Modivi reads them whole and runs the checks again. If a file did not download, or has a problem the window
-  did not mention, the mods tied to it stay as they were and the result names the cause; the other updates go in. The
+  did not mention, the mods tied to it stay as they were and the result names the cause; the other updates go in. An
+  update that Modivi added only for another one stays out together with it. The
   same goes for every replacement of a version: Fix everything, Other versions, a file from the disk, a pack, files from
   a friend, the mods of your own server. If a file turns out to be busy during the replacement, the files of its set that
   already went in are put back. If Modivi is closed while the files download, nothing in the game has changed, and it

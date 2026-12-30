@@ -1,6 +1,7 @@
 //! What is inside a jar or a zipped pack: a mod's own description, a resource pack's, and the language files of
 //! the game and of mods.
 
+use crate::game::classes;
 use crate::game::config::{Json, Val, strip_codes};
 use crate::game::model::{Dep, Local, Part, Rules};
 use serde::{Deserialize, Serialize};
@@ -28,12 +29,12 @@ fn up_to<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, name: &str, limit: u64) -
 /// A mod packed inside a jar. Whole mods come so, pictures and all: Create Aeronautics is 24 MB there.
 const PACKED_LIMIT: u64 = 64 << 20;
 
-fn inside<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, name: &str) -> Option<zip::ZipArchive<Cursor<Vec<u8>>>> {
+pub(super) fn inside<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, name: &str) -> Option<zip::ZipArchive<Cursor<Vec<u8>>>> {
     zip::ZipArchive::new(Cursor::new(up_to(zip, name, PACKED_LIMIT)?)).ok()
 }
 
 /// How deep jars packed in jars are read.
-const DEEP: u8 = 3;
+pub(super) const DEEP: u8 = 3;
 
 /// JSON as mod authors write it: sometimes with a BOM or raw newlines inside strings. Only the first value counts, as
 /// for the game and for Fabric Loader: neither looks at what comes after it (a brace too many).
@@ -115,6 +116,9 @@ pub(crate) fn read_mod<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, l: &mut Loc
     let (content, things) = folders(zip);
     l.content.extend(content);
     l.things.extend(things);
+    if let Some(list) = &mut l.classes {
+        classes::note(list, zip, &nested);
+    }
     for n in nested {
         if zip.index_for_name(&n).is_none() {
             continue; // listed, but not there: the loader does not find it either
@@ -130,6 +134,8 @@ pub(crate) fn read_mod<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, l: &mut Loc
                 let here: Vec<&str> = descriptions(reader).into_iter().filter(|d| z.index_for_name(d).is_some()).collect();
                 brought.extend(loaders(&mut z, &here, reader));
             }
+        } else if let Some(list) = &mut l.classes {
+            classes::part(list);
         }
     }
     if bare {
@@ -146,6 +152,7 @@ pub(crate) fn read_mod<R: Read + Seek>(zip: &mut zip::ZipArchive<R>, l: &mut Loc
         l.content.dedup();
         l.things.sort();
         l.things.dedup();
+        l.classes = l.classes.take().map(|list| classes::tidy(&list));
     }
 }
 

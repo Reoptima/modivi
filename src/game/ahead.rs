@@ -112,8 +112,8 @@ pub(crate) const MOST: u64 = 50_000_000;
 /// The count for the game `r` in `root`. None: `purse` ran out first, or Modrinth did not answer; then no number is said.
 /// What was read stays read. Off the window's thread.
 pub(crate) fn count(root: &Path, r: &Report, purse: &Arc<Purse>) -> Option<Count> {
-    let (peeks, reader) = (peeks::open(root), r.profile.reader());
-    work(r, purse, |list| peeks.read(list, reader, Some(purse)), |lack| lacking(lack, r, &r.channel, purse))
+    let peeks = peeks::open(root);
+    work(r, purse, |list| peeks.read_for(list, r, Some(purse)), |lack| lacking(lack, r, &r.channel, purse))
 }
 
 /// The mods the new versions lack, as Modrinth says now; `purse` is told when it did not say all.

@@ -7,6 +7,7 @@ pub mod care;
 pub(crate) mod causes;
 pub mod changes;
 pub mod checks;
+pub(crate) mod classes;
 pub mod config;
 pub mod crash;
 pub mod doing;

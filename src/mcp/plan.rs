@@ -9,7 +9,7 @@ use crate::game::changes::Said;
 use crate::game::config::{self, Val, Words};
 use crate::game::install::{self, Order, Plan};
 use crate::game::last_good::{Now, Then};
-use crate::game::model::{Item, Kind, Level, Remote, Report, loader_title};
+use crate::game::model::{Cause, Item, Kind, Level, Remote, Report, loader_title};
 use crate::game::together::{self, Ask, Doubt, Lack, Read, Study, Up, Why};
 use crate::game::version::cmp_ver;
 use crate::game::{ahead, amend, care, enable, keys, linked, options, scan};
@@ -31,6 +31,7 @@ pub(super) struct Worked {
     pub wait: Vec<String>,            // why the player is asked even where the AI app may act by itself
     pub bad: bool,                    // the game would have a new problem that stops it
     pub warn: Vec<String>,            // problems it starts with all the same
+    pub helps: Vec<String>,           // what of it is only for the sake of others (`stage::helping`)
     pub unsure: bool,                 // not all of the new files could be looked into
     /// The mods switched off or taken back to an earlier version, with the worlds that have things of them.
     pub removal: Vec<(PathBuf, Vec<String>)>,
@@ -75,11 +76,30 @@ pub(super) fn work_out(root: &Path, r: &Report, a: &Args, peeks: &Peeks, act: bo
     }
     // One plan does not read half of Modrinth: no more than the window reads by itself.
     let purse = Purse::new(ahead::MOST);
-    let read = |list| peeks.read(list, r.profile.reader(), Some(&purse));
+    let lost: RefCell<Vec<(Remote, String)>> = RefCell::default(); // versions that could not be read
+    let read = |list: Vec<(PathBuf, Remote)>| {
+        let got = peeks.read_for(list.clone(), r, Some(&purse));
+        for (p, e) in &got.1 {
+            let mut lost = lost.borrow_mut();
+            let v = list.iter().find(|(q, _)| q == p).filter(|(_, v)| !lost.iter().any(|(x, _)| x.version_id == v.version_id));
+            lost.extend(v.map(|(_, v)| (v.clone(), e.clone())));
+        }
+        got
+    };
     let back = if a.back { Some(as_then(root, r, a, read, &mut notes)?) } else { None };
     let a = back.as_ref().map_or(a, |b| &b.args);
     if far || !(a.off.is_empty() && a.on.is_empty()) {
         mods(r, a, read, act, &mut out, &mut notes, &mut done)?;
+    }
+    // Of those in the lists it is said there.
+    let told = |v: &Remote| ["fits", "does_not_fit"].iter().filter_map(|k| out[k].as_array()).flatten().any(|x| x["version_id"] == v.version_id.as_str());
+    let unread = lost.take().into_iter().filter(|(v, _)| !purse.out() && !told(v)).take(6).map(|(v, e)| {
+        let name = r.items.iter().find(|it| it.current.as_ref().is_some_and(|c| c.project == v.project)).map_or(v.file.as_str(), Item::name);
+        format!("{} {} ({})", clean::foreign(name, 60), version(&v), clean::foreign(&e, 80))
+    });
+    let unread: Vec<String> = unread.collect();
+    if !unread.is_empty() {
+        notes.say(format!("These versions could not be read now, so they were passed over; whether they would fit is not known: {}.", unread.join(", ")));
     }
     if purse.out() {
         notes.lacks(format!("Not all was looked at: the files to read came to more than the {} MB one plan reads. Fewer mods in a plan can be looked at more closely.", ahead::MOST / 1_000_000));
@@ -483,12 +503,14 @@ fn mods(r: &Report, a: &Args, read: impl Fn(Vec<(PathBuf, Remote)>) -> Peeked + 
         list(project).into_iter().find(|x| x.version_id == id)
     };
     let far = linked::Far { versions, pages, read };
+    let every = |it: &Item| it.current.as_ref().map(|c| list(&c.project)).unwrap_or_default();
+    linked::betas(&base, &now.ask, &mut now.study, every, read);
     let other = linked::find(&base, &now.ask, &now.had, &now.study, &w.fixed, &far);
     let mut changed = !other.is_empty();
     for (p, v) in other {
         let behind = linked::behind(&base, &now.ask, &now.had, &linked::put(&now.study), far.pages);
         let newest = now.study.up(&p).filter(|u| u.new.version_id != v.version_id);
-        let why = |u: &Up| if u.why.is_some() { why_not(u) } else { behind.iter().find(|(q, ..)| *q == p).map_or("it does not go with the rest".into(), |b| made_with(&base, b)) };
+        let why = |u: &Up| if u.why.is_some() { why_not(&base, &now.study, u) } else { behind.iter().find(|(q, ..)| *q == p).map_or("it does not go with the rest".into(), |b| made_with(&base, b)) };
         instead.extend(newest.map(|u| (title(&base, u), format!("{}: {}", version(&u.new), why(u)))));
         match w.asked.iter_mut().find(|(q, _)| *q == p) {
             Some(x) => x.1 = v,
@@ -501,13 +523,14 @@ fn mods(r: &Report, a: &Args, read: impl Fn(Vec<(PathBuf, Remote)>) -> Peeked + 
         let Ok(list) = modrinth::versions_only(&u.new.project, Kind::Mod, &r.profile) else { continue };
         let plan = |v: &Remote| install::plan(&base, &Order { kind: Kind::Mod, projects: vec![(v.project.clone(), Some(v.version_id.clone()))], have: have(&w) }, read);
         if let (_, Some((v, ..))) = install::other(&base, &list, &u.new, read, plan, find) {
-            instead.push((title(&base, u), format!("{}: {}", version(&u.new), why_not(u))));
+            instead.push((title(&base, u), format!("{}: {}", version(&u.new), why_not(&base, &now.study, u))));
             w.new[k].2 = Some(v.version_id);
             changed = true;
         }
     }
     if changed {
         now = look(&w);
+        linked::betas(&base, &now.ask, &mut now.study, every, read);
     }
     let Tried { plan, ask, had, study } = now;
     for l in &plan.lost {
@@ -538,11 +561,14 @@ fn mods(r: &Report, a: &Args, read: impl Fn(Vec<(PathBuf, Remote)>) -> Peeked + 
     }
     let more = together::warnings(&base, &ask, &had, &study);
     let warn: Vec<_> = warn.iter().map(|(i, _)| i).chain(&more).take(6).collect();
-    let warnings: Vec<Value> = warn.iter().map(|i| say(i)).collect();
+    // One that calls what is not there is told with the update (`Doubt::Uses`, `Doubt::Calls`): nobody knows whether the game
+    // still starts.
+    let warnings: Vec<Value> = warn.iter().filter(|i| !matches!(i.cause, Some(Cause::Pair("gone" | "early", ..)))).map(|i| say(i)).collect();
     // That a world lacks a mod this plan switches off is told where it does so.
     let own = |i: &crate::game::model::Issue| matches!(&i.fix, Some((_, Fix::Toggle { path, on: true, .. })) if w.off.contains(path));
     done.warn = warn.iter().filter(|i| !own(i)).map(|i| i.text.clone()).collect();
-    done.unsure = study.ups.iter().any(|u| goes(u) && u.doubt.is_some());
+    done.helps = crate::stage::helping(&study, goes);
+    done.unsure = study.ups.iter().any(|u| goes(u) && !matches!(u.doubt, None | Some(Doubt::Uses(_) | Doubt::Calls(_))));
     if !warnings.is_empty() {
         out["warnings_the_game_still_starts"] = warnings.into();
     }
@@ -650,14 +676,22 @@ fn made_with(r: &Report, (_, of, named): &linked::Behind) -> String {
     format!("by its page on Modrinth it was made with {name} {} or newer", version(named))
 }
 
-fn why_not(u: &Up) -> String {
-    let who = |w: &together::Who| format!("{} {}", w.name, w.version);
+fn why_not(r: &Report, s: &Study, u: &Up) -> String {
+    let who = |w: &together::Who| {
+        let here = r.items.iter().any(|it| it.path == w.path && it.local.version == w.version);
+        format!("{} {}, {}", w.name, w.version, if here { "which is installed" } else { "the version that would come" })
+    };
     match &u.why {
         None => String::new(),
-        Some(Why::Refuses(w)) => format!("this version does not work with {}, which is installed", who(w)),
-        Some(Why::Refused(w)) => format!("{}, which is installed, does not accept this version", who(w)),
+        Some(Why::Refuses(w)) => format!("this version does not work with {}", who(w)),
+        Some(Why::Refused(w)) => format!("{}, does not accept this version", who(w)),
+        Some(Why::Uses(w)) => {
+            let beta = s.blockers.iter().find(|b| b.who.path == w.path).and_then(|b| b.beta.as_ref());
+            let beta = beta.map(|b| format!("; its version {} would go with it: name it in a plan only if the player agrees to a version of that kind", version(b))).unwrap_or_default();
+            format!("{}, calls parts of this mod that this version does not have{beta}", who(w))
+        }
         Some(Why::Needs(w)) => format!("it needs the new version of {}, which does not fit", w.name),
-        Some(Why::Twice(w)) => format!("it is here already: {}", who(w)),
+        Some(Why::Twice(w)) => format!("it is here already: {} {}", w.name, w.version),
         Some(Why::Other(i)) => short(&plain(&i.text), 300),
     }
 }
@@ -672,7 +706,7 @@ fn told(r: &Report, s: &Study, u: &Up) -> Value {
         None => "new".into(),
     }.into();
     if u.added && was.is_some() { v["note"] = "not asked for, but the plan does not go in without it".into(); }
-    if u.why.is_some() { v["why_not"] = why_not(u).into(); }
+    if u.why.is_some() { v["why_not"] = why_not(r, s, u).into(); }
     let with: Vec<String> = u.with.iter().filter_map(|p| s.up(p)).map(|x| title(r, x)).filter(|t| !t.is_empty()).collect();
     if !with.is_empty() { v["only_together_with"] = with.into(); }
     if let Some(d) = &u.doubt {
@@ -680,6 +714,8 @@ fn told(r: &Report, s: &Study, u: &Up) -> Value {
             Doubt::Unread(e) => format!("its file could not be read: {}", clean::foreign(e, 80)),
             Doubt::Parts => "a file packed inside it could not be read".into(),
             Doubt::With(w) => format!("it goes in with {}, of which not all could be read", w.name),
+            Doubt::Uses(w) => format!("{} {}, which can do without this mod, calls parts of it that this version does not have: something in it may stop working", w.name, w.version),
+            Doubt::Calls(text) => short(&plain(text), 200),
         }.into();
     }
     v

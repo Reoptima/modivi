@@ -110,6 +110,11 @@ scan-breaks = “{ $name }”和“{ $other }”不能一起用——作者是�
 scan-conflicts = “{ $name }”和“{ $other }”一起用可能出问题——作者是这么写的。
 
 scan-incompatible = “{ $name }”和“{ $other }”不能一起用（Modrinth 上是这么写的）。请只留一个。
+# The code of one mod calls what the other has not got in this version: the one that is to be put in; or the one that is here, when only a newer one has it. $name, $version: the mod that calls; $other, $new: the other and that version of it. $sure: 1 it does not start without it, 0 it can do without that mod.
+scan-gone = { $sure ->
+    [1] “{ $name }” { $version } 使用了“{ $other }” { $new } 版本中没有的部分。
+   *[0] “{ $name }” { $version } 使用了“{ $other }” { $new } 版本中没有的部分，可能无法正常工作。
+}
 
 scan-unused-library = “{ $name }”是给其他模组用的前置库，但现在没有模组需要它。可以把它移除。
 

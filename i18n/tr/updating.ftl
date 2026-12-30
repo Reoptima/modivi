@@ -18,6 +18,11 @@ updating-versions = { $from } yerine { $to }
 updating-with = birlikte: { $names }
 updating-refuses = “{ $name }” { $version } ile çalışmaz
 updating-refused = “{ $name }” { $version } bu sürümle çalışmaz
+# Under the update of a mod. $name, $version: a mod here whose code calls what this version has not got. $sure: 1 it does not go in because of that, 0 that mod can do without this one.
+updating-uses = { $sure ->
+        [1] “{ $name }” { $version }, bu modun bu sürümünde olmayan parçalarını kullanıyor
+       *[0] “{ $name }” { $version }, bu modun bu sürümünde olmayan parçalarını kullanıyor ve düzgün çalışmayabilir
+    }
 updating-needs = { $what ->
         [new] “{ $name }” modu gerekiyor, ama şu anda kurulamaz
        *[old] “{ $name }” için yeni sürüm gerekiyor
@@ -95,6 +100,11 @@ updating-card = Çakışma yüzünden şu anda güncellenemiyor: { $n }
 updating-blockers = Çakışan mod:
 # Under such a mod. $n: how many updates.
 updating-holds = engellediği güncelleme: { $n }
+# Under a mod in the way, small: a version of it that is not offered would do. $channel: beta or alpha; $version: its number.
+updating-beta = { $channel ->
+        [alpha] Açıklamasına göre uyan bir alfa sürümü var: { $version }.
+       *[beta] Açıklamasına göre uyan bir beta sürümü var: { $version }.
+    } Bu tür sürümleri “{ setup-title }” → “{ setup-channel-title }” bölümünden seçersen öneririm.
 updating-blocker-needed = Başka modların buna ihtiyacı var, bu yüzden kapatılamaz
 updating-blocker-both = { $what ->
         [new] Engel olan tek mod bu değil

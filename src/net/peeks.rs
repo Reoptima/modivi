@@ -6,7 +6,7 @@
 //! file another is reading. It lies in `versions-v14.json` in Modivi's folder in the game's.
 
 use super::modrinth::{self, Peeked};
-use crate::game::model::{Local, Remote};
+use crate::game::model::{Local, Remote, Report};
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -133,11 +133,16 @@ fn load(path: &Path) -> Kept {
 impl Peeks {
     /// What the version `r` says of itself, for the loader `reader` (`Profile::reader`).
     pub fn one(&self, r: &Remote, reader: &str, purse: Option<&Arc<Purse>>) -> Result<Local, String> {
+        self.look(r, reader, false, purse)
+    }
+
+    /// `classes`: with the list of its classes. One read without it is read again.
+    fn look(&self, r: &Remote, reader: &str, classes: bool, purse: Option<&Arc<Purse>>) -> Result<Local, String> {
         let key = format!("{reader} {}", r.sha1);
         let mut now = locked(&self.now);
         loop {
             let Now { kept, busy, changed } = &mut *now;
-            if let Some((day, l)) = kept.get_mut(&key) {
+            if let Some((day, l)) = kept.get_mut(&key).filter(|(_, l)| !classes || l.classes.is_some()) {
                 if *day != today() {
                     (*day, *changed) = (today(), *changed + 1);
                 }
@@ -149,7 +154,7 @@ impl Peeks {
             now = self.read.wait(now).unwrap_or_else(PoisonError::into_inner);
         }
         drop(now);
-        let got = modrinth::peek_with(r, reader, purse);
+        let got = modrinth::peek_with(r, reader, classes, purse);
         let mut now = locked(&self.now);
         now.busy.remove(&key);
         self.read.notify_all();
@@ -167,10 +172,20 @@ impl Peeks {
 
     /// `one` for several new versions, six at a time, the smallest first: (old file, what its new version says), and (old
     /// file, why it was not read).
-    pub fn read(&self, mut list: Vec<(PathBuf, Remote)>, reader: &str, purse: Option<&Arc<Purse>>) -> Peeked {
+    pub fn read(&self, list: Vec<(PathBuf, Remote)>, reader: &str, purse: Option<&Arc<Purse>>) -> Peeked {
+        self.all(list, reader, |_| false, purse)
+    }
+
+    /// `read` for the game `game`: of the mods that others there use, with the lists of their classes (`checks::gone`).
+    pub fn read_for(&self, list: Vec<(PathBuf, Remote)>, game: &Report, purse: Option<&Arc<Purse>>) -> Peeked {
+        let used: HashSet<&str> = game.items.iter().zip(&game.needed_by).filter(|(_, by)| !by.is_empty()).filter_map(|(it, _)| Some(it.current.as_ref()?.project.as_str())).collect();
+        self.all(list, game.profile.reader(), |r| used.contains(r.project.as_str()), purse)
+    }
+
+    fn all(&self, mut list: Vec<(PathBuf, Remote)>, reader: &str, classes: impl Fn(&Remote) -> bool + Sync, purse: Option<&Arc<Purse>>) -> Peeked {
         list.sort_by_key(|(_, r)| r.size);
         let (mut found, mut failed) = (Vec::new(), Vec::new());
-        for (p, res) in super::each(&list, 6, |(p, r)| (p.clone(), self.one(r, reader, purse))) {
+        for (p, res) in super::each(&list, 6, |(p, r)| (p.clone(), self.look(r, reader, classes(r), purse))) {
             match res {
                 Ok(l) => found.push((p, l)),
                 Err(e) => failed.push((p, e)),
@@ -220,19 +235,30 @@ pub(crate) mod fake {
         locked(&ALL).get_or_insert_default().insert(sha1.into(), (l, bytes, 0));
     }
 
+    /// It cannot be read.
+    pub fn lose(sha1: &str) {
+        if let Some(x) = locked(&ALL).as_mut().and_then(|a| a.get_mut(sha1)) {
+            x.1 = u64::MAX;
+        }
+    }
+
     /// How many times it was read.
     pub fn reads(sha1: &str) -> usize {
         locked(&ALL).as_ref().and_then(|a| a.get(sha1)).map_or(0, |x| x.2)
     }
 
-    pub(in crate::net) fn peek(r: &Remote, purse: Option<&Arc<Purse>>) -> Option<Result<modrinth::Peek, String>> {
+    pub(in crate::net) fn peek(r: &Remote, classes: bool, purse: Option<&Arc<Purse>>) -> Option<Result<modrinth::Peek, String>> {
         let mut all = locked(&ALL);
         let (l, bytes, reads) = all.as_mut()?.get_mut(&r.sha1)?;
+        if *bytes == u64::MAX {
+            return Some(Err("http status: 507".into()));
+        }
         if purse.is_some_and(|p| !p.take(*bytes)) {
             return Some(Err("enough".into()));
         }
         *reads += 1;
-        Some(Ok(modrinth::Peek { local: l.clone(), whole: true, bytes: *bytes }))
+        let list = l.classes.clone().or(Some("?".into())).filter(|_| classes); // "?": not told
+        Some(Ok(modrinth::Peek { local: Local { classes: list, ..l.clone() }, whole: true, bytes: *bytes }))
     }
 }
 
@@ -266,6 +292,31 @@ mod tests {
         assert!(now.is_file() && !home.join("versions-v0.json").exists());
         std::fs::write(&now, [0u8; 64]).unwrap();
         assert_eq!(open(&root).one(&a, "fabric", None).unwrap().version, "1", "a spoilt file is as none");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// The list of a mod's classes is asked for only where others use the mod; what was read without it is read once more.
+    #[test]
+    fn lists_for_those_that_are_used() {
+        let root = crate::testkit::temp("peeks-lists");
+        let mut r = Report { profile: crate::testkit::fabric_game(), ..Default::default() };
+        let mut list = Vec::new();
+        for (id, needs) in [("peeks-lib", &[][..]), ("peeks-app", &[("peeks-lib", "*")][..])] {
+            let mut it = crate::testkit::fabric_mod(&format!("{id}.jar"), id, "1", needs, &[]);
+            it.current = Some(Remote { project: id.into(), ..Default::default() });
+            let (v, l) = version(&format!("{id}-2"), id, "2");
+            fake::add(&v.sha1, Local { classes: Some("abcd".into()), ..l }, 10);
+            list.push((it.path.clone(), Remote { project: id.into(), ..v }));
+            r.items.push(it);
+        }
+        crate::game::scan::relations(&mut r);
+        open(&root).read(list.clone(), "fabric", None);
+        for _ in 0..2 {
+            let found = open(&root).read_for(list.clone(), &r, None).0;
+            let has = |id: &str| found.iter().find(|(_, l)| l.id == id).unwrap().1.classes.clone();
+            assert_eq!((has("peeks-lib").as_deref(), has("peeks-app")), (Some("abcd"), None));
+        }
+        assert_eq!(["peeks-lib-2", "peeks-app-2"].map(fake::reads), [2, 1]);
         let _ = std::fs::remove_dir_all(&root);
     }
 

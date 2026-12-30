@@ -114,6 +114,11 @@ scan-breaks = «{ $name }» і «{ $other }» не працюють разом �
 scan-conflicts = «{ $name }» і «{ $other }» можуть погано працювати разом — так пише автор.
 
 scan-incompatible = «{ $name }» і «{ $other }» не працюють разом (так указано на Modrinth). Залиш щось одне.
+# The code of one mod calls what the other has not got in this version: the one that is to be put in; or the one that is here, when only a newer one has it. $name, $version: the mod that calls; $other, $new: the other and that version of it. $sure: 1 it does not start without it, 0 it can do without that mod.
+scan-gone = { $sure ->
+    [1] «{ $name }» { $version } користується частинами «{ $other }», яких у версії { $new } немає.
+   *[0] «{ $name }» { $version } користується частинами «{ $other }», яких у версії { $new } немає, і може працювати з помилками.
+}
 
 scan-unused-library = «{ $name }» — бібліотека для інших модів, але зараз вона нікому не потрібна. Її можна прибрати.
 

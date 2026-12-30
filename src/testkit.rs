@@ -47,6 +47,31 @@ pub fn names(dir: &Path) -> Vec<String> {
     all
 }
 
+/// A mod's jar with code: its description (`fabric.mod.json`), the classes it has, those each of them names, and the jars
+/// packed inside.
+pub fn coded(about: &str, has: &[&str], names: &[&str], inside: &[(&str, &[u8])]) -> Vec<u8> {
+    let (code, files) = (compiled(names), has.iter().map(|n| format!("{n}.class")).collect::<Vec<_>>());
+    let mut all: Vec<(&str, &[u8])> = vec![("fabric.mod.json", about.as_bytes())];
+    all.extend(files.iter().map(|f| (f.as_str(), code.as_slice())));
+    all.extend(inside);
+    jar(&all)
+}
+
+/// A compiled class that names others, as far as the table of names it begins with: with a long number there too.
+pub fn compiled(names: &[&str]) -> Vec<u8> {
+    let mut b = vec![0xCA, 0xFE, 0xBA, 0xBE, 0, 0, 0, 65];
+    b.extend((names.len() as u16 * 2 + 3).to_be_bytes());
+    b.extend([5, 0, 0, 0, 0, 0, 0, 0, 9]);
+    for (i, n) in names.iter().enumerate() {
+        b.push(1);
+        b.extend((n.len() as u16).to_be_bytes());
+        b.extend(n.as_bytes());
+        b.push(7);
+        b.extend((i as u16 * 2 + 3).to_be_bytes());
+    }
+    b
+}
+
 /// How well one colour reads on another (WCAG 2): from 1 to 21.
 pub fn contrast(a: Color32, b: Color32) -> f64 {
     let lum = |c: Color32| {

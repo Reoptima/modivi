@@ -100,6 +100,10 @@ pub struct Local {
     pub unread: Vec<String>, // jars packed inside that were not read: what they give is not known
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub parts: Vec<Part>, // Forge, NeoForge: they check the rules of the mods packed inside too (`Item::packed`)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub classes: Option<String>, // of a version read from afar that other mods here use: the classes it has (`classes::note`)
+    #[serde(skip)]
+    pub at: Option<PathBuf>, // of a file that is not in the game yet: where it lies
 }
 
 impl Local {

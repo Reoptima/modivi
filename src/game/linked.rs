@@ -5,7 +5,7 @@
 
 use super::model::{Item, Remote, Report};
 use super::together::{self, Ask, Read, Study};
-use crate::net::modrinth::Peeked;
+use crate::net::modrinth::{Peeked, offered};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
@@ -127,6 +127,28 @@ pub(crate) fn find<V: Fn(&Item) -> Vec<Remote>, P: Fn(&Remote, &str) -> Option<R
         }
     }
     out
+}
+
+/// How many versions that are not offered are looked at for one mod.
+const BETAS: usize = 3;
+
+/// A mod that calls what a new version has no more may have a newer version of its own that is not offered: its author
+/// calls it a beta. The player is told of the newest that would go in with it (`Blocker::beta`); nobody puts it in for
+/// them. `versions`: all of a mod's versions for this game, the newest first; asked only of such a mod.
+pub(crate) fn betas(r: &Report, ask: &Ask, study: &mut Study, versions: impl Fn(&Item) -> Vec<Remote>, read: impl Fn(Vec<(PathBuf, Remote)>) -> Peeked) {
+    let held: Vec<(PathBuf, Remote, PathBuf)> = study.ups.iter().filter_map(|u| if let Some(together::Why::Uses(w)) = &u.why { Some((u.path.clone(), u.new.clone(), w.path.clone())) } else { None }).collect();
+    for b in study.blockers.iter_mut() {
+        let Some((path, new, _)) = held.iter().find(|(.., user)| *user == b.who.path) else { continue };
+        let Some(it) = r.items.iter().find(|it| it.path == b.who.path) else { continue };
+        let Some(here) = &it.current else { continue };
+        let newer = versions(it).into_iter().filter(|v| v.date > here.date && !offered(&r.channel, &v.channel)).take(BETAS);
+        b.beta = newer.map(Box::new).find(|v| {
+            let asked = vec![(path.clone(), new.clone()), (it.path.clone(), (**v).clone())];
+            let more = ask.asked.iter().chain(&ask.more).filter(|(p, _)| !asked.iter().any(|(q, _)| p == q)).cloned().collect();
+            let (_, s) = together::study(r, &Ask { asked, more, ..ask.clone() }, Read::default(), &read, |_| Vec::new());
+            [path, &it.path].iter().all(|p| s.up(p).is_some_and(|u| u.why.is_none() && !matches!(u.doubt, Some(together::Doubt::Unread(_)))))
+        });
+    }
 }
 
 struct Tries<'a, V, P, R> {

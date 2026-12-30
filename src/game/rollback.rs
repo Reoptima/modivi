@@ -1,6 +1,6 @@
 //! A deliberate return to an earlier release. The queue carries the exact choice, never a cached verdict.
 use super::changes::Batch;
-use super::model::{Cause, Item, Kind, Local, Profile, Remote, Report};
+use super::model::{Cause, Item, Kind, Level, Local, Profile, Remote, Report};
 use super::{care, checks, prefs, scan, variants};
 use crate::apply::{self, Fix, Watch};
 use crate::launcher::prism::Source;
@@ -199,7 +199,7 @@ fn read(path: &Path, p: &Profile, shown: &str) -> Result<(Local, Vec<Local>), St
     let failed = || t!("scan-unread", file = shown);
     let hash = scan::sha1_file(path).map_err(|_| failed())?;
     let (mut local, parts) = super::jar::checked_mod(path, p.reader()).ok_or_else(failed)?;
-    local.sha1 = hash;
+    (local.sha1, local.at) = (hash, Some(path.to_path_buf()));
     Ok((local, parts))
 }
 
@@ -379,6 +379,12 @@ fn compare(snapshot: Snapshot, local: Local, nested: Vec<Local>, known: &Value, 
     it.path = it.path.with_file_name(&target.file);
     it.file.clone_from(&target.file);
     it.current = Some(target);
+    // What the older version has not got yet, a mod here may call.
+    let mut then = r.clone();
+    scan::relations(&mut then);
+    if let Some(p) = checks::gone(&was, &then, &[i], &[i]).into_iter().find(|p| p.level == Level::Error) {
+        return Err(p.text.into());
+    }
     let changed = embedded(&mut was, &mut r, parts, i, nested);
     super::amend::apply(&mut was);
     super::amend::apply(&mut r);
@@ -564,6 +570,31 @@ mod tests {
             f.req.new = metadata(&f.known, &hash).unwrap();
             assert_eq!(f.run(&()).err().unwrap(), format!("Для «Lib» нужен ещё один мод — «{name}», а его нет."));
         }
+    }
+
+    /// What a mod here calls came only with the newer version.
+    #[test]
+    fn what_another_calls_is_not_taken_away() {
+        let mut f = Fixture::new("rollback-classes");
+        let made = |v: &str, has: &[&str]| testkit::coded(&format!(r#"{{"id":"lib","name":"Lib","version":"{v}"}}"#), has, &[], &[]);
+        let app = f.root.join("mods/app-2.jar");
+        fs::write(&f.req.old, made("2", &["lib/main/Lib", "lib/api/New"])).unwrap();
+        fs::write(&f.tmp, made("1", &["lib/main/Lib"])).unwrap();
+        let mut go = |calls: &str| {
+            fs::write(&app, testkit::coded(r#"{"id":"app","name":"App","version":"2","depends":{"lib":"*"}}"#, &["app/main/App"], &[calls], &[])).unwrap();
+            for (path, id, n) in [(&f.req.old, "lib", "2"), (&f.tmp, "lib", "1"), (&app, "app", "2")] {
+                let hash = scan::sha1_file(path).unwrap();
+                f.known[&hash] = version(&hash, id, n);
+            }
+            let (old, new) = (read(&f.req.old).unwrap(), scan::sha1_file(&f.tmp).unwrap());
+            let current = Some(metadata(&f.known, &old.sha1).unwrap());
+            let item = Item { path: f.req.old.clone(), local: old, current, enabled: true, ..Default::default() };
+            let Fix::Rollback(req) = Request::make(&item, &f.req.profile, metadata(&f.known, &new).unwrap(), true).unwrap() else { panic!() };
+            f.req = req;
+            f.run(&()).map(|_| ())
+        };
+        assert_eq!(go("lib/api/New").err().unwrap(), t!("scan-gone", sure = 1, name = "App", version = "2", other = "Lib", new = "1"));
+        go("lib/main/Lib").unwrap();
     }
 
     /// Real network: a project's title and a version's number by their codes; a code Modrinth does not have gives neither.

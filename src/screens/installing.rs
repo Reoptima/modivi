@@ -375,8 +375,8 @@ impl Found {
 
 /// What putting it in would do. Asks Modrinth, so off the window's thread.
 fn look(root: &Path, r: &Report, order: &Order, channel: &str) -> Result<Found, String> {
-    let (peeks, reader) = (crate::net::peeks::open(root), r.profile.reader());
-    let read = |list| peeks.read(list, reader, None);
+    let peeks = crate::net::peeks::open(root);
+    let read = |list| peeks.read_for(list, r, None);
     let plan = install::plan(r, order, read)?;
     // Nothing but a pack or a shader: it has no description to read, and breaks no mod.
     let (had, study, loader) = if plan.coming.is_empty() { Default::default() } else {
@@ -388,8 +388,8 @@ fn look(root: &Path, r: &Report, order: &Order, channel: &str) -> Result<Found, 
 /// `install::other`, asking Modrinth.
 pub(crate) fn another(root: &Path, r: &Report, order: &Order, shown: &Remote, channel: &str) -> Result<Another, String> {
     let list = modrinth::versions_only(&shown.project, order.kind, &r.profile)?;
-    let (peeks, reader) = (crate::net::peeks::open(root), r.profile.reader());
-    let read = |list| peeks.read(list, reader, None);
+    let peeks = crate::net::peeks::open(root);
+    let read = |list| peeks.read_for(list, r, None);
     let plan = |v: &Remote| install::plan(r, &Order { projects: vec![(v.project.clone(), Some(v.version_id.clone()))], ..order.clone() }, read);
     let (seen, found) = install::other(r, &list, shown, read, plan, |lack| modrinth::lacking(lack, &r.profile, channel));
     Ok((seen, found.map(|(v, plan, read, study)| (v, Found { plan, read, study, loader: None }))))

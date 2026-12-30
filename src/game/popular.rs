@@ -379,6 +379,7 @@ fn why(w: &Why) -> String {
     match w {
         Why::Refuses(w) => format!("does not take {} {}", w.name, w.version),
         Why::Refused(w) => format!("is not taken by {} {}", w.name, w.version),
+        Why::Uses(w) => format!("lacks what {} {} calls", w.name, w.version),
         Why::Needs(w) => format!("needs the new {}", w.name),
         Why::Twice(w) => format!("is here already: {} {}", w.name, w.version),
         Why::Other(i) => i.text.clone(),

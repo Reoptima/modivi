@@ -175,8 +175,8 @@ pub(super) fn apply(desk: &mut Desk, id: Option<&str>) -> Said {
         Ok(closed) => closed,
         Err(told) => return Ok(told),
     };
-    let Worked { steps, removal, .. } = desk.plans.remove(k).plan;
-    let (ran, lines, batch) = run(&root, desk.seen()?, fixes, What::Change, closed);
+    let Worked { steps, removal, helps, .. } = desk.plans.remove(k).plan;
+    let (ran, lines, batch) = run(&root, desk.seen()?, fixes, What::Change, closed, helps);
     let kept: Vec<Value> = ran.kept.iter().map(|k| short(&plain(&k.text()), 300).into()).collect();
     if ran.changed {
         let went = |f: &Fix| lines.iter().any(|(g, l)| g == f && l.is_ok()) && !ran.kept.iter().any(|k| k.fixes.contains(f));
@@ -243,12 +243,14 @@ fn problems(desk: &mut Desk, before: &[String], mut out: Value) -> Said {
 
 type Lines = Vec<(Fix, Result<String, String>)>;
 
-fn run(root: &Path, seen: &Seen, fixes: Vec<Fix>, what: What, closed: Arc<Closed>) -> (apply::Ran, Lines, PathBuf) {
+fn run(root: &Path, seen: &Seen, fixes: Vec<Fix>, what: What, closed: Arc<Closed>, helps: Vec<String>) -> (apply::Ran, Lines, PathBuf) {
     let stamp = apply::stamp_in(root);
     let batch = changes::backup_dir(root).join(&stamp);
     let lines: Mutex<Lines> = Mutex::default();
     let job = Job { root: root.to_path_buf(), p: seen.report.profile.clone(), stamp, what, fixes };
-    let ran = apply::run(&job, &Shared::of(&seen.report.items).watched(closed), &|f, l| {
+    let mut shared = Shared::of(&seen.report.items).watched(closed);
+    shared.agreed = helps;
+    let ran = apply::run(&job, &shared, &|f, l| {
         if let Ok(mut lines) = lines.lock() {
             lines.push((f.clone(), l));
         }
@@ -305,7 +307,7 @@ pub(super) fn undo(desk: &mut Desk) -> Said {
                 Ok(closed) => closed,
                 Err(told) => return Ok(told),
             };
-            let (ran, lines, _) = run(&root, desk.seen()?, vec![fix], What::Undo, closed);
+            let (ran, lines, _) = run(&root, desk.seen()?, vec![fix], What::Undo, closed, Vec::new());
             let why = lines.iter().find_map(|(_, l)| l.as_ref().err());
             if ran.failed > 0 || why.is_some() {
                 return Err(format!("It was not taken back: {}", why.map_or("the files could not be changed".into(), |w| short(&plain(w), 300))));

@@ -122,6 +122,11 @@ scan-rule-or = {" "}или{" "}
 scan-breaks = «{ $name }» и «{ $other }» не работают вместе — так пишет автор. Оставь что-то одно.
 scan-conflicts = «{ $name }» и «{ $other }» могут плохо работать вместе — так пишет автор.
 scan-incompatible = «{ $name }» и «{ $other }» не работают вместе (так указано на Modrinth). Оставь что-то одно.
+# The code of one mod calls what the other has not got in this version: the one that is to be put in; or the one that is here, when only a newer one has it. $name, $version: the mod that calls; $other, $new: the other and that version of it. $sure: 1 it does not start without it, 0 it can do without that mod.
+scan-gone = { $sure ->
+    [1] «{ $name }» { $version } пользуется частями «{ $other }», которых в версии { $new } нет.
+   *[0] «{ $name }» { $version } пользуется частями «{ $other }», которых в версии { $new } нет, и может работать с ошибками.
+}
 scan-unused-library = «{ $name }» — библиотека для других модов, но сейчас она никому не нужна. Её можно убрать.
 # $folder: one of the folder names above; $file: the file; $problem: what is wrong inside (see above).
 scan-bad-file = В папке «{ $folder }» лежит «{ $file }»: { $problem }.

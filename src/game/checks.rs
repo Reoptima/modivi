@@ -2,6 +2,7 @@
 //! update would break; and which mods are ready for another game version.
 
 use super::model::{Unfit, Cause, Dep, Issue, Item, Kind, Level, Local, Note, Profile, Remote, Report, Site, client_only, is_library, loader_name, loader_title, mark_key, mod_page};
+use super::classes::{self, File};
 use super::scan::{names_archive, relations};
 use crate::apply::Fix;
 use crate::game::version::{allows, also, at_least, binds_optional, cmp_ver};
@@ -731,8 +732,94 @@ impl<'a> Trial<'a> {
         super::amend::apply(&mut self.now);
         relations(&mut self.now);
         let list = check(&self.now, &self.found).0;
-        brought(self.was, &self.now.items, list).into_iter().filter(|i| i.cause.as_ref().is_none_or(|c| !self.causes.contains(c))).collect()
+        let old: Vec<usize> = new.iter().filter(|p| !p.fresh).map(|p| p.at).collect();
+        let gone = gone(self.was, &self.now, &self.changed, &old);
+        brought(self.was, &self.now.items, list).into_iter().filter(|i| i.cause.as_ref().is_none_or(|c| !self.causes.contains(c))).chain(gone).collect()
     }
+}
+
+impl Trial<'_> {
+    /// `early` of the last try, in which the files `at` are new.
+    pub(super) fn early<'n>(&self, at: &[usize], newer: impl Fn(usize) -> (Vec<File<'n>>, bool)) -> (Vec<Issue>, Vec<usize>) {
+        early(self.was, &self.now, &self.changed, at, newer)
+    }
+}
+
+/// The file of the mod `k`, of which the ones `changed` are not as they were: without its place (`Local::at`) such a one is
+/// only looked at from afar.
+fn file<'a>(now: &'a Report, changed: &[usize], k: usize) -> File<'a> {
+    File::of(&now.items[k], changed.contains(&k) && now.items[k].local.at.is_none())
+}
+
+/// The mod `m` calls what `x` has not.
+fn calls_lacking(by: &'static str, now: &Report, m: usize, x: usize) -> Issue {
+    let version = |it: &Item| if it.local.version.is_empty() { it.current.as_ref().map(|c| c.version.clone()).unwrap_or_default() } else { it.local.version.clone() };
+    let (user, of, hard) = (&now.items[m], &now.items[x], now.requires[m].contains(&x));
+    let text = t!("scan-gone", sure = i64::from(hard), name = user.name(), version = version(user), other = of.name(), new = version(of));
+    Issue { cause: Some(Cause::Pair(by, m, x, String::new())), level: if hard { Level::Error } else { Level::Info }, text, fix: None, link: None, site: None, off: false }
+}
+
+/// The other way round: the new files (`at`) whose code calls what another mod has only in a newer version than the one
+/// beside them. That is known by such a version alone (`newer`: those that are known of a mod, and whether there is one
+/// that was not read), never by the class itself: it may be of a mod that is not here at all, which this one can do
+/// without. Second: the mods whose newer version is to be read to know.
+pub(super) fn early<'n>(was: &Report, now: &Report, changed: &[usize], at: &[usize], newer: impl Fn(usize) -> (Vec<File<'n>>, bool)) -> (Vec<Issue>, Vec<usize>) {
+    let file = |k: usize| file(now, changed, k);
+    let mut pairs = Vec::new();
+    for x in (0..now.items.len()).filter(|&x| now.items[x].enabled && now.items[x].kind == Kind::Mod) {
+        let (mut known, unread) = newer(x);
+        known.retain(|f| f.sum.is_empty() || f.sum != file(x).sum);
+        if !known.is_empty() || unread {
+            pairs.extend(now.needed_by[x].iter().copied().filter(|m| *m != x && at.contains(m) && now.items[*m].enabled).map(|m| (m, x, known.clone(), unread)));
+        }
+    }
+    classes::learn(&pairs.iter().map(|(m, ..)| file(*m)).collect::<Vec<_>>());
+    let (mut out, mut read) = (Vec::new(), Vec::new());
+    for (m, x, known, unread) in pairs {
+        let old = was.items[m].enabled.then(|| File::of(&was.items[m], false));
+        // Any other mod may have it as well.
+        let lacks = |newer: Option<File>| {
+            let list = classes::early(file(m), old, file(x), newer);
+            !list.is_empty() && classes::nowhere(&list, &(0..now.items.len()).filter(|k| ![x, m].contains(k) && now.items[*k].kind == Kind::Mod && now.items[*k].enabled).map(|k| {
+                let (f, used) = (file(k), now.needed_by[k].contains(&m));
+                // Nobody asked what is in the new version of one that is not used: what was in the old one.
+                (if !used && f.far && f.list().is_none() && was.items[k].enabled { File::of(&was.items[k], false) } else { f }, used)
+            }).collect::<Vec<_>>())
+        };
+        if known.into_iter().any(|f| lacks(Some(f))) {
+            out.push(calls_lacking("early", now, m, x));
+        } else if unread && !read.contains(&x) && lacks(None) {
+            read.push(x);
+        }
+    }
+    (out, read)
+}
+
+/// The mods whose code calls what another has no more in the version put in its place (`at`: such files; `changed`: all
+/// that are not as they were). The game stops where it is called, whatever the two write of themselves. Of a mod that can
+/// do without the other it is only a warning: nobody knows how well.
+pub(super) fn gone(was: &Report, now: &Report, changed: &[usize], at: &[usize]) -> Vec<Issue> {
+    let file = |k: usize| file(now, changed, k);
+    let mut out = Vec::new();
+    for &x in at.iter().filter(|x| now.items[**x].enabled) {
+        let users: Vec<usize> = now.needed_by[x].iter().copied().filter(|m| *m != x).collect();
+        let files: Vec<File> = users.iter().map(|&m| file(m)).collect();
+        for (&m, names) in users.iter().zip(classes::missed(File::of(&was.items[x], false), file(x), &files)) {
+            if names.is_empty() {
+                continue;
+            }
+            // Another mod may have it as well: a library that was packed in both.
+            let mut names = names.to_vec();
+            for k in (0..now.items.len()).filter(|k| ![x, m].contains(k) && now.items[*k].kind == Kind::Mod && now.items[*k].enabled) {
+                let own = &now.items[k].local.packages;
+                names.retain(|n| !(own.contains(&classes::package(n)) && file(k).may_have(n)));
+            }
+            if !names.is_empty() {
+                out.push(calls_lacking("gone", now, m, x));
+            }
+        }
+    }
+    out
 }
 
 /// The game as it will be once it is moved to version `mc` with loader `loader`: the mods `ups` in their new versions, the
