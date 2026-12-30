@@ -58,6 +58,7 @@ enum Msg {
     Running(PathBuf, PathBuf, bool), // whether the game is open (`App::game_probe`): its folder, jar and answer
     Updates(u64, Box<(game::together::Read, game::together::Study, Option<game::install::Loader>)>), // which updates go in and which not, for their question
     Ahead(u64, Option<game::ahead::Count>), // which updates go in, counted before anyone asks
+    Files(u64, bool), // after so many reports: whether the game's files changed since the last one
     Counted(game::ahead::Count),            // the same, by the question about all of them
     Log(String),
     Failed(String, String), // a failure's line for the log, and the error as it came, for its «Подробности»
@@ -1725,7 +1726,7 @@ impl eframe::App for App {
         }
         self.upkeep(&ctx);
         self.access_frame(&ctx); // the system's settings read again when the window is come back to
-        self.ahead_frame(&ctx); // and Modrinth asked again
+        self.ahead_frame(&ctx); // and the game's files looked at, or Modrinth asked again
         self.games_frame(&ctx); // and the installations
         self.ai_frame(&ctx); // and what an AI app left
         // Ctrl+K: the search over everything (its window is drawn here too, so a pick shows in this very frame).
@@ -1779,6 +1780,7 @@ impl App {
             Msg::Running(root, jar, open) => self.running_came(root, jar, open),
             Msg::Page(m) => self.page_msg(m),
             Msg::Ahead(round, count) => self.ahead_came(round, count),
+            Msg::Files(scans, changed) => self.files_came(scans, changed),
             Msg::Counted(count) => self.ahead_learn(count),
             Msg::Updates(id, came) => self.updates_came(id, *came),
             Msg::Upgrade(m) => self.upgrade_msg(m),

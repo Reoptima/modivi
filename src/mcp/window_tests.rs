@@ -198,6 +198,7 @@ fn the_ticks_and_the_window_that_connects_one() {
     let t = c.win.settle(&mut c.app);
     assert_eq!(state(&t), [(false, true), (false, false), (false, false)], "all off at first");
     assert!(node(&t, "Подключить…").unwrap().is_disabled());
+    assert!(has(&t, "Галочки действуют на то, что нейросеть делает через Modivi") && has(&t, "Вернуть такие изменения Modivi не сможет"));
     let off = c.still();
     assert_eq!(state(&tick(&mut c, 0)), [(true, true), (false, true), (false, false)]);
     assert_eq!(state(&tick(&mut c, 1)), [(true, true), (true, true), (false, true)]);
@@ -217,6 +218,7 @@ fn the_ticks_and_the_window_that_connects_one() {
     assert_eq!((state(&t), kept(&c)), ([(true, true), (false, true), (false, false)], [true, false, false]));
     c.press("Подключить…");
     let t = c.sees("Скопировать настройку");
+    assert!(has(&t, "сначала удали его, а потом подключи"));
     assert!(!node(&t, "Подключить к Claude").unwrap().is_disabled() && !node(&t, "Подключить к ChatGPT").unwrap().is_disabled());
     read_in_order(&mut c.win, &mut c.app, "Подключить к ChatGPT");
     let idle = c.still();

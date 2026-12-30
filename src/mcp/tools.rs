@@ -39,7 +39,7 @@ pub(super) fn list(deeds: bool) -> Value {
     let ids = |about: &str| json!({"type": "array", "items": {"type": "string"}, "description": about});
     let channel = json!({"type": "string", "enum": ["release", "beta", "alpha"], "description": "Which versions count for this one answer: release: stable only; beta: betas too; alpha: all. Without it, the player's own setting in Modivi."});
     let mut out = vec![
-        tool("check_game", "Check the game", "The player's game: Minecraft version, mod loader, how many mods, the problems Modivi found in the files (with what its button would do), the crashes it knows of with their ids, and how the mods differ from the last game that went well. Start here.", json!({}), &[]),
+        tool("check_game", "Check the game", "The player's game: Minecraft version, mod loader, how many mods, the problems Modivi found in the files (with what its button would do), the crashes it knows of (of the ten newest reports) with their ids and dates, and how the mods differ from the last game that went well. Start here.", json!({}), &[]),
         tool("list_mods", "List the mods", "The installed mods. Without a query: ids and versions only. With a query (words of a name, id or description, or an exact id): details, what each mod needs, what needs it, its newer version and what changed in it; for one mod, also its other versions for this game.",
             json!({"query": text("Words to look for, in English"), "only": {"type": "string", "enum": ["updates", "off"], "description": "updates: only mods with a newer version; off: only mods switched off"}, "channel": channel}), &[]),
         tool("read_crash", "Read a crash", "What is known of one crash: the error, the chain of causes, the stack trace, mods seen in it, what changed since the last game that went well, errors of the last log. Private details are left out.",
@@ -50,7 +50,7 @@ pub(super) fn list(deeds: bool) -> Value {
             json!({"query": text("Words to search for, in English"), "kind": {"type": "string", "enum": ["mod", "resourcepack", "shader"], "description": "mod if not given"}, "sort": {"type": "string", "enum": ["relevance", "downloads", "updated"]}, "channel": channel}), &["query"]),
     ];
     if !deeds {
-        out.push(tool("check_plan", "Check a plan", "Whether changes go together with the player's mods, worked out from the mod files themselves: what comes along, what has to be updated, what does not fit and why. Changes nothing. Ask it before you advise the player to add, update or switch off mods; put everything you mean to advise into one plan.",
+        out.push(tool("check_plan", "Check a plan", "Whether changes go together with the player's mods, worked out from the mod files themselves: what comes along, what has to be updated, what does not fit and why. Changes nothing, and tells how the player can let Modivi make such changes itself. Ask it before you advise the player to add, update or switch off mods; put everything you mean to advise into one plan.",
             json!({"add": ids("Projects to add: Modrinth ids from search_mods, or slugs. For one exact version: id@version"), "update": ids("Installed mods to update to the newest version of the channel: ids from list_mods; for one exact version, older ones too: id@version. [\"all\"]: every mod with a newer version"), "switch_off": ids("Installed mods to switch off: ids from list_mods"), "channel": channel}), &[]));
         return out.into();
     }
@@ -133,7 +133,13 @@ impl Desk {
             "find_settings" => find_settings(&root, seen, &args),
             "search_mods" => search_mods(seen, &args),
             _ if args.nothing() => Err("Say what to check: \"add\", \"update\" or \"switch_off\".".into()),
-            _ => plan::work_out(&root, &seen.report, &args, &peeks, false).map(|w| w.told),
+            _ => plan::work_out(&root, &seen.report, &args, &peeks, false).map(|w| {
+                let mut told = w.told;
+                if !deeds::may(&root) {
+                    told["next"] = format!("{} Once they have, make_plan is among your tools; if you do not see it, in a new chat.", super::not_yet(&root)).into();
+                }
+                told
+            }),
         }
     }
 
@@ -155,29 +161,9 @@ impl Desk {
     }
 }
 
-/// Tells whether the game's files changed: names, sizes and times.
+/// Tells whether the game's files changed, and what else the answers are made of: the launcher's versions, crashes, logs.
 pub(super) fn mark(root: &Path) -> u64 {
-    fn dir(at: &Path, depth: u8, h: &mut u64) {
-        for e in std::fs::read_dir(at).into_iter().flatten().flatten() {
-            let Ok(m) = e.metadata() else { continue };
-            let mut one = DefaultHasher::new();
-            (e.path(), m.len(), m.modified().ok()).hash(&mut one);
-            *h = h.wrapping_add(one.finish()); // in any order
-            if m.is_dir() && depth > 0 {
-                dir(&e.path(), depth - 1, h);
-            }
-        }
-    }
-    let mut h = 0;
-    for (at, depth) in [("mods", 0), ("resourcepacks", 0), ("shaderpacks", 0), ("config", 3), ("versions", 0), ("crash-reports", 0), ("logs", 0)] {
-        dir(&root.join(at), depth, &mut h);
-    }
-    if let Ok(m) = std::fs::metadata(options::path(root)) {
-        let mut one = DefaultHasher::new();
-        (m.len(), m.modified().ok()).hash(&mut one);
-        h = h.wrapping_add(one.finish());
-    }
-    h
+    scan::mark(root).wrapping_add(scan::mark_of(root, &[("versions", 0), ("crash-reports", 0), ("logs", 0)]))
 }
 
 /// What a tool was given. Anything of another kind is told, not guessed.
@@ -306,6 +292,16 @@ fn head(r: &Report) -> Value {
     out
 }
 
+/// How many times a crash came and when: with the last date alone, all of them would seem to be of that day.
+fn dates(out: &mut Value, g: &Group) {
+    out["times"] = g.crashes.len().into();
+    if let [last, .., first] = &g.crashes[..] {
+        (out["first_of_them"], out["last_of_them"]) = (first.time.as_str().into(), last.time.as_str().into());
+    } else {
+        out["when"] = g.newest().time.as_str().into();
+    }
+}
+
 fn check_game(root: &Path, s: &Seen) -> Value {
     let r = &s.report;
     let mut out = head(r);
@@ -320,7 +316,9 @@ fn check_game(root: &Path, s: &Seen) -> Value {
     out["java"] = r.java.into();
     let crashes: Vec<Value> = r.crashes.iter().map(|g| {
         let c = g.newest();
-        json!({"id": crash_id(g), "when": c.time, "times": g.crashes.len(), "what": s.own.hide(&short(&c.title, 120)), "error": s.own.hide(&short(&c.error, 160)), "went_well_since": g.quiet()})
+        let mut v = json!({"id": crash_id(g), "what": s.own.hide(&short(&c.title, 120)), "error": s.own.hide(&short(&c.error, 160)), "went_well_since": g.quiet()});
+        dates(&mut v, g);
+        v
     }).collect();
     fill(&mut out, "crashes", crashes, 1500);
     if let Some(then) = Then::read(root) {
@@ -512,8 +510,7 @@ fn read_crash(root: &Path, s: &mut Seen, id: Option<&str>) -> Said {
         let text = std::fs::read_to_string(&c.path).unwrap_or_default();
         s.own.learn(&text);
         out["id"] = crash_id(g).into();
-        out["when"] = c.time.as_str().into();
-        out["times"] = g.crashes.len().into();
+        dates(&mut out, g);
         out["kind"] = match c.source {
             Source::Report => "the game's crash report",
             Source::Startup => "the loader refused to start the game (from the log)",

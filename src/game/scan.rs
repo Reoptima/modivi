@@ -12,6 +12,7 @@ use serde_json::Value;
 use sha1::{Digest, Sha1};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::{self, File};
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::{BufReader, ErrorKind, Read};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering as AtomicOrdering};
@@ -225,7 +226,10 @@ pub(crate) fn game_info(root: &Path, p: &Profile) -> (Option<(u32, u32)>, Option
 /// Scans, asks Modrinth, and reports twice: first the local result, then the full one.
 pub fn full_scan(root: &Path, p: &Profile, mut send: impl FnMut(Report, bool)) {
     let t = Instant::now();
+    // First: what is changed while the game is read is seen by the next look (`screens::ahead`).
+    let files = mark(root);
     let mut r = scan_local(root, p);
+    r.files = Some(files);
     relations(&mut r);
     r.configs = configs(root, &r.items);
     let (issues, mut missing) = check(&r, &HashMap::new());
@@ -272,6 +276,36 @@ pub fn full_scan(root: &Path, p: &Profile, mut send: impl FnMut(Report, bool)) {
     crashes(&mut r);
     r.ms = t.elapsed().as_millis();
     send(r, true);
+}
+
+/// Tells whether the files a game is read from changed: names, sizes and times, no content.
+pub(crate) fn mark(root: &Path) -> u64 {
+    let options = fs::metadata(crate::game::options::path(root)).map_or(0, |m| one_mark((m.len(), m.modified().ok())));
+    mark_of(root, &[("mods", 0), ("resourcepacks", 0), ("shaderpacks", 0), ("config", 3)]).wrapping_add(options)
+}
+
+/// The same of these folders in it, each looked into so many folders deep.
+pub(crate) fn mark_of(root: &Path, folders: &[(&str, u8)]) -> u64 {
+    fn dir(at: &Path, depth: u8) -> u64 {
+        fs::read_dir(at).into_iter().flatten().flatten().fold(0, |all, e| {
+            let path = e.path();
+            let one = match e.metadata() {
+                Ok(m) if m.is_dir() && depth > 0 => dir(&path, depth - 1).wrapping_add(one_mark(&path)),
+                // Asked itself: in the list of the folder above, Windows may have its time from before the last change.
+                Ok(m) if m.is_dir() => one_mark((&path, fs::metadata(&path).and_then(|m| m.modified()).ok())),
+                Ok(m) => one_mark((&path, m.len(), m.modified().ok())),
+                Err(_) => 0,
+            };
+            all.wrapping_add(one) // in any order
+        })
+    }
+    folders.iter().fold(0, |all, (at, depth)| all.wrapping_add(dir(&root.join(at), *depth)))
+}
+
+fn one_mark(of: impl Hash) -> u64 {
+    let mut h = DefaultHasher::new();
+    of.hash(&mut h);
+    h.finish()
 }
 
 /// A missing Fabric API can be put in even when Modrinth did not say where it is: its project is known, and while
@@ -781,6 +815,45 @@ mod tests {
     use crate::game::model::{Cause, Note, Remote};
     use crate::game::prefs::{save_mark, save_setting, setting, settings_path};
     use crate::testkit::fabric_mod as item;
+
+    /// The mark of the files stays while nothing changes, however often they are looked at, and tells of each change.
+    #[test]
+    fn the_mark_of_the_files() {
+        let root = crate::testkit::temp("scan-mark");
+        let put = |file: &str, text: &str| {
+            let path = root.join(file);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, text).unwrap();
+        };
+        assert_eq!(mark(&root), 0, "no game");
+        for file in ["mods/a.jar", "mods/1.12.2/b.jar", "resourcepacks/p.zip", "config/a.toml", "config/m/s/deep.json", "options.txt", "logs/latest.log"] {
+            put(file, "x");
+        }
+        let mut last = mark(&root);
+        for _ in 0..5 {
+            assert_eq!(mark(&root), last);
+        }
+        put("logs/latest.log", "xx");
+        assert_eq!(mark(&root), last, "`crash::Watch` looks at those");
+        let at = |t: u64| File::options().write(true).open(root.join("mods/a.jar")).unwrap().set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(t)).unwrap();
+        let changes: [(&str, &dyn Fn()); 6] = [
+            ("a mod of the same size", &|| at(1_700_000_000)),
+            ("a mod switched off", &|| fs::rename(root.join("mods/a.jar"), root.join("mods/a.jar.disabled")).unwrap()),
+            ("a mod in a folder", &|| {
+                std::thread::sleep(std::time::Duration::from_millis(30)); // told by the folder's time, which goes in steps
+                put("mods/1.12.2/c.jar", "x");
+            }),
+            ("settings", &|| put("config/m/s/deep.json", "xy")),
+            ("the game's own", &|| put("options.txt", "xy")),
+            ("a pack gone", &|| fs::remove_file(root.join("resourcepacks/p.zip")).unwrap()),
+        ];
+        for (what, change) in changes {
+            change();
+            assert_ne!(std::mem::replace(&mut last, mark(&root)), last, "{what}");
+            assert_eq!(mark(&root), last, "{what}, looked at again");
+        }
+        let _ = fs::remove_dir_all(&root);
+    }
 
     /// A mod's `.jsonc` settings from the list to their repair: listed as its mod's, then broken, told on its line and put
     /// back from the good copy.

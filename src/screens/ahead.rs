@@ -1,13 +1,16 @@
 //! When the updates are counted ahead (`game::ahead`): after each reading of the game that Modrinth answered, off the
-//! window's thread, and never while the game is open, a task runs or files come in parts. And when Modrinth is asked anew
-//! in a window that stays open for long: once the player comes back to it, by no clock.
+//! window's thread, and never while the game is open, a task runs or files come in parts. And when the game is read anew
+//! in a window that stays open for long: once the player comes back to it, by no clock, if Modrinth's answer is old or
+//! somebody else changed the files meanwhile.
 
 use crate::game::ahead::{Count, MOST, count, stamp};
-use crate::game::{install, prefs};
+use crate::game::{install, prefs, scan};
 use crate::net::peeks::Purse;
 use crate::{App, Msg};
 use eframe::egui;
+use std::path::Path;
 use std::sync::Arc;
+use std::time::Duration;
 
 #[derive(Default)]
 pub(crate) struct Ahead {
@@ -18,7 +21,7 @@ pub(crate) struct Ahead {
     of: u64,       // `stamp` of the report shown
     asked: u64,    // when Modrinth was last asked about the game shown, unix seconds
     focused: bool, // the window had the keys in the frame before
-    back: bool,    // it was come back to, and the answer is old
+    back: bool,    // it was come back to, and nothing was looked at since
     pub quiet: bool, // the game is read again, but nobody asked for it
 }
 
@@ -32,13 +35,29 @@ impl Ahead {
         Ahead { big, ..Default::default() }
     }
 
-    /// Whether the player came back to the window and Modrinth's answer in it is old by now. `calm`: nothing is going on
-    /// that asking again would be in the way of; else it waits.
-    fn old(&mut self, focused: bool, calm: bool, now: u64) -> bool {
+    /// The player came back to the window: whether Modrinth's answer in it is old by now. `calm`: `App::calm`; until then
+    /// it waits.
+    fn back(&mut self, focused: bool, calm: bool, now: u64) -> Option<bool> {
         self.back = focused && (self.back || !self.focused);
         self.focused = focused;
-        calm && std::mem::take(&mut self.back) && self.asked > 0 && now.saturating_sub(self.asked) >= OLD
+        (calm && std::mem::take(&mut self.back) && self.asked > 0).then(|| now.saturating_sub(self.asked) >= OLD)
     }
+}
+
+/// Whether the files differ from what they were (`scan::mark`). If so, it waits until they stay as they are, so that
+/// nothing is read half written.
+fn changed(root: &Path, was: u64) -> bool {
+    let mut now = scan::mark(root);
+    for _ in 0..20 {
+        if now == was {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(500));
+        if std::mem::replace(&mut now, scan::mark(root)) == now {
+            break;
+        }
+    }
+    true
 }
 
 impl App {
@@ -74,16 +93,47 @@ impl App {
         }
     }
 
-    pub(crate) fn ahead_frame(&mut self, ctx: &egui::Context) {
-        // The answer about the game may be on its way: it is waited for.
-        let free = !self.busy() && !self.play.running && self.tour.is_none();
-        let calm = free && self.ask.open.is_none() && self.report.as_ref().is_some_and(|r| r.online.is_some());
-        if self.ahead.old(ctx.input(|i| i.focused), calm, crate::time::now()) {
-            self.check();
-            self.ahead.quiet = true;
-            return;
+    /// Neither Modivi nor the game is at work.
+    fn free(&self) -> bool {
+        !self.busy() && !self.play.running && self.tour.is_none()
+    }
+
+    /// Nothing is going on that reading the game again would be in the way of: no work, no question, no window over the
+    /// page. The answer about the game may be on its way: it is waited for.
+    fn calm(&self) -> bool {
+        self.free() && self.ask.open.is_none() && !self.checking() && self.ctx.memory(|m| m.top_modal_layer().is_none())
+            && self.report.as_ref().is_some_and(|r| r.online.is_some())
+    }
+
+    /// Reads the game again, though nobody asked for it.
+    fn check_quietly(&mut self) {
+        self.check();
+        self.ahead.quiet = true;
+    }
+
+    /// Looks, off the window's thread, whether the game's files are still those it was read from: a mod may have been put in
+    /// by hand, or by an AI app past Modivi.
+    fn files_look(&self) {
+        let Some(was) = self.report.as_ref().and_then(|r| r.files) else { return };
+        let (root, scans) = (self.root.clone(), self.scans);
+        self.spawn(move || Msg::Files(scans, changed(&root, was)));
+    }
+
+    pub(crate) fn files_came(&mut self, scans: u64, changed: bool) {
+        if !changed || scans != self.scans {
+            return; // read again meanwhile
         }
-        let may = free && self.ask.precheck && !crate::net::parts();
+        if self.calm() { self.check_quietly() } else { self.ahead.back = true }
+    }
+
+    pub(crate) fn ahead_frame(&mut self, ctx: &egui::Context) {
+        let calm = self.calm();
+        match self.ahead.back(ctx.input(|i| i.focused), calm, crate::time::now()) {
+            Some(true) => return self.check_quietly(),
+            Some(false) => self.files_look(),
+            None => {}
+        }
+        let may = self.free() && self.ask.precheck && !crate::net::parts();
         if !may {
             self.ahead_stop();
         }
@@ -376,17 +426,80 @@ mod tests {
         assert!(c.app.report.as_ref().unwrap().ahead.is_none());
     }
 
+    /// Files somebody else changed are seen once the player is back in the window, and shown: not while a question is open.
+    /// Nothing changed, or Modivi itself changed it: the game is not read again.
+    #[test]
+    fn a_mod_put_in_by_hand_is_seen_on_coming_back() {
+        crate::i18n::set("ru");
+        let root = crate::testkit::game_folder("ahead-files");
+        crate::testkit::version(&root, "26.3", crate::testkit::MOJANG);
+        crate::testkit::version(&root, "fabric-loader-0.20.1-26.3", r#"{"inheritsFrom":"26.3","mainClass":"net.fabricmc.loader.impl.launch.knot.KnotClient","libraries":[{"name":"net.fabricmc:fabric-loader:0.20.1"}]}"#);
+        for (key, value) in [(prefs::TOUR, 1.into()), (prefs::NEWS_SEEN, "99.0".into())] {
+            prefs::save_setting(&root, key, value);
+        }
+        let jar = |id: &str, v: &str| {
+            let about = format!(r#"{{"schemaVersion":1,"id":"{id}","name":"{id}","version":"{v}"}}"#);
+            crate::testkit::zip(&root.join(format!("mods/{id}.jar")), &[("fabric.mod.json", &about)]);
+        };
+        jar("one", "1");
+        let ctx = egui::Context::default();
+        let mut app = App::before_check(&ctx, root.clone());
+        let mut win = crate::testkit::Window::new(&ctx, 900.0, 560.0);
+        app.run(Vec::new());
+        // Frames until all that was begun is over; how many times the game was read by then.
+        let mut rest = |app: &mut App| {
+            let start = std::time::Instant::now();
+            let mut still = 0;
+            while still < 40 {
+                assert!(start.elapsed().as_secs() < 60, "it does not come to rest");
+                win.draw(app);
+                still = if app.busy() { 0 } else { still + 1 };
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            app.scans
+        };
+        let mods = |app: &App| {
+            let mut all: Vec<_> = app.report.as_ref().unwrap().items.iter().map(|it| format!("{} {}", it.local.id, it.local.version)).collect();
+            all.sort();
+            all
+        };
+        let read = rest(&mut app);
+        assert!(read > 0 && mods(&app) == ["one 1"], "{read}: {:?}", mods(&app));
+        // Come back to: nothing changed.
+        app.ahead.focused = false;
+        assert_eq!(rest(&mut app), read);
+        // An update by hand, seen by nobody until the player is back.
+        jar("one", "2.0");
+        jar("two", "1");
+        assert_eq!((rest(&mut app), mods(&app)), (read, vec!["one 1".to_string()]));
+        // Behind a question it waits; then it is shown, and nothing says that the game is being read.
+        app.ask.open = Some(crate::screens::dialogs::Confirm { title: "?".into(), ..Default::default() });
+        app.ahead.focused = false;
+        assert_eq!(rest(&mut app), read);
+        app.ask.open = None;
+        let after = rest(&mut app);
+        assert!(after > read && mods(&app) == ["one 2.0", "two 1"], "{:?}", mods(&app));
+        // What Modivi changed is read right after it, and coming back finds nothing new.
+        let two = app.report.as_ref().unwrap().items.iter().find(|it| it.local.id == "two").unwrap().path.clone();
+        app.run(vec![crate::apply::Fix::Disable(two)]);
+        let own = rest(&mut app);
+        assert!(own > after && root.join("mods/two.jar.disabled").exists());
+        app.ahead.focused = false;
+        assert_eq!(rest(&mut app), own);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     /// Modrinth is asked again only by coming back to the window, an hour or more after it was last asked, and once
     /// nothing is in the way.
     #[test]
     fn asked_again_on_coming_back() {
         let mut a = Ahead { asked: 1000, focused: true, ..Default::default() };
-        assert!(!a.old(true, true, 1000 + 86_400), "a day in a window nobody left");
-        assert!(!a.old(false, true, 90_000) && a.old(true, true, 90_000), "come back to");
-        assert!(!a.old(true, true, 90_001), "once");
-        assert!(!a.old(false, true, 1000) && !a.old(true, true, 1000 + 3599), "not an hour yet");
-        assert!(!a.old(false, true, 9000) && !a.old(true, false, 9000) && a.old(true, true, 9010), "after what goes now");
+        assert_eq!(a.back(true, true, 1000 + 86_400), None, "a day in a window nobody left");
+        assert_eq!((a.back(false, true, 90_000), a.back(true, true, 90_000)), (None, Some(true)), "come back to");
+        assert_eq!(a.back(true, true, 90_001), None, "once");
+        assert_eq!((a.back(false, true, 1000), a.back(true, true, 1000 + 3599)), (None, Some(false)), "not an hour yet");
+        assert_eq!([a.back(false, true, 9000), a.back(true, false, 9000), a.back(true, true, 9010)], [None, None, Some(true)], "after what goes now");
         a.asked = 0;
-        assert!(!a.old(false, true, 9000) && !a.old(true, true, 9000), "never asked: it is being asked");
+        assert_eq!((a.back(false, true, 9000), a.back(true, true, 9000)), (None, None), "never asked: it is being asked");
     }
 }

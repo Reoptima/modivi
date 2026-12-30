@@ -16,6 +16,12 @@ separate permission, change it. All of it is off until the player turns it on in
 
 Turning off a tick turns off the ones under it. The app is told at its next question that access is off.
 
+The ticks cover what an app does through Modivi. An app with its own access to the computer's files (one that runs
+commands, for example) can also change the game directly. Modivi cannot prevent that, does not list such a change in
+**What Modivi changed** and cannot undo it. While changes are not allowed, Modivi tells the app where the player can allow
+them, and asks it to say so before it edits the files another way. An open Modivi window shows such changes once the
+player comes back to it.
+
 It cannot delete anything for good, trim worlds or put them back from copies, install files that are not from Modrinth,
 change Java's arguments or the game's memory, or change Modivi's settings and its own permissions. A path to a file is
 not accepted from it in any form.
@@ -48,8 +54,8 @@ ChatGPT. Claude shows a red warning there, as it does for every extension that c
 The app starts Modivi without a window (`--mcp`) from the place where its file lies. A Modivi in Downloads or a
 temporary folder therefore offers to move first, and after a move it has to be connected again. On macOS, a Modivi
 opened right from the disk image, or not moved to Applications with Finder, runs from a temporary place: it can be
-connected once it is opened from Applications. If ChatGPT still has the old place, remove the Modivi plugin there and
-connect it anew.
+connected once it is opened from Applications. ChatGPT keeps the old place when Modivi is connected a second time: remove
+the Modivi plugin there first, then connect it.
 
 ## Privacy
 

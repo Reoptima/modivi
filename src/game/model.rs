@@ -554,6 +554,7 @@ pub struct Report {
     pub(crate) amends: super::amend::Amends, // what this game changes in what the mods say of themselves
     pub profile: Profile,
     pub items: Vec<Item>,
+    pub files: Option<u64>, // the files it was read from, as they were then (`scan::mark`)
     pub issues: Vec<Issue>,
     pub(crate) problem_rows: std::sync::OnceLock<Vec<Vec<usize>>>,
     pub crashes: Vec<crate::game::crash::Group>, // filled by `full_scan`

@@ -85,7 +85,10 @@ fn off_until_the_player_turns_it_on() {
     let root = game("mcp-off", false);
     let mut desk = tools::Desk::new(&root);
     // Where it is turned on is said in the player's own language, whatever this Modivi speaks.
-    for (lang, path) in [("ru", "\"Ещё\", then \"Настройки\", then \"Игра и Modivi\", then \"Нейросеть\"."), ("en", "\"More\", then \"Settings\", then \"Game and Modivi\", then \"AI apps\".")] {
+    for (lang, path) in [
+        ("ru", "\"Ещё\", then \"Настройки\", then \"Игра и Modivi\", then \"Нейросеть\", then \"Разрешить нейросети спрашивать Modivi\"."),
+        ("en", "\"More\", then \"Settings\", then \"Game and Modivi\", then \"AI apps\", then \"Let AI apps ask Modivi\"."),
+    ] {
         std::fs::write(root.join("modivi/settings.json"), json!({prefs::LANG: lang}).to_string()).unwrap();
         for t in [tools::list(false), tools::list(true)].iter().flat_map(|l| l.as_array().unwrap()) {
             let (text, bad) = tool(&mut desk, t["name"].as_str().unwrap(), json!({}));
@@ -98,6 +101,54 @@ fn off_until_the_player_turns_it_on() {
     assert!(!tool(&mut desk, "check_game", json!({})).1);
     std::fs::write(root.join("modivi/settings.json"), json!({prefs::AI_TOOLS: false}).to_string()).unwrap();
     assert!(tool(&mut desk, "check_game", json!({})).1, "turned off while the AI app runs");
+}
+
+/// An AI app that has its own ways to the files is told at the start and with each checked plan that Modivi can make the
+/// change, who allows that and where, and what a change past it costs; and once it is allowed, nothing of that.
+#[test]
+fn a_change_that_is_not_allowed_yet_is_not_made_past_modivi() {
+    let root = game("mcp-not-yet", true);
+    let mut desk = tools::Desk::new(&root);
+    let at_start = |desk: &mut tools::Desk| ask(desk, "initialize", json!({}))["result"]["instructions"].as_str().unwrap().to_string();
+    for lang in crate::i18n::LANGS {
+        std::fs::write(root.join("modivi/settings.json"), json!({prefs::AI_TOOLS: true, prefs::LANG: lang.code}).to_string()).unwrap();
+        let (start, tick) = (at_start(&mut desk), crate::i18n::in_window(&root, DEEDS));
+        let next = json_of(tool(&mut desk, "check_plan", json!({"switch_off": ["hello"]})))["next"].as_str().unwrap().to_string();
+        for text in [&start, &next] {
+            for words in ["Modivi can also change the game itself", "has not allowed", "tell them this first", "cannot take it back", "their decision", &format!("then \"{tick}\".")] {
+                assert!(text.contains(words), "{}: no «{words}» in {text}", lang.code);
+            }
+        }
+        assert!(next.contains("make_plan is among your tools"));
+        assert!(!start.contains("never changes") && start.len() < 2048, "{}: {}, an AI app may cut a longer one", lang.code, start.len());
+    }
+    let list = ask(&mut desk, "tools/list", json!({}));
+    assert_eq!((&list["result"]["ttlMs"], &list["result"]["cacheScope"]), (&json!(0), &json!("private")), "the tick changes it");
+    rights(&root, true, false);
+    let start = at_start(&mut desk);
+    assert!(start.contains("through a plan rather than in its files") && !start.contains("has not allowed") && start.len() < 2048, "{}", start.len());
+    assert!(json_of(tool(&mut desk, "check_plan", json!({"switch_off": ["hello"]})))["next"].is_null());
+}
+
+/// The dates of a crash that came more than once: the first and the last; of one that came once, its own.
+#[test]
+fn when_a_crash_came() {
+    let root = game("mcp-crash-dates", true);
+    let mut desk = tools::Desk::new(&root);
+    let told = |desk: &mut tools::Desk| [json_of(tool(desk, "check_game", json!({})))["crashes"][0].clone(), json_of(tool(desk, "read_crash", json!({})))];
+    for one in told(&mut desk) {
+        assert_eq!((&one["times"], &one["when"], &one["first_of_them"]), (&json!(1), &json!("2026-12-01 10:01:02"), &Value::Null), "{one}");
+    }
+    // The game writes each at the time it tells.
+    for (day, at) in [("2026-12-06", 1_796_551_262), ("2026-11-09", 1_794_218_462), ("2026-12-01", 1_796_119_262)] {
+        let path = root.join(format!("crash-reports/crash-{day}_10.01.02-client.txt"));
+        std::fs::write(&path, REPORT.replace("2026-12-01", day)).unwrap();
+        std::fs::File::options().write(true).open(path).unwrap().set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(at)).unwrap();
+    }
+    for some in told(&mut desk) {
+        assert_eq!((&some["times"], &some["first_of_them"], &some["last_of_them"]), (&json!(3), &json!("2026-11-09 10:01:02"), &json!("2026-12-06 10:01:02")), "{some}");
+        assert!(some["when"].is_null());
+    }
 }
 
 /// Everything under `root`: names, sizes, times.

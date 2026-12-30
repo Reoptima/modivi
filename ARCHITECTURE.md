@@ -101,7 +101,7 @@ Every module and what it does.
 | `src/game/variants.rs` | A project's versions as the versions window shows them: one line per number, re-uploads once, the files of one number as its variants (told apart by the version's name), the one **Install** takes |
 | `src/game/crash.rs`, `crash_cause.rs`, `fabric_error.rs` | Crash reports, game logs, JVM crashes, suspects, grouping, what changed, suggestions; the error behind the one a report names, from the report or the log of the same launch; Fabric's refusal to start, read from its own message |
 | `src/game/care.rs`, `data/known.txt` | Pinned versions, incompatibilities the mods do not declare, abandoned mods and similar ones |
-| `src/game/ahead.rs`, `src/screens/ahead.rs` | How many updates go in, counted before anyone asks, by the same `together.rs`; when that is done, and when Modrinth is asked again |
+| `src/game/ahead.rs`, `src/screens/ahead.rs` | How many updates go in, counted before anyone asks, by the same `together.rs`; when that is done, and when the game is read again: Modrinth's answer is old, or the files were changed by others |
 | `src/game/install.rs` | What installing brings: the fitting versions of the mods asked for and all they need; reckoned with `together.rs`, once more with a newer loader if the one here is too old; another version of the mod that needs nothing here changed |
 | `src/game/dropped.rs` | Mod files dropped onto the window: recognised on Modrinth, reckoned with `together.rs` like any new mod, then copied in |
 | `src/game/options.rs`, `keys.rs`, `keys_view.rs`, `speed.rs` | Reading and editing `options.txt`; key conflicts and rebinding (the screen is `keys_view.rs`); "Is the game slow?" |

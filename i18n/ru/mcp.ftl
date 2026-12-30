@@ -12,6 +12,9 @@ mcp-alone = Делать сразу, без кнопки «{ mcp-plan-yes }»
     .hint = Нейросеть решает сама. Вернуть можно в «{ history-title }».
 mcp-private = Ответы Modivi уходят нейросети, которую ты подключишь.
     .hint = Твоё имя в системе, ник, папки, адреса серверов и чат Modivi из ответов убирает.
+# Under the ticks, beside `mcp-private`: an AI app may have ways to the files that are not Modivi's.
+mcp-past = Галочки действуют на то, что нейросеть делает через Modivi.
+    .hint = Если у неё есть свой доступ к файлам компьютера, она может менять игру и сама. Вернуть такие изменения Modivi не сможет.
 mcp-connect-open = Подключить…
 # Opens «Что менял Modivi», where the changes of an AI app are marked.
 mcp-history = Что она меняла
@@ -32,6 +35,8 @@ mcp-claude-connect = Подключить к Claude
 mcp-chatgpt = ChatGPT
 # «Подключить» is the button as ChatGPT shows it on that page. Codex is OpenAI's app for programmers, a part of the same one.
 mcp-chatgpt-about = ChatGPT откроет страницу Modivi, нажми на ней «Подключить». Codex подключится вместе с ним.
+# Under it, in the same card. «Modivi» there: the plugin in ChatGPT. In orange where Modivi has moved (`mcp-moved`).
+mcp-chatgpt-again = Если Modivi там уже есть, сначала удали его, а потом подключи: иначе ChatGPT будет запускать Modivi из прежнего места.
 mcp-chatgpt-connect = Подключить к ChatGPT
 # Under the button. $app: Claude or ChatGPT.
 mcp-connect-shown = Страница Modivi открыта в { $app }.

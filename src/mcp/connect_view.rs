@@ -65,6 +65,9 @@ impl crate::App {
             tinted(ui, BLUE, |ui| {
                 ui.add(Label::new(t!("mcp-private")).wrap());
                 hint(ui, &t!("mcp-private.hint"));
+                ui.add_space(6.0);
+                ui.add(Label::new(t!("mcp-past")).wrap());
+                hint(ui, &t!("mcp-past.hint"));
             });
             // From a place it does not stay in it cannot be connected; the one that was connected may still be there.
             if tools && self.ai.connect.moved() && self.place.settled() {
@@ -181,6 +184,10 @@ impl crate::App {
                 card(ui, |ui| {
                     ui.label(RichText::new(&name).size(17.0).strong());
                     ui.add(Label::new(about).wrap());
+                    if app == Ai::ChatGpt {
+                        let again = t!("mcp-chatgpt-again");
+                        if settled && c.moved() { point(ui, *ORANGE, again) } else { hint(ui, &again) }
+                    }
                     ui.add_space(4.0);
                     ui.horizontal_wrapped(|ui| {
                         let mut button = filled(Button::new(RichText::new(&words).color(egui::Color32::WHITE).strong()), ACCENT);

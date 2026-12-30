@@ -55,6 +55,10 @@ the same way.
     check is off;
   - when Modrinth's answer is more than an hour old, Modivi asks again once you come back to its window. The list, its
     scroll position and the ticks stay as they were.
+- **Changes made without Modivi** (a mod put in by hand, or by another program) show up once you come back to its window.
+  Modivi compares the names, sizes and times of the mods, resource packs, shaders, settings files and `options.txt`, and
+  reads the game again only if something differs. While the game is open, a task is running or a window with a question is
+  open, this waits.
 - **Pre-update check:**
   - Modivi reads the metadata of the new versions straight from the CDN with HTTP range requests instead of
     downloading the jars. Measured in November 2026: FerriteCore 73 KB (its whole jar), Lithium 150 KB of 0.9 MB,
