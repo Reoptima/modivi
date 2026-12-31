@@ -202,6 +202,21 @@ impl Window {
         }
     }
 
+    /// Whether the window comes to rest, within a minute: 20 frames in a row that ask for the next one in `least` seconds
+    /// or later. What is read off its thread is to come first, and what moves to stand still. One frame would tell
+    /// nothing: every few seconds the window asks whether the game is open (`App::upkeep`), and the answer wakes it in
+    /// whichever frame it comes, on macOS a good many later.
+    pub fn rests(&mut self, app: &mut crate::App, least: f64) -> bool {
+        let start = std::time::Instant::now();
+        let mut calm = 0;
+        while calm < 20 && start.elapsed().as_secs() < 60 {
+            self.draw(app);
+            calm = if self.next.as_secs_f64() >= least { calm + 1 } else { 0 };
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        calm == 20
+    }
+
     /// Presses the button (or a card, or a folded group's heading) of this name, once the window has settled.
     pub fn press(&mut self, app: &mut crate::App, name: &str) {
         use eframe::egui::{Event, accesskit::{Action, ActionRequest, Role, TreeId}};

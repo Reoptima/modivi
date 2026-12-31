@@ -3,11 +3,11 @@
 use super::tests::{OPTIONS, content, game, json_of, rights, tool, world};
 use super::tools::Desk;
 use super::*;
+use crate::access::System;
 use crate::game::changes;
 use crate::testkit::{Window, node, read_in_order};
 use eframe::egui::accesskit::TreeUpdate;
 use std::path::PathBuf;
-use std::time::Duration;
 
 /// A game with an AI app at it and the window open.
 struct Case {
@@ -29,7 +29,7 @@ impl Case {
         std::fs::write(root.join("options.txt"), OPTIONS).unwrap();
         std::fs::remove_file(root.join("mods/needy.jar")).unwrap();
         rights(&root, true, alone);
-        for (key, value) in [(prefs::TOUR, json!(1)), (prefs::NEWS_SEEN, json!("99.0"))] {
+        for (key, value) in [(prefs::TOUR, json!(1)), (prefs::NEWS_SEEN, json!("99.0")), (prefs::ACCESS, json!({"welcomed": true}))] {
             prefs::save_setting(&root, key, value);
         }
         make(&root);
@@ -74,11 +74,10 @@ impl Case {
         self.win.press(&mut self.app, name);
     }
 
-    /// Half a minute on: how long the window needs no frame.
-    fn still(&mut self) -> Duration {
+    /// Half a minute on, the window needs no frame but the few a minute it looks around for.
+    fn still(&mut self) -> bool {
         self.win.later(30.0);
-        self.win.settle(&mut self.app);
-        self.win.next
+        self.win.rests(&mut self.app, 1.0)
     }
 
     fn scale(&self) -> String {
@@ -132,12 +131,34 @@ fn the_player_agrees_or_not_and_the_ai_app_learns_it() {
     assert!(has(&t, " 3 → 2"));
     // The game is read by now, so nothing under the question waits either.
     c.win.until(&mut c.app, 60.0, |t| !has(t, "Подожди немного"));
-    assert!(c.still() >= Duration::from_secs(1), "{:?} with the question", c.win.next);
+    assert!(c.still(), "{:?} with the question", c.win.next);
     c.press("Применить");
     c.through();
     assert_eq!(json_of(tool(&mut c.desk, "undo", json!({})))["state"], "taken back");
     let there = |all: Vec<(PathBuf, Vec<u8>)>| all.into_iter().filter(|(p, _)| !p.starts_with(c.root.join("backups"))).collect::<Vec<_>>();
     assert_eq!(there(content(&c.root)), before, "the same to the byte");
+}
+
+/// The first start of whoever has something of «Специальные возможности» on in the system: an AI app's plan waits under the
+/// welcome, and is asked about as soon as that is closed.
+#[test]
+fn the_question_comes_after_the_welcome() {
+    let mut c = Case::new("ai-window-welcome", false, |_| {});
+    (c.app.access.wish.welcomed, c.app.access.system.reader) = (false, false);
+    c.app.access_came(System { reader: true, ..c.app.access.system });
+    c.app.check();
+    let (id, _) = c.wants(scale(3));
+    assert!(c.still() && c.app.access.welcoming(), "all is read, and the welcome still there");
+    let t = c.win.settle(&mut c.app);
+    assert!(node(&t, "Продолжить").is_some() && !has(&t, "Нейросеть предлагает"));
+    c.press("Продолжить");
+    assert!(c.win.next.is_zero(), "the next frame comes with no touch");
+    let t = c.sees(" 2 → 3");
+    assert!(!c.app.access.welcoming());
+    assert_eq!(t.focus, t.nodes.iter().find(|(_, n)| n.label() == Some("Отказаться")).unwrap().0);
+    c.press("Применить");
+    c.through();
+    assert!(c.scale() == "3" && json_of(c.after(&id))["state"] == "done");
 }
 
 #[test]
@@ -199,11 +220,10 @@ fn the_ticks_and_the_window_that_connects_one() {
     assert_eq!(state(&t), [(false, true), (false, false), (false, false)], "all off at first");
     assert!(node(&t, "Подключить…").unwrap().is_disabled());
     assert!(has(&t, "Галочки действуют на то, что нейросеть делает через Modivi") && has(&t, "Вернуть такие изменения Modivi не сможет"));
-    let off = c.still();
+    assert!(c.still(), "{:?} with all off", c.win.next);
     assert_eq!(state(&tick(&mut c, 0)), [(true, true), (false, true), (false, false)]);
     assert_eq!(state(&tick(&mut c, 1)), [(true, true), (true, true), (false, true)]);
-    let on = c.still();
-    assert!(on >= off.min(Duration::from_secs(1)), "{on:?} for {off:?}");
+    assert!(c.still(), "{:?} with two on", c.win.next);
     // Asked about first; Enter pressed at once leaves all as it is.
     let t = tick(&mut c, 2);
     assert!(!state(&t)[2].0 && kept(&c) == [true, true, false]);
@@ -221,8 +241,7 @@ fn the_ticks_and_the_window_that_connects_one() {
     assert!(has(&t, "сначала удали его, а потом подключи"));
     assert!(!node(&t, "Подключить к Claude").unwrap().is_disabled() && !node(&t, "Подключить к ChatGPT").unwrap().is_disabled());
     read_in_order(&mut c.win, &mut c.app, "Подключить к ChatGPT");
-    let idle = c.still();
-    assert!(idle >= Duration::from_secs(1), "{idle:?} with the window that connects");
+    assert!(c.still(), "{:?} with the window that connects", c.win.next);
     // Kept only once an app has taken it: one that is not there, or did not open, was told nothing.
     let mine = json!(std::env::current_exe().unwrap().to_string_lossy());
     for (came, want) in [(Ok(false), Value::Null), (Err(std::io::Error::other("no")), Value::Null), (Ok(true), mine.clone())] {
@@ -295,7 +314,7 @@ fn a_tick_taken_off_and_an_ai_app_that_decides_by_itself() {
     assert!(changes::batches(&c.root)[0].new);
     let t = c.sees("Нейросеть сделала 1 изменение");
     assert!(has(&t, "её слова: «Мелко: "), "its words");
-    assert!(c.still() >= Duration::from_secs(1), "{:?} with the card", c.win.next);
+    assert!(c.still(), "{:?} with the card", c.win.next);
     c.press("Вернуть как было");
     c.sees("Вернуть как было?");
     c.press("Отмена");

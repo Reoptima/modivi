@@ -321,15 +321,7 @@ mod tests {
     fn nothing_is_drawn_when_idle() {
         let busy = |(name, open): (&str, Open)| {
             let (mut win, mut app) = opened(&format!("idle-{name}"), name, open, 1.0, 0);
-            let start = std::time::Instant::now();
-            let mut calm = 0;
-            // What is read off the window's thread is to come first, and what moves to stand still.
-            while calm < 20 && start.elapsed().as_secs() < 60 {
-                win.draw(&mut app);
-                calm = if win.next.as_secs_f64() >= 0.4 { calm + 1 } else { 0 };
-                std::thread::sleep(std::time::Duration::from_millis(10));
-            }
-            (calm < 20).then(|| format!("{name}: the next frame in {:?}", win.next))
+            (!win.rests(&mut app, 0.4)).then(|| format!("{name}: the next frame in {:?}", win.next))
         };
         let found: Vec<String> = std::thread::scope(|sc| {
             let all: Vec<_> = screens().into_iter().map(|s| sc.spawn(move || busy(s))).collect();
